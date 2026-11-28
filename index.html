@@ -2,8 +2,8 @@
 <html lang="ja" data-worker="./sw.js">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#090d14">
-<link rel="manifest" href="./manifest.webmanifest?v=3.1.0">
-<link rel="apple-touch-icon" href="./icons/flight-192.png?v=3.1.0">
+<link rel="manifest" href="./manifest.webmanifest?v=3.2.0">
+<link rel="apple-touch-icon" href="./icons/flight-192.png?v=3.2.0">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>シューティング・プレイテスト</title>
 <meta name="description" content="4つの視点で同じ宙域へ。オリジナル音楽とともに飛ぶアーケードシューティング。">
@@ -325,7 +325,11 @@ body:not(.flying) .standby{border:0;border-radius:14px;background:#112a32d6;lett
 .logTabs button,#modalBody>button{padding:9px 12px;border-radius:6px;margin:3px}
 .logTabs button[aria-pressed=true]{color:white;background:#155563}
 .sortieLog{border-bottom:1px solid #74909866;padding:12px 2px}.sortieLog summary{cursor:pointer}.sortieLog ol{padding-left:22px}
-#standby{pointer-events:auto;cursor:pointer;z-index:4}#openingMark{position:absolute;inset:0;display:grid;place-items:center;background:radial-gradient(ellipse,#081921bf,transparent 67%);pointer-events:none}#openingMark[hidden]{display:none}#brushMark{width:min(62%,340px);height:auto;filter:drop-shadow(0 2px 3px #06131c)}
+#standby{pointer-events:auto;cursor:pointer;z-index:4}
+.auditionChoices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.auditionChoices button{min-height:44px;padding:8px 4px;border:1px solid #728a96;background:#172532;color:#edf6f7;font:inherit;font-size:14px;border-radius:5px}
+.auditionChoices button[aria-pressed=true]{background:#153c39;color:#a4f9dd;border-color:#71d9b9}
+#audioControls .auditionState{margin:.45em 0 1.1em;color:#a4c4c6;font-size:12px}
 #radioCall{position:absolute;bottom:4.5%;left:50%;transform:translateX(-50%);width:max-content;max-width:min(89%,360px);box-sizing:border-box;background:#0b202bed;border:1px solid #7ca9ad;border-left:3px solid #8cf4d6;border-radius:5px;color:#eef9f5;display:flex;align-items:center;gap:9px;padding:8px 12px;pointer-events:none;line-height:1.35;z-index:4;text-align:left}
 #radioCall[hidden]{display:none}#radioCall b,#radioCall div>span{display:block}#radioCall b{color:#9af3dc;font-size:11px;letter-spacing:.04em}#radioCall div>span{font-size:13px}.radioMark{color:#94ffe0;font:18px monospace}
 #screen:has(#notice:not([hidden])) #radioCall{bottom:13%}
@@ -336,7 +340,7 @@ body:not(.flying) .standby{border:0;border-radius:14px;background:#112a32d6;lett
 </head>
 <body>
 <header class="top"><div class="top-in">
-  <a class="brand" href="#deck" aria-label="フライトデッキ"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span><b>SIKUMI LAB</b><small class="buildTag">v3.1.0</small></a>
+  <a class="brand" href="#deck" aria-label="フライトデッキ"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span><b>SIKUMI LAB</b><small class="buildTag">v3.2.0</small></a>
   <nav aria-label="メインメニュー">
     <button class="nav on" data-open="deck"><span class="ico" data-icon="deck"></span>フライトデッキ</button>
     <button class="nav" data-open="hangar"><span class="ico" data-icon="gear"></span>格納庫</button>
@@ -359,7 +363,6 @@ body:not(.flying) .standby{border:0;border-radius:14px;background:#112a32d6;lett
       <div class="shade" id="shade"></div>
       <div class="br tl"></div><div class="br tr"></div><div class="br bl"></div><div class="br brt"></div>
       <button type="button" class="standby" id="standby" aria-pressed="false"><span class="led"></span><span id="openingLabel">♪ オープニング再生</span></button>
-      <div id="openingMark" hidden aria-hidden="true"><canvas id="brushMark" width="520" height="200"></canvas></div>
       <div class="sectorhud" id="sectorhud"><span class="crosshair"></span><span id="skyLabel">S05 / ECLIPSE CROWN</span></div>
       <div id="demoCaption"><small id="demoMode">自動デモ</small><b id="demoName">環蝕機アステリオン</b><button id="demoLaunch" type="button">この作戦に出撃 ›</button></div>
       <div id="archiveHud" hidden><div class="archiveHeading"><b id="archiveRead"></b><strong id="archiveFocus"></strong></div><canvas id="inscription" role="img"></canvas><span id="archiveRule"></span></div>
@@ -396,11 +399,14 @@ body:not(.flying) .standby{border:0;border-radius:14px;background:#112a32d6;lett
       <button id="activate" class="controlFace equipTrigger"><span id="equipIcon" aria-hidden="true"></span><span id="equipFace">装備</span></button>
     </div>
   </section>
-  <footer><span><i class="foot-dot"></i>SIKUMI LAB <b>v3.1.0</b></span><button id="installGame" class="foothelp">ホーム画面に追加</button><button class="foothelp" data-open="guide"><span class="ico" data-icon="keyboard"></span>操作ガイド</button></footer>
+  <footer><span><i class="foot-dot"></i>SIKUMI LAB <b>v3.2.0</b></span><button id="installGame" class="foothelp">ホーム画面に追加</button><button class="foothelp" data-open="guide"><span class="ico" data-icon="keyboard"></span>操作ガイド</button></footer>
 </main>
 <dialog id="dialog"><div class="dialogtop"><div><span class="tag" id="modalTag"></span><h2 id="modalTitle"></h2></div><button id="close" class="close" aria-label="閉じる">×</button></div><div id="modalBody"></div>
 <section id="audioControls" hidden>
-  <p>選んだ宙域の曲を、効果音なしで聴けます。</p>
+  <h3>出撃の音を聴き比べる</h3>
+  <p>紫環突破の出撃から約14秒。選んだ編曲はプレイ中にも使われます。</p>
+  <div class="auditionChoices" role="group" aria-label="出撃の編曲を選んで試聴"><button data-mix="breaks" type="button">▶ A　ブレイクビーツ</button><button data-mix="fusion" type="button">▶ B　フュージョン</button></div>
+  <p class="auditionState" id="auditionState" role="status"></p>
   <label for="previewPart">試聴する場面</label><select id="previewPart"><option value="route">航行中</option><option value="boss">決戦</option></select>
   <button class="primary" id="previewBgm">BGMだけ試聴</button>
   <div class="soundReading"><meter id="audioMeter" min="0" max="1" value="0" aria-label="BGM信号の大きさ"></meter><b id="signalState"></b></div>
@@ -1346,8 +1352,66 @@ const MUSIC=[ring,forge,convoy,archive,crown,slipway,tide,rail].map(s=>{
 
 return {OPENING_MUSIC,MUSIC};
 })();
+const instrumentsModule=(()=>{
+// Synthesize the instruments once, then transpose nearby notes from the same strings.
+// All excitation, resonances and drum transients are generated locally.
+function instrumentBank(ctx){
+  const rate=Math.min(ctx.sampleRate,32000),bank={};
+  const tau=2*Math.PI;
+  let seed=9413;
+  const noise=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/2147483648-1;};
+  function sample(seconds,tick){
+    const buffer=ctx.createBuffer(1,Math.ceil(rate*seconds),rate),out=buffer.getChannelData(0);
+    for(let i=0;i<out.length;i++)out[i]=tick(i,i/rate);
+    return buffer;
+  }
+  const notes=[36,48,60,72,84];
+  for(const name of ['pick','tine','fret']){
+    bank[name]=notes.map(root=>{
+      const hz=440*2**((root-69)/12),phase=tau*hz;
+      if(name==='tine'){
+        const buffer=sample(2.4,(_,t)=>{
+          const p=phase*t,hammer=Math.exp(-42*t),body=Math.exp(-1.45*t);
+          const mod=(1.6*hammer+.39*Math.exp(-4*t))*Math.sin(2.005*p);
+          return (1-Math.exp(-230*t))*(.68*Math.sin(p+mod)*body+.17*Math.sin(4.014*p+.18)*Math.exp(-5*t)+.08*Math.sin(7.03*p)*hammer);
+        });
+        return {root,buffer};
+      }
+      const bass=name==='fret',delay=Math.round(rate/hz-.5),ring=new Float32Array(delay);
+      let low=0;
+      for(let i=0;i<delay;i++){
+        const p=tau*i/delay;
+        ring[i]=.55*Math.sin(p)+.27*Math.sin(2*p+.4)+.14*Math.sin(3*p)+noise()*(bass?.13:.62);
+      }
+      const buffer=sample(1.9,(i,t)=>{
+        const index=i%delay,y=ring[index],next=ring[(index+1)%delay];
+        ring[index]=(.52*y+.48*next)*(bass?.996:.992);
+        low+=.12*(y-low);
+        return Math.tanh((bass?1.35*low+.26*y:.88*y+.16*(y-low))*1.25)*(1-Math.exp(-550*t))*Math.exp(-(bass?.63:.45)*t);
+      });
+      return {root,buffer};
+    });
+  }
+  let lastNoise=0;
+  bank.kitKick=sample(.35,(_,t)=>.84*Math.sin(tau*(47*t+2.95*(1-Math.exp(-49*t))))*Math.exp(-13*t)+.23*noise()*Math.exp(-150*t));
+  bank.kitSnare=sample(.29,(_,t)=>{
+    const n=noise(),wire=n-lastNoise*.72;lastNoise=n;
+    const shell=Math.sin(tau*(189*t+.20*(1-Math.exp(-57*t))))+.42*Math.sin(tau*318*t);
+    return (.29*shell*Math.exp(-24*t)+.48*wire*Math.exp(-17*t))*(1-Math.exp(-1150*t));
+  });
+  bank.kitHat=sample(.24,(_,t)=>{
+    const n=noise(),h=n-lastNoise;lastNoise=n;
+    const metal=Math.sin(3371*tau*t+2.9*Math.sin(6121*tau*t));
+    return (.21*h+.29*metal)*Math.exp(-21*t)*(1-Math.exp(-1000*t));
+  });
+  return bank;
+}
+
+return {instrumentBank};
+})();
 const audioModule=(()=>{
 const {MUSIC,OPENING_MUSIC}=musicModule;
+const {instrumentBank}=instrumentsModule;
 const VIEW_FILTER = { orbit: 6900, dive: 3400, flank: 8600, cockpit: 5600 };
 const hz = midi => 440 * 2 ** ((midi - 69) / 12);
 // Harmonic amplitudes for bowed strings, stopped brass and an electric-piano tine.
@@ -1364,6 +1428,7 @@ class SoundEngine {
     this.playing = false;
     this.level = 0;
     this.boss = false;
+    this.arrangement = 'breaks';
     this.view = 'orbit';
     this.step = 0;
     this.timer = null;
@@ -1379,6 +1444,7 @@ class SoundEngine {
         if (!Audio){this.failed=true;return false;}
         const ctx = new Audio({ latencyHint: 'interactive' });
         this.ctx = ctx;
+        this.bank=instrumentBank(ctx);
         this.waves=Object.fromEntries(Object.entries(partials).map(([name,harmonics])=>{
           const imag=Float32Array.from([0,...harmonics]);return [name,ctx.createPeriodicWave(new Float32Array(imag.length),imag)];
         }));
@@ -1511,8 +1577,15 @@ class SoundEngine {
     const ctx = this.ctx;
     if (!ctx || this.voices.size >= 80 || dur <= 0) return;
     const end = at + dur;
-    const source = noise ? ctx.createBufferSource() : ctx.createOscillator();
-    if (noise) {
+    const instrument=this.bank?.[type];
+    const source = noise||instrument ? ctx.createBufferSource() : ctx.createOscillator();
+    if(instrument){
+      if(Array.isArray(instrument)){
+        const midi=69+12*Math.log2(from/440);
+        const nearest=instrument.reduce((a,b)=>Math.abs(b.root-midi)<Math.abs(a.root-midi)?b:a);
+        source.buffer=nearest.buffer;source.playbackRate.value=from/hz(nearest.root);
+      }else{source.buffer=instrument;}
+    }else if (noise) {
       source.buffer = this.noiseBuffer;
       source.loop = true;
     } else {
@@ -1567,87 +1640,79 @@ class SoundEngine {
     const index=this.boss?bar%sequence.length:bar<sequence.length?bar:score.repeatFrom+(bar-score.repeatFrom)%(sequence.length-score.repeatFrom);
     const b=sequence[index],part=b.part;
     const spacious=part==='bridge'||part==='turn', hot=part==='peak'||part==='lift';
-    const forge=!this.opening&&[1,4,7].includes(this.level),convoy=this.opening||[2,3,6].includes(this.level);
     const play=(note,steps,amp,type,pan=0,cutoff=0,delay=0,hold=.48,attack=.008)=>
       this.voice({at:at+delay,from:hz(note),dur:steps*u,amp,type,pan,cutoff,hold,attack,bus:this.music});
     const drum=opts=>this.voice({at,bus:this.music,...opts});
     if(this.sceneTone==='station'||this.sceneTone==='read'){
       if(n===0)play(b.bass,10,.12,'triangle',0,500,0,.4,.09);
       if(this.sceneTone==='station'&&[0,3,8,11].includes(n))drum({noise:'bandpass',cutoff:n%2?1090:810,dur:.035,amp:.14,pan:n%2?.28:-.28});
-      if(this.sceneTone==='read'&&n===8)play(b.chord[2]+12,5,.095,'keys',.2,2600,0,.21,.009);
+      if(this.sceneTone==='read'&&n===8)play(b.chord[2]+12,5,.15,'tine',.2,3200,0,.32,.006);
       return;
     }
-    // Leave space for the lead: long contrary voices in transit, short brass answers in battle.
-    if(!this.boss&&(n===0||n===8)&&(convoy||hot||spacious)){
-      const pitch=b.chord[(bar+(n===8?1:2))%b.chord.length]+12;
-      play(pitch,7.8,.095,'strings',-.54,3200,0,.74,.12);
-      play(pitch+.065,7.5,.057,'strings',.52,2850,.016,.65,.16);
+    // The counterline enters after the opening phrase and recedes in puzzle rooms.
+    if(!this.boss&&part==='lift'&&(n===0||n===8)){
+      const pitch=b.chord[n===0?2:1]+12;
+      play(pitch,7.2,.087,'strings',-.49,1800,0,.73,.16);
+      play(pitch+.055,6.8,.047,'strings',.44,1990,.025,.67,.19);
     }
-    if(!this.boss&&!forge&&[3,10,14].includes(n)&&(spacious||bar%4===2))
-      play(b.chord[n===3?1:n===10?2:0]+12,3.3,.12,'keys',.30,4300,0,.19);
-    if(this.boss){
-      if((bar%2===0?[0,6,11]:[3,8,14]).includes(n)){
-        const top=b.chord[n===0||n===8?2:1]+12,long=n===0||n===8;
-        play(top,long?4.8:2.6,.18,'horn',-.32,3600,0,.72,.04);
-        play(b.chord[0]+12,long?4.4:2.4,.105,'horn',.34,2700,.014,.64,.055);
-      }
-      if(n===0&&bar%4===0||bar%4===3&&(n===12||n===14)){
-        const fundamental=hz(b.bass-12);
-        drum({from:fundamental*1.38,to:fundamental,dur:4*u,amp:.32,type:'sine'});
-        drum({from:fundamental*1.58,to:fundamental*1.50,dur:3*u,amp:.13,type:'triangle',pan:.19});
-        if(n===0)drum({noise:'highpass',cutoff:4800,dur:5*u,amp:.18,pan:-.36,attack:.012});
-      }
+    if(this.boss&&((bar%2===0&&n===0)||(bar%2===1&&n===11))){
+      play(b.chord[1]+12,4.5,.17,'horn',-.32,2800,0,.70,.052);
+      play(b.chord[0],4.9,.12,'horn',.24,1450,.018,.65,.062);
     }
+    if(this.boss&&n===0&&bar%4===0)drum({noise:'highpass',cutoff:5300,dur:6*u,amp:.16,pan:-.34,attack:.03});
     if(this.liftBeat!==null&&step>=this.liftBeat&&n%4===0){
-      this.liftBeat=null;play(b.chord[0]+24,3.4,.21,'sawtooth',-.12,2050);play(b.chord[2]+24,4,.13,'triangle',.24,2400);
+      this.liftBeat=null;play(b.chord[2]+12,6,.28,'pick',-.2,3300);play(b.chord[1]+12,5,.16,'tine',.28,2800,.04);
     }
-    const m=b.lead[n];
-    if(m){
-      const len=m.len*(forge&&!spacious?.72:.91);
-      // A dark pulse and a detuned reed share the cockpit, with a single timed echo in the convoy.
-      play(m.note,len,this.opening?.19:forge?.148:.126,this.opening?'keys':forge?'sawtooth':convoy?'triangle':'square',-.16,forge?1220:convoy?3100:1580,0,.6,forge?.006:.018);
-      play(m.note+(forge?-12:.07),len*.96,convoy?.074:.057,'sawtooth',.22,forge?820:hot?2600:1850,.008,.57,.022);
-      if(convoy&&m.len>=3)play(m.note,Math.min(3.8,len),.042,'triangle',.53,1450,3*u,.29);
-      if(hot&&m.len>=4){
-        const harmony=b.chord.flatMap(p=>[p,p+12,p+24]).filter(p=>p<=m.note-3).sort((a,b)=>b-a)[0];
-        if(harmony)play(harmony,len*.89,.064,'sawtooth',.36,1620,.015,.48);
+    const breaks=this.arrangement==='breaks',intro=part==='intro'||this.opening&&bar<4;
+    const fill=bar%4===3,active=this.boss||hot,answer=bar%4>=2;
+    const swing=breaks?0:(n%2?.10*u:0);
+    const key=(m,len,amp,pan=0,late=0)=>play(m,len,amp,'tine',pan,4400,swing+late,.45,.004);
+    const guitar=(m,len,amp,pan,late=0)=>play(m,len,amp,'pick',pan,breaks?2400:3400,late+swing,.6,.003);
+    const hit=(type,dur,amp,pan=0,late=0)=>this.voice({type,at:at+late,dur,amp,pan,attack:.001,hold:.68,bus:this.music});
+    const lead=b.lead[n];
+    if(lead){
+      const length=Math.min(lead.len*.91,8.5);
+      if(breaks){
+        guitar(lead.note,length,.34,-.08);
+        if(lead.len>=4&&answer)guitar(lead.note,1.9,.079,.55,2.75*u);
+      }else{
+        key(lead.note,length,.35,.07);
+        if(lead.len>=4)key(lead.note,2.9,.072,-.47,2.5*u);
       }
     }
-    const rhythm=forge?[0,3,6,8,11,14]:convoy?[0,5,7,10,14]:[0,3,6,10,12,15];
-    if((spacious?[0,7,11]:rhythm).includes(n)){
-      const offset=n===14||n===15?(b.i%2?12:-1):n===6?(forge?6:7):n===7?7:0;
-      const len=spacious?3.8:n===0?2.6:1.5;
-      play(b.bass+offset,len,.29,'triangle',0,1300,0,.65);
-      play(b.bass+offset+12,len*.82,.095,'sawtooth',-.05,forge?790:1090,0,.35);
+    const chord=b.chord,third=chord[1],color=chord[3]??chord[2];
+    if(breaks){
+      // Leave the centre free between the low pocket and the off-beat chord.
+      if((spacious?[0,10]:bar%2?[0,5,9,14]:[0,3,8,11]).includes(n)){
+        const note=b.bass+(n===14&&fill?-1:n===11?7:0);
+        play(note,n===0?4.8:2.25,.40,'fret',0,1700,0,.78,.004);
+        if(n===0)play(note,3.7,.12,'sine',0,230,0,.55,.011);
+      }
+      if((intro?[9]:spacious?[1,10]:[2,10,15]).includes(n)){
+        key(third+12,n===10?3.7:1.6,.125,-.43);
+        key(color+12,n===10?3.4:1.7,.11,.34,.009);
+      }
+      if((spacious?[0]:fill?[0,6,10,15]:[0,3,10]).includes(n))hit('kitKick',.25,.76);
+      if((spacious?[12]:[4,12]).includes(n))hit('kitSnare',.24,.61,.07,.008);
+      if(!intro&&!spacious&&(fill?[7,11,13,14]:[7,15]).includes(n))hit('kitSnare',.082,n===14?.25:.14,-.18);
+      if(!intro||n%4===2){
+        if(n%2===0||fill&&n>12)hit('kitHat',n===6||n===14?.21:.062,n%4===2?.29:.16,n%4?.36:.20);
+      }
+    }else{
+      if((spacious?[0,9]:bar%2?[0,5,8,14]:[0,6,9,13]).includes(n)){
+        const note=b.bass+(n===14&&fill?-1:n===6?7:n===13?12:0);
+        play(note,spacious?6:n===0?4.7:2.9,.45,'fret',-.04,1850,swing,.76,.004);
+      }
+      if((spacious?[0,10]:[2,7,11]).includes(n)){
+        [third,chord[2],color+(color===chord[2]?12:0)].forEach((p,i)=>guitar(p+12,n===7?1.35:3.8,.14-i*.017,(i-1)*.35,.009*i));
+      }
+      if(answer&&(!lead||lead.len<3)&&[5,10,14].includes(n))key((n===5?color:third)+12,2,.13,-.35);
+      if((spacious?[0]:fill?[0,7,10]:[0,6,11]).includes(n))hit('kitKick',.30,.69);
+      if((spacious?[12]:[4,12]).includes(n))hit('kitSnare',.26,.57,.14,.017);
+      if(fill&&n===15)hit('kitSnare',.09,.21,-.15);
+      if(n%2===0&&!intro||n===2||n===10)hit('kitHat',n===10?.20:.075,n%4?.25:.13,-.38,swing);
     }
-    const chops=spacious?[0,10]:forge?[3,9,14]:convoy?[2,10,15]:[2,7,13];
-    if(chops.includes(n)){
-      const voiced=[b.chord[1],b.chord[3]??b.chord[2],b.chord.at(-1)+(b.chord.length<4?12:0)];
-      [...new Set(voiced)].forEach((p,i)=>play(p+12,spacious?6:forge?1.4:2.1,.055,i===1?'square':'sawtooth',
-        (i-1)*.44,spacious?1530:forge?930:1980,i*.006,spacious?.40:.22));
-    }
-    if((hot||spacious)&&[5,9,14].includes(n)&&b.i%2===1){
-      const offset=[5,9,14].indexOf(n);
-      play(b.chord[(b.i+offset)%b.chord.length]+12,1.35,.061,'triangle',.47,2650,0,.2);
-    }
-    // Broken backbeat for escort, half-time machinery for the forge, driving straight rock for interception.
-    const kicks=convoy?(b.i%2?[0,6,10,15]:[0,3,9,11]):forge?[0,6,11]:hot?[0,3,8,11,14]:[0,6,8,14];
-    const snares=convoy?[4,12]:forge?[8]:[4,12];
-    const sparse=part==='bridge'||part==='turn'&&b.i<2;
-    if((sparse?[0]:kicks).includes(n)){
-      drum({from:forge?146:128,to:44,dur:forge?.225:.15,amp:.58});
-      drum({noise:'highpass',cutoff:2050,dur:.021,amp:.23});
-    }
-    if((sparse?[12]:snares).includes(n)){
-      drum({noise:'bandpass',cutoff:forge?1310:2590,dur:forge?.24:.14,amp:.40,pan:.09});
-      drum({from:forge?213:187,to:102,dur:.115,amp:.24,type:'triangle'});
-    }
-    const ghost=convoy?(b.i%2?[3,7,13]:[7,10,15]):forge?[3,6,14]:[10,15];
-    if(!sparse&&ghost.includes(n))drum(forge?{from:n===14?344:513,to:185,type:'square',cutoff:1720,dur:.057,amp:.085,pan:-.30}
-      :{noise:'bandpass',cutoff:1730,dur:.061,amp:convoy?.13:.078,pan:-.20});
-    if(n%(sparse?4:2)===0||hot&&n===15)drum({noise:'highpass',cutoff:6060,dur:n===14?.126:.043,
-      amp:n%4?.095:.062,pan:n%4?.34:.17});
-    if(b.i%4===3&&[11,13,15].includes(n))drum({from:[201,155,108][[11,13,15].indexOf(n)],to:65,dur:.14,amp:.24,pan:(n-13)*.21});
+    if(active&&fill&&n===15)hit('kitKick',.16,.45,0,.012);
   }
 
   silenceCue(){
@@ -1658,8 +1723,9 @@ class SoundEngine {
     this.setPlaying(false);this.setLevel(0);this.opening=true;this.setView('orbit');
     const at=this.ctx.currentTime+.025;
     if(withIdent){
-      for(const [offset,note,length,pan] of [[0,50,.50,-.22],[.19,57,.55,.20],[.44,64,.54,-.12],[.65,65,.74,.12]]){
-        this.voice({at:at+offset,from:hz(note),dur:length,amp:.23,type:'keys',pan,hold:.26,bus:this.cues});
+      const stamp=this.arrangement==='breaks'?[[0,38,.77,0],[.145,57,.42,-.35],[.43,64,.71,.19]]:[[0,50,1.1,-.18],[.042,60,.97,.28],[.087,64,1.03,-.10],[.52,69,.68,.27]];
+      for(const [offset,note,length,pan] of stamp){
+        this.voice({at:at+offset,from:hz(note),dur:length,amp:.26,type:this.arrangement==='breaks'?'pick':'tine',pan,hold:.59,bus:this.cues});
       }
       this.cueEnd=at+1.39;
     }
@@ -1694,18 +1760,18 @@ class SoundEngine {
     const phrase=kind==='launch'?entries[this.level]:kind==='clear'?endings[motif]:loss;
     const sound=(offset,note,len,amp,type,pan,filter)=>this.voice({at:at+offset*u,from:hz(root+note),dur:len*u,
       amp,type,pan,cutoff:filter,hold:.56,attack:.012,bus:this.cues});
-    for(const [step,note,len] of phrase){
-      sound(step,note,len,.24,kind==='launch'?'horn':'sawtooth',-.19,kind==='lose'?990:2650);
-      sound(step,note+.065,len*.95,.12,'triangle',.24,2400);
-    }
+    const breaks=this.arrangement==='breaks';
+    for(const [step,note,len] of phrase)sound(step,note,len*1.12,.31,breaks?'pick':'tine',-.13,kind==='lose'?1300:3800);
     if(kind==='launch'){
-      sound(0,-12,9,.18,'strings',-.45,1800);sound(4,-5,8,.13,'strings',.44,2150);
-      for(const [i,note] of [7,12,14].entries())sound(6+i*2,note+12,3,.10,'keys',.24-i*.20,3800);
-      this.voice({at,from:hz(root-12)*1.42,to:hz(root-12),dur:5*u,amp:.32,bus:this.cues});
+      sound(0,-12,8,.39,'fret',0,1700);
+      sound(7,7,4,.16,breaks?'tine':'pick',-.38,2350);
+      sound(7.14,14,4,.10,breaks?'tine':'pick',.32,2650);
+      this.voice({at,dur:.28,amp:.72,type:'kitKick',hold:.7,bus:this.cues});
+      this.voice({at:at+(breaks?10:12)*u,dur:.16,amp:.29,type:'kitSnare',hold:.5,bus:this.cues});
     }
     const last=phrase.at(-1);
     for(const [i,interval] of (kind==='lose'?[-12,-6,3]:kind==='clear'?[-12,4,11,14]:[-12,7]).entries())
-      sound(last[0]+i*.12,interval,last[2],.097,'sawtooth',(i-1)*.22,kind==='lose'?820:1510);
+      sound(last[0]+i*.12,interval,last[2],.13,kind==='lose'?'fret':'tine',(i-1)*.22,kind==='lose'?1100:2550);
     this.cueEnd=at+(last[0]+last[2]+1)*u;
     return this.cueEnd;
   }
@@ -1748,13 +1814,13 @@ class SoundEngine {
       case 'radar': tone(440,452,.11,.18,'square',0,0,1200);tone(560,575,.15,.18,'square',.17,0,1250);break;
       case 'sweep': tone(642,218,.12,.14,'sawtooth',0,0,1320);break;
       case 'bombDrop': tone(318,103,.15,.14,'triangle',0,0,1100);break;
-      case 'shot': tone(810, 260, .045, .064, 'triangle'); break;
+      case 'shot': hiss(.026,.095,2600);tone(240,98,.064,.10,'sine');break;
       case 'chargeReady': phrase([67,74,86],.04,.16,.15,'sine'); break;
-      case 'chargeFire': tone(880,65,.28,.32,'sawtooth',0,0,1450); hiss(.20,.22,1800); break;
-      case 'chargeFull': tone(1175,52,.49,.39,'sawtooth',0,0,1900); tone(138,36,.58,.42,'sine'); hiss(.40,.38,1750); break;
+      case 'chargeFire': hiss(.14,.30,1990);tone(221,49,.23,.39,'triangle');hiss(.08,.14,3100,'highpass',.06);break;
+      case 'chargeFull': hiss(.10,.48,2170);tone(171,43,.42,.48,'sine');hiss(.32,.25,1100,'bandpass',.035);tone(360,90,.17,.14,'triangle',.08,.22);break;
       case 'hit': hiss(.053, .195, 3300); tone(224, 105, .049, .14); break;
       case 'down': hiss(.23, .38, 1030, 'lowpass'); tone(155, 36, .27, .34); break;
-      case 'pickup': phrase([76, 83, 88], .057, .16, .22); break;
+      case 'pickup': tone(hz(74),0,.17,.22,'tine',0,-.16);tone(hz(81),0,.21,.13,'tine',.047,.20);break;
       case 'shift':
         if (this.view === 'flank') phrase([76, 83, 79], .045, .19, .24, 'sine');
         else tone(this.view === 'dive' ? 1280 : 225, this.view === 'dive' ? 205 : 1310, .34, .25, 'sine');
@@ -2159,7 +2225,7 @@ return {SIGILS,GATE_LANES,CROWN_APPROACH,ARCHIVE_ROOMS,startArchive,archiveStone
 const flightModule=(()=>{
 const {advanceExpedition,startArchive}=expeditionModule;
 const {DECK,newRun,setupOperation,advanceOperation,updateSupport}=campaignModule;
-const VERSION = '3.1.0';
+const VERSION = '3.2.0';
 const DIFFICULTIES = [
   {id:'easy',name:'Easy',fireRate:1,projectileSpeed:1,lockTime:1,openingTime:1,escapeTime:90,nodeHP:22,plateHP:22},
   {id:'normal',name:'Normal',fireRate:1.26,projectileSpeed:1.15,lockTime:.88,openingTime:.95,escapeTime:82,nodeHP:30,plateHP:28},
@@ -4123,48 +4189,6 @@ function flyDemo(d,dt){
 
 return {makeDemo,flyDemo};
 })();
-const letteringModule=(()=>{
-// Hand-drawn brush paths for the two-character 航路 lettering study.
-// Each point gives the centre and pressure of the brush in a 280 × 110 frame.
-function drawFlightLettering(canvas){
-  const c=canvas.getContext('2d'),paths=[
-    [[43,11,1],[38,17,5],[29,22,2]],[[29,22,4],[26,47,4],[23,65,3.4],[13,86,.5]],
-    [[29,25,2],[47,21,3.2],[50,23,4],[47,64,4.1],[44,83,3.5],[34,77,.4]],
-    [[32,31,1],[38,39,3],[39,42,.7]],[[14,54,.6],[28,51,3.2],[51,47,2.7],[57,45,.3]],
-    [[31,57,1],[37,64,3],[38,68,.4]],[[72,11,.6],[80,18,4],[81,23,1]],
-    [[55,36,.9],[69,32,3.5],[96,27,3],[110,25,.5]],
-    [[67,45,3.4],[65,63,4.3],[59,75,3],[48,86,.4]],
-    [[67,45,1.6],[85,40,4],[88,43,4.4],[84,67,4.2],[85,77,3.7],[98,77,4],[111,72,2.4],[116,60,.4]],
-    [[138,24,3.3],[139,41,3.8],[139,46,1.1]],[[138,25,1.2],[159,21,3.3],[161,23,3.9],[157,40,3.3]],
-    [[139,44,1.2],[158,40,3.2]],[[149,44,3],[147,71,3]],[[149,56,1.4],[163,51,3],[167,49,.4]],
-    [[133,56,1.5],[133,74,3.5]],[[123,82,.4],[138,77,4],[151,70,3.8],[169,61,.5]],
-    [[193,10,1],[189,19,4.8],[182,29,4],[169,40,.4]],
-    [[187,24,1.5],[210,19,3.5],[213,21,4],[202,34,4.5],[186,47,4],[166,58,.5]],
-    [[183,31,.8],[196,40,3],[213,46,4.2],[230,49,4.6],[250,46,.4]],
-    [[183,58,3.2],[184,77,3.6],[185,85,1]],[[183,59,1.2],[212,53,4],[215,56,4.4],[210,76,3.6]],
-    [[184,81,1.6],[201,78,4],[219,75,2.6],[229,73,.3]]
-  ];
-  c.clearRect(0,0,canvas.width,canvas.height);c.save();c.scale(canvas.width/260,canvas.height/100);
-  c.translate(3,3);c.transform(1,-.025,-.07,1,0,4);
-  for(const path of paths){
-    for(let i=1;i<path.length;i++){
-      const a=path[i-1],b=path[i],length=Math.hypot(b[0]-a[0],b[1]-a[1]),steps=Math.ceil(length*2);
-      for(let s=0;s<=steps;s++){
-        const t=s/steps,x=a[0]+(b[0]-a[0])*t,y=a[1]+(b[1]-a[1])*t;
-        const radius=a[2]+(b[2]-a[2])*t;
-        c.fillStyle='#eff4e8';c.beginPath();c.ellipse(x,y,radius*1.30,radius*.78,-.52,0,Math.PI*2);c.fill();
-      }
-      if(length>15){
-        c.strokeStyle='#537170';c.lineWidth=.38;c.beginPath();c.moveTo(a[0]+2,a[1]-1.7);
-        c.lineTo(a[0]+(b[0]-a[0])*.76+1,a[1]+(b[1]-a[1])*.76-2);c.stroke();
-      }
-    }
-  }
-  c.restore();
-}
-
-return {drawFlightLettering};
-})();
 const appModule=(()=>{
 const {Flight, SECTORS, ARMS, VIEWS, UPGRADES, FLAGSHIP_APPROACH, ESCORT_TIME, EFFECT_TIME, DIFFICULTIES, difficultyFor}=flightModule;
 const {scene,extraction,failureScene,project}=renderModule;
@@ -4176,9 +4200,8 @@ const {drawArchiveRibbon}=spectacleModule;
 const {SIGILS, ARCHIVE_ROOMS, CROWN_APPROACH, archiveStoneIndex}=expeditionModule;
 const {OPERATIONS,TIDE_LENGTH,AID_SECONDS,DECK,TIDE,RAIL,nextLeg,phaseOf,operationOf}=campaignModule;
 const {flightSnapshot,restoreFlight,putEntry}=logbookModule;
-const {drawFlightLettering}=letteringModule;
+const {MUSIC}=musicModule;
 const $=q=>document.getElementById(q);
-drawFlightLettering($('brushMark'));
 function setText(id,value){const el=$(id);if(el.textContent!==value)el.textContent=value;}
 const drawings={
  deck:'<path d="m3 10 9-6 9 6-9 6zM4 15l8 5 8-5"/>',
@@ -4221,7 +4244,8 @@ let autoFire=book.autoFire===true,stick=null,gearTap=null,gearPress=null;
 const padFeels=[{name:'精密',radius:1.17},{name:'標準',radius:1},{name:'機敏',radius:.79}];
 let padFeel=Number.isInteger(book.padFeel)&&padFeels[book.padFeel]?book.padFeel:1;
 let dialogPage='',preview=null,signalAfter=0;
-let openingWanted=false,openingShown=false,markUntil=0;
+let openingWanted=false,openingShown=false;
+sound.arrangement=book.arrangement==='fusion'?'fusion':'breaks';
 const touch=()=>matchMedia('(any-pointer:coarse)').matches;
 const isPractice=()=>f instanceof TrainingFlight;
 const mixValue=(v,d)=>Number.isFinite(v)?Math.max(0,Math.min(1,v)):d;
@@ -4263,7 +4287,6 @@ function previewLoadout(){
   previewChoice=true;demoClock=0;
 }
 function drawDemo(dt){
-  $('openingMark').hidden=performance.now()>=markUntil;
   demo.acc+=dt;while(demo.acc>=1/60){flyDemo(demo,1/60);demo.acc-=1/60;}
   const f=demo.f,s=SECTORS[f.sector];demoClock+=dt;
   if(f.state==='clear'||f.state==='withdrawn')extraction($('game'),f,demo.outro);else if(f.state==='lost')failureScene($('game'),f,demo.outro);else scene($('game'),f);
@@ -4321,12 +4344,11 @@ function openingLabel(){
 function playOpening(){
   if(f||preview||!openingWanted||muted||document.hidden||sound.ctx?.state!=='running')return;
   sound.startOpening(!openingShown);
-  if(!openingShown)markUntil=performance.now()+2700;
   openingShown=true;
 }
 $('standby').onclick=async()=>{
   openingWanted=!openingWanted;openingLabel();
-  if(!openingWanted){sound.setPlaying(false);sound.silenceCue();markUntil=0;return;}
+  if(!openingWanted){sound.setPlaying(false);sound.silenceCue();return;}
   if(muted){muted=false;book.muted=false;remember();sound.setMuted(false);}
   if(await sound.unlock())playOpening();else{openingWanted=false;openingLabel();setText('openingLabel','♪ 音の再生を試す');}
 };
@@ -4561,7 +4583,7 @@ function installHelp(){
   return '<p>'+(standalone?'ホーム画面から起動しています。':apple?'共有メニューを開き「ホーム画面に追加」を選んでください。':'ブラウザーのメニューから「アプリをインストール」または「ホーム画面に追加」を選べます。対応ブラウザーで利用できます。')+'</p><p id="offlineState">'+(offlineReady?'オフライン起動の準備ができました。':navigator.serviceWorker?'初回のオフライン準備には接続が必要です。':'このブラウザーではオフライン保存を利用できません。')+'</p>';
 }
 if('serviceWorker' in navigator&&['https:','http:'].includes(location.protocol)){
-  navigator.serviceWorker.register(document.documentElement.dataset.worker+'?v=3.1.0',{updateViaCache:'none'}).then(()=>navigator.serviceWorker.ready).then(()=>{
+  navigator.serviceWorker.register(document.documentElement.dataset.worker+'?v=3.2.0',{updateViaCache:'none'}).then(()=>navigator.serviceWorker.ready).then(()=>{
     offlineReady=true;if(dialogPage==='install'&&$('offlineState'))$('offlineState').textContent='オフライン起動の準備ができました。';
   }).catch(()=>{});
 }
@@ -4577,6 +4599,10 @@ function lessonList(){
     '<button data-drill="'+i+'"><span>'+String(i+1).padStart(2,'0')+'</span><b>'+l.title+'</b><small>'+(completed.includes(l.id)?'修了':'練習する')+'</small></button>').join('')+'</div>';
 }
 function drawSound(){
+  if(preview?.ends&&sound.ctx.currentTime>=preview.ends)stopPreview();
+  for(const btn of document.querySelectorAll('[data-mix]'))btn.setAttribute('aria-pressed',String(btn.dataset.mix===sound.arrangement));
+  const label=sound.arrangement==='fusion'?'B フュージョン':'A ブレイクビーツ';
+  setText('auditionState',sound.failed?'音声を開始できません。再生ボタンで再試行できます。':preview?.mix?'試聴中　'+label:'飛行時の編曲　'+label);
   const s=sound.musicSignal();
   $('signalState').textContent=s.label;$('audioMeter').value=s.level;
   $('flightSoundLabel').textContent=s.label;
@@ -4586,24 +4612,34 @@ function drawSound(){
   $('musicMix').value=Math.round(musicVol*100);$('effectMix').value=Math.round(fxVol*100);
   $('musicValue').textContent=Math.round(musicVol*100)+'%';$('fxValue').textContent=Math.round(fxVol*100)+'%';
 }
-function stopPreview(){
+function stopPreview(returnToOpening=true){
   if(!preview)return;
-  sound.setPlaying(false);sound.setLevel(preview.level);sound.step=preview.step;sound.boss=preview.boss;sound.pendingClimax=preview.pending;sound.setView(preview.view);
-  preview=null;sound.setMuted(muted);playOpening();
+  const prior=preview;preview=null;
+  sound.setPlaying(false);sound.setLevel(prior.level);sound.step=prior.step;sound.boss=prior.boss;
+  sound.pendingClimax=prior.pending;sound.sceneTone=prior.scene;sound.setView(prior.view);
+  sound.setMuted(muted);if(returnToOpening)playOpening();
 }
-$('previewPart').onchange=()=>{if(preview){sound.setLevel(f?.sector??selected);sound.boss=$('previewPart').value==='boss';sound.step=sound.boss?0:64;}};
-$('previewBgm').onclick=()=>{
-  if(preview&&sound.ctx?.state==='running'&&!sound.failed){stopPreview();drawSound();return;}
-  if(!preview){
-    preview={level:sound.level,step:sound.step,boss:sound.boss,pending:sound.pendingClimax,view:sound.view};
-    if(sound.ctx)sound.stopVoices(sound.fx);
-    sound.setLevel(isPractice()?0:f?.sector??selected);sound.boss=$('previewPart').value==='boss';
-    // Begin on the main theme for an immediately recognisable listening check.
-    sound.step=sound.boss?0:4*16;
-  }
+async function previewScene(mix=null){
+  stopPreview(false);
+  const prior=preview={level:sound.level,step:sound.step,boss:sound.boss,pending:sound.pendingClimax,view:sound.view,scene:sound.sceneTone,mix};
+  if(mix){book.arrangement=sound.arrangement=mix;remember();}
   if(muted){muted=false;book.muted=false;remember();}
-  sound.setMuted(false);const unlocking=sound.unlock();sound.setPlaying(true);drawSound();unlocking.then(drawSound);
-};
+  sound.setMuted(false);sound.setPlaying(false);
+  const ok=await sound.unlock();
+  if(preview!==prior)return;
+  if(!ok){stopPreview(false);drawSound();return;}
+  sound.stopVoices(sound.fx);sound.setLevel(mix?0:f?.sector??selected);
+  if(mix){
+    sound.setView('orbit');sound.startRoute();
+    prior.ends=sound.musicEntry+8*16*15/MUSIC[0].bpm;
+  }else{
+    sound.boss=$('previewPart').value==='boss';sound.step=sound.boss?0:64;sound.setPlaying(true);
+  }
+  drawSound();
+}
+for(const btn of document.querySelectorAll('[data-mix]'))btn.onclick=()=>previewScene(btn.dataset.mix);
+$('previewPart').onchange=()=>{if(preview)previewScene();};
+$('previewBgm').onclick=()=>{if(preview){stopPreview();drawSound();}else previewScene();};
 $('muteAll').onclick=()=>{
   if(preview)stopPreview();muted=!muted;book.muted=muted;remember();syncDeck();drawSound();
 };
@@ -4619,7 +4655,6 @@ $('repeatLesson').onclick=()=>startPractice(f.index);
 $('nextLesson').onclick=()=>{if(!isPractice()||!f.done)return;if(f.index+1<LESSONS.length)startPractice(f.index+1);else{toDeck();launch();}};
 
 function activeUI(on){
-  $('openingMark').hidden=true;markUntil=0;
   document.body.classList.toggle('flying',on);
   $('mask').classList.toggle('departing',false);$('mask').classList.toggle('lost',false);$('mask').classList.toggle('aboveWreck',false);departure=null;lossTime=0;
   $('hitLabel').hidden=true;$('entryCard').hidden=true;
@@ -4938,6 +4973,7 @@ function tick(now){
   }else if(!document.hidden&&!$('dialog').open){drawDemo(dt);}
 }
 syncDeck();drawDemo(0);requestAnimationFrame(tick);
+if(new URLSearchParams(location.search).get('listen')==='1')showDialog('sound');
 
 return {};
 })();

@@ -1,16 +1,15 @@
-import {Flight, SECTORS, ARMS, VIEWS, UPGRADES, FLAGSHIP_APPROACH, ESCORT_TIME, EFFECT_TIME, DIFFICULTIES, difficultyFor} from './flight.js?v=3.1.0';
-import {scene,extraction,failureScene,project} from './render.js?v=3.1.0';
-import {dragTarget} from './geometry.js?v=3.1.0';
-import {SoundEngine} from './audio.js?v=3.1.0';
-import {TrainingFlight,LESSONS} from './training.js?v=3.1.0';
-import {makeDemo,flyDemo} from './attract.js?v=3.1.0';
-import {drawArchiveRibbon} from './spectacle.js?v=3.1.0';
-import {SIGILS, ARCHIVE_ROOMS, CROWN_APPROACH, archiveStoneIndex} from './expedition.js?v=3.1.0';
-import {OPERATIONS,TIDE_LENGTH,AID_SECONDS,DECK,TIDE,RAIL,nextLeg,phaseOf,operationOf} from './campaign.js?v=3.1.0';
-import {flightSnapshot,restoreFlight,putEntry} from './logbook.js?v=3.1.0';
-import {drawFlightLettering} from './lettering.js?v=3.1.0';
+import {Flight, SECTORS, ARMS, VIEWS, UPGRADES, FLAGSHIP_APPROACH, ESCORT_TIME, EFFECT_TIME, DIFFICULTIES, difficultyFor} from './flight.js?v=3.2.0';
+import {scene,extraction,failureScene,project} from './render.js?v=3.2.0';
+import {dragTarget} from './geometry.js?v=3.2.0';
+import {SoundEngine} from './audio.js?v=3.2.0';
+import {TrainingFlight,LESSONS} from './training.js?v=3.2.0';
+import {makeDemo,flyDemo} from './attract.js?v=3.2.0';
+import {drawArchiveRibbon} from './spectacle.js?v=3.2.0';
+import {SIGILS, ARCHIVE_ROOMS, CROWN_APPROACH, archiveStoneIndex} from './expedition.js?v=3.2.0';
+import {OPERATIONS,TIDE_LENGTH,AID_SECONDS,DECK,TIDE,RAIL,nextLeg,phaseOf,operationOf} from './campaign.js?v=3.2.0';
+import {flightSnapshot,restoreFlight,putEntry} from './logbook.js?v=3.2.0';
+import {MUSIC} from './music.js?v=3.2.0';
 const $=q=>document.getElementById(q);
-drawFlightLettering($('brushMark'));
 function setText(id,value){const el=$(id);if(el.textContent!==value)el.textContent=value;}
 const drawings={
  deck:'<path d="m3 10 9-6 9 6-9 6zM4 15l8 5 8-5"/>',
@@ -53,7 +52,8 @@ let autoFire=book.autoFire===true,stick=null,gearTap=null,gearPress=null;
 const padFeels=[{name:'精密',radius:1.17},{name:'標準',radius:1},{name:'機敏',radius:.79}];
 let padFeel=Number.isInteger(book.padFeel)&&padFeels[book.padFeel]?book.padFeel:1;
 let dialogPage='',preview=null,signalAfter=0;
-let openingWanted=false,openingShown=false,markUntil=0;
+let openingWanted=false,openingShown=false;
+sound.arrangement=book.arrangement==='fusion'?'fusion':'breaks';
 const touch=()=>matchMedia('(any-pointer:coarse)').matches;
 const isPractice=()=>f instanceof TrainingFlight;
 const mixValue=(v,d)=>Number.isFinite(v)?Math.max(0,Math.min(1,v)):d;
@@ -95,7 +95,6 @@ function previewLoadout(){
   previewChoice=true;demoClock=0;
 }
 function drawDemo(dt){
-  $('openingMark').hidden=performance.now()>=markUntil;
   demo.acc+=dt;while(demo.acc>=1/60){flyDemo(demo,1/60);demo.acc-=1/60;}
   const f=demo.f,s=SECTORS[f.sector];demoClock+=dt;
   if(f.state==='clear'||f.state==='withdrawn')extraction($('game'),f,demo.outro);else if(f.state==='lost')failureScene($('game'),f,demo.outro);else scene($('game'),f);
@@ -153,12 +152,11 @@ function openingLabel(){
 function playOpening(){
   if(f||preview||!openingWanted||muted||document.hidden||sound.ctx?.state!=='running')return;
   sound.startOpening(!openingShown);
-  if(!openingShown)markUntil=performance.now()+2700;
   openingShown=true;
 }
 $('standby').onclick=async()=>{
   openingWanted=!openingWanted;openingLabel();
-  if(!openingWanted){sound.setPlaying(false);sound.silenceCue();markUntil=0;return;}
+  if(!openingWanted){sound.setPlaying(false);sound.silenceCue();return;}
   if(muted){muted=false;book.muted=false;remember();sound.setMuted(false);}
   if(await sound.unlock())playOpening();else{openingWanted=false;openingLabel();setText('openingLabel','♪ 音の再生を試す');}
 };
@@ -393,7 +391,7 @@ function installHelp(){
   return '<p>'+(standalone?'ホーム画面から起動しています。':apple?'共有メニューを開き「ホーム画面に追加」を選んでください。':'ブラウザーのメニューから「アプリをインストール」または「ホーム画面に追加」を選べます。対応ブラウザーで利用できます。')+'</p><p id="offlineState">'+(offlineReady?'オフライン起動の準備ができました。':navigator.serviceWorker?'初回のオフライン準備には接続が必要です。':'このブラウザーではオフライン保存を利用できません。')+'</p>';
 }
 if('serviceWorker' in navigator&&['https:','http:'].includes(location.protocol)){
-  navigator.serviceWorker.register(document.documentElement.dataset.worker+'?v=3.1.0',{updateViaCache:'none'}).then(()=>navigator.serviceWorker.ready).then(()=>{
+  navigator.serviceWorker.register(document.documentElement.dataset.worker+'?v=3.2.0',{updateViaCache:'none'}).then(()=>navigator.serviceWorker.ready).then(()=>{
     offlineReady=true;if(dialogPage==='install'&&$('offlineState'))$('offlineState').textContent='オフライン起動の準備ができました。';
   }).catch(()=>{});
 }
@@ -409,6 +407,10 @@ function lessonList(){
     '<button data-drill="'+i+'"><span>'+String(i+1).padStart(2,'0')+'</span><b>'+l.title+'</b><small>'+(completed.includes(l.id)?'修了':'練習する')+'</small></button>').join('')+'</div>';
 }
 function drawSound(){
+  if(preview?.ends&&sound.ctx.currentTime>=preview.ends)stopPreview();
+  for(const btn of document.querySelectorAll('[data-mix]'))btn.setAttribute('aria-pressed',String(btn.dataset.mix===sound.arrangement));
+  const label=sound.arrangement==='fusion'?'B フュージョン':'A ブレイクビーツ';
+  setText('auditionState',sound.failed?'音声を開始できません。再生ボタンで再試行できます。':preview?.mix?'試聴中　'+label:'飛行時の編曲　'+label);
   const s=sound.musicSignal();
   $('signalState').textContent=s.label;$('audioMeter').value=s.level;
   $('flightSoundLabel').textContent=s.label;
@@ -418,24 +420,34 @@ function drawSound(){
   $('musicMix').value=Math.round(musicVol*100);$('effectMix').value=Math.round(fxVol*100);
   $('musicValue').textContent=Math.round(musicVol*100)+'%';$('fxValue').textContent=Math.round(fxVol*100)+'%';
 }
-function stopPreview(){
+function stopPreview(returnToOpening=true){
   if(!preview)return;
-  sound.setPlaying(false);sound.setLevel(preview.level);sound.step=preview.step;sound.boss=preview.boss;sound.pendingClimax=preview.pending;sound.setView(preview.view);
-  preview=null;sound.setMuted(muted);playOpening();
+  const prior=preview;preview=null;
+  sound.setPlaying(false);sound.setLevel(prior.level);sound.step=prior.step;sound.boss=prior.boss;
+  sound.pendingClimax=prior.pending;sound.sceneTone=prior.scene;sound.setView(prior.view);
+  sound.setMuted(muted);if(returnToOpening)playOpening();
 }
-$('previewPart').onchange=()=>{if(preview){sound.setLevel(f?.sector??selected);sound.boss=$('previewPart').value==='boss';sound.step=sound.boss?0:64;}};
-$('previewBgm').onclick=()=>{
-  if(preview&&sound.ctx?.state==='running'&&!sound.failed){stopPreview();drawSound();return;}
-  if(!preview){
-    preview={level:sound.level,step:sound.step,boss:sound.boss,pending:sound.pendingClimax,view:sound.view};
-    if(sound.ctx)sound.stopVoices(sound.fx);
-    sound.setLevel(isPractice()?0:f?.sector??selected);sound.boss=$('previewPart').value==='boss';
-    // Begin on the main theme for an immediately recognisable listening check.
-    sound.step=sound.boss?0:4*16;
-  }
+async function previewScene(mix=null){
+  stopPreview(false);
+  const prior=preview={level:sound.level,step:sound.step,boss:sound.boss,pending:sound.pendingClimax,view:sound.view,scene:sound.sceneTone,mix};
+  if(mix){book.arrangement=sound.arrangement=mix;remember();}
   if(muted){muted=false;book.muted=false;remember();}
-  sound.setMuted(false);const unlocking=sound.unlock();sound.setPlaying(true);drawSound();unlocking.then(drawSound);
-};
+  sound.setMuted(false);sound.setPlaying(false);
+  const ok=await sound.unlock();
+  if(preview!==prior)return;
+  if(!ok){stopPreview(false);drawSound();return;}
+  sound.stopVoices(sound.fx);sound.setLevel(mix?0:f?.sector??selected);
+  if(mix){
+    sound.setView('orbit');sound.startRoute();
+    prior.ends=sound.musicEntry+8*16*15/MUSIC[0].bpm;
+  }else{
+    sound.boss=$('previewPart').value==='boss';sound.step=sound.boss?0:64;sound.setPlaying(true);
+  }
+  drawSound();
+}
+for(const btn of document.querySelectorAll('[data-mix]'))btn.onclick=()=>previewScene(btn.dataset.mix);
+$('previewPart').onchange=()=>{if(preview)previewScene();};
+$('previewBgm').onclick=()=>{if(preview){stopPreview();drawSound();}else previewScene();};
 $('muteAll').onclick=()=>{
   if(preview)stopPreview();muted=!muted;book.muted=muted;remember();syncDeck();drawSound();
 };
@@ -451,7 +463,6 @@ $('repeatLesson').onclick=()=>startPractice(f.index);
 $('nextLesson').onclick=()=>{if(!isPractice()||!f.done)return;if(f.index+1<LESSONS.length)startPractice(f.index+1);else{toDeck();launch();}};
 
 function activeUI(on){
-  $('openingMark').hidden=true;markUntil=0;
   document.body.classList.toggle('flying',on);
   $('mask').classList.toggle('departing',false);$('mask').classList.toggle('lost',false);$('mask').classList.toggle('aboveWreck',false);departure=null;lossTime=0;
   $('hitLabel').hidden=true;$('entryCard').hidden=true;
@@ -770,3 +781,4 @@ function tick(now){
   }else if(!document.hidden&&!$('dialog').open){drawDemo(dt);}
 }
 syncDeck();drawDemo(0);requestAnimationFrame(tick);
+if(new URLSearchParams(location.search).get('listen')==='1')showDialog('sound');
