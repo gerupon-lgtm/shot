@@ -5,6 +5,11 @@ export const NEAR=.045;
 export const SKYLINE=.35;
 export const DROP=(.805-SKYLINE)*EYE_OFFSET;
 export const focalLength=(w,h)=>Math.min(w*.56,h*.96);
+// The route fills the playable rectangle. A rigid object uses a single pixel scale on all axes.
+export const modelUnit=(w,h)=>Math.min(w*.52,h*.69,355);
+export const chaseZoom=z=>Math.max(.38,.56+.50*(1-z));
+const sidePitch=.53,sideLift=Math.sqrt(1-sidePitch**2);
+const topPitch=.94,topLift=Math.sqrt(1-topPitch**2);
 export function cockpitPoint(x,z,w,h,pilot,y=AIR){
   const focal=focalLength(w,h),d=Math.max(NEAR,z-pilot.z+EYE_OFFSET);
   return {x:w*.5+(x-pilot.x)*focal/d,y:h*SKYLINE+(h*DROP+(AIR-y)*focal)/d,s:.85/d};
@@ -12,19 +17,46 @@ export function cockpitPoint(x,z,w,h,pilot,y=AIR){
 export function projectPoint(view,x,z,w,h,pilot,y=AIR){
   const lift=y-AIR;
   if(view==='cockpit')return cockpitPoint(x,z,w,h,pilot,y);
-  if(view==='flank')return {x:w*(.075+.85*z+.025*lift),y:h*(.49-.363*x-.034*z-.52*lift),s:.87+x*.07};
+  const unit=modelUnit(w,h);
+  if(view==='flank')return {x:w*(.075+.85*z),y:h*(.54-.30*x)-lift*unit*sideLift,s:.87-x*.07};
   if(view==='dive'){
-    const near=1-z,k=.24+.84*near;
+    const near=1-z,k=chaseZoom(z);
     return {x:w*(.5+x*k*.47),y:h*(.19+.73*near*(.43+.57*near))-
-      lift*Math.min(w*.72,h*.91)*Math.max(.20,k),s:.44+.67*near};
+      lift*unit*.80*k,s:k};
   }
-  return {x:w*(.5+.445*x+.048*lift),y:h*(.915-.815*z-.29*lift),s:.83};
+  return {x:w*(.5+.445*x),y:h*(.915-.815*z)-lift*unit*topLift,s:.83};
 }
-function order(view,x,y,z){
+// Touch displacements are fractions of the field. Cockpit uses a relative control stick.
+export function dragTarget(view,x,z,dx,dy){
+  if(view==='flank')return {x:x-dy/.30,z:z+dx/.85};
+  if(view!=='dive')return {x:x+dx/.445,z:z-dy/.815};
+  const origin=projectPoint(view,x,z,1,1);
+  const near=(Math.sqrt(Math.max(0,.43**2+4*.57*(origin.y+dy-.19)/.73))-.43)/1.14;
+  const targetZ=1-near;
+  return {x:(origin.x+dx-.5)/(.47*chaseZoom(targetZ)),z:targetZ};
+}
+function order(view,x,y,z,w,h){
   if(view==='cockpit')return z;
-  if(view==='flank')return 1.43*x-y-.03*z;
-  if(view==='orbit')return .108*x+.356*z-y;
-  return z-.65*y;
+  const unit=modelUnit(w,h);
+  if(view==='flank')return h*.30*x/unit*sideLift/sidePitch-y*sidePitch;
+  if(view==='orbit')return h*.815*z/unit*topLift/topPitch-y*topPitch;
+  return -h*.73*(1-z)*(.43+.57*(1-z))/unit*.80/.60-y*.60*chaseZoom(z);
+}
+// Screen and depth axes come from the same camera angle. Local lengths never depend on
+// how far apart two gameplay lanes happen to be on a phone or a desktop.
+function modelFrame(view,cx,cz,cy,w,h,pilot){
+  if(view==='cockpit')return {project:(x,z,y)=>cockpitPoint(x,z,w,h,pilot,y),depth:(x,y,z)=>z};
+  const centre=projectPoint(view,cx,cz,w,h,pilot,cy),side=view==='flank';
+  const scale=modelUnit(w,h)*(view==='dive'?chaseZoom(cz):1);
+  const pitch=side?sidePitch:view==='dive'?.60:topPitch,lift=side?sideLift:view==='dive'?.80:topLift;
+  const originDepth=order(view,cx,cy,cz,w,h);
+  return {
+    project(x,z,y){
+      const across=side?z-cz:x-cx,along=side?x-cx:z-cz;
+      return {x:centre.x+across*scale,y:centre.y-scale*(along*pitch+(y-cy)*lift),s:centre.s};
+    },
+    depth(x,y,z){return originDepth+((side?x-cx:z-cz)*lift-(y-cy)*pitch)*(view==='dive'?chaseZoom(cz):1);}
+  };
 }
 function clipped(points,z,above){
   const output=[];let prev=points.at(-1),inside=above?prev[2]>=z:prev[2]<=z;
@@ -52,12 +84,42 @@ function shade(color,light){
 export class World {
   constructor(c,view,pilot,w,h,project,walls=[],half=0,old=null,blend=1){
     this.c=c;this.view=view;this.w=w;this.h=h;this.project=project;this.layers=[];
-    this.old=old;this.blend=blend;this.cameraZ=pilot.z-EYE_OFFSET;
+    this.old=old;this.blend=blend;this.pilot=pilot;this.cameraZ=pilot.z-EYE_OFFSET;
     this.planes=view==='cockpit'?walls.flatMap(b=>[b.z-half,b.z+half]):[];
   }
   depth(x,y,z){
-    const d=order(this.view,x,y,z);
-    return this.old&&this.blend<1?d*this.blend+order(this.old,x,y,z)*(1-this.blend):d;
+    const d=order(this.view,x,y,z,this.w,this.h);
+    return this.old&&this.blend<1?d*this.blend+order(this.old,x,y,z,this.w,this.h)*(1-this.blend):d;
+  }
+  model(x,z,y=AIR,measure=false){
+    const model=Object.create(this);
+    if(measure)model.bounds={bottom:-Infinity};
+    if(this.view==='cockpit'&&(!this.old||this.blend>=1))return model;
+    const frame=v=>modelFrame(v,x,z,y,this.w,this.h,this.pilot);
+    const to=frame(this.view);
+    model.project=to.project;model.depth=to.depth;
+    if(this.old&&this.blend<1){
+      const from=frame(this.old),t=this.blend;
+      model.project=(x,z,y)=>{
+        const a=from.project(x,z,y),b=to.project(x,z,y);
+        return {x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t,s:a.s+(b.s-a.s)*t};
+      };
+      model.depth=(x,y,z)=>from.depth(x,y,z)*(1-t)+to.depth(x,y,z)*t;
+    }
+    return model;
+  }
+  // A support has one end bolted to the hull and the other to a target on the route.
+  joint(hull,pod,ax,az,bx,bz){
+    if(this.view==='cockpit'&&(!this.old||this.blend>=1))return this;
+    const dx=bx-ax,dz=bz-az,length2=dx*dx+dz*dz;
+    const along=(x,z)=>Math.max(0,Math.min(1,((x-ax)*dx+(z-az)*dz)/length2));
+    const joint=Object.create(this);
+    joint.project=(x,z,y)=>{
+      const u=along(x,z),a=hull.project(x,z,y),b=pod.project(x,z,y);
+      return {x:a.x+(b.x-a.x)*u,y:a.y+(b.y-a.y)*u};
+    };
+    joint.depth=(x,y,z)=>{const u=along(x,z);return hull.depth(x,y,z)*(1-u)+pod.depth(x,y,z)*u;};
+    return joint;
   }
   at(x,z,y,paint,bias=0){
     if(this.view==='cockpit'&&z<this.cameraZ+NEAR)return;
@@ -117,6 +179,7 @@ export class World {
         for(const p of screen){area+=prev.x*p.y-prev.y*p.x;prev=p;}
         if(this.view==='flank'?area>=0:area<=0)continue;
       }
+      if(this.bounds)this.bounds.bottom=Math.max(this.bounds.bottom,maxY);
       let paint=fill;
       if(lit&&(maxX-minX)*(maxY-minY)>120){
         const c=this.c,gradient=c.createLinearGradient(minX,minY,maxX,minY+(maxY-minY)*.84);

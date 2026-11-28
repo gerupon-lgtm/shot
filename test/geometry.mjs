@@ -1,12 +1,64 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {AIR,EYE_OFFSET,NEAR,World,projectPoint} from '../src/geometry.js';
+import {AIR,EYE_OFFSET,NEAR,World,projectPoint,dragTarget} from '../src/geometry.js';
+import {aircraft,installation} from '../src/models.js';
 import {VIEWS,WALL_HALF_DEPTH} from '../src/flight.js';
 
 test('all cameras separate a roof from the floor at the same ground position',()=>{
   for(const {id} of VIEWS){
     const p={x:.14,z:.3},at=y=>projectPoint(id,.05,.65,390,650,p,y);
     assert(at(.22).y<at(0).y,id);
+  }
+});
+
+function geometryWorld(view,w,h,old=null,blend=1){
+  const pilot={x:.03,z:.25},project=(x,z,y)=>projectPoint(view,x,z,w,h,pilot,y);
+  const canvas={createLinearGradient:()=>({addColorStop(){}})};
+  return new World(canvas,view,pilot,w,h,project,[],0,old,blend);
+}
+function silhouette(world){
+  const points=world.layers.flatMap(layer=>layer.screen);
+  const x=points.map(p=>p.x),y=points.map(p=>p.y);
+  return (Math.max(...x)-Math.min(...x))/(Math.max(...y)-Math.min(...y));
+}
+
+test('exterior drag follows the same screen displacement as the rendered flight plane',()=>{
+  for(const view of ['orbit','dive','flank']){
+    const start={x:-.52,z:.21},goal={x:.20,z:.64};
+    const screen=p=>projectPoint(view,p.x,p.z,393,650);
+    const a=screen(start),b=screen(goal);
+    const target=dragTarget(view,start.x,start.z,(b.x-a.x)/393,(b.y-a.y)/650);
+    assert(Math.hypot(target.x-goal.x,target.z-goal.z)<1e-8,view);
+  }
+});
+
+test('ship and radar silhouettes keep their proportions on tall, wide and desktop fields',()=>{
+  for(const view of ['orbit','dive','flank']){
+    const ratios=[[370,680],[555,370],[1080,600]].map(([w,h])=>{
+      const ship=geometryWorld(view,w,h),base=geometryWorld(view,w,h);
+      aircraft(ship,{x:0,z:.49,kind:'player'},1,true);
+      installation(base,{p:{x:0,z:.2},t:1},{x:0,z:.49,kind:'radar',hp:2});
+      return [silhouette(ship),silhouette(base)];
+    });
+    for(const [i,reference] of ratios[0].entries()){
+      assert(reference>.45&&reference<3,view+' recognisable silhouette');
+      for(const actual of ratios.slice(1))assert(Math.abs(actual[i]-reference)<1e-8,view);
+    }
+  }
+});
+
+test('floor, collision centre and both ends of a boss support stay registered when switching views',()=>{
+  const x=-.31,z=.47,compare=(a,b)=>assert(Math.hypot(a.x-b.x,a.y-b.y)<1e-8);
+  for(const view of VIEWS.map(v=>v.id))for(const old of VIEWS.map(v=>v.id)){
+    const w=390,h=680,t=.38,world=geometryWorld(view,w,h,old,t);
+    for(const height of [0,AIR]){
+      const from=geometryWorld(old,w,h).project(x,z,height),to=geometryWorld(view,w,h).project(x,z,height);
+      compare(world.model(x,z,height).project(x,z,height),{x:from.x+(to.x-from.x)*t,y:from.y+(to.y-from.y)*t});
+    }
+    const hull=world.model(0,.84),pod=world.model(-.59,.725);
+    const joint=world.joint(hull,pod,-.49,.91,-.59,.725);
+    compare(joint.project(-.49,.91,AIR),hull.project(-.49,.91,AIR));
+    compare(joint.project(-.59,.725,AIR),pod.project(-.59,.725,AIR));
   }
 });
 

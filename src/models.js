@@ -1,5 +1,5 @@
-import {AIR,box,drum,loft} from './geometry.js?v=2.0.0';
-import {WALL_HALF_DEPTH,EFFECT_TIME} from './flight.js?v=2.0.0';
+import {AIR,box,drum,loft} from './geometry.js?v=2.0.1';
+import {WALL_HALF_DEPTH,EFFECT_TIME} from './flight.js?v=2.0.1';
 
 const turn=2*Math.PI;
 function front(g,x0,x1,lo,hi,z,ink,bias=-.0002){
@@ -98,13 +98,21 @@ function dish(g,x,z,time,signal){
   }
   drum(g,pole[0],pole[2],.009,pole[1]-.008,pole[1]+.008,signal,signal,6);
 }
-export function installation(g,f,site){
+export function installation(world,f,site){
   const {x,z,kind}=site;
+  const g=world.model(x,z,0,kind==='radar');
   shadow(g,x,z,.148,.112);
-  box(g,x,z,.116,.080,0,.016,'#4e5960','#778381');
+  const pad=[[-.118,-.063],[-.096,-.084],[.091,-.084],[.118,-.057],
+    [.118,.060],[.095,.083],[-.094,.083],[-.118,.061]];
+  hull(g,x,z,pad,0,.018,'#343f4c','#65747a',.96);
+  capPlate(g,x,z,.092,.064,.019,'#394a52');
+  for(const side of [-1,1]){
+    capPlate(g,x+side*.096,z-.040,.006,.014,.020,'#d7ae71');
+    capPlate(g,x+side*.096,z+.035,.006,.009,.020,'#a7ccc7');
+  }
   if(site.hp<=0){
     drum(g,x,z,.072,.016,.025,'#443c3b','#242b2e',9,.056);
-    box(g,x-.048,z+.021,.016,.019,.016,.047,'#685351');return;
+    box(g,x-.048,z+.021,.016,.019,.016,.047,'#685351');return g;
   }
   if(kind==='radar'){
     box(g,x,z,.080,.056,.016,.072,'#586b78','#adbdb7','base');
@@ -123,6 +131,7 @@ export function installation(g,f,site){
     drum(g,x,z,.082,.016,.077,'#607a78','#99aaa0',8,.071);
     gunMount(g,x,z,.077,Math.atan2(f.p.x-x,f.p.z-z),.83);
   }
+  return g;
 }
 function hull(g,x,z,outline,bottom,top,coat,roof,taper=.84,finish=null){
   const base=outline.map(([u,v])=>[x+u,bottom,z+v]);
@@ -176,7 +185,7 @@ function carrierRing(g,b,z,time){
       const a=turn*j/n+time*[.068,-.108,.14][ring]+.008,end=a+turn/n-.023,mid=(a+end)*.5;
       const lift=AIR+levels[ring]+(gone?age*.32*Math.sin(j*3):0);
       const dx=gone?Math.cos(mid)*age*.72:0,dz=gone?Math.sin(mid)*age*.33:0;
-      const pt=(ang,r,y)=>[b.x+dx+r*Math.cos(ang),y+.092*r*Math.sin(ang),z+dz+.235*r*Math.sin(ang)];
+      const pt=(ang,r,y)=>[b.x+dx+r*Math.cos(ang),y+.17*r*Math.sin(ang),z+dz+.62*r*Math.sin(ang)];
       const section=(y,rin,rout)=>[pt(a,rin,y),pt(a,rout,y),pt(end,rout,y),pt(end,rin,y)];
       const top=lift+.096,bottom=lift-.071,bevel=lift+.065;
       loft(g,section(bottom,inner+.012,outer-.015),section(bevel,inner,outer),gone?'#4f4a55':'#655d71','#80868a');
@@ -200,19 +209,24 @@ function carrierRing(g,b,z,time){
   drum(g,b.x,z,.29,AIR-.083,AIR+.112,'#474c61','#9095a2',12,.252,'hull');
   drum(g,b.x,z,.15,AIR+.112,AIR+.204,'#746273','#aaa8ad',10,.075);
 }
-export function mothership(g,b,time,escape=0){
+export function mothership(world,b,time,escape=0){
   const z=b.z+escape*escape*.57;
+  const g=world.model(b.x,z);
   shadow(g,b.x,z+.08,b.ringed?.91:1.04,b.ringed?.28:.23);
-  if(b.ringed)carrierRing(g,b,z+.19,time);else cruiser(g,b,z+.21);
+  if(b.ringed)carrierRing(g,b,z+.34,time);else cruiser(g,b,z+.21);
   for(const node of b.nodes){
     if(node.dead)continue;
-    const startX=b.x+node.dx*.83,startZ=z+.13,endX=b.x+node.dx,endZ=z+node.dz;
+    const startX=b.x+node.dx*.86,startZ=z+.075,endX=b.x+node.dx,endZ=z+node.dz;
     const dx=endX-startX,dz=endZ-startZ,len=Math.hypot(dx,dz)||1;
+    const link=world.joint(g,world.model(endX,endZ),startX,startZ,endX,endZ);
     const pt=(u,side,y)=>[startX+u*dx-side*dz/len,y,startZ+u*dz+side*dx/len];
     const rib=y=>[pt(0,-.050,y),pt(1,-.028,y),pt(1,.028,y),pt(0,.050,y)];
-    loft(g,rib(AIR-.046),rib(AIR-.008),'#465367','#788793');
-    g.face([pt(.07,-.007,AIR-.007),pt(.89,-.007,AIR-.007),pt(.89,.007,AIR-.007),pt(.07,.007,AIR-.007)],
-      node.order===b.nodeIndex?'#efba78':'#4b616b',false,-.002);
+    loft(link,rib(AIR-.046),rib(AIR-.008),'#364357','#62727e');
+    for(const u of [.13,.38,.63]){
+      link.face([pt(u,-.027,AIR-.007),pt(u+.12,-.024,AIR-.007),pt(u+.12,.024,AIR-.007),pt(u,.027,AIR-.007)],'#344650',false,-.004);
+      link.face([pt(u+.02,-.014,AIR-.006),pt(u+.06,-.014,AIR-.006),pt(u+.06,.014,AIR-.006),pt(u+.02,.014,AIR-.006)],
+        node.order===b.nodeIndex?'#efba78':'#86a4a9',false,-.006);
+    }
   }
   port(g,b.x,z-.044,AIR,.092,b.open,time);
 }
@@ -227,8 +241,9 @@ function port(g,x,z,y,r,open,t){
   g.face(points,open?'#ffc17b':'#628c94',false,-.002);
   if(open)g.face(Array.from({length:12},(_,j)=>pt(j,r*(.35+.045*Math.sin(t*8)),-.010)),'#fff4c9',false,-.003);
 }
-export function batteryModel(g,e){
+export function batteryModel(world,e){
   const {x,z}=e;
+  const g=world.model(x,z,AIR,true);
   if(e.kind==='core'){
     shadow(g,x,z,.23,.17);
     drum(g,x,z,.185,.004,.12,'#465564','#849294',10,.165);
@@ -240,33 +255,49 @@ export function batteryModel(g,e){
     drum(g,x,z,.115,AIR-.056,AIR+.024,'#665167','#ab8490',8,.088);
     gunMount(g,x,z,AIR+.025,Math.PI,.86);
   }
+  return g;
 }
-export function weakPoint(g,e,live){
+export function weakPoint(world,e,live){
   const {x,z}=e,r=e.kind==='valve'?.047:.064;
+  const g=world.model(x,z);
   drum(g,x,z,r,AIR-.031,AIR+.032,'#546270','#839a9e',10);
   if(e.kind==='bossNode'&&e.order<2&&!e.parent.ringed)gunMount(g,x,z,AIR+.029,Math.PI,.62);
   drum(g,x,z,r*.56,AIR+.032,AIR+.047,'#847967',live?'#ffe29b':'#a5b3bc',10);
   if(e.kind==='bossNode')port(g,x,z-r,AIR+.005,r*.67,live,e.age);
 }
-export function aircraft(g,e,t,ally=false){
+export function aircraft(world,e,t,ally=false){
   const {x,z,kind}=e,sg=ally?1:-1,heavy=kind==='gun'||kind==='hunter',ark=kind==='ark';
+  const g=world.model(x,z);
   const span=ark?.077:kind==='player'?.084:heavy?.077:kind==='scout'?.046:.060;
   const length=ark?.109:kind==='player'?.099:heavy?.058:.069,ht=ark?.031:heavy?.023:.015;
-  const coat=ally?'#46798b':e.flash>0?'#ffe5bd':heavy?'#986b76':'#986882';
-  const roof=ally?'#c1d8db':e.flash>0?'#fff9d9':'#e4aeba';
+  const coat=ally?'#385764':e.flash>0?'#ffe5bd':heavy?'#775364':'#785467';
+  const roof=ally?'#98b9c7':e.flash>0?'#fff9d9':heavy?'#cf9282':'#cb97ab';
   const outline=ark?[[-.68,-1],[.68,-1],[.93,.35],[.52,.91],[0,1],[-.52,.91],[-.93,.35]]:
     [[-.26,-.86],[0,-.65],[.26,-.86],[.37,-.27],[1,-.72],[.94,-.20],[.25,.46],[0,1],[-.25,.46],[-.94,-.20],[-1,-.72],[-.37,-.27]];
   const plan=outline.map(([u,v])=>[u*span,v*length*sg]);if(sg<0)plan.reverse();
   shadow(g,x,z,span*.86,length*.65);
   hull(g,x,z,plan,AIR-ht,AIR+ht,coat,roof,.83);
-  hull(g,x,z+sg*length*.08,[[-.18*span,-.43*length],[.18*span,-.43*length],[.22*span,.28*length],[0,.63*length],[-.22*span,.28*length]],AIR+ht,AIR+ht*2.15,'#466675',ally?'#a8e5e7':'#e1c1b0',.58);
+  const deck=(u,v,y)=>[x+sg*u*span,AIR+y,z+sg*v*length];
+  const spine=[[-.26,-.68],[.26,-.68],[.20,.40],[0,.97],[-.20,.40]];
+  loft(g,spine.map(([u,v])=>deck(u,v,ht)),spine.map(([u,v])=>deck(u*.73,v,ht*1.76)),
+    ally?'#487080':'#805661',ally?'#d4e5df':'#efd3b2');
+  const glass=[[-.14,-.16],[.14,-.16],[.12,.35],[0,.60],[-.12,.35]];
+  loft(g,glass.map(([u,v])=>deck(u,v,ht*1.78)),glass.map(([u,v])=>deck(u*.78,v*.90,ht*2.22)),
+    '#203947',ally?'#458d9f':'#82565e');
   for(const side of [-1,1]){
+    g.face([deck(side*.39,-.33,ht+.001),deck(side*.80,-.56,ht+.001),deck(side*.77,-.43,ht+.001),
+      deck(side*.37,-.16,ht+.001)],ally?'#3c687d':heavy?'#dc935f':'#945c75',false,-.003);
+    if(!ark){
+      const fin=[deck(side*.40,-.66,ht),deck(side*.40,-.22,ht),deck(side*.44,-.65,ht*2.85)];
+      g.face(fin,ally?'#5b8899':'#9b687a',false,-.0015);
+    }
     const cx=x+side*span*.27,tail=z-sg*length*.77;
     g.face([[cx-span*.11,AIR,tail],[cx+span*.11,AIR,tail],[cx,AIR-.002,tail-sg*length*(.38+.1*Math.sin(t*28))]],ally?'#76eee9':'#ffb584',false,-.001);
   }
 }
-export function sweepWings(g,f){
+export function sweepWings(world,f){
   const x=f.p.x,z=f.p.z,u=Math.min(1,(f.formEnd-f.t)/.27,(EFFECT_TIME.form-f.formEnd+f.t)/.27),span=.090+.072*u;
+  const g=world.model(x,z);
   for(const side of [-1,1]){
     const outline=[[.025,-.042],[.073,-.049],[span,-.055],[span+.009,.014],[.084,.003],[.030,.047]].map(([a,b])=>[a*side,b]);
     if(side<0)outline.reverse();
@@ -274,7 +305,8 @@ export function sweepWings(g,f){
     drum(g,x+side*(span-.02),z-.014,.013,AIR+.027,AIR+.039,'#477985','#a1ffe7',6);
   }
 }
-export function ordnance(g,e,t){
+export function ordnance(world,e,t){
+  const g=world.model(e.x,e.z);
   if(e.kind==='torpedo'){
     const {x,z}=e;
     hull(g,x,z,[[-.016,-.054],[0,-.076],[.016,-.054],[.021,.021],[.029,.046],[-.029,.046]],AIR-.014,AIR+.016,'#99584e','#e9a37d',.65);
@@ -287,11 +319,12 @@ export function ordnance(g,e,t){
     g.face([[x+.040*Math.cos(a-.15),AIR-.010,z+.040*Math.sin(a-.15)],[x+.078*Math.cos(a),AIR+.005,z+.078*Math.sin(a)],[x+.040*Math.cos(a+.15),AIR+.010,z+.040*Math.sin(a+.15)]],'#eac08c',false);
   }
 }
-export function ruins(g,f){
+export function ruins(world,f){
   if(f.sector<3)return;
   for(let i=0;i<13;i++){
     const side=i%2?1:-1,x=side*(1.05+(i%4)*.066),z=1.40-((f.t*.055+i*.134)%1.65),height=.12+(i%4)*.085;
-    if(g.view==='cockpit'&&z+.07<g.cameraZ)continue;
+    if(world.view==='cockpit'&&z+.07<world.cameraZ)continue;
+    const g=world.model(x,z,0);
     const archive=f.sector===3,stone=archive?'#39616c':'#695660';
     box(g,x,z,.077,.068,0,.027,stone,'#7d9391');
     if(archive){
@@ -305,9 +338,10 @@ export function ruins(g,f){
     }
   }
 }
-export function gatePosts(g,x,z,half,color){
+export function gatePosts(world,x,z,half,color){
   for(const side of [-1,1]){
     const px=x+side*half;
+    const g=world.model(px,z,0);
     box(g,px,z,.017,.033,0,AIR+.053,'#345963','#94b8af');
     front(g,px-.006,px+.006,.046,AIR+.042,z-.034,color);
   }

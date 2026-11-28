@@ -1,5 +1,5 @@
-import {drawVista} from './art.js?v=2.0.0';
-import {AIR,SKYLINE,DROP,EYE_OFFSET,focalLength} from './geometry.js?v=2.0.0';
+import {drawVista} from './art.js?v=2.0.1';
+import {AIR,SKYLINE,DROP,EYE_OFFSET,focalLength,modelUnit,chaseZoom,projectPoint} from './geometry.js?v=2.0.1';
 
 // Dark bedrock, sunlit ridges, mineral veins, distant haze.
 const worlds=[
@@ -57,45 +57,51 @@ function sky(c,f,w,height){
 }
 export function landscape(c,f,w,h){
   const {view,t,sector,p}=f,fog=worlds[sector][3];
+  const unit=modelUnit(w,h),travel=t*.045;
   if(view==='flank'){
-    sky(c,f,w,h);
-    const pattern=reliefMap(c,sector),k=period/tileSize,travel=(t*.067)%period;
-    const ridge=w*.05,groundY=x=>h*(.267+.018*Math.sin(x/w*6+t*.09)+.010*Math.cos(x/w*17+t*.20));
+    const farGround=Math.min(h*.265,projectPoint(view,1.40,0,w,h,p,0).y-h*.015);
+    sky(c,f,w,farGround*1.25);
+    const pattern=reliefMap(c,sector),k=unit*period/tileSize;
+    const ridge=w*.025,groundY=x=>farGround+h*(.008*Math.sin(x/unit*3+t*.09)+.006*Math.cos(x/unit*8+t*.20));
     c.save();c.beginPath();c.moveTo(0,h);
     for(let x=0;x<w+ridge;x+=ridge)c.lineTo(x,groundY(x));
     c.lineTo(w,h);c.closePath();c.clip();
-    c.save();c.transform(0,-h*.363*k,-w*.85*k,h*.034*k,w*(.075-.85*travel),h*(.49+.52*AIR+.034*travel));
-    c.fillStyle=pattern;c.fillRect(-tileSize*2,-tileSize*3,tileSize*4,tileSize*5);c.restore();
-    const haze=c.createLinearGradient(0,h*.24,0,h*.86);
-    haze.addColorStop(0,fog+'db');haze.addColorStop(.32,fog+'77');haze.addColorStop(.7,fog+'24');haze.addColorStop(1,fog+'00');
+    const ox=((.075-.85*travel)*w)%(k*tileSize),oy=projectPoint(view,0,0,w,h,p,0).y;
+    c.save();c.translate(ox,oy);c.scale(k,k*.53);
+    c.fillStyle=pattern;c.fillRect(-ox/k,-oy/(k*.53),w/k,h/(k*.53));c.restore();
+    const haze=c.createLinearGradient(0,farGround-h*.015,0,h*.85);
+    haze.addColorStop(0,fog+'b0');haze.addColorStop(.18,fog+'55');haze.addColorStop(.64,fog+'12');haze.addColorStop(1,fog+'00');
     c.fillStyle=haze;c.fillRect(0,0,w,h);c.restore();
     return;
   }
-  const pattern=reliefMap(c,sector),travel=t*.067;
+  const pattern=reliefMap(c,sector);
   c.save();c.fillStyle=pattern;
   if(view==='orbit'){
-    const kx=w*.445*period/tileSize,ky=h*.815*period/tileSize;
-    // Texture v grows towards the viewer. This keeps the canyon fixed to world coordinates.
-    const ox=w*.5,oy=h*(.915+.815*(travel%period));
+    const kx=unit*period/tileSize,ky=kx*.94;
+    const ox=w*.5,oy=(projectPoint(view,0,0,w,h,p,0).y+h*.815*travel)%(ky*tileSize);
     c.save();c.translate(ox,oy);c.scale(kx,ky);c.fillRect(-ox/kx,-oy/ky,w/kx,h/ky);c.restore();
   }else{
     const cockpit=view==='cockpit',level=cockpit?SKYLINE:.19;
     const focal=focalLength(w,h),groundDrop=h*DROP+AIR*focal;
-    const start=Math.ceil(h*(level+.034));
+    const floorDrop=AIR*unit*.80;
+    const start=Math.ceil(cockpit?h*(level+.034):h*level+floorDrop*.56+1);
     c.fillStyle=fog;c.fillRect(0,0,w,h);sky(c,f,w,start);
     const maxBand=Math.max(2,Math.ceil(h/160));
     function distance(y){
       if(cockpit)return p.z-EYE_OFFSET+groundDrop/(y-h*SKYLINE);
-      const near=(Math.sqrt(.43*.43+4*.57*Math.max(0,y/h-.19)/.73)-.43)/1.14;
+      // Invert the same Chase floor projection used for the feet of the buildings.
+      const b=.73*.43*h+.50*floorDrop,a=.73*.57*h;
+      const near=(Math.sqrt(b*b+4*a*(y-h*level-floorDrop*.56))-b)/(2*a);
       return 1-near;
     }
     c.fillStyle=pattern;
     for(let y=start;y<h;){
       const band=Math.max(1,Math.min(maxBand,Math.ceil((y-start)/24),h-y));
       const z=distance(y),end=distance(y+band),mid=(y+band*.5)/h;
-      const sx=cockpit?focal*h*(mid-SKYLINE)/groundDrop:w*.47*(.24+.84*(1-(z+end)*.5));
-      const kx=sx*period/tileSize,ky=band*period/((z-end)*tileSize);
-      const u=(cockpit?p.x:0)/period*tileSize-w/(2*kx),v=(-(travel+z)/period%1)*tileSize;
+      const sx=cockpit?focal*h*(mid-SKYLINE)/groundDrop:unit*chaseZoom((z+end)*.5);
+      const repeatZ=cockpit?period:period*unit*.60/(h*.73);
+      const kx=sx*period/tileSize,ky=band*repeatZ/((z-end)*tileSize);
+      const u=(cockpit?p.x:0)/period*tileSize-w/(2*kx),v=(-(travel+z)/repeatZ%1)*tileSize;
       c.save();c.translate(-u*kx,y-v*ky);c.scale(kx,ky);c.fillRect(u,v,w/kx,(band+1)/ky);c.restore();
       y+=band;
     }

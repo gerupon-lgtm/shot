@@ -1,10 +1,10 @@
-import {drawVista, drawHero} from './art.js?v=2.0.0';
-import {ARMS,SECTORS,EFFECT_TIME,ESCORT_TIME,WALL_HALF_DEPTH} from './flight.js?v=2.0.0';
-import {targetCallout,sweepDisplay,cockpitGlass} from './avionics.js?v=2.0.0';
-import {archiveScene} from './spectacle.js?v=2.0.0';
-import {landscape} from './landscape.js?v=2.0.0';
-import {AIR,World,projectPoint} from './geometry.js?v=2.0.0';
-import {bulkhead,installation,mothership,batteryModel,weakPoint,aircraft,sweepWings,ordnance,ruins,gatePosts} from './models.js?v=2.0.0';
+import {drawVista, drawHero} from './art.js?v=2.0.1';
+import {ARMS,SECTORS,EFFECT_TIME,ESCORT_TIME,WALL_HALF_DEPTH} from './flight.js?v=2.0.1';
+import {targetCallout,sweepDisplay,cockpitGlass} from './avionics.js?v=2.0.1';
+import {archiveScene} from './spectacle.js?v=2.0.1';
+import {landscape} from './landscape.js?v=2.0.1';
+import {AIR,World,projectPoint} from './geometry.js?v=2.0.1';
+import {bulkhead,installation,mothership,batteryModel,weakPoint,aircraft,sweepWings,ordnance,ruins,gatePosts} from './models.js?v=2.0.1';
 const TAU=Math.PI*2;
 function path(c,pts,col,stroke){
   c.beginPath();pts.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));c.closePath();
@@ -105,16 +105,26 @@ function sprite(c,x,y,size,angle,kind,t,flash=false,open=false){
   }
   c.restore();
 }
-function surface(c,f,P,unit,world){
+function surface(c,f,P,unit,world,labels){
   if(!f.ground.length)return;
   const sight=f.bombSight,armed=f.ground.some(g=>g.hp>0&&Math.abs(sight.x-g.x)<.105&&Math.abs(sight.z-g.z)<.075);
   for(const g of f.ground){
-    installation(world,f,g);
-    if(g.kind==='radar'&&g.hp>0)world.at(g.x,g.z-.083,.13,()=>{
-      const q=P(g.x,g.z-.083,.027),alert=f.radarAlert&&f.alertSource===g;
-      c.textAlign='center';c.font='bold 10px sans-serif';c.fillStyle='#13212ce8';c.fillRect(q.x-25,q.y+2,50,13);
-      c.fillStyle=alert?'#ff977f':'#ffe4a0';c.fillText(alert?'通信中':g.sent?'送信済':'レーダー',q.x,q.y+12);
-    },-.012);
+    const base=installation(world,f,g);
+    if(g.kind==='radar'&&g.hp>0){
+      const label=()=>{
+        const q=base.project(g.x,g.z-.083,.027),alert=f.radarAlert&&f.alertSource===g;
+        if(f.view!=='cockpit'){
+          if(!Number.isFinite(base.bounds.bottom))return;
+          const foot=base.project(g.x,g.z,0),side=foot.x<world.w*.5?-1:1;
+          q.y=base.bounds.bottom+1;q.x=Math.min(world.w-27,Math.max(27,foot.x+side*31));
+          line(c,foot,{x:q.x,y:q.y+5},'#9baea8b3',1);
+        }
+        c.textAlign='center';c.font='bold 10px sans-serif';c.fillStyle='#13212ce8';c.fillRect(q.x-25,q.y+2,50,13);
+        c.fillStyle=alert?'#ff977f':'#ffe4a0';c.fillText(alert?'通信中':g.sent?'送信済':'レーダー',q.x,q.y+12);
+      };
+      if(f.view==='cockpit')world.at(g.x,g.z-.083,.13,label,-.012);
+      else labels.push(label);
+    }
   }
   world.at(sight.x,sight.z,.02,()=>{
     const q=P(sight.x,sight.z,.018),r=Math.max(6,unit*q.s*.79),color=armed?'#ffe098':'#aaceb9bd';
@@ -150,7 +160,8 @@ export function scene(canvas,f,departure=0){
   landscape(c,f,w,h);
   const world=new World(c,v,f.p,w,h,P,f.walls,WALL_HALF_DEPTH,f.oldView,blend);
   const inAir=(e,draw,bias=0)=>world.at(e.x,e.z,AIR,draw,bias);
-  ruins(world,f);surface(c,f,P,unit,world);
+  const labels=[];
+  ruins(world,f);surface(c,f,P,unit,world,labels);
   if(f.archive?.row)for(const [i,x] of [-.64,0,.64].entries())gatePosts(world,x,f.archive.row.z,.235,['#f4c887','#8eddd8','#baa8ef'][f.archive.row.signs[i]]);
   if(f.ark&&f.t>=ESCORT_TIME-14)gatePosts(world,f.exitGate.x,f.exitGate.z,.24,'#b1ffde');
   if(f.ark)world.at(f.exitGate.x,f.exitGate.z,AIR,()=>exitBeacon(c,f,P,unit));
@@ -227,8 +238,9 @@ export function scene(canvas,f,departure=0){
   for(const e of f.enemies){
     if(e.dead||f.escaped&&(e.kind==='boss'||e.kind==='bossNode'))continue;
     const special=e.kind==='valve'||e.kind==='bossNode';
+    let batteryBody;
     if(special)weakPoint(world,e,e.kind==='valve'||f.nodeOpen(e));
-    else if(e.battery&&e.kind!=='boss')batteryModel(world,e);
+    else if(e.battery&&e.kind!=='boss')batteryBody=batteryModel(world,e);
     else if(e.kind==='mine'||e.kind==='torpedo')ordnance(world,e,t);
     else if(!e.battery)aircraft(world,e,t);
     inAir(e,()=>{
@@ -253,7 +265,8 @@ export function scene(canvas,f,departure=0){
         c.font='bold 12px sans-serif';c.textAlign='center';c.fillStyle=closed?'#c4d3de':'#ffe1a3';
         const caption=e.open?(e.focus>=.5?'照準一致':'放熱口　狙え'):e.mode==='fire'?'発射':e.mode==='lock'?'射線固定':e.kind==='core'?'炉心':e.kind==='boss'?'旗艦ヴェスパー':'重装砲';
         if(e.kind==='boss')return;
-        const labelY=p.y+s*1.61;c.fillStyle='#09151ee0';c.fillRect(p.x-37,labelY-12,74,16);c.fillStyle=closed?'#c4d3de':'#ffe1a3';c.fillText(caption,p.x,labelY);
+        const labelY=v==='cockpit'?p.y+s*1.61:Math.max(p.y+s*1.61,batteryBody.bounds.bottom+14);
+        c.fillStyle='#09151ee0';c.fillRect(p.x-37,labelY-12,74,16);c.fillStyle=closed?'#c4d3de':'#ffe1a3';c.fillText(caption,p.x,labelY);
         if(e.open){c.fillStyle='#526369';c.fillRect(p.x-29,labelY+3,58,3);c.fillStyle='#8affc6';c.fillRect(p.x-29,labelY+3,58*Math.min(1,e.focus/.5),3);}}
       if(e.kind==='torpedo'&&f.ark){const dest=P(f.ark.x,f.ark.z);c.setLineDash([2,7]);line(c,p,dest,'#ec978357',1);c.setLineDash([]);}
       if(big){const bw=s*2.3;c.fillStyle='#243040';c.fillRect(p.x-bw/2,p.y-s*1.22,bw,3);c.fillStyle=e.kind==='core'&&!e.open?'#8aa2b6':'#f4b295';c.fillRect(p.x-bw/2,p.y-s*1.22,bw*e.hp/e.max,3);}
@@ -300,6 +313,7 @@ export function scene(canvas,f,departure=0){
     c.globalAlpha=1-u;c.lineWidth=(1-u)*2.6+.5;oval(c,q.x,q.y,r,r*.83,null,b.large?'#ffd479':'#ffac95');
     if(u<.28)oval(c,q.x,q.y,r*.67,r*.52,'#fff2bc');});
   world.flush();
+  for(const label of labels){c.save();label();c.restore();}
   if(v==='cockpit')cockpitGlass(c,w,h,f);
   if(v==='cockpit'){
     const wall=f.walls.find(b=>b.z>=f.p.z-WALL_HALF_DEPTH&&b.z<f.p.z+.64);

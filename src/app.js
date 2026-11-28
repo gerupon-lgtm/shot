@@ -1,10 +1,11 @@
-import {Flight, SECTORS, ARMS, VIEWS, UPGRADES, FLAGSHIP_APPROACH, ESCORT_TIME, EFFECT_TIME, DIFFICULTIES, difficultyFor} from './flight.js?v=2.0.0';
-import {scene,extraction,failureScene,project} from './render.js?v=2.0.0';
-import {SoundEngine} from './audio.js?v=2.0.0';
-import {TrainingFlight,LESSONS} from './training.js?v=2.0.0';
-import {makeDemo,flyDemo} from './attract.js?v=2.0.0';
-import {drawArchiveRibbon} from './spectacle.js?v=2.0.0';
-import {SIGILS, ARCHIVE_ROOMS, CROWN_APPROACH, archiveStoneIndex} from './expedition.js?v=2.0.0';
+import {Flight, SECTORS, ARMS, VIEWS, UPGRADES, FLAGSHIP_APPROACH, ESCORT_TIME, EFFECT_TIME, DIFFICULTIES, difficultyFor} from './flight.js?v=2.0.1';
+import {scene,extraction,failureScene,project} from './render.js?v=2.0.1';
+import {dragTarget} from './geometry.js?v=2.0.1';
+import {SoundEngine} from './audio.js?v=2.0.1';
+import {TrainingFlight,LESSONS} from './training.js?v=2.0.1';
+import {makeDemo,flyDemo} from './attract.js?v=2.0.1';
+import {drawArchiveRibbon} from './spectacle.js?v=2.0.1';
+import {SIGILS, ARCHIVE_ROOMS, CROWN_APPROACH, archiveStoneIndex} from './expedition.js?v=2.0.1';
 const $=q=>document.getElementById(q);
 function setText(id,value){const el=$(id);if(el.textContent!==value)el.textContent=value;}
 const drawings={
@@ -333,7 +334,7 @@ function installHelp(){
   return '<p>'+(standalone?'ホーム画面から起動しています。':apple?'共有メニューを開き「ホーム画面に追加」を選んでください。':'ブラウザーのメニューから「アプリをインストール」または「ホーム画面に追加」を選べます。対応ブラウザーで利用できます。')+'</p><p id="offlineState">'+(offlineReady?'オフライン起動の準備ができました。':navigator.serviceWorker?'初回のオフライン準備には接続が必要です。':'このブラウザーではオフライン保存を利用できません。')+'</p>';
 }
 if('serviceWorker' in navigator&&['https:','http:'].includes(location.protocol)){
-  navigator.serviceWorker.register(document.documentElement.dataset.worker+'?v=2.0.0',{updateViaCache:'none'}).then(()=>navigator.serviceWorker.ready).then(()=>{
+  navigator.serviceWorker.register(document.documentElement.dataset.worker+'?v=2.0.1',{updateViaCache:'none'}).then(()=>navigator.serviceWorker.ready).then(()=>{
     offlineReady=true;if(dialogPage==='install'&&$('offlineState'))$('offlineState').textContent='オフライン起動の準備ができました。';
   }).catch(()=>{});
 }
@@ -489,9 +490,9 @@ function dragOrigin(e){
 function moveDrag(e){
   if(!live()||drag?.id!==e.pointerId)return;e.preventDefault();
   const r=$('screen').getBoundingClientRect(),dx=(e.clientX-drag.px)/r.width,dy=(e.clientY-drag.py)/r.height;
-  const flank=f.view==='flank',gain=e.pointerType==='touch'?1.45:1;
-  drag.tx=drag.x+(flank?-dy/.363:dx/(f.view==='dive'?.47*(.24+.84*(1-drag.z)):.445))*gain;
-  drag.tz=drag.z+(flank?dx/.85:-dy/(f.view==='dive'?.73*(.43+1.14*(1-drag.z)):.815))*gain;
+  const gain=e.pointerType==='touch'?1.45:1;
+  const target=dragTarget(f.view,drag.x,drag.z,dx*gain,dy*gain);
+  drag.tx=target.x;drag.tz=target.z;
 }
 const gearButton=$('activate');
 gearButton.addEventListener('pointerdown',e=>{
