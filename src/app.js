@@ -1,14 +1,14 @@
-import {Flight, SECTORS, ARMS, VIEWS, UPGRADES, FLAGSHIP_APPROACH, ESCORT_TIME, EFFECT_TIME, DIFFICULTIES, difficultyFor} from './flight.js?v=3.4.1';
-import {scene,extraction,failureScene,project} from './render.js?v=3.4.1';
-import {dragTarget} from './geometry.js?v=3.4.1';
-import {SoundEngine} from './audio.js?v=3.4.1';
-import {TrainingFlight,LESSONS} from './training.js?v=3.4.1';
-import {makeDemo,flyDemo} from './attract.js?v=3.4.1';
-import {drawArchiveRibbon} from './spectacle.js?v=3.4.1';
-import {SIGILS, ARCHIVE_ROOMS, CROWN_APPROACH, archiveStoneIndex} from './expedition.js?v=3.4.1';
-import {OPERATIONS,TIDE_LENGTH,AID_SECONDS,DECK,TIDE,RAIL,nextLeg,phaseOf,operationOf} from './campaign.js?v=3.4.1';
-import {flightSnapshot,restoreFlight,putEntry} from './logbook.js?v=3.4.1';
-import {MUSIC} from './music.js?v=3.4.1';
+import {Flight, SECTORS, ARMS, VIEWS, UPGRADES, FLAGSHIP_APPROACH, ESCORT_TIME, EFFECT_TIME, DIFFICULTIES, difficultyFor} from './flight.js?v=3.5.0';
+import {scene,extraction,failureScene,project} from './render.js?v=3.5.0';
+import {dragTarget} from './geometry.js?v=3.5.0';
+import {SoundEngine} from './audio.js?v=3.5.0';
+import {TrainingFlight,LESSONS} from './training.js?v=3.5.0';
+import {makeDemo,flyDemo} from './attract.js?v=3.5.0';
+import {drawArchiveRibbon} from './spectacle.js?v=3.5.0';
+import {SIGILS, ARCHIVE_ROOMS, CROWN_APPROACH, archiveStoneIndex} from './expedition.js?v=3.5.0';
+import {OPERATIONS,TIDE_LENGTH,AID_SECONDS,DECK,TIDE,RAIL,nextLeg,phaseOf,operationOf} from './campaign.js?v=3.5.0';
+import {flightSnapshot,restoreFlight,putEntry} from './logbook.js?v=3.5.0';
+import {MUSIC} from './music.js?v=3.5.0';
 const $=q=>document.getElementById(q);
 function setText(id,value){const el=$(id);if(el.textContent!==value)el.textContent=value;}
 const drawings={
@@ -219,6 +219,8 @@ function syncEffectTimes(){
   }
   if(f.aid?.arrived&&!f.aid.departed)show('ally',f.aid.joined?'合体火力':'僚機援護',f.aid.end-f.t,AID_SECONDS,'mint');
   if(f.deck?.commander)show('launchClock','指揮機の離陸',f.deck.departAt-f.t,19/f.difficulty.fireRate,'amber');
+  if(f.deck?.group[0]?.onDeck&&!f.deck.group[0].dead)show('launchWave','隊長機の発艦',f.deck.launch-f.t,5.8/f.difficulty.fireRate,'amber');
+  if(f.rail?.recoilUntil>f.t)show('railVent','放熱口 OPEN',f.rail.recoilUntil-f.t,Math.max(3,3.4*f.difficulty.openingTime),'mint');
   if(f.sector===1&&f.t>126)show('forgeClose','防護扉閉鎖',144-f.t,18,'danger');
   if(f.rail?.phase==='coupling')show('couple','砲車連結',f.rail.deadline-f.t,16,'amber');
   if(f.boss?.deadline!=null&&!f.boss.dead)show('escape','旗艦離脱',f.boss.deadline-f.t,f.difficulty.escapeTime,f.boss.deadline-f.t<=10?'danger':'amber');
@@ -268,7 +270,7 @@ function syncHud(){
   }else if(f.archive)$('task').textContent='書庫 '+(f.archive.room+1)+'/3　封印 '+f.archive.step+'/3';
   else if(f.sector===4)$('task').textContent='環蝕機まで '+Math.max(0,Math.ceil(CROWN_APPROACH-f.t))+'秒';
   else if(f.deck)$('task').textContent=f.deck.commander?'指揮機を離陸前に撃破':'発艦阻止　甲板 '+Math.min(6,f.deck.wave)+'/6';
-  else if(f.rail)$('task').textContent=(f.rail.phase==='coupling'?'補給駅・先回り':'装甲列車を追跡')+'　坑口まで '+Math.max(0,Math.ceil(104-f.t))+'秒';
+  else if(f.rail)$('task').textContent=(f.rail.phase==='sprint'?'機関車が単独逃走':f.rail.phase==='coupling'?'補給駅・先回り':'装甲列車を追跡')+'　坑口まで '+Math.max(0,Math.ceil((f.rail.exitAt??104)-f.t))+'秒';
   else if(f.tide)$('task').textContent='出口ビーコン　航程 '+Math.min(100,Math.floor(100*f.tide.distance/TIDE_LENGTH))+'%';
   else $('task').textContent='炉心停止 '+f.cores+' / 3';
   const signal=f.items.some(it=>it.type==='rune');
@@ -294,7 +296,10 @@ function syncHud(){
     else if(a.room===2&&a.step===2&&!a.misses)archiveHint='隠し碑文「溜めた光を最後の門へ」';
     else archiveHint=ARCHIVE_ROOMS[a.room].hint;
   }
-  const urgent=f.pursuit?.armed?'旗艦の砲撃線から離脱':f.rail?.shotUntil>f.t?'照準固定　列車砲を回避':'';
+  const volley=f.deck?.volley||f.rail?.volley;
+  const urgent=f.pursuit?.armed?'旗艦の砲撃線から離脱':f.rail?.shotUntil>f.t?'照準固定　列車砲を回避':
+    volley?(f.deck?'甲板の集中砲火':'側砲の斉射')+'　照準から離脱':
+    f.rail?.phase==='sprint'?(f.rail.recoilUntil>f.t?'放熱口が開いた　機関車を撃て':'側砲の発射後、緑の放熱口を狙え'):'';
   if(a?.welcomed&&f.t<15)archiveHint=f.aid?(f.t<5.5?'こちらミラ。今度はこちらが援護します':f.aid.joined?'合体　正面へ集中射撃':'僚機の翼灯に並ぶと合体'):'迎撃隊を突破して書庫へ';
   if(a?.row&&a.misses-a.missesAtEntry>=2)archiveHint='印の門で再挑戦　右端の灯は退避路';
   const hint=urgent||archiveHint|| (f.t<f.echoEnd?'緑のひし形に近づいて回収':(phase==='lock'||phase==='fire')?prompt:tactical||prompt||(f.noticeTime>0?f.notice:''));
@@ -390,7 +395,7 @@ function installHelp(){
   return '<p>'+(standalone?'ホーム画面から起動しています。':apple?'共有メニューを開き「ホーム画面に追加」を選んでください。':'ブラウザーのメニューから「アプリをインストール」または「ホーム画面に追加」を選べます。対応ブラウザーで利用できます。')+'</p><p id="offlineState">'+(offlineReady?'オフライン起動の準備ができました。':navigator.serviceWorker?'初回のオフライン準備には接続が必要です。':'このブラウザーではオフライン保存を利用できません。')+'</p>';
 }
 if('serviceWorker' in navigator&&['https:','http:'].includes(location.protocol)){
-  navigator.serviceWorker.register(document.documentElement.dataset.worker+'?v=3.4.1',{updateViaCache:'none'}).then(()=>navigator.serviceWorker.ready).then(()=>{
+  navigator.serviceWorker.register(document.documentElement.dataset.worker+'?v=3.5.0',{updateViaCache:'none'}).then(()=>navigator.serviceWorker.ready).then(()=>{
     offlineReady=true;if(dialogPage==='install'&&$('offlineState'))$('offlineState').textContent='オフライン起動の準備ができました。';
   }).catch(()=>{});
 }

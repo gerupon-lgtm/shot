@@ -1,5 +1,5 @@
-import {AIR,box,drum,loft} from './geometry.js?v=3.4.1';
-import {WALL_HALF_DEPTH,EFFECT_TIME} from './flight.js?v=3.4.1';
+import {AIR,box,drum,loft} from './geometry.js?v=3.5.0';
+import {WALL_HALF_DEPTH,EFFECT_TIME} from './flight.js?v=3.5.0';
 
 const turn=2*Math.PI;
 function front(g,x0,x1,lo,hi,z,ink,bias=-.0002){
@@ -358,7 +358,32 @@ export function relayModel(world,it,t){
     capPlate(world,a+(c-a)*v,b+(d-b)*v,.013,.008,level+.006,'#ffe1a0');
   }
 }
-export function railwayCar(world,e,t,recoil){
+export function deckBattery(world,e,volley,t){
+  const {x,z}=e,g=world.model(x,z,AIR),aim=volley?.target;
+  const angle=Math.atan2((aim?.x??0)-x,(aim?.z??.18)-z);
+  const dx=Math.sin(angle),dz=Math.cos(angle),glow=t-e.firedAt<.14?'#fff1be':aim?'#ff995d':'#978779';
+  shadow(g,x,z,.10,.095);
+  box(g,x,z,.107,.092,.055,.102,'#4b5361','#90969c');
+  drum(g,x,z,.081,.101,AIR-.005,'#685b63',e.flash?'#ffe5ae':'#ad8c75',8);
+  for(const side of [-1,1]){
+    const px=x+side*dz*.026,pz=z-side*dx*.026;
+    const rail=(length,y)=>[-1,1].map(s=>[px+dx*length+s*dz*.011,y,pz+dz*length-s*dx*.011]);
+    const [a,b]=rail(0,AIR),[c,d]=rail(.106,AIR),[h,j]=rail(.106,AIR-.023);
+    g.face([a,b,d,c],'#c3c7c2',false);g.face([a,c,h],'#626873',false);g.face([c,d,j,h],glow,false);
+  }
+}
+function aimTrace(world,x,z,target){
+  const dx=target.x-x,dz=target.z-z;
+  for(let i=0;i<12;i++){
+    const a=i/12,b=(i+.66)/12;
+    ribbon(world,x+a*dx,z+a*dz,x+b*dx,z+b*dz,.004,AIR+.004,'#ffb37db5');
+  }
+  for(const side of [-1,1]){
+    ribbon(world,target.x+side*.056,target.z,target.x+side*.095,target.z,.008,AIR+.005,'#ffe6ad');
+    ribbon(world,target.x,target.z+side*.031,target.x,target.z+side*.055,.006,AIR+.005,'#ffe6ad');
+  }
+}
+export function railwayCar(world,e,t,recoil,ventSide){
   const {x,z}=e,engine=e.kind==='engine',g=world.model(x,z,AIR);
   const ink=e.flash>0?'#ffedcb':engine?'#698390':'#92716b',roof=engine?'#b6d1d1':'#d1a07d';
   shadow(g,x,z,.13,.17);
@@ -370,7 +395,11 @@ export function railwayCar(world,e,t,recoil){
   if(engine){
     box(g,x,z+.047,.087,.055,AIR+.023,AIR+.085,ink,roof);
     front(g,x-.070,x+.070,AIR+.034,AIR+.063,z-.009,'#8ce8db');
-    for(let i=0;i<4;i++)box(g,x,z-.10+i*.021,.074,.005,AIR+.023,AIR+.032,'#454951');
+    for(const side of [-1,1]){
+      const open=recoil&&(ventSide==null||ventSide===side);
+      for(let i=0;i<4;i++)box(g,x+side*.091,z-.075+i*.025,.025,.007,AIR+.023,AIR+(open?.055:.034),'#454951',open?'#8ffff0':'#5b616b');
+      box(g,x+side*.110,z-.075,.010,.045,AIR+.021,AIR+.050,'#526170',t-e.firedAt<.16?'#ffe697':'#c49870');
+    }
   }else{
     drum(g,x,z,.081,AIR+.023,AIR+.077,ink,roof,10);
     const lift=recoil?.027:0;
@@ -382,12 +411,21 @@ export function railwayCar(world,e,t,recoil){
   for(const side of [-1,1])capPlate(g,x+side*.100,z-.104,.008,.016,AIR+.024,engine?'#a1ffdd':'#ffd18d');
 }
 export function operationLandscape(world,f){
+  const volley=f.deck?.volley||f.rail?.volley;
+  if(volley)for(const {body,offset} of volley.mounts)if(!body.dead)aimTrace(world,body.x+offset,body.z,volley.target);
   if(f.rail){
     const r=f.rail,center=r.engine?.x||0;
-    for(const dir of [-1,1])ribbon(world,center+dir*.103,-.12,center+dir*.103,1.75,.010,.008,'#b0a898');
-    for(let i=0;i<17;i++){const z=1.55-((i*.10+f.t*(r.phase==='coupling'?.008:.24))%1.70);ribbon(world,center-.15,z,center+.15,z,.012,.006,'#625f62');}
-    if(f.t>80){
-      const z=1.65-(f.t-80)*.032;
+    if(r.shotUntil>f.t&&r.gun&&!r.gun.dead)aimTrace(world,r.gun.x,r.gun.z,{x:r.shotX,z:r.shotZ??f.p.z});
+    const trackX=z=>r.phase==='chase'? .54*Math.sin((f.t-2)*.205+(z-r.engine.z)*1.75):center;
+    for(let i=0;i<18;i++){
+      const z=-.15+i*.11;
+      for(const dir of [-1,1])ribbon(world,trackX(z)+dir*.103,z,trackX(z+.11)+dir*.103,z+.11,.010,.008,'#b0a898');
+      const crossZ=z-(f.t*(r.phase==='coupling'?.008:r.phase==='sprint'?.48:.24))%.11;
+      ribbon(world,trackX(crossZ)-.15,crossZ,trackX(crossZ)+.15,crossZ,.012,.006,'#625f62');
+    }
+    const remaining=(r.exitAt??104)-f.t;
+    if(remaining<24){
+      const z=1.65-(24-remaining)*.032;
       for(const s of [-1,1])box(world,center+s*.45,z,.08,.10,0,.62,'#4c5365','#9898a1');
       box(world,center,z,.53,.10,.58,.69,'#52586b','#a29491');
     }

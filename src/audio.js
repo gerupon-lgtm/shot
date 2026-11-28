@@ -1,5 +1,5 @@
-import {MUSIC,OPENING_MUSIC} from './music.js?v=3.4.1';
-import {instrumentBank} from './instruments.js?v=3.4.1';
+import {MUSIC,OPENING_MUSIC} from './music.js?v=3.5.0';
+import {instrumentBank} from './instruments.js?v=3.5.0';
 const VIEW_FILTER = { orbit: 12200, dive: 9700, flank: 13400, cockpit: 10800 };
 const hz = midi => 440 * 2 ** ((midi - 69) / 12);
 function glide(param, target, now, rate = .025) {

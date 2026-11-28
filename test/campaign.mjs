@@ -43,9 +43,46 @@ test('commander and train each have a real kill and escape outcome',()=>{
       for(let i=0;i<3;i++)f.hit(f.rail.gun,18,false,true);
       assert(f.rail.gun.dead);
       for(let i=0;i<4;i++)f.hit(f.rail.engine,18,false,true);
+      f.advanceMission(0);assert.equal(f.rail.phase,'sprint');
+      const hp=f.rail.engine.hp;
+      f.hit(f.rail.engine,18,false,true);assert.equal(f.rail.engine.hp,hp);
+      f.t=f.rail.volleyAt;f.advanceMission(0);
+      f.t=f.rail.volley.fireAt;f.advanceMission(0);
+      f.t=f.rail.volley.fireAt;f.advanceMission(0);
+      assert(f.rail.recoilUntil>f.t);
+      f.hit(f.rail.engine,18,false,true,f.rail.engine.x+.103);
+      assert.equal(f.rail.engine.hp,hp);
+      for(let i=0;i<4;i++)f.hit(f.rail.engine,18,false,true,f.rail.engine.x-.103);
+      assert.equal(f.rail.ventSide,1);assert.equal(f.rail.engine.hp,f.rail.engine.max*.25);
+      f.energy=100;f.burst();
+      for(let i=0;i<4;i++)f.hit(f.rail.engine,18,false,true);
     }else f.t=104;
     f.advanceMission(0);assert.equal(f.state,kill?'clear':'withdrawn');
   }
+});
+test('deck batteries fire on the marked position, and knocking out a mount cancels its pending rounds',()=>{
+  const f=new Flight(DECK);f.autoFire=false;frames(f,180);
+  const d=f.deck,volley=d.volley;assert(volley);
+  const [left,right]=d.batteries;
+  f.p.x=.8;assert.equal(volley.target.x,0);
+  while(!left.dead)f.hit(left,12,false,true);
+  const copy=restoreFlight(new Flight(DECK),JSON.parse(JSON.stringify(flightSnapshot(f))));
+  assert.equal(copy.deck.volley.mounts[1].body,copy.deck.batteries[1]);
+  f.t=volley.fireAt;f.advanceMission(0);
+  assert.equal(f.hostile.length,3);assert(f.hostile.every(b=>b.x===right.x&&b.vx<0));
+  f.energy=100;assert(f.burst());assert.equal(d.volley,null);assert.equal(f.hostile.length,0);
+  f.t+=2.8;f.advanceMission(0);assert.equal(d.volley,null);
+});
+test('the station allows the gun to be disabled before coupling and the tunnel clock follows the engine',()=>{
+  const f=new Flight(RAIL,'orbit','fan',1,13,{run:{...newRun(0),chart:true}});
+  f.t=3;f.advanceMission(0);
+  const r=f.rail,hp=r.engine.hp;
+  f.hit(r.engine,100,false,true);assert.equal(r.engine.hp,hp);
+  while(!r.gun.dead)f.hit(r.gun,15,false,true);
+  f.advanceMission(0);assert(r.prevented);assert.equal(r.phase,'chase');
+  for(let i=0;i<6;i++)f.hit(r.engine,20,false,true);
+  f.advanceMission(0);assert.equal(r.phase,'sprint');assert(r.exitAt<104);
+  f.t=r.exitAt;f.advanceMission(0);assert.equal(f.state,'withdrawn');
 });
 test('archive escape, timed docking and observer removal affect only their intended encounters',()=>{
   const f=new Flight(3,'orbit','fan',1,10,{run:{...newRun(0),mira:true,visited:[2],pursuit:true}});

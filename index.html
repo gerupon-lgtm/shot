@@ -2,8 +2,8 @@
 <html lang="ja" data-worker="./sw.js">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#090d14">
-<link rel="manifest" href="./manifest.webmanifest?v=3.4.1">
-<link rel="apple-touch-icon" href="./icons/flight-192.png?v=3.4.1">
+<link rel="manifest" href="./manifest.webmanifest?v=3.5.0">
+<link rel="apple-touch-icon" href="./icons/flight-192.png?v=3.5.0">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>シューティング・プレイテスト</title>
 <meta name="description" content="4つの視点で同じ宙域へ。オリジナル音楽とともに飛ぶアーケードシューティング。">
@@ -340,7 +340,7 @@ body:not(.flying) .standby{border:0;border-radius:14px;background:#112a32d6;lett
 </head>
 <body>
 <header class="top"><div class="top-in">
-  <a class="brand" href="#deck" aria-label="フライトデッキ"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span><b>SIKUMI LAB</b><small class="buildTag">v3.4.1</small></a>
+  <a class="brand" href="#deck" aria-label="フライトデッキ"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span><b>SIKUMI LAB</b><small class="buildTag">v3.5.0</small></a>
   <nav aria-label="メインメニュー">
     <button class="nav on" data-open="deck"><span class="ico" data-icon="deck"></span>フライトデッキ</button>
     <button class="nav" data-open="hangar"><span class="ico" data-icon="gear"></span>格納庫</button>
@@ -399,7 +399,7 @@ body:not(.flying) .standby{border:0;border-radius:14px;background:#112a32d6;lett
       <button id="activate" class="controlFace equipTrigger"><span id="equipIcon" aria-hidden="true"></span><span id="equipFace">装備</span></button>
     </div>
   </section>
-  <footer><span><i class="foot-dot"></i>SIKUMI LAB <b>v3.4.1</b></span><button id="installGame" class="foothelp">ホーム画面に追加</button><button class="foothelp" data-open="guide"><span class="ico" data-icon="keyboard"></span>操作ガイド</button></footer>
+  <footer><span><i class="foot-dot"></i>SIKUMI LAB <b>v3.5.0</b></span><button id="installGame" class="foothelp">ホーム画面に追加</button><button class="foothelp" data-open="guide"><span class="ico" data-icon="keyboard"></span>操作ガイド</button></footer>
 </main>
 <dialog id="dialog"><div class="dialogtop"><div><span class="tag" id="modalTag"></span><h2 id="modalTitle"></h2></div><button id="close" class="close" aria-label="閉じる">×</button></div><div id="modalBody"></div>
 <section id="audioControls" hidden>
@@ -2039,43 +2039,90 @@ function updateSupport(f,dt){
     else{p.armed=false;p.cycle=f.t+7.2/f.difficulty.fireRate;}
   }
 }
+// The aim point stays fixed through both rounds. Destroyed mounts drop out of a live salvo.
+function crossfire(f,station,mounts,period){
+  const v=station.volley;
+  if(!v){
+    if(!mounts.length||f.t<(station.volleyAt??2.6))return;
+    station.volley={mounts,target:{x:f.p.x,z:f.p.z},fireAt:f.t+1.45*f.difficulty.lockTime,round:0};
+    f.event('lock');return;
+  }
+  const live=v.mounts.filter(m=>!m.body.dead);
+  if(!live.length){station.volley=null;station.volleyAt=f.t+1;return;}
+  if(f.t<v.fireAt)return;
+  const spread=v.round===0?f.difficulty.id==='easy'?[0]:[-.078,0,.078]:
+    f.difficulty.id==='hard'?[-.14,0,.14]:[0];
+  for(const {body,offset} of live){
+    for(const angle of spread)f.hostileShot({x:body.x+offset,z:body.z},v.target,angle);
+    body.firedAt=f.t;
+  }
+  f.event('beam');
+  if(v.round===0){v.round=1;v.fireAt=f.t+.53;return;}
+  station.volley=null;station.volleyAt=f.t+period/f.difficulty.fireRate;
+  if(station.phase==='sprint')station.recoilUntil=f.t+3.4*f.difficulty.openingTime;
+}
+function disruptOperation(f){
+  const station=f.deck||f.rail;
+  if(!station)return;
+  station.volley=null;station.volleyAt=f.t+3;
+  if(f.rail){
+    station.shotUntil=0;station.fireAt=Math.max(station.fireAt,f.t+3);
+    if(station.phase!=='coupling')station.recoilUntil=Math.max(station.recoilUntil||0,f.t+3);
+  }
+  f.event('jam');
+}
 function deckFlight(f){
   const d=f.deck;
+  // Advancing onto the second apron brings a fresh pair of batteries into range.
+  const line=d.wave>=4?2:1;
+  if(f.t>=1.3&&d.line!==line){
+    for(const gun of d.batteries||[])gun.dead=true;
+    d.line=line;d.volley=null;d.volleyAt=f.t+(line===1?1.4:1.9);
+    const hp=Math.ceil(f.partStrength('node')*.58);
+    d.batteries=[-1,1].map(side=>f.spawn('deckFlak',side*(line===1?.74:.65),line===1?.74:.69,
+      {onDeck:true,hp,max:hp,speed:0,shot:Infinity}));
+    if(line===2)f.popup('第2甲板　両舷の砲座が起動',3);
+  }
   const live=d.group.filter(e=>!e.dead&&e.z>-.10);
   if(d.commander){
     const chief=d.commander;
     if(chief.dead){f.finish(true,'指揮機撃破　発艦阻止成功');return;}
+    chief.x=.40*Math.sin(chief.age*.75);
     chief.z=.85+Math.max(0,f.t-(d.departAt-3))*.09;
     for(const [i,w] of d.escorts.entries()){
       w.x=chief.x+(i%2?1:-1)*(.19+.14*Math.floor(i/2));w.z=chief.z-.14-.04*Math.floor(i/2);
       if(!w.dead&&f.t>=w.nextFire){f.hostileShot(w,f.p);w.nextFire=f.t+3.5/f.difficulty.fireRate;}
     }
     if(f.t>=d.departAt){f.finish(false,'指揮機が発艦　任務失敗',true);return;}
-    return;
   }
+  const mounts=(d.batteries||[]).filter(e=>!e.dead).map(body=>({body,offset:0}));
+  if(d.commander)mounts.push({body:d.commander,offset:0});
+  crossfire(f,d,mounts,d.commander?2.75:d.line===2?3.35:4.15);
+  if(d.commander)return;
+  const leader=d.group[0];
+  if(leader?.dead&&leader.onDeck&&!leader.counted){leader.counted=true;d.disabled++;f.event('break');}
   if(d.group.length&&live.length===0){d.group=[];d.next=f.t+1.8;}
   if(!d.group.length&&f.t>=d.next){
     if(d.wave===6){
-      const hull=f.partStrength('node')+8;
+      const hull=f.partStrength('node')+14;
       d.commander=f.spawn('commander',0,.85,{onDeck:true,hp:hull,max:hull,speed:0,shot:Infinity});
       d.departAt=f.t+19/f.difficulty.fireRate;d.escorts=[];
       for(let i=0;i<Math.min(6,d.escaped||0);i++)d.escorts.push(f.spawn('wing',0,.82,{onDeck:true,hp:3,max:3,nextFire:f.t+1+i*.41}));
       f.popup('指揮機が始動　離陸前に仕留めろ',4);f.event('boss');return;
     }
     const n=d.wave++,base=[-.47,.22,0,.49,-.26,0][n%6],side=n%2?1:-1;
-    const leader=f.spawn('wing',base,.81,{speed:0,shot:Infinity,hp:4,leader:true,onDeck:true});
+    const hp=Math.ceil(f.partStrength('node')*.34);
+    const leader=f.spawn('wing',base,.81,{speed:0,shot:Infinity,hp,max:hp,leader:true,onDeck:true});
     d.group=[leader];d.spotted=n+1;d.launch=f.t+5.8/f.difficulty.fireRate;
     for(let i=1;i<=4;i++){
       const x=clamp(base+(n%3===1?side*.11*i:(i%2?1:-1)*Math.ceil(i/2)*.14),-.87,.87);
       d.group.push(f.spawn('scout',x,.83+(n%3===1?i*.045:Math.ceil(i/2)*.058),{command:leader,onDeck:true,speed:0,shot:Infinity}));
     }
-    if(d.wave===1)f.popup('甲板点灯　金色の隊長機を発艦前に撃て',4);
+    if(d.wave===1)f.popup('金の隊長機を狙え　両脇の砲座は破壊可能',4);
     f.event('deckReady');return;
   }
   if(!live.length)return;
-  const leader=d.group[0];
-  if(leader.dead&&leader.onDeck&&!leader.counted){leader.counted=true;d.disabled++;f.event('break');}
-  if(f.t>=d.launch&&live.some(e=>e.onDeck)){
+  if(f.t>=d.launch&&!(leader?.dead&&leader.onDeck)&&live.some(e=>e.onDeck)){
     d.escaped=(d.escaped||0)+live.length;
     for(const e of live){e.onDeck=false;e.speed=.21;e.pattern='v';e.shot=.6;}
     f.event('beam');
@@ -2097,34 +2144,47 @@ function railFlight(f){
   if(r.phase==='approach'&&f.t>=2){
     r.phase=r.ambush?'coupling':'chase';r.deadline=f.t+(r.ambush?16:0);
     const armor=f.partStrength('node');
-    r.engine=f.spawn('engine',.23,.95,{hp:armor+16,max:armor+16,speed:0,shot:Infinity});
-    r.gun=f.spawn('railgun',r.ambush?-.82:.23,.68,{hp:armor,max:armor,speed:0,shot:Infinity});
-    r.fireAt=f.t+(r.ambush?17:3);r.shotUntil=0;r.next=f.t+(r.ambush?18:7);
-    f.popup(r.ambush?'星図の補給駅　連結前の砲車を狙え':'砲車は連結済み　発射後の機関車を狙え',4);
+    r.engine=f.spawn('engine',.23,.95,{hp:armor+40,max:armor+40,speed:0,shot:Infinity});
+    r.gun=f.spawn('railgun',r.ambush?-.82:.23,.68,{hp:armor+10,max:armor+10,speed:0,shot:Infinity});
+    r.fireAt=f.t+(r.ambush?17:1.45);r.shotUntil=0;r.next=f.t+(r.ambush?18:7);r.volleyAt=f.t+2.6;r.exitAt=104;
+    f.popup(r.ambush?'駅で連結中　露出した砲車を先に壊せ':'砲車を壊すか、砲撃直後の機関車を狙え',4);
     f.event(r.ambush?'railQuiet':'railClack');
   }
   if(!r.engine)return;
   const e=r.engine,g=r.gun;
+  if(e.dead){f.finish(true,'機関車停止　'+(r.prevented?'補給駅に先回り':'装甲列車を捕捉'));return;}
+  if(f.t>=(r.exitAt??104)){f.finish(false,'装甲列車がトンネルへ離脱',true);return;}
   if(g.dead&&!r.gunBroken){
-    r.gunBroken=true;r.prevented=r.phase==='coupling';f.event('railBreak');f.popup(r.phase==='coupling'?'連結阻止　機関車が露出':'列車砲を破壊　機関車が露出',2.8);
+    r.gunBroken=true;r.prevented=r.phase==='coupling';f.event('railBreak');
+    if(r.phase!=='sprint')f.popup(r.prevented?'連結阻止　機関車を直接狙える！':'列車砲を破壊　機関車が露出',2.8);
     r.shotUntil=0;
   }
-  if(r.phase==='coupling'){
+  if(r.phase==='chase'&&e.hp<=e.max*.5){
+    r.phase='sprint';r.sprintAt=f.t;r.sprintX=e.x;r.sprintGunZ=g.z;r.ventSide=-1;
+    r.exitAt=Math.min(104,f.t+36*f.difficulty.openingTime);
+    r.shotUntil=0;r.volley=null;r.volleyAt=f.t+1.4;r.recoilUntil=0;
+    f.event('break');f.popup('機関車が単独逃走！　斉射後に点灯した放熱口を狙え',4);
+  }
+  if(r.phase==='sprint'){
+    const age=f.t-r.sprintAt;
+    e.x=r.sprintX*Math.exp(-age)+.58*Math.sin(age*.46);e.z=.91;
+    if(!g.dead)g.z=r.sprintGunZ-age*.26;
+  }else if(r.phase==='coupling'){
     e.x=.16+.17*Math.sin(f.t*.25);g.x=e.x-.96*clamp((r.deadline-f.t)/14,0,1);
     if(f.t>=r.deadline||g.dead){r.phase='chase';r.next=f.t+4;if(!g.dead){f.event('dock');f.popup('連結完了　列車が動き出す',2.5);}}
   }else{
     e.x=.54*Math.sin((f.t-2)*.205);e.z=.86+.035*Math.cos(f.t*.34);
-    g.x=e.x+.04*Math.sin(f.t*.6);g.z=e.z-.21;
+    g.x=.54*Math.sin((f.t-2)*.205-.42);g.z=e.z-.24;
     if(!g.dead&&f.t>=r.fireAt){
-      r.shotX=f.p.x;r.shotUntil=f.t+1.7;r.fireAt=f.t+6.7/f.difficulty.fireRate;f.event('lock');
+      r.shotX=f.p.x;r.shotZ=f.p.z;r.shotUntil=f.t+1.6*f.difficulty.lockTime;r.fireAt=f.t+6.7/f.difficulty.fireRate;f.event('lock');
     }
     if(!g.dead&&r.shotUntil>0&&f.t>=r.shotUntil){
-      for(let i=-2;i<=2;i++)f.hostileShot(g,{x:r.shotX,z:f.p.z},i*.12);f.event('beam');r.shotUntil=0;r.recoilUntil=f.t+2.4;
+      for(let i=-2;i<=2;i++)f.hostileShot(g,{x:r.shotX,z:r.shotZ??f.p.z},i*.12);f.event('beam');r.shotUntil=0;r.recoilUntil=f.t+2.8*f.difficulty.openingTime;
     }
     if(f.t>=r.next){f.formation();r.next=f.t+7.5; r.convoys++;}
   }
-  if(e.dead){f.finish(true,'機関車停止　'+(r.prevented?'補給駅に先回り':'装甲列車を捕捉'));return;}
-  if(f.t>=104)f.finish(false,'装甲列車がトンネルへ離脱',true);
+  const sides=r.phase==='sprint'?[-.105,.105]:[(Math.floor(f.t/5)%2?1:-1)*.105];
+  crossfire(f,r,sides.map(offset=>({body:e,offset})),r.phase==='sprint'?4.8:6.4);
 }
 function advanceOperation(f,dt){
   if(f.sector===RAIL)railFlight(f);
@@ -2132,7 +2192,7 @@ function advanceOperation(f,dt){
   else deckFlight(f);
 }
 
-return {DECK,AID_SECONDS,TIDE_LENGTH,OPERATIONS,operationOf,phaseOf,newRun,nextLeg,setupOperation,updateSupport,advanceOperation};
+return {DECK,AID_SECONDS,TIDE_LENGTH,OPERATIONS,operationOf,phaseOf,newRun,nextLeg,setupOperation,updateSupport,disruptOperation,advanceOperation};
 })();
 const logbookModule=(()=>{
 // Rebuild shared targets and projectile hit sets when a suspended flight resumes.
@@ -2325,8 +2385,8 @@ return {SIGILS,GATE_LANES,CROWN_APPROACH,ARCHIVE_ROOMS,startArchive,archiveStone
 })();
 const flightModule=(()=>{
 const {advanceExpedition,startArchive}=expeditionModule;
-const {DECK,newRun,setupOperation,advanceOperation,updateSupport}=campaignModule;
-const VERSION = '3.4.1';
+const {DECK,newRun,setupOperation,advanceOperation,updateSupport,disruptOperation}=campaignModule;
+const VERSION = '3.5.0';
 const DIFFICULTIES = [
   {id:'easy',name:'Easy',fireRate:1,projectileSpeed:1,lockTime:1,openingTime:1,escapeTime:90,nodeHP:22,plateHP:22},
   {id:'normal',name:'Normal',fireRate:1.26,projectileSpeed:1.15,lockTime:.88,openingTime:.95,escapeTime:82,nodeHP:30,plateHP:28},
@@ -2347,9 +2407,9 @@ const SECTORS = [
   {id:'azure-vault', name:'蒼晶の回廊', en:'AZURE VAULT', type:'護衛', goal:'ミラが約'+ESCORT_TIME+'秒で出口ゲートに到達する。船体を守り、ゲート通過を見届けよう。', color:'#79eee3'},
   {id:'mirror-archive',name:'鏡潮の書庫',en:'MIRROR ARCHIVE',type:'碑文解読',goal:'三つの書庫を突破する。欠けた印、鏡文字、二つの影を読み解き、守備隊をかわして門を選ぼう。',color:'#7ef5d9'},
   {id:'eclipse-crown',name:'環蝕の天蓋',en:'ECLIPSE CROWN',type:'超大型決戦',goal:'軌道都市を抜け、三重の環をまとう環蝕機アステリオンと決戦。',color:'#ffb56d'},
-  {id:'vector-slip',name:'黎明の発艦甲板',en:'DAWN SLIPWAY',type:'発艦阻止',goal:'点灯した甲板の隊長機を発艦前に撃て。取り逃がした機体が指揮機を守る。離陸前に指揮機を止めろ。',color:'#ffc98c'},
+  {id:'vector-slip',name:'黎明の発艦甲板',en:'DAWN SLIPWAY',type:'発艦阻止',goal:'両側の砲座が狙う。砲座を壊して射線を減らすか、先に金色の隊長機を撃つ。最後に指揮機の発艦を止めろ。',color:'#ffc98c'},
   {id:'tidal-pass',name:'潮流回廊',en:'TIDAL PASS',type:'潮流航行',goal:'光る流れに乗って加速。流れを渡り、出口ビーコンまで飛べ。',color:'#83eee7'},
-  {id:'iron-meridian',name:'薄明の鉄路',en:'IRON MERIDIAN',type:'装甲列車',goal:'トンネルに逃げ込む前に機関車を止めろ。砲車を先に壊すと装甲が開く。',color:'#f5ad86'}
+  {id:'iron-meridian',name:'薄明の鉄路',en:'IRON MERIDIAN',type:'装甲列車',goal:'砲車を壊すか、発射直後の機関車を狙う。機関車が単独で逃げ始めたら、斉射をかわして光る放熱口を順に撃て。',color:'#f5ad86'}
 ];
 const VIEWS = [
   {id:'orbit', name:'Top-Down', detail:'上から編隊と弾の隙間を読む'},
@@ -2456,6 +2516,7 @@ class Flight {
   burst(){
     if(this.energy<100||this.cool>0||this.state!=='flying')return false;
     this.burstsUsed++;this.cool=1;this.burstFx=.65;this.hostile=[];this.event('burst');
+    disruptOperation(this);
     const b=this.boss;
     if(b&&!b.dead&&b.mode!=='arrive'){
       b.jammedUntil=this.t+3;
@@ -2495,6 +2556,7 @@ class Flight {
     e.valves=[-1,1].map(side=>this.spawn('valve',e.x+side*.29,e.z-.10,{parent:e,side,hp:12,max:12,speed:0}));
   }
   nodeOpen(e){return e.order===e.parent.nodeIndex&&this.t>=e.parent.nextNodeAt;}
+  targetX(e){return e.kind==='engine'&&this.rail?.phase==='sprint'?e.x+this.rail.ventSide*.103:e.x;}
   fireLanes(e){
     const secondary=e.kind==='boss'&&e.plates===2||e.kind==='core'&&this.cores===1||this.lap>1&&e.cycle%2===0;
     return secondary?[e.lockX,e.lockX+(e.lockX>0?-.50:.50)]:[e.lockX];
@@ -2639,7 +2701,7 @@ class Flight {
   shootSweep(){
     const targets=this.sweepTargets();
     for(const e of targets){
-      this.links.push({x:this.p.x,z:this.p.z,toX:e.x,toZ:e.z,at:this.t});
+      this.links.push({x:this.p.x,z:this.p.z,toX:this.targetX(e),toZ:e.z,at:this.t});
       this.hit(e,1.55+.22*this.gear.power+.11*(this.ranks[this.arm]-1));
     }
     if(targets.length)this.lastSweep={at:this.t,count:targets.length,rear:targets.some(e=>e.z<this.p.z)};
@@ -2763,14 +2825,29 @@ class Flight {
     a.hp=Math.max(0,a.hp-damage);this.emit(a.x,a.z,'#ffae82',14);this.event('arkDamage');
     if(a.hp<=0){this.ark=null;this.arkLost=true;this.blasts.push({x:a.x,z:a.z,age:0,large:true});this.event('break');this.transmit('作戦管制','ミラの信号消失。自機は出口まで離脱せよ。',5);}
   }
-  hit(e,amount,chain=false,charged=false){
+  hit(e,amount,chain=false,charged=false,impactX=null){
     if(e.dead||this.state!=='flying')return;
     if(e.kind==='bossNode'&&!this.nodeOpen(e))return;
-    if(['bossNode','valve','railgun','engine','commander'].includes(e.kind)){
+    const train=e.kind==='engine'?this.rail:null;
+    const missesVent=train?.phase==='sprint'&&impactX!=null&&Math.abs(impactX-e.x-train.ventSide*.103)>(charged?.155:.087);
+    if(train&&(train.phase==='coupling'||train.phase==='sprint'&&(!(this.t<train.recoilUntil)||missesVent))){
+      if(this.t>(e.lastDeflect??-1)+.24){e.lastDeflect=this.t;this.emit(e.x,e.z,'#adc6d8',4);this.event('deflect');}
+      return;
+    }
+    if(['bossNode','valve','railgun','engine','commander','deckFlak'].includes(e.kind)){
       if(charged){e.breachUntil=this.t+3;this.event('pierce');this.emit(e.x,e.z,'#81ffe1',12);}
       amount=Math.min(e.max*.48,amount*(charged?1.35:this.t<e.breachUntil?1.6:.66));
     }
-    if(e.kind==='engine'&&this.rail&&!this.rail.gun.dead&&this.rail.phase==='chase'&&!(this.t<this.rail.recoilUntil))amount*=charged?.65:.12;
+    if(train?.phase==='chase'){
+      if(!train.gun.dead&&!(this.t<train.recoilUntil))amount*=charged?.65:.12;
+      amount=Math.min(amount,Math.max(0,e.hp-e.max*.5));
+    }
+    if(train?.phase==='sprint')amount=Math.min(amount,e.max*.145);
+    if(train?.phase==='sprint'&&train.ventSide===-1&&e.hp-amount<=e.max*.25){
+      amount=e.hp-e.max*.25;train.ventSide=1;train.recoilUntil=0;train.volley=null;train.volleyAt=this.t+1.9;
+      this.emit(e.x-.103,e.z,'#9cffe4',20);this.chargeBurst(18);this.event('break');
+      this.popup('第1放熱口破壊　次の斉射後、反対側を狙え',3);
+    }
     if(e.kind==='commander'&&this.deck?.escorts.some(w=>!w.dead))amount*=charged?.85:.42;
     if(e.battery){if(!this.destroyPlate(e,amount,charged))return;}
     else{e.hp-=amount;e.flash=.1;if(e.hp>0)return;}
@@ -2780,6 +2857,7 @@ class Flight {
     if(e.kind==='engine'&&this.rail?.phase==='coupling')this.event('railBreak');
     this.blasts.push({x:e.x,z:e.z,age:0,large:['mine','core','boss','engine','railgun'].includes(e.kind)});
     this.event('down');
+    if(e.kind==='deckFlak'){this.popup((e.x<0?'左':'右')+'砲座停止　この方向からの斉射を解除',2);this.chargeBurst(10);}
     if(e.leader){
       const wing=this.enemies.filter(other=>other.command===e&&!other.dead);
       for(const [i,other] of wing.entries())this.pendingHits.push({target:other,when:this.t+.10+i*.13,damage:12});
@@ -2932,7 +3010,7 @@ class Flight {
         for(const e of this.enemies){if(e.dead||e.z<b.z-.015||e.battery&&!e.open||e.kind==='bossNode'&&!this.nodeOpen(e))continue;
           const d=Math.abs(e.x-b.x)*.55+(e.z-b.z);
           if(d<best){best=d;nearest=e;}}
-        if(nearest)b.vx+=clamp((nearest.x-b.x)*7-b.vx,-5,5)*dt;
+        if(nearest)b.vx+=clamp((this.targetX(nearest)-b.x)*7-b.vx,-5,5)*dt;
       }
       const prev=b.z;b.x+=b.vx*dt;b.z+=b.vz*dt;b.life-=dt;
       for(const e of this.enemies){
@@ -2942,7 +3020,7 @@ class Flight {
           const main=b.kind==='fan'||b.kind==='lance'||b.kind==='seek';
           const overlap=main&&b.volley?.has(e.id);
           if(main)b.volley?.add(e.id);
-          this.hit(e,b.damage*(overlap?.4:1),false,(b.grade||0)>=2);
+          this.hit(e,b.damage*(overlap?.4:1),false,(b.grade||0)>=2,b.x);
           if(b.kind==='lance'?b.seen.size>=2+Math.floor(this.ranks.lance/2):b.kind!=='charge'){b.life=0;break;}
         }
       }
@@ -3707,7 +3785,32 @@ function relayModel(world,it,t){
     capPlate(world,a+(c-a)*v,b+(d-b)*v,.013,.008,level+.006,'#ffe1a0');
   }
 }
-function railwayCar(world,e,t,recoil){
+function deckBattery(world,e,volley,t){
+  const {x,z}=e,g=world.model(x,z,AIR),aim=volley?.target;
+  const angle=Math.atan2((aim?.x??0)-x,(aim?.z??.18)-z);
+  const dx=Math.sin(angle),dz=Math.cos(angle),glow=t-e.firedAt<.14?'#fff1be':aim?'#ff995d':'#978779';
+  shadow(g,x,z,.10,.095);
+  box(g,x,z,.107,.092,.055,.102,'#4b5361','#90969c');
+  drum(g,x,z,.081,.101,AIR-.005,'#685b63',e.flash?'#ffe5ae':'#ad8c75',8);
+  for(const side of [-1,1]){
+    const px=x+side*dz*.026,pz=z-side*dx*.026;
+    const rail=(length,y)=>[-1,1].map(s=>[px+dx*length+s*dz*.011,y,pz+dz*length-s*dx*.011]);
+    const [a,b]=rail(0,AIR),[c,d]=rail(.106,AIR),[h,j]=rail(.106,AIR-.023);
+    g.face([a,b,d,c],'#c3c7c2',false);g.face([a,c,h],'#626873',false);g.face([c,d,j,h],glow,false);
+  }
+}
+function aimTrace(world,x,z,target){
+  const dx=target.x-x,dz=target.z-z;
+  for(let i=0;i<12;i++){
+    const a=i/12,b=(i+.66)/12;
+    ribbon(world,x+a*dx,z+a*dz,x+b*dx,z+b*dz,.004,AIR+.004,'#ffb37db5');
+  }
+  for(const side of [-1,1]){
+    ribbon(world,target.x+side*.056,target.z,target.x+side*.095,target.z,.008,AIR+.005,'#ffe6ad');
+    ribbon(world,target.x,target.z+side*.031,target.x,target.z+side*.055,.006,AIR+.005,'#ffe6ad');
+  }
+}
+function railwayCar(world,e,t,recoil,ventSide){
   const {x,z}=e,engine=e.kind==='engine',g=world.model(x,z,AIR);
   const ink=e.flash>0?'#ffedcb':engine?'#698390':'#92716b',roof=engine?'#b6d1d1':'#d1a07d';
   shadow(g,x,z,.13,.17);
@@ -3719,7 +3822,11 @@ function railwayCar(world,e,t,recoil){
   if(engine){
     box(g,x,z+.047,.087,.055,AIR+.023,AIR+.085,ink,roof);
     front(g,x-.070,x+.070,AIR+.034,AIR+.063,z-.009,'#8ce8db');
-    for(let i=0;i<4;i++)box(g,x,z-.10+i*.021,.074,.005,AIR+.023,AIR+.032,'#454951');
+    for(const side of [-1,1]){
+      const open=recoil&&(ventSide==null||ventSide===side);
+      for(let i=0;i<4;i++)box(g,x+side*.091,z-.075+i*.025,.025,.007,AIR+.023,AIR+(open?.055:.034),'#454951',open?'#8ffff0':'#5b616b');
+      box(g,x+side*.110,z-.075,.010,.045,AIR+.021,AIR+.050,'#526170',t-e.firedAt<.16?'#ffe697':'#c49870');
+    }
   }else{
     drum(g,x,z,.081,AIR+.023,AIR+.077,ink,roof,10);
     const lift=recoil?.027:0;
@@ -3731,12 +3838,21 @@ function railwayCar(world,e,t,recoil){
   for(const side of [-1,1])capPlate(g,x+side*.100,z-.104,.008,.016,AIR+.024,engine?'#a1ffdd':'#ffd18d');
 }
 function operationLandscape(world,f){
+  const volley=f.deck?.volley||f.rail?.volley;
+  if(volley)for(const {body,offset} of volley.mounts)if(!body.dead)aimTrace(world,body.x+offset,body.z,volley.target);
   if(f.rail){
     const r=f.rail,center=r.engine?.x||0;
-    for(const dir of [-1,1])ribbon(world,center+dir*.103,-.12,center+dir*.103,1.75,.010,.008,'#b0a898');
-    for(let i=0;i<17;i++){const z=1.55-((i*.10+f.t*(r.phase==='coupling'?.008:.24))%1.70);ribbon(world,center-.15,z,center+.15,z,.012,.006,'#625f62');}
-    if(f.t>80){
-      const z=1.65-(f.t-80)*.032;
+    if(r.shotUntil>f.t&&r.gun&&!r.gun.dead)aimTrace(world,r.gun.x,r.gun.z,{x:r.shotX,z:r.shotZ??f.p.z});
+    const trackX=z=>r.phase==='chase'? .54*Math.sin((f.t-2)*.205+(z-r.engine.z)*1.75):center;
+    for(let i=0;i<18;i++){
+      const z=-.15+i*.11;
+      for(const dir of [-1,1])ribbon(world,trackX(z)+dir*.103,z,trackX(z+.11)+dir*.103,z+.11,.010,.008,'#b0a898');
+      const crossZ=z-(f.t*(r.phase==='coupling'?.008:r.phase==='sprint'?.48:.24))%.11;
+      ribbon(world,trackX(crossZ)-.15,crossZ,trackX(crossZ)+.15,crossZ,.012,.006,'#625f62');
+    }
+    const remaining=(r.exitAt??104)-f.t;
+    if(remaining<24){
+      const z=1.65-(24-remaining)*.032;
       for(const s of [-1,1])box(world,center+s*.45,z,.08,.10,0,.62,'#4c5365','#9898a1');
       box(world,center,z,.53,.10,.58,.69,'#52586b','#a29491');
     }
@@ -3774,7 +3890,7 @@ function gatePosts(world,x,z,half,color){
   }
 }
 
-return {bulkhead,installation,mothership,batteryModel,weakPoint,aircraft,sweepWings,ordnance,ruins,relayModel,railwayCar,operationLandscape,gatePosts};
+return {bulkhead,installation,mothership,batteryModel,weakPoint,aircraft,sweepWings,ordnance,ruins,relayModel,deckBattery,railwayCar,operationLandscape,gatePosts};
 })();
 const renderModule=(()=>{
 const {drawVista, drawHero}=artModule;
@@ -3783,7 +3899,7 @@ const {targetCallout,sweepDisplay,cockpitGlass}=avionicsModule;
 const {archiveScene}=spectacleModule;
 const {landscape}=landscapeModule;
 const {AIR,World,projectPoint}=geometryModule;
-const {bulkhead,installation,mothership,batteryModel,weakPoint,aircraft,sweepWings,ordnance,ruins,gatePosts,relayModel,railwayCar,operationLandscape}=modelsModule;
+const {bulkhead,installation,mothership,batteryModel,weakPoint,aircraft,sweepWings,ordnance,ruins,gatePosts,relayModel,railwayCar,deckBattery,operationLandscape}=modelsModule;
 const TAU=Math.PI*2;
 function path(c,pts,col,stroke){
   c.beginPath();pts.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));c.closePath();
@@ -3992,7 +4108,6 @@ function scene(canvas,f,departure=0){
     const x=observer.x,on=f.t>=observer.fire;
     world.face([[x-.092,AIR,0],[x+.092,AIR,0],[x+.092,AIR,1.33],[x-.092,AIR,1.33]],on?'#ffc57cba':'#ffab684d',false);
   }
-  if(f.rail?.shotUntil>t){const g=f.rail.gun;line(c,P(g.x,g.z),P(f.rail.shotX,f.p.z),'#ffb76d',2);}
   if(v==='orbit'){
     for(const e of f.enemies){if(e.kind!=='mine')continue;const q=P(e.x,e.z),r=P(e.x+.40,e.z+.18);
       c.lineWidth=1;c.setLineDash([3,5]);oval(c,q.x,q.y,Math.abs(q.x-r.x),Math.abs(q.y-r.y),null,'#e1b07d48');c.setLineDash([]);}
@@ -4030,12 +4145,19 @@ function scene(canvas,f,departure=0){
     if(special)weakPoint(world,e,e.kind==='valve'||f.nodeOpen(e));
     else if(e.battery&&e.kind!=='boss')batteryBody=batteryModel(world,e);
     else if(e.kind==='mine'||e.kind==='torpedo')ordnance(world,e,t);
-    else if(e.kind==='engine'||e.kind==='railgun')railwayCar(world,e,t,f.rail?.recoilUntil>t);
+    else if(e.kind==='engine'||e.kind==='railgun')railwayCar(world,e,t,f.rail?.recoilUntil>t,f.rail?.ventSide);
+    else if(e.kind==='deckFlak')deckBattery(world,e,f.deck?.volley,t);
     else if(!e.battery)aircraft(world,e.kind==='commander'?{...e,kind:'gun'}:e,t);
     inAir(e,()=>{
       const p=P(e.x,e.z),big=e.kind==='core'||e.kind==='boss',s=unit*p.s*(big?2.45:1);
-      if(['engine','railgun','observer','commander'].includes(e.kind)){
-        const name={engine:'機関車',railgun:'列車砲',observer:'観測機',commander:'指揮機'}[e.kind];c.textAlign='center';c.font='bold 11px sans-serif';c.fillStyle='#ffe5ae';c.fillText(name,p.x,p.y-17);c.fillStyle='#473e46';c.fillRect(p.x-19,p.y+17,38,3);c.fillStyle='#ffcc88';c.fillRect(p.x-19,p.y+17,38*Math.max(0,e.hp/e.max),3);return;
+      if(['engine','railgun','observer','commander','deckFlak'].includes(e.kind)){
+        const open=e.kind==='engine'&&(f.rail.recoilUntil>t||f.rail.phase==='chase'&&f.rail.gun.dead);
+        if(e.kind==='engine'&&f.rail.phase==='sprint'&&open){
+          const q=P(e.x+f.rail.ventSide*.103,e.z,AIR+.036);
+          c.lineWidth=1.6;oval(c,q.x,q.y,Math.max(8,s*.46),Math.max(8,s*.46),null,'#a5ffe7');
+        }
+        const name={engine:open?'放熱口 OPEN':'機関車・装甲',railgun:f.rail?.phase==='sprint'?'切離済':'列車砲',observer:'観測機',commander:'指揮機',deckFlak:'砲座'}[e.kind];
+        c.textAlign='center';c.font='bold 11px sans-serif';c.fillStyle=open?'#93ffe4':'#ffe5ae';c.fillText(name,p.x,p.y-17);c.fillStyle='#473e46';c.fillRect(p.x-19,p.y+17,38,3);c.fillStyle=open?'#89fadc':'#ffcc88';c.fillRect(p.x-19,p.y+17,38*Math.max(0,e.hp/e.max),3);return;
       }
       if(e.kind==='bossNode'){
         if(f.nodeOpen(e)){c.lineWidth=1.5;oval(c,p.x,p.y,9,9,null,'#ffcf78');}
@@ -4252,7 +4374,7 @@ function flyDemo(d,dt){
     if(b===f.boss&&f.energy>=100&&(b.mode==='lock'||b.salvoAt>f.t&&b.salvoAt-f.t<.65))f.burst();
   }else if(f.deck?.commander){x=f.deck.commander.x;}
   else if(f.deck?.group.some(e=>!e.dead)){x=f.deck.group.find(e=>!e.dead).x;}
-  else if(f.rail?.engine){x=(f.rail.gun.dead?f.rail.engine:f.rail.gun).x;}
+  else if(f.rail?.engine){x=f.targetX(f.rail.gun.dead||f.rail.phase==='sprint'?f.rail.engine:f.rail.gun);}
   else if(f.tide){x=f.tide.center;}
   else if(f.archive?.row){
     const a=f.archive;x=GATE_LANES[a.row.signs.indexOf(archiveAnswer(a))];z=.28;
@@ -4512,6 +4634,8 @@ function syncEffectTimes(){
   }
   if(f.aid?.arrived&&!f.aid.departed)show('ally',f.aid.joined?'合体火力':'僚機援護',f.aid.end-f.t,AID_SECONDS,'mint');
   if(f.deck?.commander)show('launchClock','指揮機の離陸',f.deck.departAt-f.t,19/f.difficulty.fireRate,'amber');
+  if(f.deck?.group[0]?.onDeck&&!f.deck.group[0].dead)show('launchWave','隊長機の発艦',f.deck.launch-f.t,5.8/f.difficulty.fireRate,'amber');
+  if(f.rail?.recoilUntil>f.t)show('railVent','放熱口 OPEN',f.rail.recoilUntil-f.t,Math.max(3,3.4*f.difficulty.openingTime),'mint');
   if(f.sector===1&&f.t>126)show('forgeClose','防護扉閉鎖',144-f.t,18,'danger');
   if(f.rail?.phase==='coupling')show('couple','砲車連結',f.rail.deadline-f.t,16,'amber');
   if(f.boss?.deadline!=null&&!f.boss.dead)show('escape','旗艦離脱',f.boss.deadline-f.t,f.difficulty.escapeTime,f.boss.deadline-f.t<=10?'danger':'amber');
@@ -4561,7 +4685,7 @@ function syncHud(){
   }else if(f.archive)$('task').textContent='書庫 '+(f.archive.room+1)+'/3　封印 '+f.archive.step+'/3';
   else if(f.sector===4)$('task').textContent='環蝕機まで '+Math.max(0,Math.ceil(CROWN_APPROACH-f.t))+'秒';
   else if(f.deck)$('task').textContent=f.deck.commander?'指揮機を離陸前に撃破':'発艦阻止　甲板 '+Math.min(6,f.deck.wave)+'/6';
-  else if(f.rail)$('task').textContent=(f.rail.phase==='coupling'?'補給駅・先回り':'装甲列車を追跡')+'　坑口まで '+Math.max(0,Math.ceil(104-f.t))+'秒';
+  else if(f.rail)$('task').textContent=(f.rail.phase==='sprint'?'機関車が単独逃走':f.rail.phase==='coupling'?'補給駅・先回り':'装甲列車を追跡')+'　坑口まで '+Math.max(0,Math.ceil((f.rail.exitAt??104)-f.t))+'秒';
   else if(f.tide)$('task').textContent='出口ビーコン　航程 '+Math.min(100,Math.floor(100*f.tide.distance/TIDE_LENGTH))+'%';
   else $('task').textContent='炉心停止 '+f.cores+' / 3';
   const signal=f.items.some(it=>it.type==='rune');
@@ -4587,7 +4711,10 @@ function syncHud(){
     else if(a.room===2&&a.step===2&&!a.misses)archiveHint='隠し碑文「溜めた光を最後の門へ」';
     else archiveHint=ARCHIVE_ROOMS[a.room].hint;
   }
-  const urgent=f.pursuit?.armed?'旗艦の砲撃線から離脱':f.rail?.shotUntil>f.t?'照準固定　列車砲を回避':'';
+  const volley=f.deck?.volley||f.rail?.volley;
+  const urgent=f.pursuit?.armed?'旗艦の砲撃線から離脱':f.rail?.shotUntil>f.t?'照準固定　列車砲を回避':
+    volley?(f.deck?'甲板の集中砲火':'側砲の斉射')+'　照準から離脱':
+    f.rail?.phase==='sprint'?(f.rail.recoilUntil>f.t?'放熱口が開いた　機関車を撃て':'側砲の発射後、緑の放熱口を狙え'):'';
   if(a?.welcomed&&f.t<15)archiveHint=f.aid?(f.t<5.5?'こちらミラ。今度はこちらが援護します':f.aid.joined?'合体　正面へ集中射撃':'僚機の翼灯に並ぶと合体'):'迎撃隊を突破して書庫へ';
   if(a?.row&&a.misses-a.missesAtEntry>=2)archiveHint='印の門で再挑戦　右端の灯は退避路';
   const hint=urgent||archiveHint|| (f.t<f.echoEnd?'緑のひし形に近づいて回収':(phase==='lock'||phase==='fire')?prompt:tactical||prompt||(f.noticeTime>0?f.notice:''));
@@ -4683,7 +4810,7 @@ function installHelp(){
   return '<p>'+(standalone?'ホーム画面から起動しています。':apple?'共有メニューを開き「ホーム画面に追加」を選んでください。':'ブラウザーのメニューから「アプリをインストール」または「ホーム画面に追加」を選べます。対応ブラウザーで利用できます。')+'</p><p id="offlineState">'+(offlineReady?'オフライン起動の準備ができました。':navigator.serviceWorker?'初回のオフライン準備には接続が必要です。':'このブラウザーではオフライン保存を利用できません。')+'</p>';
 }
 if('serviceWorker' in navigator&&['https:','http:'].includes(location.protocol)){
-  navigator.serviceWorker.register(document.documentElement.dataset.worker+'?v=3.4.1',{updateViaCache:'none'}).then(()=>navigator.serviceWorker.ready).then(()=>{
+  navigator.serviceWorker.register(document.documentElement.dataset.worker+'?v=3.5.0',{updateViaCache:'none'}).then(()=>navigator.serviceWorker.ready).then(()=>{
     offlineReady=true;if(dialogPage==='install'&&$('offlineState'))$('offlineState').textContent='オフライン起動の準備ができました。';
   }).catch(()=>{});
 }

@@ -76,43 +76,90 @@ export function updateSupport(f,dt){
     else{p.armed=false;p.cycle=f.t+7.2/f.difficulty.fireRate;}
   }
 }
+// The aim point stays fixed through both rounds. Destroyed mounts drop out of a live salvo.
+function crossfire(f,station,mounts,period){
+  const v=station.volley;
+  if(!v){
+    if(!mounts.length||f.t<(station.volleyAt??2.6))return;
+    station.volley={mounts,target:{x:f.p.x,z:f.p.z},fireAt:f.t+1.45*f.difficulty.lockTime,round:0};
+    f.event('lock');return;
+  }
+  const live=v.mounts.filter(m=>!m.body.dead);
+  if(!live.length){station.volley=null;station.volleyAt=f.t+1;return;}
+  if(f.t<v.fireAt)return;
+  const spread=v.round===0?f.difficulty.id==='easy'?[0]:[-.078,0,.078]:
+    f.difficulty.id==='hard'?[-.14,0,.14]:[0];
+  for(const {body,offset} of live){
+    for(const angle of spread)f.hostileShot({x:body.x+offset,z:body.z},v.target,angle);
+    body.firedAt=f.t;
+  }
+  f.event('beam');
+  if(v.round===0){v.round=1;v.fireAt=f.t+.53;return;}
+  station.volley=null;station.volleyAt=f.t+period/f.difficulty.fireRate;
+  if(station.phase==='sprint')station.recoilUntil=f.t+3.4*f.difficulty.openingTime;
+}
+export function disruptOperation(f){
+  const station=f.deck||f.rail;
+  if(!station)return;
+  station.volley=null;station.volleyAt=f.t+3;
+  if(f.rail){
+    station.shotUntil=0;station.fireAt=Math.max(station.fireAt,f.t+3);
+    if(station.phase!=='coupling')station.recoilUntil=Math.max(station.recoilUntil||0,f.t+3);
+  }
+  f.event('jam');
+}
 function deckFlight(f){
   const d=f.deck;
+  // Advancing onto the second apron brings a fresh pair of batteries into range.
+  const line=d.wave>=4?2:1;
+  if(f.t>=1.3&&d.line!==line){
+    for(const gun of d.batteries||[])gun.dead=true;
+    d.line=line;d.volley=null;d.volleyAt=f.t+(line===1?1.4:1.9);
+    const hp=Math.ceil(f.partStrength('node')*.58);
+    d.batteries=[-1,1].map(side=>f.spawn('deckFlak',side*(line===1?.74:.65),line===1?.74:.69,
+      {onDeck:true,hp,max:hp,speed:0,shot:Infinity}));
+    if(line===2)f.popup('第2甲板　両舷の砲座が起動',3);
+  }
   const live=d.group.filter(e=>!e.dead&&e.z>-.10);
   if(d.commander){
     const chief=d.commander;
     if(chief.dead){f.finish(true,'指揮機撃破　発艦阻止成功');return;}
+    chief.x=.40*Math.sin(chief.age*.75);
     chief.z=.85+Math.max(0,f.t-(d.departAt-3))*.09;
     for(const [i,w] of d.escorts.entries()){
       w.x=chief.x+(i%2?1:-1)*(.19+.14*Math.floor(i/2));w.z=chief.z-.14-.04*Math.floor(i/2);
       if(!w.dead&&f.t>=w.nextFire){f.hostileShot(w,f.p);w.nextFire=f.t+3.5/f.difficulty.fireRate;}
     }
     if(f.t>=d.departAt){f.finish(false,'指揮機が発艦　任務失敗',true);return;}
-    return;
   }
+  const mounts=(d.batteries||[]).filter(e=>!e.dead).map(body=>({body,offset:0}));
+  if(d.commander)mounts.push({body:d.commander,offset:0});
+  crossfire(f,d,mounts,d.commander?2.75:d.line===2?3.35:4.15);
+  if(d.commander)return;
+  const leader=d.group[0];
+  if(leader?.dead&&leader.onDeck&&!leader.counted){leader.counted=true;d.disabled++;f.event('break');}
   if(d.group.length&&live.length===0){d.group=[];d.next=f.t+1.8;}
   if(!d.group.length&&f.t>=d.next){
     if(d.wave===6){
-      const hull=f.partStrength('node')+8;
+      const hull=f.partStrength('node')+14;
       d.commander=f.spawn('commander',0,.85,{onDeck:true,hp:hull,max:hull,speed:0,shot:Infinity});
       d.departAt=f.t+19/f.difficulty.fireRate;d.escorts=[];
       for(let i=0;i<Math.min(6,d.escaped||0);i++)d.escorts.push(f.spawn('wing',0,.82,{onDeck:true,hp:3,max:3,nextFire:f.t+1+i*.41}));
       f.popup('指揮機が始動　離陸前に仕留めろ',4);f.event('boss');return;
     }
     const n=d.wave++,base=[-.47,.22,0,.49,-.26,0][n%6],side=n%2?1:-1;
-    const leader=f.spawn('wing',base,.81,{speed:0,shot:Infinity,hp:4,leader:true,onDeck:true});
+    const hp=Math.ceil(f.partStrength('node')*.34);
+    const leader=f.spawn('wing',base,.81,{speed:0,shot:Infinity,hp,max:hp,leader:true,onDeck:true});
     d.group=[leader];d.spotted=n+1;d.launch=f.t+5.8/f.difficulty.fireRate;
     for(let i=1;i<=4;i++){
       const x=clamp(base+(n%3===1?side*.11*i:(i%2?1:-1)*Math.ceil(i/2)*.14),-.87,.87);
       d.group.push(f.spawn('scout',x,.83+(n%3===1?i*.045:Math.ceil(i/2)*.058),{command:leader,onDeck:true,speed:0,shot:Infinity}));
     }
-    if(d.wave===1)f.popup('甲板点灯　金色の隊長機を発艦前に撃て',4);
+    if(d.wave===1)f.popup('金の隊長機を狙え　両脇の砲座は破壊可能',4);
     f.event('deckReady');return;
   }
   if(!live.length)return;
-  const leader=d.group[0];
-  if(leader.dead&&leader.onDeck&&!leader.counted){leader.counted=true;d.disabled++;f.event('break');}
-  if(f.t>=d.launch&&live.some(e=>e.onDeck)){
+  if(f.t>=d.launch&&!(leader?.dead&&leader.onDeck)&&live.some(e=>e.onDeck)){
     d.escaped=(d.escaped||0)+live.length;
     for(const e of live){e.onDeck=false;e.speed=.21;e.pattern='v';e.shot=.6;}
     f.event('beam');
@@ -134,34 +181,47 @@ function railFlight(f){
   if(r.phase==='approach'&&f.t>=2){
     r.phase=r.ambush?'coupling':'chase';r.deadline=f.t+(r.ambush?16:0);
     const armor=f.partStrength('node');
-    r.engine=f.spawn('engine',.23,.95,{hp:armor+16,max:armor+16,speed:0,shot:Infinity});
-    r.gun=f.spawn('railgun',r.ambush?-.82:.23,.68,{hp:armor,max:armor,speed:0,shot:Infinity});
-    r.fireAt=f.t+(r.ambush?17:3);r.shotUntil=0;r.next=f.t+(r.ambush?18:7);
-    f.popup(r.ambush?'星図の補給駅　連結前の砲車を狙え':'砲車は連結済み　発射後の機関車を狙え',4);
+    r.engine=f.spawn('engine',.23,.95,{hp:armor+40,max:armor+40,speed:0,shot:Infinity});
+    r.gun=f.spawn('railgun',r.ambush?-.82:.23,.68,{hp:armor+10,max:armor+10,speed:0,shot:Infinity});
+    r.fireAt=f.t+(r.ambush?17:1.45);r.shotUntil=0;r.next=f.t+(r.ambush?18:7);r.volleyAt=f.t+2.6;r.exitAt=104;
+    f.popup(r.ambush?'駅で連結中　露出した砲車を先に壊せ':'砲車を壊すか、砲撃直後の機関車を狙え',4);
     f.event(r.ambush?'railQuiet':'railClack');
   }
   if(!r.engine)return;
   const e=r.engine,g=r.gun;
+  if(e.dead){f.finish(true,'機関車停止　'+(r.prevented?'補給駅に先回り':'装甲列車を捕捉'));return;}
+  if(f.t>=(r.exitAt??104)){f.finish(false,'装甲列車がトンネルへ離脱',true);return;}
   if(g.dead&&!r.gunBroken){
-    r.gunBroken=true;r.prevented=r.phase==='coupling';f.event('railBreak');f.popup(r.phase==='coupling'?'連結阻止　機関車が露出':'列車砲を破壊　機関車が露出',2.8);
+    r.gunBroken=true;r.prevented=r.phase==='coupling';f.event('railBreak');
+    if(r.phase!=='sprint')f.popup(r.prevented?'連結阻止　機関車を直接狙える！':'列車砲を破壊　機関車が露出',2.8);
     r.shotUntil=0;
   }
-  if(r.phase==='coupling'){
+  if(r.phase==='chase'&&e.hp<=e.max*.5){
+    r.phase='sprint';r.sprintAt=f.t;r.sprintX=e.x;r.sprintGunZ=g.z;r.ventSide=-1;
+    r.exitAt=Math.min(104,f.t+36*f.difficulty.openingTime);
+    r.shotUntil=0;r.volley=null;r.volleyAt=f.t+1.4;r.recoilUntil=0;
+    f.event('break');f.popup('機関車が単独逃走！　斉射後に点灯した放熱口を狙え',4);
+  }
+  if(r.phase==='sprint'){
+    const age=f.t-r.sprintAt;
+    e.x=r.sprintX*Math.exp(-age)+.58*Math.sin(age*.46);e.z=.91;
+    if(!g.dead)g.z=r.sprintGunZ-age*.26;
+  }else if(r.phase==='coupling'){
     e.x=.16+.17*Math.sin(f.t*.25);g.x=e.x-.96*clamp((r.deadline-f.t)/14,0,1);
     if(f.t>=r.deadline||g.dead){r.phase='chase';r.next=f.t+4;if(!g.dead){f.event('dock');f.popup('連結完了　列車が動き出す',2.5);}}
   }else{
     e.x=.54*Math.sin((f.t-2)*.205);e.z=.86+.035*Math.cos(f.t*.34);
-    g.x=e.x+.04*Math.sin(f.t*.6);g.z=e.z-.21;
+    g.x=.54*Math.sin((f.t-2)*.205-.42);g.z=e.z-.24;
     if(!g.dead&&f.t>=r.fireAt){
-      r.shotX=f.p.x;r.shotUntil=f.t+1.7;r.fireAt=f.t+6.7/f.difficulty.fireRate;f.event('lock');
+      r.shotX=f.p.x;r.shotZ=f.p.z;r.shotUntil=f.t+1.6*f.difficulty.lockTime;r.fireAt=f.t+6.7/f.difficulty.fireRate;f.event('lock');
     }
     if(!g.dead&&r.shotUntil>0&&f.t>=r.shotUntil){
-      for(let i=-2;i<=2;i++)f.hostileShot(g,{x:r.shotX,z:f.p.z},i*.12);f.event('beam');r.shotUntil=0;r.recoilUntil=f.t+2.4;
+      for(let i=-2;i<=2;i++)f.hostileShot(g,{x:r.shotX,z:r.shotZ??f.p.z},i*.12);f.event('beam');r.shotUntil=0;r.recoilUntil=f.t+2.8*f.difficulty.openingTime;
     }
     if(f.t>=r.next){f.formation();r.next=f.t+7.5; r.convoys++;}
   }
-  if(e.dead){f.finish(true,'機関車停止　'+(r.prevented?'補給駅に先回り':'装甲列車を捕捉'));return;}
-  if(f.t>=104)f.finish(false,'装甲列車がトンネルへ離脱',true);
+  const sides=r.phase==='sprint'?[-.105,.105]:[(Math.floor(f.t/5)%2?1:-1)*.105];
+  crossfire(f,r,sides.map(offset=>({body:e,offset})),r.phase==='sprint'?4.8:6.4);
 }
 export function advanceOperation(f,dt){
   if(f.sector===RAIL)railFlight(f);
