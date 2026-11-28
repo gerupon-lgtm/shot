@@ -2,8 +2,8 @@
 <html lang="ja" data-worker="./sw.js">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#090d14">
-<link rel="manifest" href="./manifest.webmanifest?v=3.6.10">
-<link rel="apple-touch-icon" href="./icons/flight-192.png?v=3.6.10">
+<link rel="manifest" href="./manifest.webmanifest?v=3.7.0">
+<link rel="apple-touch-icon" href="./icons/flight-192.png?v=3.7.0">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>シューティング・プレイテスト</title>
 <meta name="description" content="4つの視点で同じ宙域へ。オリジナル音楽とともに飛ぶアーケードシューティング。">
@@ -407,7 +407,7 @@ body:not(.flying) .standby{border:0;border-radius:14px;background:#112a32d6;lett
 </head>
 <body>
 <header class="top"><div class="top-in">
-  <a class="brand" href="#deck" aria-label="フライトデッキ"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span><b>SIKUMI LAB</b><small class="buildTag">v3.6.10</small></a>
+  <a class="brand" href="#deck" aria-label="フライトデッキ"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span><b>SIKUMI LAB</b><small class="buildTag">v3.7.0</small></a>
   <nav aria-label="メインメニュー">
     <button class="nav on" data-open="deck"><span class="ico" data-icon="deck"></span>フライトデッキ</button>
     <button class="nav" data-open="hangar"><span class="ico" data-icon="gear"></span>格納庫</button>
@@ -471,7 +471,7 @@ body:not(.flying) .standby{border:0;border-radius:14px;background:#112a32d6;lett
       <button id="activate" class="controlFace equipTrigger"><span id="equipIcon" aria-hidden="true"></span><span id="equipFace">装備</span></button>
     </div>
   </section>
-  <footer><span><i class="foot-dot"></i>SIKUMI LAB <b>v3.6.10</b></span><button id="installGame" class="foothelp">ホーム画面に追加</button><button class="foothelp" data-open="guide"><span class="ico" data-icon="keyboard"></span>操作ガイド</button></footer>
+  <footer><span><i class="foot-dot"></i>SIKUMI LAB <b>v3.7.0</b></span><button id="installGame" class="foothelp">ホーム画面に追加</button><button class="foothelp" data-open="guide"><span class="ico" data-icon="keyboard"></span>操作ガイド</button></footer>
 </main>
 <dialog id="dialog"><div class="dialogtop"><div><span class="tag" id="modalTag"></span><h2 id="modalTitle"></h2></div><button id="close" class="close" aria-label="閉じる">×</button></div><div id="modalBody"></div>
 <section id="audioControls" hidden>
@@ -1617,12 +1617,16 @@ const soundtrackModule=(()=>{
 const TRACK_FRAMES = [1323000, 1192563, 1365675, 1245175, 1302645, 1144215, 1099635, 1227129, 1071795];
 const CUES = Object.freeze({launch:1, clear:2, withdraw:3, lose:4, all:5, boss:6, next:8});
 
-return {TRACK_FRAMES,CUES};
+// Match playback loudness while keeping cues about 1 dB ahead of the music.
+const TRACK_GAIN=.66;
+const CUE_GAIN=Object.freeze({launch:.62,clear:.64,withdraw:1.04,lose:1.20,all:.58,boss:.68,next:.60});
+
+return {TRACK_FRAMES,CUES,TRACK_GAIN,CUE_GAIN};
 })();
 const audioModule=(()=>{
 const {MUSIC,OPENING_MUSIC}=musicModule;
 const {instrumentBank}=instrumentsModule;
-const {TRACK_FRAMES,CUES}=soundtrackModule;
+const {TRACK_FRAMES,TRACK_GAIN,CUE_GAIN,CUES}=soundtrackModule;
 const CUE_GAP = .30;
 const VIEW_FILTER = { orbit: 12200, dive: 9700, flank: 13400, cockpit: 10800 };
 const hz = midi => 440 * 2 ** ((midi - 69) / 12);
@@ -1786,7 +1790,7 @@ class SoundEngine {
 
   loadClip(key) {
     if(!this.clips.has(key)){
-      const url=new URL(key+'.mp3?v=3.6.10',this.soundtrackBase);
+      const url=new URL(key+'.mp3?v=3.7.0',this.soundtrackBase);
       const pending=fetch(url).then(response=>{
         if(!response.ok)throw new Error('Soundtrack HTTP '+response.status);
         return response.arrayBuffer();
@@ -1812,10 +1816,10 @@ class SoundEngine {
     this.cueQueue=Promise.all([this.cueQueue,ready]).then(([end,buffers])=>{
       if(request!==this.cueRequest)return 0;
       let finish=end;
-      for(const buffer of buffers){
+      for(const [index,buffer] of buffers.entries()){
         if(!buffer)continue;
         const start=Math.max(this.ctx.currentTime+.015,finish+CUE_GAP,notBefore);
-        this.playClip(buffer,this.cues,start);
+        this.playClip(buffer,this.cues,start,CUE_GAIN[names[index]]);
         finish=start+buffer.duration;
       }
       this.cueEnd=Math.max(this.cueEnd||0,finish);
@@ -1835,13 +1839,13 @@ class SoundEngine {
     this.syncClock();
   }
 
-  playClip(buffer,bus,start,loopEnd=0,offset=0) {
+  playClip(buffer,bus,start,level,loopEnd=0,offset=0) {
     const source=this.ctx.createBufferSource();
     const gain=this.ctx.createGain();
     source.buffer=buffer;
     source.loop=loopEnd>0;
     if(loopEnd)source.loopEnd=loopEnd;
-    gain.gain.value=.83;
+    gain.gain.value=level;
     source.connect(gain).connect(bus);
     const voice={source,bus,gain};
     if(!loopEnd)this.voices.add(voice);
@@ -1876,7 +1880,7 @@ class SoundEngine {
       const length=Math.min(TRACK_FRAMES[index]/44100,buffer.duration);
       const start=Math.max(this.ctx.currentTime+.025,after||0);
       const offset=this.trackOffset%length;
-      this.track={...this.playClip(buffer,this.music,start,length,offset),start,offset,length};
+      this.track={...this.playClip(buffer,this.music,start,TRACK_GAIN,length,offset),start,offset,length};
     }).catch(async ()=>{
       const after=await ready;
       if(request!==this.trackRequest)return;
@@ -2055,7 +2059,7 @@ class SoundEngine {
     if(withIdent){
       const stamp=[[0,50,1.1,-.18],[.042,57,.97,.28],[.087,60,1.03,-.10],[.52,65,.68,.27]];
       for(const [offset,note,length,pan] of stamp){
-        this.voice({at:at+offset,from:hz(note),dur:length,amp:.23,type:'piano',pan,bus:this.cues});
+        this.voice({at:at+offset,from:hz(note),dur:length,amp:.18,type:'piano',pan,bus:this.cues});
       }
       this.cueEnd=at+1.39;
     }
@@ -2188,6 +2192,7 @@ const campaignModule=(()=>{
 const DECK=5, TIDE=6, RAIL=7;
 const AID_SECONDS=12;
 const TIDE_LENGTH=106;
+const TIDE_CENTERS=[-.27,.42,-.43,.49,-.46,.23];
 const OPERATIONS=[
   {name:'紫環突破',start:0,sectors:[0,1]},
   {name:'鏡潮航路',start:2,sectors:[2,3,TIDE,RAIL]},
@@ -2285,7 +2290,7 @@ function crossfire(f,station,mounts,period){
   if(station.phase==='sprint')station.recoilUntil=f.t+3.4*f.difficulty.openingTime;
 }
 function disruptOperation(f){
-  const station=f.deck||f.rail;
+  const station=f.deck||f.rail||f.tide;
   if(!station)return;
   station.volley=null;station.volleyAt=f.t+3;
   if(f.rail){
@@ -2352,13 +2357,41 @@ function deckFlight(f){
   }
 }
 function tideFlight(f,dt){
-  const u=f.tide,section=Math.floor(u.distance/18),clock=u.distance%18;
-  u.center=.50*Math.sin(section*2.35+.55);u.phase=section;
-  const inStream=Math.abs(f.p.x-u.center)<.31&&clock>2.2&&clock<15.4;
-  u.push=inStream?(section%2?-.30:.30):0;
+  const u=f.tide,section=Math.min(TIDE_CENTERS.length-1,Math.floor(u.distance/18)),clock=u.distance-section*18;
+  if(u.defenseSection!==section){
+    for(const gun of u.guns??[])gun.dead=true;
+    const sides=section===0?[1]:section===1?[-1]:[-1,1];
+    const hp=Math.ceil(f.partStrength('node')*.52);
+    u.guns=sides.map(side=>f.spawn('tideFlak',side*.79,side===1?.78:.90,{hp,max:hp,speed:0}));
+    u.defenseSection=section;u.volley=null;u.volleyAt=f.t+(section===0?2.8:1.7);
+    if(section===0)f.popup('青い順流で加速　潮に流される前に舵を当てる',4);
+    if(section===2)f.popup('左右の砲台が斉射　壊した側の弾が止まる',4);
+    if(section===5){f.popup('出口の防衛線　赤い照準を外して突破',4);f.event('phaseAlert');}
+  }
+  const start=TIDE_CENTERS[Math.max(0,section-1)],end=TIDE_CENTERS[section];
+  const blend=Math.min(1,clock/4);
+  u.center=start+(end-start)*blend*blend*(3-2*blend);
+  u.phase=section;u.width=section<2?.32:.26;u.direction=section%2?-1:1;
+  u.inStream=Math.abs(f.p.x-u.center)<u.width;
+  const current=f.difficulty.id==='easy'?.76:f.difficulty.id==='hard'?1.15:1;
+  u.push=u.direction*(u.inStream?.56:-.39)*current;
   f.p.x=clamp(f.p.x+u.push*dt,-.94,.94);
-  u.distance+=dt*(inStream?1.55:.86);
-  if(f.t>=f.nextWave){f.formation();f.nextWave=f.t+(section%3===1?9:6.5);}
+  u.distance+=dt*(u.inStream?1.88:.78);
+
+  if(f.t>=f.nextWave){
+    if(u.waveMine){
+      for(const offset of [-.19,0,.19])
+        f.spawn('mine',clamp(u.center+offset,-.74,.74),1.06+Math.abs(offset)*.20,{speed:.15});
+    }else{
+      for(const side of [-1,1]){
+        const x=clamp(u.center+side*.34,-.84,.84);
+        f.spawn('wing',x,1.01+(side===u.direction?.13:0),{pattern:'curve',phase:side*1.05,speed:.26,shot:.75});
+      }
+    }
+    u.waveMine=!u.waveMine;
+    f.nextWave=f.t+(section<2?6.6:5.0)/f.difficulty.fireRate;
+  }
+  crossfire(f,u,u.guns.filter(gun=>!gun.dead).map(body=>({body,offset:0})),section<2?4.5:section<5?3.65:2.85);
   if(section>u.beacon){u.beacon=section;f.chargeBurst(9);f.event('gate');}
   if(u.distance>=TIDE_LENGTH)f.finish(true,'潮流回廊を突破　出口ビーコン通過');
 }
@@ -2609,7 +2642,7 @@ return {SIGILS,GATE_LANES,CROWN_APPROACH,ARCHIVE_ROOMS,startArchive,archiveStone
 const flightModule=(()=>{
 const {advanceExpedition,startArchive}=expeditionModule;
 const {DECK,newRun,setupOperation,advanceOperation,updateSupport,disruptOperation}=campaignModule;
-const VERSION = '3.6.10';
+const VERSION = '3.7.0';
 const DIFFICULTIES = [
   {id:'easy',name:'Easy',fireRate:1,projectileSpeed:1,lockTime:1,openingTime:1,escapeTime:90,nodeHP:22,plateHP:22},
   {id:'normal',name:'Normal',fireRate:1.26,projectileSpeed:1.15,lockTime:.88,openingTime:.95,escapeTime:82,nodeHP:30,plateHP:28},
@@ -2631,7 +2664,7 @@ const SECTORS = [
   {id:'mirror-archive',name:'鏡潮の書庫',en:'MIRROR ARCHIVE',type:'碑文解読',goal:'三つの書庫を突破する。欠けた印、鏡文字、二つの影を読み解き、守備隊をかわして門を選ぼう。',color:'#7ef5d9'},
   {id:'eclipse-crown',boss:true,name:'環蝕の天蓋',en:'ECLIPSE CROWN',type:'超大型決戦',goal:'軌道都市を抜け、三重の環をまとう環蝕機アステリオンと決戦。',color:'#ffb56d'},
   {id:'vector-slip',name:'黎明の発艦甲板',en:'DAWN SLIPWAY',type:'発艦阻止',goal:'両側の砲座が狙う。砲座を壊して射線を減らすか、先に金色の隊長機を撃つ。最後に指揮機の発艦を止めろ。',color:'#ffc98c'},
-  {id:'tidal-pass',name:'潮流回廊',en:'TIDAL PASS',type:'潮流航行',goal:'光る流れに乗って加速。流れを渡り、出口ビーコンまで飛べ。',color:'#83eee7'},
+  {id:'tidal-pass',name:'潮流回廊',en:'TIDAL PASS',type:'潮流航行',goal:'青い順流で加速。逆流と砲台の斉射をかわし、出口ビーコンまで飛べ。',color:'#83eee7'},
   {id:'iron-meridian',name:'薄明の鉄路',en:'IRON MERIDIAN',type:'装甲列車',goal:'砲車を壊すか、発射直後の機関車を狙う。機関車が単独で逃げ始めたら、斉射をかわして光る放熱口を順に撃て。',color:'#f5ad86'}
 ];
 const VIEWS = [
@@ -3057,7 +3090,7 @@ class Flight {
       if(this.t>(e.lastDeflect??-1)+.24){e.lastDeflect=this.t;this.emit(e.x,e.z,'#adc6d8',4);this.event('deflect');}
       return;
     }
-    if(['bossNode','valve','railgun','engine','commander','deckFlak'].includes(e.kind)){
+    if(['bossNode','valve','railgun','engine','commander','deckFlak','tideFlak'].includes(e.kind)){
       if(charged){e.breachUntil=this.t+3;this.event('pierce');this.emit(e.x,e.z,'#81ffe1',12);}
       amount=Math.min(e.max*.48,amount*(charged?1.35:this.t<e.breachUntil?1.6:.66));
     }
@@ -3080,7 +3113,7 @@ class Flight {
     if(e.kind==='engine'&&this.rail?.phase==='coupling')this.event('railBreak');
     this.blasts.push({x:e.x,z:e.z,age:0,large:['mine','core','boss','engine','railgun'].includes(e.kind)});
     this.event('down');
-    if(e.kind==='deckFlak'){this.popup((e.x<0?'左':'右')+'砲座停止　この方向からの斉射を解除',2);this.chargeBurst(10);}
+    if(e.kind==='deckFlak'||e.kind==='tideFlak'){this.popup((e.x<0?'左':'右')+'砲座停止　この方向からの斉射を解除',2);this.chargeBurst(10);}
     if(e.leader){
       const wing=this.enemies.filter(other=>other.command===e&&!other.dead);
       for(const [i,other] of wing.entries())this.pendingHits.push({target:other,when:this.t+.10+i*.13,damage:12});
@@ -3207,7 +3240,7 @@ class Flight {
         continue;
       }
       if(e.kind==='valve'){e.x=e.parent.x+e.side*.29;e.z=e.parent.z-.10;continue;}
-      if(['engine','railgun','observer'].includes(e.kind)||e.onDeck)continue;
+      if(['engine','railgun','observer','tideFlak'].includes(e.kind)||e.onDeck)continue;
       if(e.battery){const mode=e.mode;this.updateBattery(e,dt);if(mode!==e.mode)e.phaseSpan=e.clock;}else{
         e.z-=e.speed*dt;
         if(e.pattern==='v')e.x=e.base+Math.sin(e.age*1.2)*.17;
@@ -4013,7 +4046,8 @@ function deckBattery(world,e,volley,t){
   const angle=Math.atan2((aim?.x??0)-x,(aim?.z??.18)-z);
   const dx=Math.sin(angle),dz=Math.cos(angle),glow=t-e.firedAt<.14?'#fff1be':aim?'#ff995d':'#978779';
   shadow(g,x,z,.10,.095);
-  box(g,x,z,.107,.092,.055,.102,'#4b5361','#90969c');
+  const tide=e.kind==='tideFlak';
+  box(g,x,z,.107,.092,.055,.102,tide?'#3e6373':'#4b5361',tide?'#7ab4b9':'#90969c');
   drum(g,x,z,.081,.101,AIR-.005,'#685b63',e.flash?'#ffe5ae':'#ad8c75',8);
   for(const side of [-1,1]){
     const px=x+side*dz*.026,pz=z-side*dx*.026;
@@ -4061,7 +4095,7 @@ function railwayCar(world,e,t,recoil,ventSide){
   for(const side of [-1,1])capPlate(g,x+side*.100,z-.104,.008,.016,AIR+.024,engine?'#a1ffdd':'#ffd18d');
 }
 function operationLandscape(world,f){
-  const volley=f.deck?.volley||f.rail?.volley;
+  const volley=f.deck?.volley||f.rail?.volley||f.tide?.volley;
   if(volley)for(const {body,offset} of volley.mounts)if(!body.dead)aimTrace(world,body.x+offset,body.z,volley.target);
   if(f.rail){
     const r=f.rail,center=r.engine?.x||0;
@@ -4087,10 +4121,15 @@ function operationLandscape(world,f){
     }
   }
   if(f.tide){
-    const u=f.tide,sign=u.phase%2?-1:1;
+    const u=f.tide,sign=u.direction??1,width=u.width??.32;
     for(let i=0;i<12;i++){
       const z=1.42-((i*.119+f.t*.22)%1.5),x=u.center;
-      for(const s of [-1,1])ribbon(world,x+s*.30,z,x+s*.30,z+.069,.008,.035,'#65c3c4');
+      for(const s of [-1,1]){
+        ribbon(world,x+s*width,z,x+s*width,z+.079,.009,.035,'#83e5e2');
+        const back=x+s*(width+.19);
+        ribbon(world,back+sign*.048,z,back-sign*.055,z-.045,.006,.034,'#bf916eb5');
+        ribbon(world,back-sign*.055,z-.045,back-sign*.025,z-.005,.006,.034,'#ffd096a4');
+      }
       ribbon(world,x-.09*sign,z-.025,x+.07*sign,z+.025,.010,.036,'#8cded9');
       ribbon(world,x+.07*sign,z+.025,x+.026*sign,z+.03,.009,.036,'#b4f4df');
     }
@@ -4369,17 +4408,17 @@ function scene(canvas,f,departure=0){
     else if(e.battery&&e.kind!=='boss')batteryBody=batteryModel(world,e);
     else if(e.kind==='mine'||e.kind==='torpedo')ordnance(world,e,t);
     else if(e.kind==='engine'||e.kind==='railgun')railwayCar(world,e,t,f.rail?.recoilUntil>t,f.rail?.ventSide);
-    else if(e.kind==='deckFlak')deckBattery(world,e,f.deck?.volley,t);
+    else if(e.kind==='deckFlak'||e.kind==='tideFlak')deckBattery(world,e,(f.deck||f.tide)?.volley,t);
     else if(!e.battery)aircraft(world,e.kind==='commander'?{...e,kind:'gun'}:e,t);
     inAir(e,()=>{
       const p=P(e.x,e.z),big=e.kind==='core'||e.kind==='boss',s=unit*p.s*(big?2.45:1);
-      if(['engine','railgun','observer','commander','deckFlak'].includes(e.kind)){
+      if(['engine','railgun','observer','commander','deckFlak','tideFlak'].includes(e.kind)){
         const open=e.kind==='engine'&&(f.rail.recoilUntil>t||f.rail.phase==='chase'&&f.rail.gun.dead);
         if(e.kind==='engine'&&f.rail.phase==='sprint'&&open){
           const q=P(e.x+f.rail.ventSide*.103,e.z,AIR+.036);
           c.lineWidth=1.6;oval(c,q.x,q.y,Math.max(8,s*.46),Math.max(8,s*.46),null,'#a5ffe7');
         }
-        const name={engine:open?'放熱口 OPEN':'機関車・装甲',railgun:f.rail?.phase==='sprint'?'切離済':'列車砲',observer:'観測機',commander:'指揮機',deckFlak:'砲座'}[e.kind];
+        const name={engine:open?'放熱口 OPEN':'機関車・装甲',railgun:f.rail?.phase==='sprint'?'切離済':'列車砲',observer:'観測機',commander:'指揮機',deckFlak:'砲座',tideFlak:'潮流砲台'}[e.kind];
         c.textAlign='center';c.font='bold 11px sans-serif';c.fillStyle=open?'#93ffe4':'#ffe5ae';c.fillText(name,p.x,p.y-17);c.fillStyle='#473e46';c.fillRect(p.x-19,p.y+17,38,3);c.fillStyle=open?'#89fadc':'#ffcc88';c.fillRect(p.x-19,p.y+17,38*Math.max(0,e.hp/e.max),3);return;
       }
       if(e.kind==='bossNode'){
@@ -4911,7 +4950,7 @@ function syncHud(){
   else if(f.sector===4)$('task').textContent='環蝕機まで '+Math.max(0,Math.ceil(CROWN_APPROACH-f.t))+'秒';
   else if(f.deck)$('task').textContent=f.deck.commander?'指揮機を離陸前に撃破':'発艦阻止　甲板 '+Math.min(6,f.deck.wave)+'/6';
   else if(f.rail)$('task').textContent=(f.rail.phase==='sprint'?'機関車が単独逃走':f.rail.phase==='coupling'?'補給駅・先回り':'装甲列車を追跡')+'　坑口まで '+Math.max(0,Math.ceil((f.rail.exitAt??104)-f.t))+'秒';
-  else if(f.tide)$('task').textContent='出口ビーコン　航程 '+Math.min(100,Math.floor(100*f.tide.distance/TIDE_LENGTH))+'%';
+  else if(f.tide)$('task').textContent=(f.tide.inStream?'順流・加速':'逆流・減速')+'　航程 '+Math.min(100,Math.floor(100*f.tide.distance/TIDE_LENGTH))+'%';
   else $('task').textContent='炉心停止 '+f.cores+' / 3';
   const signal=f.items.some(it=>it.type==='rune');
   $('cipher').textContent=f.t<f.echoEnd?'緑の星を回収　残り'+Math.ceil(f.echoEnd-f.t)+'秒':f.secret?'中継器 3/3　通電完了':signal?'任意　電源の先の門へ　'+f.runes+'/3灯':f.runeN?'中継回路　'+f.runes+'/3灯':'PHASE '+phaseOf(f)+' / '+SECTORS[f.sector].en;
@@ -4936,9 +4975,9 @@ function syncHud(){
     else if(a.room===2&&a.step===2&&!a.misses)archiveHint='隠し碑文「溜めた光を最後の門へ」';
     else archiveHint=ARCHIVE_ROOMS[a.room].hint;
   }
-  const volley=f.deck?.volley||f.rail?.volley;
+  const volley=f.deck?.volley||f.rail?.volley||f.tide?.volley;
   const urgent=f.pursuit?.armed?'旗艦の砲撃線から離脱':f.rail?.shotUntil>f.t?'照準固定　列車砲を回避':
-    volley?(f.deck?'甲板の集中砲火':'側砲の斉射')+'　照準から離脱':
+    volley?(f.deck?'甲板の集中砲火':f.tide?'回廊の固定砲台':'側砲の斉射')+'　照準から離脱':
     f.rail?.phase==='sprint'?(f.rail.recoilUntil>f.t?'放熱口が開いた　機関車を撃て':'側砲の発射後、緑の放熱口を狙え'):'';
   if(a?.welcomed&&f.t<15)archiveHint=f.aid?(f.t<5.5?'こちらミラ。今度はこちらが援護します':f.aid.joined?'合体　正面へ集中射撃':'僚機の翼灯に並ぶと合体'):'迎撃隊を突破して書庫へ';
   if(a?.row&&a.misses-a.missesAtEntry>=2)archiveHint='印の門で再挑戦　右端の灯は退避路';
@@ -5042,7 +5081,7 @@ function installHelp(){
   return '<p>'+(standalone?'ホーム画面から起動しています。':apple?'共有メニューを開き「ホーム画面に追加」を選んでください。':'ブラウザーのメニューから「アプリをインストール」または「ホーム画面に追加」を選べます。対応ブラウザーで利用できます。')+'</p><p id="offlineState">'+(offlineReady?'オフライン起動の準備ができました。':navigator.serviceWorker?'初回のオフライン準備には接続が必要です。':'このブラウザーではオフライン保存を利用できません。')+'</p>';
 }
 if('serviceWorker' in navigator&&['https:','http:'].includes(location.protocol)){
-  navigator.serviceWorker.register(document.documentElement.dataset.worker+'?v=3.6.10',{updateViaCache:'none'}).then(()=>navigator.serviceWorker.ready).then(()=>{
+  navigator.serviceWorker.register(document.documentElement.dataset.worker+'?v=3.7.0',{updateViaCache:'none'}).then(()=>navigator.serviceWorker.ready).then(()=>{
     offlineReady=true;if(dialogPage==='install'&&$('offlineState'))$('offlineState').textContent='オフライン起動の準備ができました。';
   }).catch(()=>{});
 }

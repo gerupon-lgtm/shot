@@ -1,5 +1,5 @@
-import {AIR,box,drum,loft} from './geometry.js?v=3.6.10';
-import {WALL_HALF_DEPTH,EFFECT_TIME} from './flight.js?v=3.6.10';
+import {AIR,box,drum,loft} from './geometry.js?v=3.7.0';
+import {WALL_HALF_DEPTH,EFFECT_TIME} from './flight.js?v=3.7.0';
 
 const turn=2*Math.PI;
 function front(g,x0,x1,lo,hi,z,ink,bias=-.0002){
@@ -363,7 +363,8 @@ export function deckBattery(world,e,volley,t){
   const angle=Math.atan2((aim?.x??0)-x,(aim?.z??.18)-z);
   const dx=Math.sin(angle),dz=Math.cos(angle),glow=t-e.firedAt<.14?'#fff1be':aim?'#ff995d':'#978779';
   shadow(g,x,z,.10,.095);
-  box(g,x,z,.107,.092,.055,.102,'#4b5361','#90969c');
+  const tide=e.kind==='tideFlak';
+  box(g,x,z,.107,.092,.055,.102,tide?'#3e6373':'#4b5361',tide?'#7ab4b9':'#90969c');
   drum(g,x,z,.081,.101,AIR-.005,'#685b63',e.flash?'#ffe5ae':'#ad8c75',8);
   for(const side of [-1,1]){
     const px=x+side*dz*.026,pz=z-side*dx*.026;
@@ -411,7 +412,7 @@ export function railwayCar(world,e,t,recoil,ventSide){
   for(const side of [-1,1])capPlate(g,x+side*.100,z-.104,.008,.016,AIR+.024,engine?'#a1ffdd':'#ffd18d');
 }
 export function operationLandscape(world,f){
-  const volley=f.deck?.volley||f.rail?.volley;
+  const volley=f.deck?.volley||f.rail?.volley||f.tide?.volley;
   if(volley)for(const {body,offset} of volley.mounts)if(!body.dead)aimTrace(world,body.x+offset,body.z,volley.target);
   if(f.rail){
     const r=f.rail,center=r.engine?.x||0;
@@ -437,10 +438,15 @@ export function operationLandscape(world,f){
     }
   }
   if(f.tide){
-    const u=f.tide,sign=u.phase%2?-1:1;
+    const u=f.tide,sign=u.direction??1,width=u.width??.32;
     for(let i=0;i<12;i++){
       const z=1.42-((i*.119+f.t*.22)%1.5),x=u.center;
-      for(const s of [-1,1])ribbon(world,x+s*.30,z,x+s*.30,z+.069,.008,.035,'#65c3c4');
+      for(const s of [-1,1]){
+        ribbon(world,x+s*width,z,x+s*width,z+.079,.009,.035,'#83e5e2');
+        const back=x+s*(width+.19);
+        ribbon(world,back+sign*.048,z,back-sign*.055,z-.045,.006,.034,'#bf916eb5');
+        ribbon(world,back-sign*.055,z-.045,back-sign*.025,z-.005,.006,.034,'#ffd096a4');
+      }
       ribbon(world,x-.09*sign,z-.025,x+.07*sign,z+.025,.010,.036,'#8cded9');
       ribbon(world,x+.07*sign,z+.025,x+.026*sign,z+.03,.009,.036,'#b4f4df');
     }

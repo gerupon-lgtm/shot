@@ -2,6 +2,7 @@
 export const DECK=5, TIDE=6, RAIL=7;
 export const AID_SECONDS=12;
 export const TIDE_LENGTH=106;
+const TIDE_CENTERS=[-.27,.42,-.43,.49,-.46,.23];
 export const OPERATIONS=[
   {name:'紫環突破',start:0,sectors:[0,1]},
   {name:'鏡潮航路',start:2,sectors:[2,3,TIDE,RAIL]},
@@ -99,7 +100,7 @@ function crossfire(f,station,mounts,period){
   if(station.phase==='sprint')station.recoilUntil=f.t+3.4*f.difficulty.openingTime;
 }
 export function disruptOperation(f){
-  const station=f.deck||f.rail;
+  const station=f.deck||f.rail||f.tide;
   if(!station)return;
   station.volley=null;station.volleyAt=f.t+3;
   if(f.rail){
@@ -166,13 +167,41 @@ function deckFlight(f){
   }
 }
 function tideFlight(f,dt){
-  const u=f.tide,section=Math.floor(u.distance/18),clock=u.distance%18;
-  u.center=.50*Math.sin(section*2.35+.55);u.phase=section;
-  const inStream=Math.abs(f.p.x-u.center)<.31&&clock>2.2&&clock<15.4;
-  u.push=inStream?(section%2?-.30:.30):0;
+  const u=f.tide,section=Math.min(TIDE_CENTERS.length-1,Math.floor(u.distance/18)),clock=u.distance-section*18;
+  if(u.defenseSection!==section){
+    for(const gun of u.guns??[])gun.dead=true;
+    const sides=section===0?[1]:section===1?[-1]:[-1,1];
+    const hp=Math.ceil(f.partStrength('node')*.52);
+    u.guns=sides.map(side=>f.spawn('tideFlak',side*.79,side===1?.78:.90,{hp,max:hp,speed:0}));
+    u.defenseSection=section;u.volley=null;u.volleyAt=f.t+(section===0?2.8:1.7);
+    if(section===0)f.popup('青い順流で加速　潮に流される前に舵を当てる',4);
+    if(section===2)f.popup('左右の砲台が斉射　壊した側の弾が止まる',4);
+    if(section===5){f.popup('出口の防衛線　赤い照準を外して突破',4);f.event('phaseAlert');}
+  }
+  const start=TIDE_CENTERS[Math.max(0,section-1)],end=TIDE_CENTERS[section];
+  const blend=Math.min(1,clock/4);
+  u.center=start+(end-start)*blend*blend*(3-2*blend);
+  u.phase=section;u.width=section<2?.32:.26;u.direction=section%2?-1:1;
+  u.inStream=Math.abs(f.p.x-u.center)<u.width;
+  const current=f.difficulty.id==='easy'?.76:f.difficulty.id==='hard'?1.15:1;
+  u.push=u.direction*(u.inStream?.56:-.39)*current;
   f.p.x=clamp(f.p.x+u.push*dt,-.94,.94);
-  u.distance+=dt*(inStream?1.55:.86);
-  if(f.t>=f.nextWave){f.formation();f.nextWave=f.t+(section%3===1?9:6.5);}
+  u.distance+=dt*(u.inStream?1.88:.78);
+
+  if(f.t>=f.nextWave){
+    if(u.waveMine){
+      for(const offset of [-.19,0,.19])
+        f.spawn('mine',clamp(u.center+offset,-.74,.74),1.06+Math.abs(offset)*.20,{speed:.15});
+    }else{
+      for(const side of [-1,1]){
+        const x=clamp(u.center+side*.34,-.84,.84);
+        f.spawn('wing',x,1.01+(side===u.direction?.13:0),{pattern:'curve',phase:side*1.05,speed:.26,shot:.75});
+      }
+    }
+    u.waveMine=!u.waveMine;
+    f.nextWave=f.t+(section<2?6.6:5.0)/f.difficulty.fireRate;
+  }
+  crossfire(f,u,u.guns.filter(gun=>!gun.dead).map(body=>({body,offset:0})),section<2?4.5:section<5?3.65:2.85);
   if(section>u.beacon){u.beacon=section;f.chargeBurst(9);f.event('gate');}
   if(u.distance>=TIDE_LENGTH)f.finish(true,'潮流回廊を突破　出口ビーコン通過');
 }

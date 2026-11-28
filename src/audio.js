@@ -1,6 +1,6 @@
-import {MUSIC,OPENING_MUSIC} from './music.js?v=3.6.10';
-import {instrumentBank} from './instruments.js?v=3.6.10';
-import {TRACK_FRAMES,CUES} from './soundtrack.js?v=3.6.10';
+import {MUSIC,OPENING_MUSIC} from './music.js?v=3.7.0';
+import {instrumentBank} from './instruments.js?v=3.7.0';
+import {TRACK_FRAMES,TRACK_GAIN,CUE_GAIN,CUES} from './soundtrack.js?v=3.7.0';
 const CUE_GAP = .30;
 const VIEW_FILTER = { orbit: 12200, dive: 9700, flank: 13400, cockpit: 10800 };
 const hz = midi => 440 * 2 ** ((midi - 69) / 12);
@@ -164,7 +164,7 @@ export class SoundEngine {
 
   loadClip(key) {
     if(!this.clips.has(key)){
-      const url=new URL(key+'.mp3?v=3.6.10',this.soundtrackBase);
+      const url=new URL(key+'.mp3?v=3.7.0',this.soundtrackBase);
       const pending=fetch(url).then(response=>{
         if(!response.ok)throw new Error('Soundtrack HTTP '+response.status);
         return response.arrayBuffer();
@@ -190,10 +190,10 @@ export class SoundEngine {
     this.cueQueue=Promise.all([this.cueQueue,ready]).then(([end,buffers])=>{
       if(request!==this.cueRequest)return 0;
       let finish=end;
-      for(const buffer of buffers){
+      for(const [index,buffer] of buffers.entries()){
         if(!buffer)continue;
         const start=Math.max(this.ctx.currentTime+.015,finish+CUE_GAP,notBefore);
-        this.playClip(buffer,this.cues,start);
+        this.playClip(buffer,this.cues,start,CUE_GAIN[names[index]]);
         finish=start+buffer.duration;
       }
       this.cueEnd=Math.max(this.cueEnd||0,finish);
@@ -213,13 +213,13 @@ export class SoundEngine {
     this.syncClock();
   }
 
-  playClip(buffer,bus,start,loopEnd=0,offset=0) {
+  playClip(buffer,bus,start,level,loopEnd=0,offset=0) {
     const source=this.ctx.createBufferSource();
     const gain=this.ctx.createGain();
     source.buffer=buffer;
     source.loop=loopEnd>0;
     if(loopEnd)source.loopEnd=loopEnd;
-    gain.gain.value=.83;
+    gain.gain.value=level;
     source.connect(gain).connect(bus);
     const voice={source,bus,gain};
     if(!loopEnd)this.voices.add(voice);
@@ -254,7 +254,7 @@ export class SoundEngine {
       const length=Math.min(TRACK_FRAMES[index]/44100,buffer.duration);
       const start=Math.max(this.ctx.currentTime+.025,after||0);
       const offset=this.trackOffset%length;
-      this.track={...this.playClip(buffer,this.music,start,length,offset),start,offset,length};
+      this.track={...this.playClip(buffer,this.music,start,TRACK_GAIN,length,offset),start,offset,length};
     }).catch(async ()=>{
       const after=await ready;
       if(request!==this.trackRequest)return;
@@ -433,7 +433,7 @@ export class SoundEngine {
     if(withIdent){
       const stamp=[[0,50,1.1,-.18],[.042,57,.97,.28],[.087,60,1.03,-.10],[.52,65,.68,.27]];
       for(const [offset,note,length,pan] of stamp){
-        this.voice({at:at+offset,from:hz(note),dur:length,amp:.23,type:'piano',pan,bus:this.cues});
+        this.voice({at:at+offset,from:hz(note),dur:length,amp:.18,type:'piano',pan,bus:this.cues});
       }
       this.cueEnd=at+1.39;
     }

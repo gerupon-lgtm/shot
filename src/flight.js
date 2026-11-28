@@ -1,6 +1,6 @@
-import {advanceExpedition,startArchive} from './expedition.js?v=3.6.10';
-import {DECK,newRun,setupOperation,advanceOperation,updateSupport,disruptOperation} from './campaign.js?v=3.6.10';
-export const VERSION = '3.6.10';
+import {advanceExpedition,startArchive} from './expedition.js?v=3.7.0';
+import {DECK,newRun,setupOperation,advanceOperation,updateSupport,disruptOperation} from './campaign.js?v=3.7.0';
+export const VERSION = '3.7.0';
 export const DIFFICULTIES = [
   {id:'easy',name:'Easy',fireRate:1,projectileSpeed:1,lockTime:1,openingTime:1,escapeTime:90,nodeHP:22,plateHP:22},
   {id:'normal',name:'Normal',fireRate:1.26,projectileSpeed:1.15,lockTime:.88,openingTime:.95,escapeTime:82,nodeHP:30,plateHP:28},
@@ -22,7 +22,7 @@ export const SECTORS = [
   {id:'mirror-archive',name:'鏡潮の書庫',en:'MIRROR ARCHIVE',type:'碑文解読',goal:'三つの書庫を突破する。欠けた印、鏡文字、二つの影を読み解き、守備隊をかわして門を選ぼう。',color:'#7ef5d9'},
   {id:'eclipse-crown',boss:true,name:'環蝕の天蓋',en:'ECLIPSE CROWN',type:'超大型決戦',goal:'軌道都市を抜け、三重の環をまとう環蝕機アステリオンと決戦。',color:'#ffb56d'},
   {id:'vector-slip',name:'黎明の発艦甲板',en:'DAWN SLIPWAY',type:'発艦阻止',goal:'両側の砲座が狙う。砲座を壊して射線を減らすか、先に金色の隊長機を撃つ。最後に指揮機の発艦を止めろ。',color:'#ffc98c'},
-  {id:'tidal-pass',name:'潮流回廊',en:'TIDAL PASS',type:'潮流航行',goal:'光る流れに乗って加速。流れを渡り、出口ビーコンまで飛べ。',color:'#83eee7'},
+  {id:'tidal-pass',name:'潮流回廊',en:'TIDAL PASS',type:'潮流航行',goal:'青い順流で加速。逆流と砲台の斉射をかわし、出口ビーコンまで飛べ。',color:'#83eee7'},
   {id:'iron-meridian',name:'薄明の鉄路',en:'IRON MERIDIAN',type:'装甲列車',goal:'砲車を壊すか、発射直後の機関車を狙う。機関車が単独で逃げ始めたら、斉射をかわして光る放熱口を順に撃て。',color:'#f5ad86'}
 ];
 export const VIEWS = [
@@ -448,7 +448,7 @@ export class Flight {
       if(this.t>(e.lastDeflect??-1)+.24){e.lastDeflect=this.t;this.emit(e.x,e.z,'#adc6d8',4);this.event('deflect');}
       return;
     }
-    if(['bossNode','valve','railgun','engine','commander','deckFlak'].includes(e.kind)){
+    if(['bossNode','valve','railgun','engine','commander','deckFlak','tideFlak'].includes(e.kind)){
       if(charged){e.breachUntil=this.t+3;this.event('pierce');this.emit(e.x,e.z,'#81ffe1',12);}
       amount=Math.min(e.max*.48,amount*(charged?1.35:this.t<e.breachUntil?1.6:.66));
     }
@@ -471,7 +471,7 @@ export class Flight {
     if(e.kind==='engine'&&this.rail?.phase==='coupling')this.event('railBreak');
     this.blasts.push({x:e.x,z:e.z,age:0,large:['mine','core','boss','engine','railgun'].includes(e.kind)});
     this.event('down');
-    if(e.kind==='deckFlak'){this.popup((e.x<0?'左':'右')+'砲座停止　この方向からの斉射を解除',2);this.chargeBurst(10);}
+    if(e.kind==='deckFlak'||e.kind==='tideFlak'){this.popup((e.x<0?'左':'右')+'砲座停止　この方向からの斉射を解除',2);this.chargeBurst(10);}
     if(e.leader){
       const wing=this.enemies.filter(other=>other.command===e&&!other.dead);
       for(const [i,other] of wing.entries())this.pendingHits.push({target:other,when:this.t+.10+i*.13,damage:12});
@@ -598,7 +598,7 @@ export class Flight {
         continue;
       }
       if(e.kind==='valve'){e.x=e.parent.x+e.side*.29;e.z=e.parent.z-.10;continue;}
-      if(['engine','railgun','observer'].includes(e.kind)||e.onDeck)continue;
+      if(['engine','railgun','observer','tideFlak'].includes(e.kind)||e.onDeck)continue;
       if(e.battery){const mode=e.mode;this.updateBattery(e,dt);if(mode!==e.mode)e.phaseSpan=e.clock;}else{
         e.z-=e.speed*dt;
         if(e.pattern==='v')e.x=e.base+Math.sin(e.age*1.2)*.17;

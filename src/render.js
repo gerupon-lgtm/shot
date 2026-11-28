@@ -1,10 +1,10 @@
-import {drawVista, drawHero} from './art.js?v=3.6.10';
-import {ARMS,SECTORS,EFFECT_TIME,ESCORT_TIME,WALL_HALF_DEPTH} from './flight.js?v=3.6.10';
-import {targetCallout,sweepDisplay,cockpitGlass} from './avionics.js?v=3.6.10';
-import {archiveScene} from './spectacle.js?v=3.6.10';
-import {landscape} from './landscape.js?v=3.6.10';
-import {AIR,World,projectPoint} from './geometry.js?v=3.6.10';
-import {bulkhead,installation,mothership,batteryModel,weakPoint,aircraft,sweepWings,ordnance,ruins,gatePosts,relayModel,railwayCar,deckBattery,operationLandscape} from './models.js?v=3.6.10';
+import {drawVista, drawHero} from './art.js?v=3.7.0';
+import {ARMS,SECTORS,EFFECT_TIME,ESCORT_TIME,WALL_HALF_DEPTH} from './flight.js?v=3.7.0';
+import {targetCallout,sweepDisplay,cockpitGlass} from './avionics.js?v=3.7.0';
+import {archiveScene} from './spectacle.js?v=3.7.0';
+import {landscape} from './landscape.js?v=3.7.0';
+import {AIR,World,projectPoint} from './geometry.js?v=3.7.0';
+import {bulkhead,installation,mothership,batteryModel,weakPoint,aircraft,sweepWings,ordnance,ruins,gatePosts,relayModel,railwayCar,deckBattery,operationLandscape} from './models.js?v=3.7.0';
 const TAU=Math.PI*2;
 function path(c,pts,col,stroke){
   c.beginPath();pts.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));c.closePath();
@@ -251,17 +251,17 @@ export function scene(canvas,f,departure=0){
     else if(e.battery&&e.kind!=='boss')batteryBody=batteryModel(world,e);
     else if(e.kind==='mine'||e.kind==='torpedo')ordnance(world,e,t);
     else if(e.kind==='engine'||e.kind==='railgun')railwayCar(world,e,t,f.rail?.recoilUntil>t,f.rail?.ventSide);
-    else if(e.kind==='deckFlak')deckBattery(world,e,f.deck?.volley,t);
+    else if(e.kind==='deckFlak'||e.kind==='tideFlak')deckBattery(world,e,(f.deck||f.tide)?.volley,t);
     else if(!e.battery)aircraft(world,e.kind==='commander'?{...e,kind:'gun'}:e,t);
     inAir(e,()=>{
       const p=P(e.x,e.z),big=e.kind==='core'||e.kind==='boss',s=unit*p.s*(big?2.45:1);
-      if(['engine','railgun','observer','commander','deckFlak'].includes(e.kind)){
+      if(['engine','railgun','observer','commander','deckFlak','tideFlak'].includes(e.kind)){
         const open=e.kind==='engine'&&(f.rail.recoilUntil>t||f.rail.phase==='chase'&&f.rail.gun.dead);
         if(e.kind==='engine'&&f.rail.phase==='sprint'&&open){
           const q=P(e.x+f.rail.ventSide*.103,e.z,AIR+.036);
           c.lineWidth=1.6;oval(c,q.x,q.y,Math.max(8,s*.46),Math.max(8,s*.46),null,'#a5ffe7');
         }
-        const name={engine:open?'放熱口 OPEN':'機関車・装甲',railgun:f.rail?.phase==='sprint'?'切離済':'列車砲',observer:'観測機',commander:'指揮機',deckFlak:'砲座'}[e.kind];
+        const name={engine:open?'放熱口 OPEN':'機関車・装甲',railgun:f.rail?.phase==='sprint'?'切離済':'列車砲',observer:'観測機',commander:'指揮機',deckFlak:'砲座',tideFlak:'潮流砲台'}[e.kind];
         c.textAlign='center';c.font='bold 11px sans-serif';c.fillStyle=open?'#93ffe4':'#ffe5ae';c.fillText(name,p.x,p.y-17);c.fillStyle='#473e46';c.fillRect(p.x-19,p.y+17,38,3);c.fillStyle=open?'#89fadc':'#ffcc88';c.fillRect(p.x-19,p.y+17,38*Math.max(0,e.hp/e.max),3);return;
       }
       if(e.kind==='bossNode'){
