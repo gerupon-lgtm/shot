@@ -342,6 +342,13 @@ body:not(.flying) .standby{border:0;border-radius:14px;background:#112a32d6;lett
   flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center;
   padding:4px 9px;gap:3px;overflow-wrap:anywhere;
 }
+.flightIdle{color:#a0c1c3;font:600 12px/1.4 var(--mono),var(--body);letter-spacing:.08em}
+.flightIdle span{color:var(--mint)}
+.flightMessages > :is(.entryCard,#radioCall,.notice):not([hidden]) ~ .flightIdle{display:none}
+@media (prefers-reduced-motion:no-preference){
+  .flightIdle span{animation:flightCursor 1.6s steps(1,end) infinite}
+}
+@keyframes flightCursor{0%{opacity:1}55%{opacity:.22}}
 .flightInfo #archiveHud{
   position:static;transform:none;width:46%;min-width:0;max-width:390px;flex:none;
   display:flex;flex-direction:column;justify-content:center;

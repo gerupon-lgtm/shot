@@ -1,6 +1,6 @@
-import {MUSIC,OPENING_MUSIC} from './music.js?v=3.6.7';
-import {instrumentBank} from './instruments.js?v=3.6.7';
-import {TRACK_SECONDS,TRACK_TRIM,CUES} from './soundtrack.js?v=3.6.7';
+import {MUSIC,OPENING_MUSIC} from './music.js?v=3.6.8';
+import {instrumentBank} from './instruments.js?v=3.6.8';
+import {TRACK_SECONDS,TRACK_TRIM,CUES} from './soundtrack.js?v=3.6.8';
 const CUE_GAP = .30;
 const VIEW_FILTER = { orbit: 12200, dive: 9700, flank: 13400, cockpit: 10800 };
 const hz = midi => 440 * 2 ** ((midi - 69) / 12);
@@ -164,7 +164,7 @@ export class SoundEngine {
 
   loadClip(key) {
     if(!this.clips.has(key)){
-      const url=new URL(key+'.mp3?v=3.6.7',this.soundtrackBase);
+      const url=new URL(key+'.mp3?v=3.6.8',this.soundtrackBase);
       const pending=fetch(url).then(response=>{
         if(!response.ok)throw new Error('Soundtrack HTTP '+response.status);
         return response.arrayBuffer();

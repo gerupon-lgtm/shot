@@ -1,5 +1,5 @@
-import {AIR,box,drum,loft} from './geometry.js?v=3.6.7';
-import {WALL_HALF_DEPTH,EFFECT_TIME} from './flight.js?v=3.6.7';
+import {AIR,box,drum,loft} from './geometry.js?v=3.6.8';
+import {WALL_HALF_DEPTH,EFFECT_TIME} from './flight.js?v=3.6.8';
 
 const turn=2*Math.PI;
 function front(g,x0,x1,lo,hi,z,ink,bias=-.0002){
