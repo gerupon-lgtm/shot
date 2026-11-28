@@ -1,0 +1,57 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {MUSIC,OPENING_MUSIC} from '../src/music.js';
+import {SoundEngine} from '../src/audio.js';
+import {instrumentBank} from '../src/instruments.js';
+
+test('piano key-down and key-up follow every written note, including rests and repeats',()=>{
+  const engine=new SoundEngine();
+  for(const [level,score] of [...MUSIC,OPENING_MUSIC].entries()){
+    engine.opening=score===OPENING_MUSIC;
+    engine.level=engine.opening?0:level;
+    const unit=15/score.bpm;
+    for(const boss of (engine.opening?[false]:[false,true])){
+      engine.boss=boss;
+      const phrase=boss?score.climax:score.route;
+      const repeat=boss?0:score.repeatFrom;
+      const bars=[...phrase,...phrase.slice(repeat)];
+      for(const scene of ['', 'read','station'])for(const solo of [true,false]){
+        engine.sceneTone=scene;engine.previewSolo=solo;
+        for(const [barIndex,bar] of bars.entries())for(let n=0;n<16;n++){
+          const step=barIndex*16+n,at=step*unit+1;
+          const output=[];
+          engine.voice=event=>output.push(event);
+          engine.beat(score,step,at,unit);
+          const lead=solo?output:output.filter(e=>e.type==='piano'||e.type==='pianoFirm');
+          const note=bar.lead[n];
+          assert.equal(lead.length,note?1:0);
+          if(note){
+            assert.ok(['piano','pianoFirm'].includes(lead[0].type));
+            assert.equal(lead[0].at,at);
+            assert.equal(lead[0].dur,note.len*unit);
+            assert.equal(lead[0].from,440*2**((note.note-69)/12));
+          }
+        }
+      }
+    }
+  }
+});
+
+test('acoustic instruments produce finite waveforms and distinct touch layers',()=>{
+  const bank=instrumentBank({sampleRate:48000,createBuffer(channels,length){
+    const data=new Float32Array(length);
+    return {getChannelData:()=>data};
+  }});
+  for(const voice of Object.values(bank)){
+    for(const buf of (Array.isArray(voice)?voice.map(s=>s.buffer):[voice])){
+      let peak=0;
+      for(const v of buf.getChannelData(0))peak=Math.max(peak,Math.abs(v));
+      assert.ok(peak>.6&&peak<1);
+    }
+  }
+  for(const [i,soft] of bank.piano.entries()){
+    const firm=bank.pianoFirm[i];
+    assert.equal(soft.root,firm.root);
+    assert.notDeepEqual(soft.buffer.getChannelData(0).slice(0,1200),firm.buffer.getChannelData(0).slice(0,1200));
+  }
+});

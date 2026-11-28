@@ -1,9 +1,7 @@
-import {MUSIC,OPENING_MUSIC} from './music.js?v=3.2.0';
-import {instrumentBank} from './instruments.js?v=3.2.0';
-const VIEW_FILTER = { orbit: 6900, dive: 3400, flank: 8600, cockpit: 5600 };
+import {MUSIC,OPENING_MUSIC} from './music.js?v=3.3.0';
+import {instrumentBank} from './instruments.js?v=3.3.0';
+const VIEW_FILTER = { orbit: 12200, dive: 9700, flank: 13400, cockpit: 10800 };
 const hz = midi => 440 * 2 ** ((midi - 69) / 12);
-// Harmonic amplitudes for bowed strings, stopped brass and an electric-piano tine.
-const partials={strings:[1,.54,.42,.24,.29,.11,.15,.07,.09,.05],horn:[1,.86,.55,.36,.19,.10,.065,.025],keys:[1,.19,.36,.05,.13,.02,.035]};
 function glide(param, target, now, rate = .025) {
   param.cancelScheduledValues(now);
   param.setTargetAtTime(target, now, rate);
@@ -16,7 +14,7 @@ export class SoundEngine {
     this.playing = false;
     this.level = 0;
     this.boss = false;
-    this.arrangement = 'breaks';
+    this.previewSolo = false;
     this.view = 'orbit';
     this.step = 0;
     this.timer = null;
@@ -33,9 +31,6 @@ export class SoundEngine {
         const ctx = new Audio({ latencyHint: 'interactive' });
         this.ctx = ctx;
         this.bank=instrumentBank(ctx);
-        this.waves=Object.fromEntries(Object.entries(partials).map(([name,harmonics])=>{
-          const imag=Float32Array.from([0,...harmonics]);return [name,ctx.createPeriodicWave(new Float32Array(imag.length),imag)];
-        }));
         this.master = ctx.createGain();
         this.master.gain.value = this.muted ? 0 : .72;
         this.music = ctx.createGain();
@@ -55,6 +50,22 @@ export class SoundEngine {
         this.music.connect(this.timbre).connect(this.analyser).connect(this.master);
         this.fx.connect(this.master);
         this.cues.connect(this.timbre);
+        // Quiet early reflections from a small live room, only on music and musical cues.
+        const room=ctx.createConvolver(),ir=ctx.createBuffer(2,Math.ceil(ctx.sampleRate*.23),ctx.sampleRate);
+        let roomSeed=9441;
+        for(let channel=0;channel<2;channel++){
+          const data=ir.getChannelData(channel);let shade=0;
+          for(let i=Math.round(ctx.sampleRate*(.014+.003*channel));i<data.length;i++){
+            roomSeed=(Math.imul(1664525,roomSeed)+1013904223)>>>0;
+            shade+=.18*(roomSeed/2147483648-1-shade);
+            data[i]=.010*shade*Math.exp(-i/(ctx.sampleRate*.055));
+          }
+          for(const [delay,strength] of [[.010,.32],[.019,.18],[.033,.13],[.049,.09]])
+            data[Math.round(ctx.sampleRate*(delay+.002*channel))]+=strength;
+        }
+        room.normalize=false;room.buffer=ir;
+        const reflections=ctx.createGain();reflections.gain.value=.29;
+        this.timbre.connect(room).connect(reflections).connect(this.analyser);
         this.master.connect(limit).connect(ctx.destination);
         const samples = Math.ceil(ctx.sampleRate * .55);
         this.noiseBuffer = ctx.createBuffer(1, samples, ctx.sampleRate);
@@ -117,7 +128,7 @@ export class SoundEngine {
 
   setLevel(index, boss=false) {
     if (boss) { this.pendingClimax=true; return; }
-    this.silenceCue();this.musicEntry=0;
+    this.silenceCue();this.musicEntry=0;this.previewSolo=false;this.previewStopStep=null;
     this.level=index;this.opening=false;this.sceneTone='';this.liftBeat=null; this.step=0; this.boss=false; this.pendingClimax=false;this.lastSignal=-Infinity;
     if(this.ctx){this.stopVoices();this.nextBeat=this.ctx.currentTime+.035;}
   }
@@ -154,7 +165,7 @@ export class SoundEngine {
     if (this.nextBeat < now) this.nextBeat = now + .02;
     const score = this.opening?OPENING_MUSIC:MUSIC[this.level];
     const unit = 15 / score.bpm;
-    while (this.nextBeat < now + .13) {
+    while (this.nextBeat < now + .13 && (this.previewStopStep==null||this.step<this.previewStopStep)) {
       if(this.pendingClimax && this.step%16===0){this.boss=true;this.step=0;this.pendingClimax=false;}
       this.beat(score, this.step++, this.nextBeat, unit);
       this.nextBeat += unit;
@@ -164,8 +175,9 @@ export class SoundEngine {
   voice({ at, dur, amp, bus, type = 'sine', from, to, pan = 0, noise, cutoff, attack = .005, hold = 0, release = .09 }) {
     const ctx = this.ctx;
     if (!ctx || this.voices.size >= 80 || dur <= 0) return;
-    const end = at + dur;
     const instrument=this.bank?.[type];
+    const isKey=type==='piano'||type==='pianoFirm';
+    const end = at + dur + (isKey ? .115 : 0);
     const source = noise||instrument ? ctx.createBufferSource() : ctx.createOscillator();
     if(instrument){
       if(Array.isArray(instrument)){
@@ -177,7 +189,7 @@ export class SoundEngine {
       source.buffer = this.noiseBuffer;
       source.loop = true;
     } else {
-      if(this.waves?.[type])source.setPeriodicWave(this.waves[type]);else source.type=type;
+      source.type = type;
       source.frequency.setValueAtTime(from, at);
       if (to) source.frequency.exponentialRampToValueAtTime(to, end);
     }
@@ -187,22 +199,19 @@ export class SoundEngine {
       filter.type = noise || 'lowpass';
       const top=Math.min(cutoff || 2400, ctx.sampleRate / 2 - 1);
       filter.frequency.value=top;
-      if(type==='horn'){
-        filter.frequency.setValueAtTime(top*.28,at);
-        filter.frequency.exponentialRampToValueAtTime(top,at+dur*.29);
-        filter.frequency.exponentialRampToValueAtTime(top*.65,end);
-      }
-      if(!noise&&bus===this.music&&type==='sawtooth'){
-        filter.frequency.setValueAtTime(top,at);
-        filter.frequency.exponentialRampToValueAtTime(top*.46,end);
-      }
       filter.Q.value = .65;
       nodes.push(filter);
     }
     const gain = ctx.createGain();
-    gain.gain.setValueAtTime(.0001, at);
-    gain.gain.exponentialRampToValueAtTime(amp, at + Math.min(dur * .35, attack));
-    if(hold>0){gain.gain.exponentialRampToValueAtTime(Math.max(.00012,amp*hold),Math.max(at+attack+.001,end-Math.min(dur*.43,release)));}
+    if(instrument){
+      // The generated waveform already contains the hammer, pick or stick attack.
+      gain.gain.setValueAtTime(amp,at);
+      gain.gain.setValueAtTime(amp,isKey?at+dur:end-Math.min(dur*.38,release));
+    }else{
+      gain.gain.setValueAtTime(.0001, at);
+      gain.gain.exponentialRampToValueAtTime(amp, at + Math.min(dur * .35, attack));
+      if(hold>0){gain.gain.exponentialRampToValueAtTime(Math.max(.00012,amp*hold),Math.max(at+attack+.001,end-Math.min(dur*.43,release)));}
+    }
     gain.gain.exponentialRampToValueAtTime(.0001, end);
     nodes.push(gain);
     if (pan && ctx.createStereoPanner) {
@@ -226,81 +235,52 @@ export class SoundEngine {
     const n=step%16,bar=Math.floor(step/16);
     const sequence=this.boss?score.climax:score.route;
     const index=this.boss?bar%sequence.length:bar<sequence.length?bar:score.repeatFrom+(bar-score.repeatFrom)%(sequence.length-score.repeatFrom);
-    const b=sequence[index],part=b.part;
-    const spacious=part==='bridge'||part==='turn', hot=part==='peak'||part==='lift';
-    const play=(note,steps,amp,type,pan=0,cutoff=0,delay=0,hold=.48,attack=.008)=>
-      this.voice({at:at+delay,from:hz(note),dur:steps*u,amp,type,pan,cutoff,hold,attack,bus:this.music});
-    const drum=opts=>this.voice({at,bus:this.music,...opts});
-    if(this.sceneTone==='station'||this.sceneTone==='read'){
-      if(n===0)play(b.bass,10,.12,'triangle',0,500,0,.4,.09);
-      if(this.sceneTone==='station'&&[0,3,8,11].includes(n))drum({noise:'bandpass',cutoff:n%2?1090:810,dur:.035,amp:.14,pan:n%2?.28:-.28});
-      if(this.sceneTone==='read'&&n===8)play(b.chord[2]+12,5,.15,'tine',.2,3200,0,.32,.006);
-      return;
-    }
-    // The counterline enters after the opening phrase and recedes in puzzle rooms.
-    if(!this.boss&&part==='lift'&&(n===0||n===8)){
-      const pitch=b.chord[n===0?2:1]+12;
-      play(pitch,7.2,.087,'strings',-.49,1800,0,.73,.16);
-      play(pitch+.055,6.8,.047,'strings',.44,1990,.025,.67,.19);
-    }
-    if(this.boss&&((bar%2===0&&n===0)||(bar%2===1&&n===11))){
-      play(b.chord[1]+12,4.5,.17,'horn',-.32,2800,0,.70,.052);
-      play(b.chord[0],4.9,.12,'horn',.24,1450,.018,.65,.062);
-    }
-    if(this.boss&&n===0&&bar%4===0)drum({noise:'highpass',cutoff:5300,dur:6*u,amp:.16,pan:-.34,attack:.03});
-    if(this.liftBeat!==null&&step>=this.liftBeat&&n%4===0){
-      this.liftBeat=null;play(b.chord[2]+12,6,.28,'pick',-.2,3300);play(b.chord[1]+12,5,.16,'tine',.28,2800,.04);
-    }
-    const breaks=this.arrangement==='breaks',intro=part==='intro'||this.opening&&bar<4;
-    const fill=bar%4===3,active=this.boss||hot,answer=bar%4>=2;
-    const swing=breaks?0:(n%2?.10*u:0);
-    const key=(m,len,amp,pan=0,late=0)=>play(m,len,amp,'tine',pan,4400,swing+late,.45,.004);
-    const guitar=(m,len,amp,pan,late=0)=>play(m,len,amp,'pick',pan,breaks?2400:3400,late+swing,.6,.003);
-    const hit=(type,dur,amp,pan=0,late=0)=>this.voice({type,at:at+late,dur,amp,pan,attack:.001,hold:.68,bus:this.music});
+    const b=sequence[index],part=b.part,chord=b.chord;
+    const quiet=this.sceneTone==='read'||this.sceneTone==='station';
+    const intro=part==='intro'||this.opening&&bar<4,spacious=part==='bridge'||part==='turn';
+    const intense=this.boss||part==='peak'||part==='lift',fill=bar%4===3;
+    const note=(pitch,start,dur,amp,type,pan,cutoff)=>this.voice({at:start,from:hz(pitch),dur,amp,type,pan,cutoff,bus:this.music});
     const lead=b.lead[n];
     if(lead){
-      const length=Math.min(lead.len*.91,8.5);
-      if(breaks){
-        guitar(lead.note,length,.34,-.08);
-        if(lead.len>=4&&answer)guitar(lead.note,1.9,.079,.55,2.75*u);
-      }else{
-        key(lead.note,length,.35,.07);
-        if(lead.len>=4)key(lead.note,2.9,.072,-.47,2.5*u);
+      // These are key-down and key-up, exactly as written in the score. The damper tail lives in voice().
+      const strong=!quiet&&(this.boss||part==='peak'||lead.len>=4&&!intro&&!spacious);
+      const level=(quiet?.24:.40)*(n%4===0?1:n%2===0?.94:.89);
+      note(lead.note,at,lead.len*u,level,strong?'pianoFirm':'piano',.055,0);
+    }
+    if(this.previewSolo)return;
+    const drum=(name,amp,dur,pan=0,late=0)=>this.voice({at:at+late,dur,amp,type:name,pan,bus:this.music,attack:.001,hold:.86});
+    if(quiet){
+      if(n===0)note(b.bass,at,8*u,.19,'bass',0,1500);
+      if(this.sceneTone==='station'&&(n===3||n===11))drum('rim',.16,.12,-.25);
+      return;
+    }
+    const heavy=[1,4,7].includes(this.level)&&!this.opening;
+    const bassPattern=spacious?[0,10]:heavy?[0,6,11]:bar%2?[0,5,8,14]:[0,6,9,13];
+    if(bassPattern.includes(n)){
+      const next=sequence[index+1]??sequence[this.boss?0:score.repeatFrom];
+      const target=fill&&n===14?next.bass-1:b.bass+(n===6?7:n===13?12:0);
+      const duration=spacious?6.8:n===0?4.5:n===14?1.6:2.7;
+      note(target,at+(n%2?.004:0),duration*u,n===0?.46:.37,'bass',-.04,3900);
+    }
+    const comp=spacious?[2,11]:intro?[7]:heavy?[3,10]:bar%2?[2,7,13]:[2,9,14];
+    if(comp.includes(n)){
+      const tones=[chord[1],chord[3]??chord[2],chord.length>4?chord[4]:chord[0]+12];
+      // Compact voicings around middle C leave the upper register to the right hand of the piano.
+      const voicing=[...new Set(tones.map(p=>p<55?p+12:p))].sort((a,b)=>a-b);
+      for(const [i,p] of voicing.entries()){
+        note(p,at+.009*i+(n%2?.006:0),(spacious?4.7:n===7?1.35:2.6)*u,.165-i*.014,'guitar',-.35+i*.065,6500);
       }
     }
-    const chord=b.chord,third=chord[1],color=chord[3]??chord[2];
-    if(breaks){
-      // Leave the centre free between the low pocket and the off-beat chord.
-      if((spacious?[0,10]:bar%2?[0,5,9,14]:[0,3,8,11]).includes(n)){
-        const note=b.bass+(n===14&&fill?-1:n===11?7:0);
-        play(note,n===0?4.8:2.25,.40,'fret',0,1700,0,.78,.004);
-        if(n===0)play(note,3.7,.12,'sine',0,230,0,.55,.011);
-      }
-      if((intro?[9]:spacious?[1,10]:[2,10,15]).includes(n)){
-        key(third+12,n===10?3.7:1.6,.125,-.43);
-        key(color+12,n===10?3.4:1.7,.11,.34,.009);
-      }
-      if((spacious?[0]:fill?[0,6,10,15]:[0,3,10]).includes(n))hit('kitKick',.25,.76);
-      if((spacious?[12]:[4,12]).includes(n))hit('kitSnare',.24,.61,.07,.008);
-      if(!intro&&!spacious&&(fill?[7,11,13,14]:[7,15]).includes(n))hit('kitSnare',.082,n===14?.25:.14,-.18);
-      if(!intro||n%4===2){
-        if(n%2===0||fill&&n>12)hit('kitHat',n===6||n===14?.21:.062,n%4===2?.29:.16,n%4?.36:.20);
-      }
-    }else{
-      if((spacious?[0,9]:bar%2?[0,5,8,14]:[0,6,9,13]).includes(n)){
-        const note=b.bass+(n===14&&fill?-1:n===6?7:n===13?12:0);
-        play(note,spacious?6:n===0?4.7:2.9,.45,'fret',-.04,1850,swing,.76,.004);
-      }
-      if((spacious?[0,10]:[2,7,11]).includes(n)){
-        [third,chord[2],color+(color===chord[2]?12:0)].forEach((p,i)=>guitar(p+12,n===7?1.35:3.8,.14-i*.017,(i-1)*.35,.009*i));
-      }
-      if(answer&&(!lead||lead.len<3)&&[5,10,14].includes(n))key((n===5?color:third)+12,2,.13,-.35);
-      if((spacious?[0]:fill?[0,7,10]:[0,6,11]).includes(n))hit('kitKick',.30,.69);
-      if((spacious?[12]:[4,12]).includes(n))hit('kitSnare',.26,.57,.14,.017);
-      if(fill&&n===15)hit('kitSnare',.09,.21,-.15);
-      if(n%2===0&&!intro||n===2||n===10)hit('kitHat',n===10?.20:.075,n%4?.25:.13,-.38,swing);
+    if((spacious?[0]:heavy?[0,6,11]:fill?[0,7,10]:[0,6,11]).includes(n))drum('kitKick',.72,.38);
+    const backbeat=spacious?[12]:heavy?[8]:[4,12];
+    if(backbeat.includes(n))drum(intro||spacious?'rim':'kitSnare',spacious?.36:.55,.32,.08,.010);
+    if(!spacious&&!intro&&(n===15&&fill||n===7&&bar%2===1))drum('snareGhost',.16,.14,-.045,.014);
+    if(intense&&n===0&&bar%4===0)drum('crash',.30,1.45,.32);
+    if(!intro&&n%2===0||intro&&(n===2||n===10)){
+      const accent=n%4===0,ride=intense||!heavy&&!intro&&bar%4>=2;
+      drum(ride?(accent?'rideEdge':'ride'):(accent?'kitHat':'hatTip'),accent?.24:.15,ride?.83:n===10?.20:.10,ride?.38:-.26,n%4===2?.007:0);
     }
-    if(active&&fill&&n===15)hit('kitKick',.16,.45,0,.012);
+    if(this.liftBeat!=null&&step>=this.liftBeat&&n%4===0){this.liftBeat=null;drum('crash',.35,1.24,.35);}
   }
 
   silenceCue(){
@@ -311,9 +291,9 @@ export class SoundEngine {
     this.setPlaying(false);this.setLevel(0);this.opening=true;this.setView('orbit');
     const at=this.ctx.currentTime+.025;
     if(withIdent){
-      const stamp=this.arrangement==='breaks'?[[0,38,.77,0],[.145,57,.42,-.35],[.43,64,.71,.19]]:[[0,50,1.1,-.18],[.042,60,.97,.28],[.087,64,1.03,-.10],[.52,69,.68,.27]];
+      const stamp=[[0,50,1.1,-.18],[.042,60,.97,.28],[.087,64,1.03,-.10],[.52,69,.68,.27]];
       for(const [offset,note,length,pan] of stamp){
-        this.voice({at:at+offset,from:hz(note),dur:length,amp:.26,type:this.arrangement==='breaks'?'pick':'tine',pan,hold:.59,bus:this.cues});
+        this.voice({at:at+offset,from:hz(note),dur:length,amp:.23,type:'piano',pan,bus:this.cues});
       }
       this.cueEnd=at+1.39;
     }
@@ -348,18 +328,17 @@ export class SoundEngine {
     const phrase=kind==='launch'?entries[this.level]:kind==='clear'?endings[motif]:loss;
     const sound=(offset,note,len,amp,type,pan,filter)=>this.voice({at:at+offset*u,from:hz(root+note),dur:len*u,
       amp,type,pan,cutoff:filter,hold:.56,attack:.012,bus:this.cues});
-    const breaks=this.arrangement==='breaks';
-    for(const [step,note,len] of phrase)sound(step,note,len*1.12,.31,breaks?'pick':'tine',-.13,kind==='lose'?1300:3800);
+    for(const [step,note,len] of phrase)sound(step,note,len,.40,kind==='lose'?'piano':'pianoFirm',.055,0);
     if(kind==='launch'){
-      sound(0,-12,8,.39,'fret',0,1700);
-      sound(7,7,4,.16,breaks?'tine':'pick',-.38,2350);
-      sound(7.14,14,4,.10,breaks?'tine':'pick',.32,2650);
+      sound(0,-12,8,.39,'bass',0,4200);
+      sound(7,7,4,.16,'guitar',-.38,5350);
+      sound(7.14,14,4,.10,'guitar',-.25,5650);
       this.voice({at,dur:.28,amp:.72,type:'kitKick',hold:.7,bus:this.cues});
-      this.voice({at:at+(breaks?10:12)*u,dur:.16,amp:.29,type:'kitSnare',hold:.5,bus:this.cues});
+      this.voice({at:at+12*u,dur:.22,amp:.29,type:'kitSnare',bus:this.cues});
     }
     const last=phrase.at(-1);
     for(const [i,interval] of (kind==='lose'?[-12,-6,3]:kind==='clear'?[-12,4,11,14]:[-12,7]).entries())
-      sound(last[0]+i*.12,interval,last[2],.13,kind==='lose'?'fret':'tine',(i-1)*.22,kind==='lose'?1100:2550);
+      sound(last[0]+i*.12,interval,last[2],.13,kind==='lose'?'bass':'guitar',(i-1)*.22,kind==='lose'?2100:5250);
     this.cueEnd=at+(last[0]+last[2]+1)*u;
     return this.cueEnd;
   }
@@ -381,13 +360,13 @@ export class SoundEngine {
       this.voice({ at: now + delay, from, to, dur, amp, type, pan, cutoff, bus: this.fx });
     const hiss = (dur, amp, cutoff, type = 'bandpass', delay = 0) =>
       this.voice({ at: now + delay, dur, amp, cutoff, noise: type, bus: this.fx });
-    const phrase = (notes, gap, dur, amp, type = 'triangle') =>
+    const phrase = (notes, gap, dur, amp, type = 'guitar') =>
       notes.forEach((midi, i) => tone(hz(midi), 0, dur, amp, type, i * gap, (i % 3 - 1) * .22));
     switch (name) {
       case 'select':tone(490,635,.045,.085,'sine');break;
       case 'handover':tone(316,474,.16,.18,'triangle');break;
-      case 'recall':phrase([74,69,62],.095,.17,.16,'keys');break;
-      case 'lapComplete':phrase([62,69,76,77,81],.13,.28,.20,'horn');break;
+      case 'recall':phrase([74,69,62],.095,.17,.18,'piano');break;
+      case 'lapComplete':phrase([62,69,76,77,81],.13,.28,.22,'pianoFirm');break;
       case 'radio': hiss(.085,.13,2450);phrase([78,71,78],.095,.12,.23,'sine');break;
       case 'jam': tone(600,105,.40,.21,'triangle');break;
       case 'pierce': hiss(.10,.18,2800);tone(955,300,.18,.19,'triangle');break;
@@ -408,7 +387,7 @@ export class SoundEngine {
       case 'chargeFull': hiss(.10,.48,2170);tone(171,43,.42,.48,'sine');hiss(.32,.25,1100,'bandpass',.035);tone(360,90,.17,.14,'triangle',.08,.22);break;
       case 'hit': hiss(.053, .195, 3300); tone(224, 105, .049, .14); break;
       case 'down': hiss(.23, .38, 1030, 'lowpass'); tone(155, 36, .27, .34); break;
-      case 'pickup': tone(hz(74),0,.17,.22,'tine',0,-.16);tone(hz(81),0,.21,.13,'tine',.047,.20);break;
+      case 'pickup': tone(hz(74),0,.17,.22,'guitar',0,-.16);tone(hz(81),0,.21,.13,'guitar',.047,.20);break;
       case 'shift':
         if (this.view === 'flank') phrase([76, 83, 79], .045, .19, .24, 'sine');
         else tone(this.view === 'dive' ? 1280 : 225, this.view === 'dive' ? 205 : 1310, .34, .25, 'sine');

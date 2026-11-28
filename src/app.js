@@ -1,14 +1,14 @@
-import {Flight, SECTORS, ARMS, VIEWS, UPGRADES, FLAGSHIP_APPROACH, ESCORT_TIME, EFFECT_TIME, DIFFICULTIES, difficultyFor} from './flight.js?v=3.2.0';
-import {scene,extraction,failureScene,project} from './render.js?v=3.2.0';
-import {dragTarget} from './geometry.js?v=3.2.0';
-import {SoundEngine} from './audio.js?v=3.2.0';
-import {TrainingFlight,LESSONS} from './training.js?v=3.2.0';
-import {makeDemo,flyDemo} from './attract.js?v=3.2.0';
-import {drawArchiveRibbon} from './spectacle.js?v=3.2.0';
-import {SIGILS, ARCHIVE_ROOMS, CROWN_APPROACH, archiveStoneIndex} from './expedition.js?v=3.2.0';
-import {OPERATIONS,TIDE_LENGTH,AID_SECONDS,DECK,TIDE,RAIL,nextLeg,phaseOf,operationOf} from './campaign.js?v=3.2.0';
-import {flightSnapshot,restoreFlight,putEntry} from './logbook.js?v=3.2.0';
-import {MUSIC} from './music.js?v=3.2.0';
+import {Flight, SECTORS, ARMS, VIEWS, UPGRADES, FLAGSHIP_APPROACH, ESCORT_TIME, EFFECT_TIME, DIFFICULTIES, difficultyFor} from './flight.js?v=3.3.0';
+import {scene,extraction,failureScene,project} from './render.js?v=3.3.0';
+import {dragTarget} from './geometry.js?v=3.3.0';
+import {SoundEngine} from './audio.js?v=3.3.0';
+import {TrainingFlight,LESSONS} from './training.js?v=3.3.0';
+import {makeDemo,flyDemo} from './attract.js?v=3.3.0';
+import {drawArchiveRibbon} from './spectacle.js?v=3.3.0';
+import {SIGILS, ARCHIVE_ROOMS, CROWN_APPROACH, archiveStoneIndex} from './expedition.js?v=3.3.0';
+import {OPERATIONS,TIDE_LENGTH,AID_SECONDS,DECK,TIDE,RAIL,nextLeg,phaseOf,operationOf} from './campaign.js?v=3.3.0';
+import {flightSnapshot,restoreFlight,putEntry} from './logbook.js?v=3.3.0';
+import {MUSIC} from './music.js?v=3.3.0';
 const $=q=>document.getElementById(q);
 function setText(id,value){const el=$(id);if(el.textContent!==value)el.textContent=value;}
 const drawings={
@@ -53,7 +53,6 @@ const padFeels=[{name:'精密',radius:1.17},{name:'標準',radius:1},{name:'機�
 let padFeel=Number.isInteger(book.padFeel)&&padFeels[book.padFeel]?book.padFeel:1;
 let dialogPage='',preview=null,signalAfter=0;
 let openingWanted=false,openingShown=false;
-sound.arrangement=book.arrangement==='fusion'?'fusion':'breaks';
 const touch=()=>matchMedia('(any-pointer:coarse)').matches;
 const isPractice=()=>f instanceof TrainingFlight;
 const mixValue=(v,d)=>Number.isFinite(v)?Math.max(0,Math.min(1,v)):d;
@@ -391,7 +390,7 @@ function installHelp(){
   return '<p>'+(standalone?'ホーム画面から起動しています。':apple?'共有メニューを開き「ホーム画面に追加」を選んでください。':'ブラウザーのメニューから「アプリをインストール」または「ホーム画面に追加」を選べます。対応ブラウザーで利用できます。')+'</p><p id="offlineState">'+(offlineReady?'オフライン起動の準備ができました。':navigator.serviceWorker?'初回のオフライン準備には接続が必要です。':'このブラウザーではオフライン保存を利用できません。')+'</p>';
 }
 if('serviceWorker' in navigator&&['https:','http:'].includes(location.protocol)){
-  navigator.serviceWorker.register(document.documentElement.dataset.worker+'?v=3.2.0',{updateViaCache:'none'}).then(()=>navigator.serviceWorker.ready).then(()=>{
+  navigator.serviceWorker.register(document.documentElement.dataset.worker+'?v=3.3.0',{updateViaCache:'none'}).then(()=>navigator.serviceWorker.ready).then(()=>{
     offlineReady=true;if(dialogPage==='install'&&$('offlineState'))$('offlineState').textContent='オフライン起動の準備ができました。';
   }).catch(()=>{});
 }
@@ -408,9 +407,9 @@ function lessonList(){
 }
 function drawSound(){
   if(preview?.ends&&sound.ctx.currentTime>=preview.ends)stopPreview();
-  for(const btn of document.querySelectorAll('[data-mix]'))btn.setAttribute('aria-pressed',String(btn.dataset.mix===sound.arrangement));
-  const label=sound.arrangement==='fusion'?'B フュージョン':'A ブレイクビーツ';
-  setText('auditionState',sound.failed?'音声を開始できません。再生ボタンで再試行できます。':preview?.mix?'試聴中　'+label:'飛行時の編曲　'+label);
+  for(const btn of document.querySelectorAll('[data-listen]'))btn.setAttribute('aria-pressed',String(btn.dataset.listen===preview?.stem));
+  const label=preview?.stem==='solo'?'主旋律だけ':'バンド全体';
+  setText('auditionState',sound.failed?'音声を開始できません。もう一度再生してください。':preview?.stem?'試聴中　'+label:'');
   const s=sound.musicSignal();
   $('signalState').textContent=s.label;$('audioMeter').value=s.level;
   $('flightSoundLabel').textContent=s.label;
@@ -427,25 +426,26 @@ function stopPreview(returnToOpening=true){
   sound.pendingClimax=prior.pending;sound.sceneTone=prior.scene;sound.setView(prior.view);
   sound.setMuted(muted);if(returnToOpening)playOpening();
 }
-async function previewScene(mix=null){
+async function previewScene(stem=null){
   stopPreview(false);
-  const prior=preview={level:sound.level,step:sound.step,boss:sound.boss,pending:sound.pendingClimax,view:sound.view,scene:sound.sceneTone,mix};
-  if(mix){book.arrangement=sound.arrangement=mix;remember();}
+  const prior=preview={level:sound.level,step:sound.step,boss:sound.boss,pending:sound.pendingClimax,view:sound.view,scene:sound.sceneTone,stem};
   if(muted){muted=false;book.muted=false;remember();}
   sound.setMuted(false);sound.setPlaying(false);
   const ok=await sound.unlock();
   if(preview!==prior)return;
   if(!ok){stopPreview(false);drawSound();return;}
-  sound.stopVoices(sound.fx);sound.setLevel(mix?0:f?.sector??selected);
-  if(mix){
-    sound.setView('orbit');sound.startRoute();
-    prior.ends=sound.musicEntry+8*16*15/MUSIC[0].bpm;
+  sound.stopVoices(sound.fx);sound.setLevel(stem?0:f?.sector??selected);
+  if(stem){
+    sound.setView('orbit');sound.previewSolo=stem==='solo';sound.step=4*16;
+    sound.previewStopStep=sound.step+8*16;
+    prior.ends=sound.nextBeat+8*16*15/MUSIC[0].bpm+.115;
+    sound.setPlaying(true);
   }else{
     sound.boss=$('previewPart').value==='boss';sound.step=sound.boss?0:64;sound.setPlaying(true);
   }
   drawSound();
 }
-for(const btn of document.querySelectorAll('[data-mix]'))btn.onclick=()=>previewScene(btn.dataset.mix);
+for(const btn of document.querySelectorAll('[data-listen]'))btn.onclick=()=>previewScene(btn.dataset.listen);
 $('previewPart').onchange=()=>{if(preview)previewScene();};
 $('previewBgm').onclick=()=>{if(preview){stopPreview();drawSound();}else previewScene();};
 $('muteAll').onclick=()=>{

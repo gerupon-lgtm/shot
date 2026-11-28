@@ -1,53 +1,94 @@
-// Synthesize the instruments once, then transpose nearby notes from the same strings.
-// All excitation, resonances and drum transients are generated locally.
+// A struck or plucked string excites many modes. Upper modes fade sooner than the fundamental.
+const tau=2*Math.PI;
+function ring(out,rate,hz,amplitude,decay,phase=0){
+  if(hz>=rate*.46||Math.abs(amplitude)<.00025)return;
+  const angle=tau*hz/rate,d=Math.exp(-decay/rate),feedback=2*d*Math.cos(angle),d2=d*d;
+  let previous=amplitude*Math.sin(phase-angle)/d,current=amplitude*Math.sin(phase);
+  const limit=Math.min(out.length,Math.ceil(rate*8/decay));
+  for(let i=0;i<limit;i++){
+    out[i]+=current;
+    const next=feedback*current-d2*previous;previous=current;current=next;
+  }
+}
 export function instrumentBank(ctx){
-  const rate=Math.min(ctx.sampleRate,32000),bank={};
-  const tau=2*Math.PI;
-  let seed=9413;
-  const noise=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/2147483648-1;};
-  function sample(seconds,tick){
-    const buffer=ctx.createBuffer(1,Math.ceil(rate*seconds),rate),out=buffer.getChannelData(0);
-    for(let i=0;i<out.length;i++)out[i]=tick(i,i/rate);
-    return buffer;
+  const rate=Math.min(32000,ctx.sampleRate);
+  let seed=72913;
+  const noise=()=>{seed=(Math.imul(1664525,seed)+1013904223)>>>0;return seed/2147483648-1;};
+  const make=seconds=>ctx.createBuffer(1,Math.ceil(rate*seconds),rate);
+  function finish(out,attack,level){
+    let peak=.001;
+    for(let i=0;i<out.length;i++){
+      out[i]*=Math.min(1,i/(rate*attack),(out.length-1-i)/(rate*.018));peak=Math.max(peak,Math.abs(out[i]));
+    }
+    for(let i=0;i<out.length;i++)out[i]*=level/peak;
   }
-  const notes=[36,48,60,72,84];
-  for(const name of ['pick','tine','fret']){
-    bank[name]=notes.map(root=>{
-      const hz=440*2**((root-69)/12),phase=tau*hz;
-      if(name==='tine'){
-        const buffer=sample(2.4,(_,t)=>{
-          const p=phase*t,hammer=Math.exp(-42*t),body=Math.exp(-1.45*t);
-          const mod=(1.6*hammer+.39*Math.exp(-4*t))*Math.sin(2.005*p);
-          return (1-Math.exp(-230*t))*(.68*Math.sin(p+mod)*body+.17*Math.sin(4.014*p+.18)*Math.exp(-5*t)+.08*Math.sin(7.03*p)*hammer);
-        });
-        return {root,buffer};
+  function piano(root,firm){
+    const buffer=make(3.65),out=buffer.getChannelData(0),hz=440*2**((root-69)/12);
+    const stiffness=.000075+.00011*2**((root-68)/17);
+    const strings=root<44?[-.5,.5]:[-1.35,0,1.65];
+    for(let k=1;k<=19;k++){
+      const partial=hz*k*Math.sqrt((1+stiffness*k*k)/(1+stiffness));
+      const strike=Math.sin(Math.PI*k*.129);
+      const body=.85+.36*Math.exp(-((partial-720)**2)/145000);
+      const weight=body*strike*Math.exp(-(firm?.090:.165)*k)/k**1.13;
+      for(const cents of strings){
+        const decay=.71+hz*.0005+k*(firm?.39:.51)+k*k*.011;
+        ring(out,rate,partial*2**(cents/1200),weight/(strings.length),decay*(cents===0?.79:1.16),k*.19);
       }
-      const bass=name==='fret',delay=Math.round(rate/hz-.5),ring=new Float32Array(delay);
-      let low=0;
-      for(let i=0;i<delay;i++){
-        const p=tau*i/delay;
-        ring[i]=.55*Math.sin(p)+.27*Math.sin(2*p+.4)+.14*Math.sin(3*p)+noise()*(bass?.13:.62);
-      }
-      const buffer=sample(1.9,(i,t)=>{
-        const index=i%delay,y=ring[index],next=ring[(index+1)%delay];
-        ring[index]=(.52*y+.48*next)*(bass?.996:.992);
-        low+=.12*(y-low);
-        return Math.tanh((bass?1.35*low+.26*y:.88*y+.16*(y-low))*1.25)*(1-Math.exp(-550*t))*Math.exp(-(bass?.63:.45)*t);
-      });
-      return {root,buffer};
-    });
+    }
+    // A short felt-on-wire attack radiates through the board, outside the tuned string modes.
+    ring(out,rate,117,.026,33);ring(out,rate,294,.013,49);ring(out,rate,620,.013,78);
+    let felt=0;
+    const count=Math.round(rate*.036);
+    for(let i=0;i<count;i++){felt+=.13*(noise()-felt);out[i]+=(firm?.063:.038)*felt*(1-i/count)**3;}
+    finish(out,firm?.0022:.004,.87);
+    return {root,buffer};
   }
-  let lastNoise=0;
-  bank.kitKick=sample(.35,(_,t)=>.84*Math.sin(tau*(47*t+2.95*(1-Math.exp(-49*t))))*Math.exp(-13*t)+.23*noise()*Math.exp(-150*t));
-  bank.kitSnare=sample(.29,(_,t)=>{
-    const n=noise(),wire=n-lastNoise*.72;lastNoise=n;
-    const shell=Math.sin(tau*(189*t+.20*(1-Math.exp(-57*t))))+.42*Math.sin(tau*318*t);
-    return (.29*shell*Math.exp(-24*t)+.48*wire*Math.exp(-17*t))*(1-Math.exp(-1150*t));
-  });
-  bank.kitHat=sample(.24,(_,t)=>{
-    const n=noise(),h=n-lastNoise;lastNoise=n;
-    const metal=Math.sin(3371*tau*t+2.9*Math.sin(6121*tau*t));
-    return (.21*h+.29*metal)*Math.exp(-21*t)*(1-Math.exp(-1000*t));
-  });
-  return bank;
+  function pluck(root,bass){
+    const buffer=make(bass?2.8:2.45),out=buffer.getChannelData(0),hz=440*2**((root-69)/12);
+    const position=bass?.215:.158;
+    for(let k=1;k<=21;k++){
+      const weight=Math.sin(Math.PI*k*position)*Math.sin(Math.PI*k*(bass?.19:.37))/(k**(bass?1.48:1.65));
+      ring(out,rate,hz*k*Math.sqrt(1+.000023*(k*k-1)),weight,.95+k*(bass?.66:.50),Math.PI*.48);
+    }
+    // Guitar air and top resonances and the muted finger contact on the bass string.
+    for(const [f,a,d] of (bass?[[97,.021,22],[240,.012,47]]:[[104,.065,13],[208,.043,17],[386,.023,26]]))ring(out,rate,f,a,d);
+    finish(out,bass?.006:.003,bass?.9:.81);
+    return {root,buffer};
+  }
+  function drum(kind,alternate=0){
+    const times={kick:.48,snare:.42,rim:.18,hat:.31,ride:1.3,crash:1.9};
+    const buffer=make(times[kind]),out=buffer.getChannelData(0);
+    const modes={kick:[[52,.76,13],[81,.25,23],[132,.10,35]],
+      snare:[[178,.43,20],[283,.25,26],[381,.14,34],[533,.11,42]],
+      rim:[[459,.38,53],[824,.35,50],[1360,.24,65],[2055,.14,83]],
+      hat:[[3130,.12,34],[4236,.14,40],[5561,.16,33],[8117,.10,47]],
+      ride:[[493,.08,7],[726,.09,9],[1208,.14,6],[1591,.17,5],[2057,.13,5],[3711,.14,8],[5123,.12,10]],
+      crash:[[316,.09,4],[523,.09,3],[910,.12,4],[1340,.11,4],[2039,.14,5],[3007,.10,6]]};
+    for(const [f,amp,decay] of modes[kind])ring(out,rate,f*(1+alternate*.008),amp,decay,noise()*.8);
+    const cymbal=['hat','ride','crash'].includes(kind);
+    if(cymbal){
+      const count=kind==='hat'?18:48;
+      for(let n=0;n<count;n++){
+        const f=1000+((noise()+1)*.5)**.72*11500;
+        ring(out,rate,f,(kind==='crash'?.085:.036)*(.65+noise()*.34),
+          (kind==='hat'?26:kind==='ride'?5:3.7)+f*.0008,noise()*3);
+      }
+    }
+    let prev=0,low=0,mid=0;
+    for(let i=0;i<out.length;i++){
+      const t=i/rate,v=noise();low+=.24*(v-low);mid+=.65*(v-mid);
+      if(kind==='snare')out[i]+=(mid-low)*1.9*Math.exp(-t*17)*(1+.2*Math.cos(tau*174*t)*Math.exp(-t*20));
+      else if(kind==='kick')out[i]+=.36*Math.sin(tau*(49*t+1.32*(1-Math.exp(-57*t))))*Math.exp(-t*16)+low*.20*Math.exp(-110*t);
+      else if(kind==='rim')out[i]+=(v-low)*.34*Math.exp(-100*t);
+      else out[i]+=(v-prev)*(kind==='ride'?.075:.18)*Math.exp(-t*(kind==='hat'?28:kind==='ride'?10:5));
+      prev=v;
+    }
+    finish(out,kind==='crash'?.015:.001,.88);return buffer;
+  }
+  const pianoRoots=[43,50,57,64,70,76,83,90],guitarRoots=[43,50,57,64,71,78];
+  return {piano:pianoRoots.map(n=>piano(n,false)),pianoFirm:pianoRoots.map(n=>piano(n,true)),
+    guitar:guitarRoots.map(n=>pluck(n,false)),bass:[29,36,43,50,57].map(n=>pluck(n,true)),
+    kitKick:drum('kick'),kitSnare:drum('snare'),snareGhost:drum('snare',1),rim:drum('rim'),
+    kitHat:drum('hat'),hatTip:drum('hat',1),ride:drum('ride'),rideEdge:drum('ride',1),crash:drum('crash')};
 }
