@@ -1,5 +1,5 @@
-import {AIR,box,drum,loft} from './geometry.js?v=3.7.2';
-import {WALL_HALF_DEPTH,EFFECT_TIME} from './flight.js?v=3.7.2';
+import {AIR,box,drum,loft} from './geometry.js?v=3.7.3';
+import {WALL_HALF_DEPTH,EFFECT_TIME} from './flight.js?v=3.7.3';
 
 const turn=2*Math.PI;
 function front(g,x0,x1,lo,hi,z,ink,bias=-.0002){
@@ -438,17 +438,30 @@ export function operationLandscape(world,f){
     }
   }
   if(f.tide){
-    const u=f.tide,sign=u.direction??1,width=u.width??.32;
-    for(let i=0;i<12;i++){
-      const z=1.42-((i*.119+f.t*.22)%1.5),x=u.center;
-      for(const s of [-1,1]){
-        ribbon(world,x+s*width,z,x+s*width,z+.079,.009,.035,'#83e5e2');
-        const back=x+s*(width+.19);
-        ribbon(world,back-sign*.048,z,back+sign*.055,z-.045,.006,.034,'#bf916eb5');
-        ribbon(world,back+sign*.055,z-.045,back+sign*.025,z-.005,.006,.034,'#ffd096a4');
+    const u=f.tide,sign=u.direction??1,width=u.width??.32,center=u.center;
+    const left=center-width,right=center+width;
+    ribbon(world,center,-.15,center,1.46,width,.012,'#2d85842a');
+    for(const edge of [left,right]){
+      ribbon(world,edge,-.15,edge,1.46,.008,.019,'#3b827e72');
+    }
+    for(let i=0;i<10;i++){
+      const z=1.44-((i*.16+f.t*.23)%1.6);
+      for(const edge of [left,right]){
+        ribbon(world,edge,z,edge,z+.067,.008,.023,'#8edbd4a8');
       }
-      ribbon(world,x-.09*sign,z-.025,x+.07*sign,z+.025,.010,.036,'#8cded9');
-      ribbon(world,x+.07*sign,z+.025,x+.026*sign,z+.03,.009,.036,'#b4f4df');
+      const tip=center+sign*.060;
+      for(const tail of [-.029,.029]){
+        ribbon(world,center-sign*.028,z+tail,tip,z,.008,.026,'#a9e7d4d0');
+      }
+    }
+    // Low-contrast traces drift across the whole viewport, including outside the fast lane.
+    for(let i=0;i<25;i++){
+      const x=sign*(-1.10+((i*.367+f.t*.37)%2.20));
+      const z=-.12+(i%9)*.177;
+      const inStream=x>left&&x<right;
+      const color=inStream?'#7ecfc979':'#b6a18857';
+      ribbon(world,x-sign*.106,z-.012,x+sign*.039,z+.011,.005,.027,color);
+      if(!inStream)ribbon(world,x+sign*.039,z+.011,x+sign*.004,z+.030,.005,.027,color);
     }
     if(u.distance>89)gatePosts(world,0,1.55-(u.distance-89)*.078,.30,'#bcffe9');
   }

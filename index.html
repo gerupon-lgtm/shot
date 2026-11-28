@@ -2,8 +2,8 @@
 <html lang="ja" data-worker="./sw.js">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#090d14">
-<link rel="manifest" href="./manifest.webmanifest?v=3.7.2">
-<link rel="apple-touch-icon" href="./icons/flight-192.png?v=3.7.2">
+<link rel="manifest" href="./manifest.webmanifest?v=3.7.3">
+<link rel="apple-touch-icon" href="./icons/flight-192.png?v=3.7.3">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>シューティング・プレイテスト</title>
 <meta name="description" content="4つの視点で同じ宙域へ。オリジナル音楽とともに飛ぶアーケードシューティング。">
@@ -407,7 +407,7 @@ body:not(.flying) .standby{border:0;border-radius:14px;background:#112a32d6;lett
 </head>
 <body>
 <header class="top"><div class="top-in">
-  <a class="brand" href="#deck" aria-label="フライトデッキ"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span><b>SIKUMI LAB</b><small class="buildTag">v3.7.2</small></a>
+  <a class="brand" href="#deck" aria-label="フライトデッキ"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span><b>SIKUMI LAB</b><small class="buildTag">v3.7.3</small></a>
   <nav aria-label="メインメニュー">
     <button class="nav on" data-open="deck"><span class="ico" data-icon="deck"></span>フライトデッキ</button>
     <button class="nav" data-open="hangar"><span class="ico" data-icon="gear"></span>格納庫</button>
@@ -471,7 +471,7 @@ body:not(.flying) .standby{border:0;border-radius:14px;background:#112a32d6;lett
       <button id="activate" class="controlFace equipTrigger"><span id="equipIcon" aria-hidden="true"></span><span id="equipFace">装備</span></button>
     </div>
   </section>
-  <footer><span><i class="foot-dot"></i>SIKUMI LAB <b>v3.7.2</b></span><button id="installGame" class="foothelp">ホーム画面に追加</button><button class="foothelp" data-open="guide"><span class="ico" data-icon="keyboard"></span>操作ガイド</button></footer>
+  <footer><span><i class="foot-dot"></i>SIKUMI LAB <b>v3.7.3</b></span><button id="installGame" class="foothelp">ホーム画面に追加</button><button class="foothelp" data-open="guide"><span class="ico" data-icon="keyboard"></span>操作ガイド</button></footer>
 </main>
 <dialog id="dialog"><div class="dialogtop"><div><span class="tag" id="modalTag"></span><h2 id="modalTitle"></h2></div><button id="close" class="close" aria-label="閉じる">×</button></div><div id="modalBody"></div>
 <section id="audioControls" hidden>
@@ -1790,7 +1790,7 @@ class SoundEngine {
 
   loadClip(key) {
     if(!this.clips.has(key)){
-      const url=new URL(key+'.mp3?v=3.7.2',this.soundtrackBase);
+      const url=new URL(key+'.mp3?v=3.7.3',this.soundtrackBase);
       const pending=fetch(url).then(response=>{
         if(!response.ok)throw new Error('Soundtrack HTTP '+response.status);
         return response.arrayBuffer();
@@ -2642,7 +2642,7 @@ return {SIGILS,GATE_LANES,CROWN_APPROACH,ARCHIVE_ROOMS,startArchive,archiveStone
 const flightModule=(()=>{
 const {advanceExpedition,startArchive}=expeditionModule;
 const {DECK,newRun,setupOperation,advanceOperation,updateSupport,disruptOperation}=campaignModule;
-const VERSION = '3.7.2';
+const VERSION = '3.7.3';
 const DIFFICULTIES = [
   {id:'easy',name:'Easy',fireRate:1,projectileSpeed:1,lockTime:1,openingTime:1,escapeTime:90,nodeHP:22,plateHP:22},
   {id:'normal',name:'Normal',fireRate:1.26,projectileSpeed:1.15,lockTime:.88,openingTime:.95,escapeTime:82,nodeHP:30,plateHP:28},
@@ -4121,17 +4121,30 @@ function operationLandscape(world,f){
     }
   }
   if(f.tide){
-    const u=f.tide,sign=u.direction??1,width=u.width??.32;
-    for(let i=0;i<12;i++){
-      const z=1.42-((i*.119+f.t*.22)%1.5),x=u.center;
-      for(const s of [-1,1]){
-        ribbon(world,x+s*width,z,x+s*width,z+.079,.009,.035,'#83e5e2');
-        const back=x+s*(width+.19);
-        ribbon(world,back-sign*.048,z,back+sign*.055,z-.045,.006,.034,'#bf916eb5');
-        ribbon(world,back+sign*.055,z-.045,back+sign*.025,z-.005,.006,.034,'#ffd096a4');
+    const u=f.tide,sign=u.direction??1,width=u.width??.32,center=u.center;
+    const left=center-width,right=center+width;
+    ribbon(world,center,-.15,center,1.46,width,.012,'#2d85842a');
+    for(const edge of [left,right]){
+      ribbon(world,edge,-.15,edge,1.46,.008,.019,'#3b827e72');
+    }
+    for(let i=0;i<10;i++){
+      const z=1.44-((i*.16+f.t*.23)%1.6);
+      for(const edge of [left,right]){
+        ribbon(world,edge,z,edge,z+.067,.008,.023,'#8edbd4a8');
       }
-      ribbon(world,x-.09*sign,z-.025,x+.07*sign,z+.025,.010,.036,'#8cded9');
-      ribbon(world,x+.07*sign,z+.025,x+.026*sign,z+.03,.009,.036,'#b4f4df');
+      const tip=center+sign*.060;
+      for(const tail of [-.029,.029]){
+        ribbon(world,center-sign*.028,z+tail,tip,z,.008,.026,'#a9e7d4d0');
+      }
+    }
+    // Low-contrast traces drift across the whole viewport, including outside the fast lane.
+    for(let i=0;i<25;i++){
+      const x=sign*(-1.10+((i*.367+f.t*.37)%2.20));
+      const z=-.12+(i%9)*.177;
+      const inStream=x>left&&x<right;
+      const color=inStream?'#7ecfc979':'#b6a18857';
+      ribbon(world,x-sign*.106,z-.012,x+sign*.039,z+.011,.005,.027,color);
+      if(!inStream)ribbon(world,x+sign*.039,z+.011,x+sign*.004,z+.030,.005,.027,color);
     }
     if(u.distance>89)gatePosts(world,0,1.55-(u.distance-89)*.078,.30,'#bcffe9');
   }
@@ -5081,7 +5094,7 @@ function installHelp(){
   return '<p>'+(standalone?'ホーム画面から起動しています。':apple?'共有メニューを開き「ホーム画面に追加」を選んでください。':'ブラウザーのメニューから「アプリをインストール」または「ホーム画面に追加」を選べます。対応ブラウザーで利用できます。')+'</p><p id="offlineState">'+(offlineReady?'オフライン起動の準備ができました。':navigator.serviceWorker?'初回のオフライン準備には接続が必要です。':'このブラウザーではオフライン保存を利用できません。')+'</p>';
 }
 if('serviceWorker' in navigator&&['https:','http:'].includes(location.protocol)){
-  navigator.serviceWorker.register(document.documentElement.dataset.worker+'?v=3.7.2',{updateViaCache:'none'}).then(()=>navigator.serviceWorker.ready).then(()=>{
+  navigator.serviceWorker.register(document.documentElement.dataset.worker+'?v=3.7.3',{updateViaCache:'none'}).then(()=>navigator.serviceWorker.ready).then(()=>{
     offlineReady=true;if(dialogPage==='install'&&$('offlineState'))$('offlineState').textContent='オフライン起動の準備ができました。';
   }).catch(()=>{});
 }
