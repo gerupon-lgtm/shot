@@ -1,6 +1,6 @@
-import {MUSIC,OPENING_MUSIC} from './music.js?v=3.8.1';
-import {instrumentBank} from './instruments.js?v=3.8.1';
-import {TRACK_FRAMES,TRACK_GAIN,CUE_GAIN,CUES} from './soundtrack.js?v=3.8.1';
+import {MUSIC,OPENING_MUSIC} from './music.js?v=3.9.0';
+import {instrumentBank} from './instruments.js?v=3.9.0';
+import {TRACK_FRAMES,TRACK_GAIN,CUE_GAIN,CUES} from './soundtrack.js?v=3.9.0';
 const CUE_GAP = .30;
 const VIEW_FILTER = { orbit: 12200, dive: 9700, flank: 13400, cockpit: 10800 };
 const hz = midi => 440 * 2 ** ((midi - 69) / 12);
@@ -10,8 +10,9 @@ function glide(param, target, now, rate = .025) {
 }
 
 export class SoundEngine {
-  constructor(soundtrackBase = null) {
+  constructor(soundtrackBase = null, soundtrackVersion = null) {
     this.soundtrackBase = soundtrackBase;
+    this.soundtrackVersion = soundtrackVersion;
     this.clips = new Map();
     this.trackOffset = 0;
     this.trackRequest = 0;
@@ -164,7 +165,8 @@ export class SoundEngine {
 
   loadClip(key) {
     if(!this.clips.has(key)){
-      const url=new URL(key+'.mp3?v=3.8.1',this.soundtrackBase);
+      const url=new URL(key+'.mp3',this.soundtrackBase);
+      if(this.soundtrackVersion)url.searchParams.set('v',this.soundtrackVersion);
       const pending=fetch(url).then(response=>{
         if(!response.ok)throw new Error('Soundtrack HTTP '+response.status);
         return response.arrayBuffer();

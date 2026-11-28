@@ -1,10 +1,10 @@
-import {drawVista, drawHero} from './art.js?v=3.8.1';
-import {ARMS,SECTORS,EFFECT_TIME,ESCORT_TIME,WALL_HALF_DEPTH} from './flight.js?v=3.8.1';
-import {targetCallout,sweepDisplay,cockpitGlass} from './avionics.js?v=3.8.1';
-import {archiveScene} from './spectacle.js?v=3.8.1';
-import {landscape} from './landscape.js?v=3.8.1';
-import {AIR,World,projectPoint} from './geometry.js?v=3.8.1';
-import {bulkhead,installation,mothership,batteryModel,weakPoint,aircraft,sweepWings,ordnance,ruins,gatePosts,relayModel,railwayCar,deckBattery,operationLandscape} from './models.js?v=3.8.1';
+import {drawVista, drawHero} from './art.js?v=3.9.0';
+import {ARMS,SECTORS,EFFECT_TIME,ESCORT_TIME,WALL_HALF_DEPTH} from './flight.js?v=3.9.0';
+import {targetCallout,sweepDisplay,cockpitGlass} from './avionics.js?v=3.9.0';
+import {archiveScene} from './spectacle.js?v=3.9.0';
+import {landscape} from './landscape.js?v=3.9.0';
+import {AIR,World,projectPoint} from './geometry.js?v=3.9.0';
+import {bulkhead,installation,mothership,batteryModel,weakPoint,aircraft,sweepWings,ordnance,ruins,gatePosts,relayModel,railwayCar,deckBattery,operationLandscape} from './models.js?v=3.9.0';
 const TAU=Math.PI*2;
 function path(c,pts,col,stroke){
   c.beginPath();pts.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));c.closePath();

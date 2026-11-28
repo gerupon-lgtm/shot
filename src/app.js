@@ -1,14 +1,15 @@
-import {Flight, SECTORS, ARMS, VIEWS, UPGRADES, FLAGSHIP_APPROACH, ESCORT_TIME, EFFECT_TIME, DIFFICULTIES, difficultyFor} from './flight.js?v=3.8.1';
-import {scene,extraction,failureScene,project} from './render.js?v=3.8.1';
-import {dragTarget} from './geometry.js?v=3.8.1';
-import {SoundEngine} from './audio.js?v=3.8.1';
-import {TrainingFlight,LESSONS} from './training.js?v=3.8.1';
-import {makeDemo,flyDemo} from './attract.js?v=3.8.1';
-import {drawArchiveRibbon} from './spectacle.js?v=3.8.1';
-import {SIGILS, ARCHIVE_ROOMS, CROWN_APPROACH, archiveStoneIndex} from './expedition.js?v=3.8.1';
-import {OPERATIONS,TIDE_LENGTH,AID_SECONDS,DECK,TIDE,RAIL,nextLeg,phaseOf,operationOf} from './campaign.js?v=3.8.1';
-import {flightSnapshot,restoreFlight,putEntry} from './logbook.js?v=3.8.1';
-import {MUSIC} from './music.js?v=3.8.1';
+import {Flight, VERSION, SECTORS, ARMS, VIEWS, UPGRADES, FLAGSHIP_APPROACH, ESCORT_TIME, EFFECT_TIME, DIFFICULTIES, difficultyFor} from './flight.js?v=3.9.0';
+import {scene,extraction,failureScene,project} from './render.js?v=3.9.0';
+import {dragTarget} from './geometry.js?v=3.9.0';
+import {SoundEngine} from './audio.js?v=3.9.0';
+import {TrainingFlight,LESSONS} from './training.js?v=3.9.0';
+import {makeDemo,flyDemo} from './attract.js?v=3.9.0';
+import {drawArchiveRibbon} from './spectacle.js?v=3.9.0';
+import {SIGILS, ARCHIVE_ROOMS, CROWN_APPROACH, archiveStoneIndex} from './expedition.js?v=3.9.0';
+import {OPERATIONS,TIDE_LENGTH,AID_SECONDS,DECK,TIDE,RAIL,nextLeg,phaseOf,operationOf} from './campaign.js?v=3.9.0';
+import {flightSnapshot,restoreFlight,putEntry} from './logbook.js?v=3.9.0';
+import {MUSIC} from './music.js?v=3.9.0';
+import {connectPwa} from './pwa.js?v=3.9.0';
 const $=q=>document.getElementById(q);
 const RADIO_REVEAL_DELAY=.24;
 function setText(id,value){const el=$(id);if(el.textContent!==value)el.textContent=value;}
@@ -37,7 +38,7 @@ drawings.capsule='<path d="m6 3-3 4v10l3 4h12l3-4V7l-3-4zM9 16V8h4a2.5 2.5 0 0 1
 function icon(key){return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+drawings[key]+'</svg>';}
 document.querySelectorAll('[data-icon]').forEach(el=>el.innerHTML=icon(el.dataset.icon));
 const soundtrackBase=location.protocol==='file:'?null:new URL('soundtrack/',new URL(document.documentElement.dataset.worker,location.href));
-const sound=new SoundEngine(soundtrackBase),storeKey='arcade-flight-progress';
+const sound=new SoundEngine(soundtrackBase,VERSION),storeKey='arcade-flight-progress';
 let book={},savedOK=true;
 try{book=JSON.parse(localStorage.getItem(storeKey)||'{}')||{};if(typeof book!=='object'||Array.isArray(book))book={};}catch{book={};savedOK=false;}
 const recordMap=value=>value&&typeof value==='object'&&!Array.isArray(value)?value:{};
@@ -408,16 +409,15 @@ $('close').onclick=()=>$('dialog').close();
 $('dialog').addEventListener('click',e=>{if(e.target!==$('dialog'))return;const r=$('dialog').getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)$('dialog').close();});
 let installPrompt=null,offlineReady=false;
 function installHelp(){
-  if(location.protocol==='file:')return '<p>ホーム画面への追加は公開版で使えます。</p><p><a href="https://gerupon-lgtm.github.io/shot/">公開版を開く</a></p>';
+  if(location.protocol==='file:')return '<p>ホーム画面への追加は公開版で使えます。</p><p><a href="https://danmac.sikumilab.com/">公開版を開く</a></p>';
   const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
   const apple=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.maxTouchPoints>1&&/Macintosh/.test(navigator.userAgent));
   return '<p>'+(standalone?'ホーム画面から起動しています。':apple?'共有メニューを開き「ホーム画面に追加」を選んでください。':'ブラウザーのメニューから「アプリをインストール」または「ホーム画面に追加」を選べます。対応ブラウザーで利用できます。')+'</p><p id="offlineState">'+(offlineReady?'オフライン起動の準備ができました。':navigator.serviceWorker?'初回のオフライン準備には接続が必要です。':'このブラウザーではオフライン保存を利用できません。')+'</p>';
 }
-if('serviceWorker' in navigator&&['https:','http:'].includes(location.protocol)){
-  navigator.serviceWorker.register(document.documentElement.dataset.worker+'?v=3.8.1',{updateViaCache:'none'}).then(()=>navigator.serviceWorker.ready).then(()=>{
-    offlineReady=true;if(dialogPage==='install'&&$('offlineState'))$('offlineState').textContent='オフライン起動の準備ができました。';
-  }).catch(()=>{});
-}
+const applyPwaUpdate=connectPwa(VERSION,document.documentElement.dataset.worker,()=>!f&&!$('dialog').open,()=>{
+  offlineReady=true;
+  if(dialogPage==='install'&&$('offlineState'))$('offlineState').textContent='オフライン起動の準備ができました。';
+});
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installPrompt=e;});
 window.addEventListener('appinstalled',()=>{installPrompt=null;$('installGame').textContent='インストール済み';});
 $('installGame').onclick=async()=>{
@@ -486,7 +486,7 @@ for(const id of ['musicMix','effectMix'])$(id).addEventListener('input',()=>{
   sound.setMix(musicVol,fxVol);book.musicVol=musicVol;book.fxVol=fxVol;remember();drawSound();
 });
 $('audio').onclick=$('flightAudio').onclick=()=>showDialog('sound');
-$('dialog').addEventListener('close',()=>{if(!$('dialog').open){stopPreview();dialogPage='';}});
+$('dialog').addEventListener('close',()=>{if(!$('dialog').open){stopPreview();dialogPage='';applyPwaUpdate();}});
 $('practice').onclick=()=>showDialog('school');
 $('lessonMenu').onclick=()=>showDialog('school');
 $('repeatLesson').onclick=()=>startPractice(f.index);
@@ -674,7 +674,7 @@ function end(){
   if(!lost)extraction($('game'),f,1.55);
   syncHud();
 }
-function toDeck(){sortie=null;lap=1;sound.silenceCue();if(sound.ctx)sound.stopVoices(sound.fx);clearInput();f=null;paused=false;tracked=false;sound.setPlaying(false);activeUI(false);syncDeck();previewLoadout();drawDemo(0);playOpening();window.scrollTo(0,0);}
+function toDeck(){sortie=null;lap=1;sound.silenceCue();if(sound.ctx)sound.stopVoices(sound.fx);clearInput();f=null;paused=false;tracked=false;sound.setPlaying(false);activeUI(false);syncDeck();previewLoadout();drawDemo(0);playOpening();window.scrollTo(0,0);applyPwaUpdate();}
 const live=()=>f&&f.state==='flying'&&!paused&&!$('dialog').open;
 const can=control=>live()&&(!isPractice()||f.accepts(control));
 function shift(){if(!can('view'))return;drag=null;resetStick();f.cycleView();sound.setView(f.view);syncHud();}

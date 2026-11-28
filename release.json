@@ -1,0 +1,25 @@
+{
+  "version": "3.9.0",
+  "assets": {
+    "index.html": "sha256-wjKfSrzeM8dB/p1RDYuhq8zjvVzxoTt869Xe/jo4wgg=",
+    "manifest.webmanifest": "sha256-+avgoKIZ3vRqXMcvTGh3VSSWSE7WgVeup1JhzuSYFok=",
+    "icons/flight-192.png": "sha256-N5mQSInhYzsDOiJoWKT95GEL4S2xQ2X7FtvC0tVXyVQ=",
+    "icons/flight-512.png": "sha256-v0EtKe5GzWZy5XCNWzDSq/H7cflQN84ta/GPEbCn/AE=",
+    "soundtrack/00.mp3": "sha256-/wT3Me06QOqmZlzmDEzQI7w27E79+9aKw1r8vAmNJCs=",
+    "soundtrack/01.mp3": "sha256-mwuUldN6zmw/Pm0c4hMcP0pNZ8NnT7Y9jOiO6bAwZJs=",
+    "soundtrack/02.mp3": "sha256-2Zq82+tYJa4s2D9rh+Zlrti7v3yxrc9bBHNVzmFmln4=",
+    "soundtrack/03.mp3": "sha256-+jjA5+W22yG27wtyH+/prgsr4G4cXdDJjSYZDOxr1D0=",
+    "soundtrack/04.mp3": "sha256-yU2vSU1f36W5mHl6n/pcUuLW9h0/9pOWt5FsKpqIrKo=",
+    "soundtrack/05.mp3": "sha256-rDLH6SrMNB4Tk0oHdQPto6lWxyBGzrhvKAT95oKxFjY=",
+    "soundtrack/06.mp3": "sha256-EDfwVxGyH2QRkAsU/d7mhZJVUnMC1Po72ziNQzaZUIY=",
+    "soundtrack/07.mp3": "sha256-HDX9Gm0LPN1BchH2Ev/+W5iRUtK+/PBPi36YOCVpxDY=",
+    "soundtrack/08.mp3": "sha256-+DfIDpfqWsHwwAhh+HHn4XC7D8ik+ETPhdMBxZBz52A=",
+    "soundtrack/jingle-01.mp3": "sha256-uh+wmudAqlEUxzW32/WXJouG6FV8Jb/+GMBQymk0vpI=",
+    "soundtrack/jingle-02.mp3": "sha256-GtOcy5sU2iW6AbYkhmpYDGAeZutyThArO7yrg/P9gFE=",
+    "soundtrack/jingle-03.mp3": "sha256-Kg1ohk1M4WUs5kyhjMmaCteCkKGCEW8PnjYE5O6Wocs=",
+    "soundtrack/jingle-04.mp3": "sha256-w3wa5//eHaKnBQO7WuDUXj4aGlMDbUAmhnloH4HW7fs=",
+    "soundtrack/jingle-05.mp3": "sha256-qAydwDrQX0zFyfn7TmD+k6h/Wfkm5xvAbrEhhj7xRoI=",
+    "soundtrack/jingle-06.mp3": "sha256-q61D1Hg4zJrAlmlbuROl8oASPL8n75Ph+H+DGvw4Zao=",
+    "soundtrack/jingle-08.mp3": "sha256-dUhUlWqFqVJLO7x2TsuTKo/JVIkEDgsGRjOw/iwzjU8="
+  }
+}
