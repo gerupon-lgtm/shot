@@ -2,8 +2,8 @@
 <html lang="ja" data-worker="./sw.js">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#090d14">
-<link rel="manifest" href="./manifest.webmanifest?v=3.6.5">
-<link rel="apple-touch-icon" href="./icons/flight-192.png?v=3.6.5">
+<link rel="manifest" href="./manifest.webmanifest?v=3.6.6">
+<link rel="apple-touch-icon" href="./icons/flight-192.png?v=3.6.6">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>シューティング・プレイテスト</title>
 <meta name="description" content="4つの視点で同じ宙域へ。オリジナル音楽とともに飛ぶアーケードシューティング。">
@@ -336,11 +336,71 @@ body:not(.flying) .standby{border:0;border-radius:14px;background:#112a32d6;lett
 .lapWeapons{display:flex;flex-wrap:wrap;justify-content:center;gap:5px}.lapWeapons button{min-height:42px;padding:7px 10px;font-size:13px}.resultactions:has(.lapWeapons){display:flex;flex-direction:column;align-items:center}.resultactions:has(.lapWeapons)>p{margin:4px}
 @media(max-height:470px){#radioCall{bottom:3%;padding:4px 7px;max-width:92%}#radioCall div>span{font-size:12px}.mask:has(.lapWeapons){overflow:auto;align-content:safe center}.resultbox:has(.lapWeapons) .resultstats{display:none}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}button{transition:none}}
+
+/* The mission strip has its own row so messages never change the flight viewport. */
+.flying:not(.training) .cabinet{
+  --mission-strip-height:68px;
+  grid-template-areas:"info" "field" "actions" "pilot";
+  grid-template-rows:var(--mission-strip-height) minmax(0,1fr) auto auto;
+}
+.flying .cabinet.archiveMission{--mission-strip-height:88px}
+.flightInfo{
+  grid-area:info;min-width:0;display:flex;align-items:stretch;
+  background:#10232e;border-bottom:1px solid #57777e;color:#f1f9f7;
+}
+.flightMessages{
+  flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center;
+  padding:4px 9px;gap:3px;overflow-wrap:anywhere;
+}
+.flightInfo #archiveHud{
+  position:static;transform:none;width:46%;min-width:0;max-width:390px;flex:none;
+  display:flex;flex-direction:column;justify-content:center;
+  border:0;border-right:1px solid #57777e;border-radius:0;background:#142c36;
+  padding:3px 6px;text-align:center;
+}
+.flightInfo .archiveHeading{justify-content:center;column-gap:8px;row-gap:0;flex-wrap:wrap}
+.flightInfo #archiveHud b,.flightInfo #archiveFocus{font-size:11px;line-height:1.2}
+.flightInfo #inscription{width:min(100%,185px);height:auto;margin:1px auto;aspect-ratio:300/64}
+.flightInfo #archiveRule{font-size:11px;line-height:1.2}
+.flightInfo .entryCard,.flightInfo #radioCall,.flightInfo .notice{
+  position:static;transform:none;width:auto;max-width:none;
+  border:0;border-radius:0;background:none;padding:0;text-align:left;
+}
+.flightInfo .entryCard{
+  display:grid;grid-template-columns:minmax(0,1fr);gap:1px;line-height:1.25;
+}
+.flightInfo .entryCard small{font-size:9px;letter-spacing:.08em}
+.flightInfo .entryCard b{font-size:15px;line-height:1.2;letter-spacing:0}
+.flightInfo .entryCard span,.flightInfo .notice{font-size:13px;line-height:1.3}
+.flightInfo .entryCard.bossEntry b{color:#ffba9f}
+.flightInfo .notice{color:#d2f1e7}
+.flightInfo #radioCall{gap:6px;align-items:flex-start}
+.flightInfo #radioCall b{color:#9af3dc;line-height:1.2;letter-spacing:0}
+.flightInfo #radioCall div>span{font-size:13px;line-height:1.3}
+.flightInfo .radioMark{font-size:13px}
+.flightInfo:has(#archiveHud:not([hidden])) .radioMark{display:none}
+@media (orientation:portrait) and (max-width:620px),(orientation:portrait) and (pointer:coarse){
+  .flying:not(.training) .cabinet{
+    grid-template-areas:"info info info" "field field field" "lesson lesson lesson" "status status status" "keys keys keys" "hold . latch";
+    grid-template-rows:var(--mission-strip-height) minmax(0,1fr) auto auto auto auto;
+  }
+}
+@media (orientation:landscape) and (any-pointer:coarse),(orientation:landscape) and (max-width:1050px) and (max-height:620px){
+  .flying:not(.training) .cabinet{
+    --mission-strip-height:58px;
+    grid-template-areas:"pilot info actions" "pilot field actions";
+    grid-template-rows:var(--mission-strip-height) minmax(0,1fr);
+  }
+  .flying:not(.training) .cabinet.archiveMission{--mission-strip-height:74px}
+  .flightInfo #inscription{width:min(100%,148px)}
+  .flightInfo .entryCard b{font-size:14px}
+  .flightInfo .entryCard span,.flightInfo .notice,.flightInfo #radioCall div>span{font-size:12px}
+}
 </style>
 </head>
 <body>
 <header class="top"><div class="top-in">
-  <a class="brand" href="#deck" aria-label="フライトデッキ"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span><b>SIKUMI LAB</b><small class="buildTag">v3.6.5</small></a>
+  <a class="brand" href="#deck" aria-label="フライトデッキ"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span><b>SIKUMI LAB</b><small class="buildTag">v3.6.6</small></a>
   <nav aria-label="メインメニュー">
     <button class="nav on" data-open="deck"><span class="ico" data-icon="deck"></span>フライトデッキ</button>
     <button class="nav" data-open="hangar"><span class="ico" data-icon="gear"></span>格納庫</button>
@@ -358,6 +418,13 @@ body:not(.flying) .standby{border:0;border-radius:14px;background:#112a32d6;lett
       <div id="movePad" aria-label="スライドで移動、押している間は射撃"><div class="stickRing" id="stickRing"><i id="padKnob"></i></div><b>移動・射撃</b><small>押したままスライド</small></div>
       <button id="pause" title="一時停止 (P)" aria-label="一時停止"><span aria-hidden="true">Ⅱ</span> ポーズ</button>
     </aside>
+    <div id="flightInfo" class="flightInfo" aria-label="任務案内・通信" hidden>
+      <div class="flightMessages">
+        <div id="entryCard" class="entryCard" hidden><small id="entrySector"></small><b id="entryName"></b><span id="entryGoal"></span></div>
+        <div id="radioCall" role="status" aria-live="polite" hidden><span class="radioMark" aria-hidden="true">◖◈◗</span><div><b id="radioSender"></b><span id="radioLine"></span></div></div>
+        <div id="notice" class="notice" hidden></div>
+      </div>
+    </div>
     <div id="screen">
       <canvas id="game" aria-label="シューティングの飛行画面"></canvas>
       <div class="shade" id="shade"></div>
@@ -371,10 +438,7 @@ body:not(.flying) .standby{border:0;border-radius:14px;background:#112a32d6;lett
         <div class="rh"><b id="task"></b><div id="missionTrack" hidden><span id="trackStart"></span><i class="trackLine"><i id="trackFill"></i></i><span id="trackEnd"></span></div><small id="cipher"></small><div id="powergauge" class="gearStrip" aria-label="装備の順番"></div></div>
       </div>
       <div id="gearCue" class="gearCue" hidden><span id="cueIcon"></span><span id="cueName"></span></div>
-      <div id="entryCard" class="entryCard" hidden><small id="entrySector"></small><b id="entryName"></b><span id="entryGoal"></span></div>
       <div id="hitLabel" class="hitLabel" role="status" hidden></div>
-      <div id="notice" class="notice" hidden></div>
-      <div id="radioCall" role="status" aria-live="polite" hidden><span class="radioMark" aria-hidden="true">◖◈◗</span><div><b id="radioSender"></b><span id="radioLine"></span></div></div>
       <div class="mask" id="mask" hidden><div class="resultbox">
         <div class="tag" id="resultTag"></div><h2 id="resultTitle"></h2><p id="resultInfo"></p><div id="resultStats" class="resultstats"></div><div id="resultActions" class="resultactions"></div>
       </div></div>
@@ -399,7 +463,7 @@ body:not(.flying) .standby{border:0;border-radius:14px;background:#112a32d6;lett
       <button id="activate" class="controlFace equipTrigger"><span id="equipIcon" aria-hidden="true"></span><span id="equipFace">装備</span></button>
     </div>
   </section>
-  <footer><span><i class="foot-dot"></i>SIKUMI LAB <b>v3.6.5</b></span><button id="installGame" class="foothelp">ホーム画面に追加</button><button class="foothelp" data-open="guide"><span class="ico" data-icon="keyboard"></span>操作ガイド</button></footer>
+  <footer><span><i class="foot-dot"></i>SIKUMI LAB <b>v3.6.6</b></span><button id="installGame" class="foothelp">ホーム画面に追加</button><button class="foothelp" data-open="guide"><span class="ico" data-icon="keyboard"></span>操作ガイド</button></footer>
 </main>
 <dialog id="dialog"><div class="dialogtop"><div><span class="tag" id="modalTag"></span><h2 id="modalTitle"></h2></div><button id="close" class="close" aria-label="閉じる">×</button></div><div id="modalBody"></div>
 <section id="audioControls" hidden>
@@ -1713,7 +1777,7 @@ class SoundEngine {
 
   loadClip(key) {
     if(!this.clips.has(key)){
-      const url=new URL(key+'.mp3?v=3.6.5',this.soundtrackBase);
+      const url=new URL(key+'.mp3?v=3.6.6',this.soundtrackBase);
       const pending=fetch(url).then(response=>{
         if(!response.ok)throw new Error('Soundtrack HTTP '+response.status);
         return response.arrayBuffer();
@@ -2531,7 +2595,7 @@ return {SIGILS,GATE_LANES,CROWN_APPROACH,ARCHIVE_ROOMS,startArchive,archiveStone
 const flightModule=(()=>{
 const {advanceExpedition,startArchive}=expeditionModule;
 const {DECK,newRun,setupOperation,advanceOperation,updateSupport,disruptOperation}=campaignModule;
-const VERSION = '3.6.5';
+const VERSION = '3.6.6';
 const DIFFICULTIES = [
   {id:'easy',name:'Easy',fireRate:1,projectileSpeed:1,lockTime:1,openingTime:1,escapeTime:90,nodeHP:22,plateHP:22},
   {id:'normal',name:'Normal',fireRate:1.26,projectileSpeed:1.15,lockTime:.88,openingTime:.95,escapeTime:82,nodeHP:30,plateHP:28},
@@ -4866,15 +4930,18 @@ function syncHud(){
   const hint=urgent||archiveHint|| (f.t<f.echoEnd?'緑のひし形に近づいて回収':(phase==='lock'||phase==='fire')?prompt:tactical||prompt||(f.noticeTime>0?f.notice:''));
   const radio=f.radio,hasCall=radio&&f.t<radio.until&&!paused&&f.state==='flying';
   $('radioCall').hidden=!hasCall;
-  if(hasCall){setText('radioSender','通信受信　／　'+radio.sender);setText('radioLine',radio.message);}
-  $('notice').hidden=!hint||paused||f.state!=='flying'||(hasCall&&!urgent);$('notice').textContent=hint;
+  if(hasCall){setText('radioSender',radio.sender);setText('radioLine',radio.message);}
   const hit=f.impact&&f.t-f.impact.at<(f.impact.loss?1.9:.85);
   $('hitLabel').hidden=!hit||paused||isPractice()||f.state!=='flying';
   if(hit)$('hitLabel').textContent=f.impact.shield?'シールドで吸収':f.impact.loss?'装備損傷　'+f.impact.loss:'被弾　耐久 '+f.p.hp+' / 5';
   const bossArrival=bossFight&&f.bossEntered!==null&&f.t-f.bossEntered<2.30;
+  const flying=!paused&&f.state==='flying';
+  const entry=flying&&!isPractice()&&!hasCall&&!urgent&&(bossArrival||f.t<=2.25);
   $('entryCard').classList.toggle('bossEntry',bossArrival);
-  if(bossArrival){$('entrySector').textContent='BOSS BATTLE';$('entryName').textContent=f.boss.ringed?'環蝕機アステリオン':'旗艦ヴェスパー';$('entryGoal').textContent=f.boss.ringed?'回転する外環・中環・内環を破壊し、中心核を撃て':'① → ② → ③ を破壊し、中央の放熱口を開け';}
-  $('entryCard').hidden=isPractice()||(!bossArrival&&f.t>2.25)||paused||f.state!=='flying';
+  if(bossArrival){setText('entrySector','BOSS BATTLE');setText('entryName',f.boss.ringed?'環蝕機アステリオン':'旗艦ヴェスパー');setText('entryGoal',f.boss.ringed?'回転する外環・中環・内環を破壊し、中心核を撃て':'① → ② → ③ を破壊し、中央の放熱口を開け');}
+  $('entryCard').hidden=!entry;
+  $('notice').hidden=!hint||!flying||entry||(hasCall&&!urgent);
+  setText('notice',hint);
   syncControls();
   if(isPractice()){
     $('missionRead').textContent='練習飛行';$('combo').hidden=true;$('notice').hidden=true;
@@ -4956,7 +5023,7 @@ function installHelp(){
   return '<p>'+(standalone?'ホーム画面から起動しています。':apple?'共有メニューを開き「ホーム画面に追加」を選んでください。':'ブラウザーのメニューから「アプリをインストール」または「ホーム画面に追加」を選べます。対応ブラウザーで利用できます。')+'</p><p id="offlineState">'+(offlineReady?'オフライン起動の準備ができました。':navigator.serviceWorker?'初回のオフライン準備には接続が必要です。':'このブラウザーではオフライン保存を利用できません。')+'</p>';
 }
 if('serviceWorker' in navigator&&['https:','http:'].includes(location.protocol)){
-  navigator.serviceWorker.register(document.documentElement.dataset.worker+'?v=3.6.5',{updateViaCache:'none'}).then(()=>navigator.serviceWorker.ready).then(()=>{
+  navigator.serviceWorker.register(document.documentElement.dataset.worker+'?v=3.6.6',{updateViaCache:'none'}).then(()=>navigator.serviceWorker.ready).then(()=>{
     offlineReady=true;if(dialogPage==='install'&&$('offlineState'))$('offlineState').textContent='オフライン起動の準備ができました。';
   }).catch(()=>{});
 }
@@ -5038,7 +5105,13 @@ function activeUI(on){
   ['titleblock','standby','sectorhud','setup','shade','demoCaption'].forEach(id=>$(id).hidden=on);
   $('inHud').hidden=!on;$('pilotRail').hidden=!on;$('battlebar').hidden=!on;$('mask').hidden=true;
   $('trainer').hidden=!isPractice();document.body.classList.toggle('training',isPractice());
-  $('archiveHud').hidden=true;
+  const panel=on&&!isPractice();
+  $('flightInfo').hidden=!panel;
+  $('cabinet').classList.toggle('archiveMission',panel&&Boolean(f.archive));
+  const archive=$('archiveHud');
+  archive.hidden=true;
+  if(panel)$('flightInfo').prepend(archive);
+  else $('screen').insertBefore(archive,$('inHud'));
   if(!on){$('gearCue').hidden=true;$('combo').hidden=true;$('notice').hidden=true;$('radioCall').hidden=true;}
 }
 function start(i=selected,carry=null,seed=null,cues=['launch']){

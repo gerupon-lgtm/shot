@@ -1,14 +1,14 @@
-import {Flight, SECTORS, ARMS, VIEWS, UPGRADES, FLAGSHIP_APPROACH, ESCORT_TIME, EFFECT_TIME, DIFFICULTIES, difficultyFor} from './flight.js?v=3.6.5';
-import {scene,extraction,failureScene,project} from './render.js?v=3.6.5';
-import {dragTarget} from './geometry.js?v=3.6.5';
-import {SoundEngine} from './audio.js?v=3.6.5';
-import {TrainingFlight,LESSONS} from './training.js?v=3.6.5';
-import {makeDemo,flyDemo} from './attract.js?v=3.6.5';
-import {drawArchiveRibbon} from './spectacle.js?v=3.6.5';
-import {SIGILS, ARCHIVE_ROOMS, CROWN_APPROACH, archiveStoneIndex} from './expedition.js?v=3.6.5';
-import {OPERATIONS,TIDE_LENGTH,AID_SECONDS,DECK,TIDE,RAIL,nextLeg,phaseOf,operationOf} from './campaign.js?v=3.6.5';
-import {flightSnapshot,restoreFlight,putEntry} from './logbook.js?v=3.6.5';
-import {MUSIC} from './music.js?v=3.6.5';
+import {Flight, SECTORS, ARMS, VIEWS, UPGRADES, FLAGSHIP_APPROACH, ESCORT_TIME, EFFECT_TIME, DIFFICULTIES, difficultyFor} from './flight.js?v=3.6.6';
+import {scene,extraction,failureScene,project} from './render.js?v=3.6.6';
+import {dragTarget} from './geometry.js?v=3.6.6';
+import {SoundEngine} from './audio.js?v=3.6.6';
+import {TrainingFlight,LESSONS} from './training.js?v=3.6.6';
+import {makeDemo,flyDemo} from './attract.js?v=3.6.6';
+import {drawArchiveRibbon} from './spectacle.js?v=3.6.6';
+import {SIGILS, ARCHIVE_ROOMS, CROWN_APPROACH, archiveStoneIndex} from './expedition.js?v=3.6.6';
+import {OPERATIONS,TIDE_LENGTH,AID_SECONDS,DECK,TIDE,RAIL,nextLeg,phaseOf,operationOf} from './campaign.js?v=3.6.6';
+import {flightSnapshot,restoreFlight,putEntry} from './logbook.js?v=3.6.6';
+import {MUSIC} from './music.js?v=3.6.6';
 const $=q=>document.getElementById(q);
 function setText(id,value){const el=$(id);if(el.textContent!==value)el.textContent=value;}
 const drawings={
@@ -306,15 +306,18 @@ function syncHud(){
   const hint=urgent||archiveHint|| (f.t<f.echoEnd?'緑のひし形に近づいて回収':(phase==='lock'||phase==='fire')?prompt:tactical||prompt||(f.noticeTime>0?f.notice:''));
   const radio=f.radio,hasCall=radio&&f.t<radio.until&&!paused&&f.state==='flying';
   $('radioCall').hidden=!hasCall;
-  if(hasCall){setText('radioSender','通信受信　／　'+radio.sender);setText('radioLine',radio.message);}
-  $('notice').hidden=!hint||paused||f.state!=='flying'||(hasCall&&!urgent);$('notice').textContent=hint;
+  if(hasCall){setText('radioSender',radio.sender);setText('radioLine',radio.message);}
   const hit=f.impact&&f.t-f.impact.at<(f.impact.loss?1.9:.85);
   $('hitLabel').hidden=!hit||paused||isPractice()||f.state!=='flying';
   if(hit)$('hitLabel').textContent=f.impact.shield?'シールドで吸収':f.impact.loss?'装備損傷　'+f.impact.loss:'被弾　耐久 '+f.p.hp+' / 5';
   const bossArrival=bossFight&&f.bossEntered!==null&&f.t-f.bossEntered<2.30;
+  const flying=!paused&&f.state==='flying';
+  const entry=flying&&!isPractice()&&!hasCall&&!urgent&&(bossArrival||f.t<=2.25);
   $('entryCard').classList.toggle('bossEntry',bossArrival);
-  if(bossArrival){$('entrySector').textContent='BOSS BATTLE';$('entryName').textContent=f.boss.ringed?'環蝕機アステリオン':'旗艦ヴェスパー';$('entryGoal').textContent=f.boss.ringed?'回転する外環・中環・内環を破壊し、中心核を撃て':'① → ② → ③ を破壊し、中央の放熱口を開け';}
-  $('entryCard').hidden=isPractice()||(!bossArrival&&f.t>2.25)||paused||f.state!=='flying';
+  if(bossArrival){setText('entrySector','BOSS BATTLE');setText('entryName',f.boss.ringed?'環蝕機アステリオン':'旗艦ヴェスパー');setText('entryGoal',f.boss.ringed?'回転する外環・中環・内環を破壊し、中心核を撃て':'① → ② → ③ を破壊し、中央の放熱口を開け');}
+  $('entryCard').hidden=!entry;
+  $('notice').hidden=!hint||!flying||entry||(hasCall&&!urgent);
+  setText('notice',hint);
   syncControls();
   if(isPractice()){
     $('missionRead').textContent='練習飛行';$('combo').hidden=true;$('notice').hidden=true;
@@ -396,7 +399,7 @@ function installHelp(){
   return '<p>'+(standalone?'ホーム画面から起動しています。':apple?'共有メニューを開き「ホーム画面に追加」を選んでください。':'ブラウザーのメニューから「アプリをインストール」または「ホーム画面に追加」を選べます。対応ブラウザーで利用できます。')+'</p><p id="offlineState">'+(offlineReady?'オフライン起動の準備ができました。':navigator.serviceWorker?'初回のオフライン準備には接続が必要です。':'このブラウザーではオフライン保存を利用できません。')+'</p>';
 }
 if('serviceWorker' in navigator&&['https:','http:'].includes(location.protocol)){
-  navigator.serviceWorker.register(document.documentElement.dataset.worker+'?v=3.6.5',{updateViaCache:'none'}).then(()=>navigator.serviceWorker.ready).then(()=>{
+  navigator.serviceWorker.register(document.documentElement.dataset.worker+'?v=3.6.6',{updateViaCache:'none'}).then(()=>navigator.serviceWorker.ready).then(()=>{
     offlineReady=true;if(dialogPage==='install'&&$('offlineState'))$('offlineState').textContent='オフライン起動の準備ができました。';
   }).catch(()=>{});
 }
@@ -478,7 +481,13 @@ function activeUI(on){
   ['titleblock','standby','sectorhud','setup','shade','demoCaption'].forEach(id=>$(id).hidden=on);
   $('inHud').hidden=!on;$('pilotRail').hidden=!on;$('battlebar').hidden=!on;$('mask').hidden=true;
   $('trainer').hidden=!isPractice();document.body.classList.toggle('training',isPractice());
-  $('archiveHud').hidden=true;
+  const panel=on&&!isPractice();
+  $('flightInfo').hidden=!panel;
+  $('cabinet').classList.toggle('archiveMission',panel&&Boolean(f.archive));
+  const archive=$('archiveHud');
+  archive.hidden=true;
+  if(panel)$('flightInfo').prepend(archive);
+  else $('screen').insertBefore(archive,$('inHud'));
   if(!on){$('gearCue').hidden=true;$('combo').hidden=true;$('notice').hidden=true;$('radioCall').hidden=true;}
 }
 function start(i=selected,carry=null,seed=null,cues=['launch']){
