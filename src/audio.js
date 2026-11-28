@@ -1,5 +1,5 @@
-import {MUSIC,OPENING_MUSIC} from './music.js?v=3.3.0';
-import {instrumentBank} from './instruments.js?v=3.3.0';
+import {MUSIC,OPENING_MUSIC} from './music.js?v=3.4.0';
+import {instrumentBank} from './instruments.js?v=3.4.0';
 const VIEW_FILTER = { orbit: 12200, dive: 9700, flank: 13400, cockpit: 10800 };
 const hz = midi => 440 * 2 ** ((midi - 69) / 12);
 function glide(param, target, now, rate = .025) {
@@ -291,7 +291,7 @@ export class SoundEngine {
     this.setPlaying(false);this.setLevel(0);this.opening=true;this.setView('orbit');
     const at=this.ctx.currentTime+.025;
     if(withIdent){
-      const stamp=[[0,50,1.1,-.18],[.042,60,.97,.28],[.087,64,1.03,-.10],[.52,69,.68,.27]];
+      const stamp=[[0,50,1.1,-.18],[.042,57,.97,.28],[.087,60,1.03,-.10],[.52,65,.68,.27]];
       for(const [offset,note,length,pan] of stamp){
         this.voice({at:at+offset,from:hz(note),dur:length,amp:.23,type:'piano',pan,bus:this.cues});
       }
@@ -303,29 +303,15 @@ export class SoundEngine {
   jingle(kind,delay=0){
     if(!this.ctx||this.ctx.state!=='running'||this.muted)return;
     this.silenceCue();
-    const root=[55,52,50,57,54,50,52,48][this.level],u=15/MUSIC[this.level].bpm;
+    const score=MUSIC[this.level],theme=score.route.filter(bar=>bar.part==='drive');
+    const root=theme[0].chord[0],third=theme[0].chord[1]-root,u=15/score.bpm;
     const at=this.ctx.currentTime+.012+delay;
-    // Entries use the rhythmic cell of each sector. The clearance answers it in longer values.
-    const entries=[
-      [[0,0,2],[3,7,2],[6,13,1],[7,12,4],[12,19,3]],
-      [[0,0,2],[3,0,2],[6,6,2],[9,7,3],[13,12,3]],
-      [[0,0,3],[5,7,2],[8,14,4],[13,10,3]],
-      [[0,0,3],[4,7,2],[7,14,2],[10,10,5]],
-      [[0,0,2],[2,1,2],[5,7,4],[10,13,4],[15,12,3]],
-      [[0,0,2],[3,3,1],[4,7,3],[8,10,2],[11,14,4]],
-      [[0,4,5],[5,7,3],[9,14,4],[13,11,4]],
-      [[0,0,2],[3,7,1],[5,1,2],[8,0,3],[12,10,4]]
-    ];
-    const endings=[
-      [[0,7,3],[3,13,1],[4,12,5],[10,7,3],[14,19,9]],
-      [[0,0,2],[3,6,2],[6,7,4],[12,10,3],[16,12,8]],
-      [[0,14,5],[6,10,2],[9,7,3],[14,16,3],[18,14,8]],
-      [[0,14,3],[4,7,3],[8,0,3],[12,12,8]],
-      [[0,1,2],[3,7,3],[7,13,3],[11,12,4],[16,19,8]]
-    ];
-    const loss=[[0,12,3],[4,11,4],[9,6,5],[16,0,9]];
-    const motif=[0,1,2,3,4,0,2,1][this.level];
-    const phrase=kind==='launch'?entries[this.level]:kind==='clear'?endings[motif]:loss;
+    // The launch quotes the hook. Clearance plays its answer with a held final note.
+    const bar=kind==='launch'?theme[0]:theme.at(-1);
+    const phrase=kind==='lose'?[[0,12,4],[4,7,4],[8,third,6],[16,0,9]]:
+      bar.lead.flatMap((event,step)=>[[step,event.note-root,event.len]]);
+    const last=phrase.at(-1);
+    if(kind==='clear')last[2]+=6;
     const sound=(offset,note,len,amp,type,pan,filter)=>this.voice({at:at+offset*u,from:hz(root+note),dur:len*u,
       amp,type,pan,cutoff:filter,hold:.56,attack:.012,bus:this.cues});
     for(const [step,note,len] of phrase)sound(step,note,len,.40,kind==='lose'?'piano':'pianoFirm',.055,0);
@@ -336,8 +322,7 @@ export class SoundEngine {
       this.voice({at,dur:.28,amp:.72,type:'kitKick',hold:.7,bus:this.cues});
       this.voice({at:at+12*u,dur:.22,amp:.29,type:'kitSnare',bus:this.cues});
     }
-    const last=phrase.at(-1);
-    for(const [i,interval] of (kind==='lose'?[-12,-6,3]:kind==='clear'?[-12,4,11,14]:[-12,7]).entries())
+    for(const [i,interval] of (kind==='clear'?[-12,third,7,14]:[-12,7]).entries())
       sound(last[0]+i*.12,interval,last[2],.13,kind==='lose'?'bass':'guitar',(i-1)*.22,kind==='lose'?2100:5250);
     this.cueEnd=at+(last[0]+last[2]+1)*u;
     return this.cueEnd;

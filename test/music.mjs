@@ -37,6 +37,30 @@ test('piano key-down and key-up follow every written note, including rests and r
   }
 });
 
+test('launch and clearance quote the first and last bar of each stage theme',()=>{
+  const engine=new SoundEngine();
+  engine.ctx={state:'running',currentTime:1};
+  for(const [level,score] of MUSIC.entries()){
+    engine.level=level;
+    const theme=score.route.filter(bar=>bar.part==='drive'),unit=15/score.bpm;
+    for(const kind of ['launch','clear']){
+      const bar=kind==='launch'?theme[0]:theme.at(-1);
+      const notes=bar.lead.flatMap((note,step)=>[{...note,step}]);
+      const played=[];
+      engine.voice=e=>{if(e.type==='pianoFirm')played.push(e);};
+      const end=engine.jingle(kind);
+      assert.equal(played.length,notes.length);
+      for(const [i,note] of notes.entries()){
+        assert.equal(played[i].from,440*2**((note.note-69)/12));
+        assert.equal(played[i].at,1.012+note.step*unit);
+        const hold=kind==='clear'&&i===notes.length-1?6:0;
+        assert.equal(played[i].dur,(note.len+hold)*unit);
+        assert.ok(played[i].at+played[i].dur<=end);
+      }
+    }
+  }
+});
+
 test('acoustic instruments produce finite waveforms and distinct touch layers',()=>{
   const bank=instrumentBank({sampleRate:48000,createBuffer(channels,length){
     const data=new Float32Array(length);

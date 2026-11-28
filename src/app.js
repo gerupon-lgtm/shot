@@ -1,14 +1,14 @@
-import {Flight, SECTORS, ARMS, VIEWS, UPGRADES, FLAGSHIP_APPROACH, ESCORT_TIME, EFFECT_TIME, DIFFICULTIES, difficultyFor} from './flight.js?v=3.3.0';
-import {scene,extraction,failureScene,project} from './render.js?v=3.3.0';
-import {dragTarget} from './geometry.js?v=3.3.0';
-import {SoundEngine} from './audio.js?v=3.3.0';
-import {TrainingFlight,LESSONS} from './training.js?v=3.3.0';
-import {makeDemo,flyDemo} from './attract.js?v=3.3.0';
-import {drawArchiveRibbon} from './spectacle.js?v=3.3.0';
-import {SIGILS, ARCHIVE_ROOMS, CROWN_APPROACH, archiveStoneIndex} from './expedition.js?v=3.3.0';
-import {OPERATIONS,TIDE_LENGTH,AID_SECONDS,DECK,TIDE,RAIL,nextLeg,phaseOf,operationOf} from './campaign.js?v=3.3.0';
-import {flightSnapshot,restoreFlight,putEntry} from './logbook.js?v=3.3.0';
-import {MUSIC} from './music.js?v=3.3.0';
+import {Flight, SECTORS, ARMS, VIEWS, UPGRADES, FLAGSHIP_APPROACH, ESCORT_TIME, EFFECT_TIME, DIFFICULTIES, difficultyFor} from './flight.js?v=3.4.0';
+import {scene,extraction,failureScene,project} from './render.js?v=3.4.0';
+import {dragTarget} from './geometry.js?v=3.4.0';
+import {SoundEngine} from './audio.js?v=3.4.0';
+import {TrainingFlight,LESSONS} from './training.js?v=3.4.0';
+import {makeDemo,flyDemo} from './attract.js?v=3.4.0';
+import {drawArchiveRibbon} from './spectacle.js?v=3.4.0';
+import {SIGILS, ARCHIVE_ROOMS, CROWN_APPROACH, archiveStoneIndex} from './expedition.js?v=3.4.0';
+import {OPERATIONS,TIDE_LENGTH,AID_SECONDS,DECK,TIDE,RAIL,nextLeg,phaseOf,operationOf} from './campaign.js?v=3.4.0';
+import {flightSnapshot,restoreFlight,putEntry} from './logbook.js?v=3.4.0';
+import {MUSIC} from './music.js?v=3.4.0';
 const $=q=>document.getElementById(q);
 function setText(id,value){const el=$(id);if(el.textContent!==value)el.textContent=value;}
 const drawings={
@@ -390,7 +390,7 @@ function installHelp(){
   return '<p>'+(standalone?'ホーム画面から起動しています。':apple?'共有メニューを開き「ホーム画面に追加」を選んでください。':'ブラウザーのメニューから「アプリをインストール」または「ホーム画面に追加」を選べます。対応ブラウザーで利用できます。')+'</p><p id="offlineState">'+(offlineReady?'オフライン起動の準備ができました。':navigator.serviceWorker?'初回のオフライン準備には接続が必要です。':'このブラウザーではオフライン保存を利用できません。')+'</p>';
 }
 if('serviceWorker' in navigator&&['https:','http:'].includes(location.protocol)){
-  navigator.serviceWorker.register(document.documentElement.dataset.worker+'?v=3.3.0',{updateViaCache:'none'}).then(()=>navigator.serviceWorker.ready).then(()=>{
+  navigator.serviceWorker.register(document.documentElement.dataset.worker+'?v=3.4.0',{updateViaCache:'none'}).then(()=>navigator.serviceWorker.ready).then(()=>{
     offlineReady=true;if(dialogPage==='install'&&$('offlineState'))$('offlineState').textContent='オフライン起動の準備ができました。';
   }).catch(()=>{});
 }
