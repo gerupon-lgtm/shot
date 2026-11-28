@@ -2,9 +2,9 @@ export const SIGILS=['月','翼','星'];
 export const GATE_LANES=[-.64,0,.64];
 export const CROWN_APPROACH=50;
 export const ARCHIVE_ROOMS=[
-  {name:'欠けた石板',path:[0,1,2],read:'左 → 中 → 右',hint:'月・翼・星は各1枚。欠けた石の印を推理'},
-  {name:'鏡文字の間',path:[2,1,0],read:'右 → 中 → 左',hint:'鏡文字は右から。欠けた印も数えて読む'},
-  {name:'双影の間',path:[1,0,2],read:'中 → 左 → 右',hint:'各石にない印を選ぶ。中央、左、右の順'}
+  {name:'欠けた石板',path:[0,1,2],read:'左 → 中 → 右',hint:'石板は左から。月・翼・星が1回ずつ並ぶ'},
+  {name:'鏡文字の間',path:[2,1,0],read:'右 → 中 → 左',hint:'石板は右から。月・翼・星が1回ずつ並ぶ'},
+  {name:'双影の間',path:[1,0,2],read:'中 → 左 → 右',hint:'石板を読む順は中央→左→右。門は印で選ぶ'}
 ];
 function shuffle(f){
   const marks=[0,1,2];
@@ -22,7 +22,8 @@ export function startArchive(f){
   f.archive={misses:0,serial:0,feedback:'',feedbackUntil:0};
   enterRoom(f,0);
 }
-export function archiveAnswer(a){return a.order[ARCHIVE_ROOMS[a.room].path[a.step]];}
+export function archiveStoneIndex(a){return ARCHIVE_ROOMS[a.room].path[a.step];}
+export function archiveAnswer(a){return a.order[archiveStoneIndex(a)];}
 function signal(f,text,seconds){
   f.archive.feedback=text;f.archive.feedbackUntil=f.t+seconds;
 }

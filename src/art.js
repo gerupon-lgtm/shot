@@ -1,10 +1,9 @@
-// Original low-resolution artwork for the flight deck.
+// Procedural sky, distant terrain and the aircraft used in profile views.
 const vistas = new Map()
 const ships = []
 const cap = (x, lo = 0, hi = 1) => Math.max(lo, Math.min(hi, x))
 const mix = (a, b, f) => a + (b - a) * f
 const smooth = x => x * x * (3 - 2 * x)
-const dither = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5]
 
 function surface(w, h) {
   const c = typeof OffscreenCanvas === 'function' ? new OffscreenCanvas(w, h) : document.createElement('canvas')
@@ -33,13 +32,12 @@ function noise(x, y) {
   return mix(mix(noiseTable[row + a], noiseTable[row + b], ax), mix(noiseTable[next + a], noiseTable[next + b], ax), ay)
 }
 
-function tint(buffer, idx, palette, value, jitter) {
+function tint(buffer, idx, palette, value) {
   const z = cap(value) * (palette.length - 1)
-  const n = cap(Math.floor(z + jitter), 0, palette.length - 1)
-  const c = palette[n]
-  buffer[idx] = c[0]
-  buffer[idx + 1] = c[1]
-  buffer[idx + 2] = c[2]
+  const n = Math.floor(z), a = palette[n], b = palette[Math.min(n+1,palette.length-1)]
+  buffer[idx] = mix(a[0],b[0],z-n)
+  buffer[idx + 1] = mix(a[1],b[1],z-n)
+  buffer[idx + 2] = mix(a[2],b[2],z-n)
   buffer[idx + 3] = 255
 }
 
@@ -91,7 +89,6 @@ function backdrop(w, h, sector) {
     const v = y / h
     for (let x = 0; x < w; x++) {
       const idx = (y * w + x) * 4, u = x / w
-      const j = dither[(x & 3) + (y & 3) * 4] / 16
       const wave = .51 - .32 * u + .08 * Math.sin(u * 5.8 + seed)
       const offset = (v - wave) * 4.6
       const cloud = Math.exp(-offset * offset) * (.29 + .71 * noise(x / 57 + seed, y / 33))
@@ -100,7 +97,7 @@ function backdrop(w, h, sector) {
       let skyValue = .027 + .16 * v + .50 * feather + glow
       if (family === 1) skyValue += .27 * v + .15 * Math.pow(noise(x / 79, y / 14 + 4), 3)
       if (family === 2) skyValue += .2 * feather + .2 * v
-      tint(data, idx, skyInk, skyValue, j * .66)
+      tint(data, idx, skyInk, skyValue)
 
       const dx = (x - cx) / r, dy = (y - cy) / r
       const ex = cs * dx + sn * dy, ey = (-sn * dx + cs * dy) / squash
@@ -114,7 +111,7 @@ function backdrop(w, h, sector) {
         const ringShadow = ey > 0 && rr > 1.17 && rr < 1.83 && ey < 1.25 ? .07 : 0
         let color = .18 + .65 * light + band - ringShadow + (feat - .5) * .052
         if (p2 > .974 && dx + dy < -.14) color += .15
-        tint(data, idx, planet, color, j * .68)
+        tint(data, idx, planet, color)
       }
       if (family === 0 && rr > 1.13 && rr < 1.98 && (p2 > 1 || ey > 0)) {
         const division = rr > 1.70 && rr < 1.751
@@ -124,7 +121,7 @@ function backdrop(w, h, sector) {
           const grain = noise(x * .31, y * .23 + seed) * .13
           const cast = ex > .26 && ex < .98 && ey < 0 ? -.23 : 0
           const opacity = rr < 1.22 ? .56 : (rr > 1.91 ? .66 : 1)
-          tint(data, idx, ringBands, (.43 + major + fine + grain - .10 * dx + cast) * opacity, j * .68)
+          tint(data, idx, ringBands, (.43 + major + fine + grain - .10 * dx + cast) * opacity)
         }
       }
       if (family === 1 && p2 <= 1) {
@@ -134,12 +131,12 @@ function backdrop(w, h, sector) {
         let z = .10 + .52 * cap(.64*nz-.7*dx-.33*dy) + a*.12 + b*.08
         if (seam < .065 && a > .32) z += (.065-seam)*5.4
         if (p2 > .976 && dx + dy < -.2) z = .95
-        tint(data,idx,basalt,z,j*.83)
+        tint(data,idx,basalt,z)
       }
       if (family === 2 && p2 <= 2.0) {
         const dist = Math.sqrt(p2)
         if (dist <= 1) {
-          tint(data, idx, eclipse, .10+.19*(1-dx)+.19*noise(dx*4,dy*5+2),j*.38)
+          tint(data, idx, eclipse, .10+.19*(1-dx)+.19*noise(dx*4,dy*5+2))
         } else {
           const angle = Math.atan2(dy,dx)
           const ray = .07*noise(angle*9+41,1)+.046*noise(angle*24,2)
@@ -165,10 +162,10 @@ function backdrop(w, h, sector) {
         if (ledge > .82) color += .14 * daylight
         if (dyRock < 2 && line < 1) color += .20
         color -= cap(dyRock / (h * .28)) * .26
-        tint(data, idx, groundInk[layer], color, j * .8)
+        tint(data, idx, groundInk[layer], color)
         if (family === 1 && layer > 0 && dyRock > 4) {
           const crack = Math.abs(noise(x/24 + .22*noise(x/8,y/12),y/63 + layer*3)-.52)
-          if (crack < .017 && facet > .47) tint(data,idx,basalt,.74+ .21*(1-crack/.017),j*.45)
+          if (crack < .017 && facet > .47) tint(data,idx,basalt,.74+ .21*(1-crack/.017))
         }
       }
     }
@@ -238,15 +235,24 @@ export function drawVista(ctx, w, h, t = 0, sector = 0) {
     vistas.set(key, backdrop(cw, ch, k))
   }
   ctx.save()
-  ctx.imageSmoothingEnabled = false
+  ctx.imageSmoothingEnabled = true
   ctx.drawImage(vistas.get(key), 0, 0, w, h)
   if(sector===3){
     ctx.fillStyle='#093b3f66';ctx.fillRect(0,0,w,h)
     for(let i=0;i<6;i++){
       const x=w*(i/5+.03),y=h*(.46+.12*Math.sin(i*2.9)),r=w*(.055+i%2*.02)
-      polygon(ctx,'#253d53',[x-r*.5,h,x-r*.75,y+h*.10,x,y-h*.13,x+r*.44,y+h*.09,x+r*.62,h])
-      polygon(ctx,'#478b94',[x-r*.75,y+h*.10,x,y-h*.13,x-r*.08,h])
-      polygon(ctx,'#82c3b4',[x-r*.75,y+h*.10,x,y-h*.13,x-r*.22,y+h*.06])
+      const tip=y-h*.13,body=ctx.createLinearGradient(x-r*.8,tip,x+r*.55,h)
+      body.addColorStop(0,'#619298');body.addColorStop(.26,'#335a70');body.addColorStop(1,'#142e45')
+      polygon(ctx,body,[x-r*.5,h,x-r*.75,y+h*.10,x,tip,x+r*.44,y+h*.09,x+r*.62,h])
+      const reflection=ctx.createLinearGradient(0,tip,0,h)
+      reflection.addColorStop(0,'#b9e4db');reflection.addColorStop(.30,'#63918e');reflection.addColorStop(1,'#20475a')
+      polygon(ctx,reflection,[x-r*.75,y+h*.10,x,tip,x-r*.08,h])
+      for(let j=1;j<=4;j++){
+        const u=j/5
+        ctx.strokeStyle=j%2?'#bde9db39':'#21445750';ctx.lineWidth=Math.max(.7,r*.025)
+        ctx.beginPath();ctx.moveTo(x-r*.68*u,tip+(y+h*.10-tip)*u)
+        ctx.lineTo(x-r*(.06+.20*u),h*(.74+u*.24));ctx.stroke()
+      }
     }
   }else if(sector===4){
     ctx.translate(w*.48,h*.40);ctx.rotate(-.24)
@@ -269,7 +275,8 @@ function polygon(g, fill, pts) {
 }
 
 function jet(frame) {
-  const c = surface(170, 66), g = c.getContext('2d')
+  const c = surface(510, 198), g = c.getContext('2d')
+  g.scale(3,3)
   g.translate(59, 32)
   const shape = (color, p) => polygon(g, color, p)
   const flick = [0, 4, 1, 7][frame]
@@ -336,7 +343,7 @@ export function drawHero(ctx, x, y, scale = 1, t = 0) {
   const frame = Math.floor(Math.abs(t) * 12) % 4
   if (!ships[frame]) ships[frame] = jet(frame)
   ctx.save()
-  ctx.imageSmoothingEnabled = false
-  ctx.drawImage(ships[frame], Math.round(x - 101 * scale), Math.round(y - 32 * scale), 170 * scale, 66 * scale)
+  ctx.imageSmoothingEnabled = true
+  ctx.drawImage(ships[frame], x - 101 * scale, y - 32 * scale, 170 * scale, 66 * scale)
   ctx.restore()
 }

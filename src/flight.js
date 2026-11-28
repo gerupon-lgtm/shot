@@ -1,5 +1,5 @@
-import {advanceExpedition,startArchive} from './expedition.js?v=1.9.0';
-export const VERSION = '1.9.0';
+import {advanceExpedition,startArchive} from './expedition.js?v=1.9.1';
+export const VERSION = '1.9.1';
 export const DIFFICULTIES = [
   {id:'easy',name:'Easy',fireRate:.72,projectileSpeed:.80,lockTime:1.40,openingTime:1.30,escapeTime:95},
   {id:'normal',name:'Normal',fireRate:1,projectileSpeed:1,lockTime:1,openingTime:1,escapeTime:75},
@@ -7,6 +7,7 @@ export const DIFFICULTIES = [
 ];
 export function difficultyFor(id){return DIFFICULTIES.find(level=>level.id===id)||DIFFICULTIES[1];}
 export const ESCORT_TIME = 112;
+export const WALL_HALF_DEPTH=.014;
 export const FLAGSHIP_APPROACH=86;
 const CORE_APPROACH=[10,42,76];
 export const SWEEP_RANGE={x:.75,z:.48};
@@ -19,10 +20,10 @@ export const SECTORS = [
   {id:'eclipse-crown',name:'環蝕の天蓋',en:'ECLIPSE CROWN',type:'超大型決戦',goal:'軌道都市を抜け、三重の環をまとう環蝕機アステリオンと決戦。',color:'#ffb56d'}
 ];
 export const VIEWS = [
-  {id:'orbit', name:'俯瞰', detail:'上から編隊と弾の隙間を読む'},
-  {id:'dive', name:'追尾', detail:'後方から遠近を読み、奥へ飛ぶ'},
-  {id:'flank', name:'側方', detail:'横から高低差を読み、右へ飛ぶ'},
-  {id:'cockpit',name:'操縦席',detail:'機首から敵を捉え、後方はレーダーで読む'}
+  {id:'orbit', name:'Top-Down', detail:'上から編隊と弾の隙間を読む'},
+  {id:'dive', name:'Chase', detail:'後方から遠近を読み、奥へ飛ぶ'},
+  {id:'flank', name:'Side', detail:'横から高低差を読み、右へ飛ぶ'},
+  {id:'cockpit',name:'Cockpit',detail:'機首から敵を捉え、後方はレーダーで読む'}
 ];
 export const ARMS = [
   {id:'fan', name:'ワイド', en:'WIDE', detail:'扇状の3連射。横に広がった編隊に強い。'},
@@ -32,6 +33,18 @@ export const ARMS = [
 export const UPGRADES = ['加速','ミサイル','主砲強化','分身機','シールド'];
 const GEAR_FIELDS=['speed','missile','power','option'];
 const clamp = (n,l,h)=>Math.max(l,Math.min(h,n));
+// Clip the ship's motion to the wall's depth before checking either solid panel.
+function touchesWall(wall,x0,z0,x1,z1){
+  if(Math.min(z0,z1)>WALL_HALF_DEPTH||Math.max(z0,z1)<-WALL_HALF_DEPTH)return false;
+  const dz=z1-z0;
+  let enter=0,exit=1;
+  if(dz!==0){
+    const a=(-WALL_HALF_DEPTH-z0)/dz,b=(WALL_HALF_DEPTH-z0)/dz;
+    enter=Math.max(0,Math.min(a,b));exit=Math.min(1,Math.max(a,b));
+  }
+  const dx=x1-x0,lo=x0+dx*enter,hi=x0+dx*exit,half=wall.width/2;
+  return Math.min(lo,hi)<=wall.gap-half||Math.max(lo,hi)>=wall.gap+half;
+}
 const near = (a,b,x,z)=>Math.abs(a.x-b.x)<x && Math.abs(a.z-b.z)<z;
 function random(seed) {
   let state=seed>>>0;
@@ -240,7 +253,7 @@ export class Flight {
     this.nextWave=this.t+Math.max(2.9,(this.finalBeat?4.4:4.8)+(kind===2?.8:0)-Math.min(5,this.lap-1)*.28);
   }
   addWall(){
-    const gaps=[-.49,.48,0];this.walls.push({z:1.04,gap:gaps[(this.wallN+this.sector+this.lap-1)%3],width:.64,checked:false});
+    const gaps=[-.49,.48,0];this.walls.push({z:1.04,gap:gaps[(this.wallN+this.sector+this.lap-1)%3],width:.64,touching:false});
     this.wallN++;this.popup('隔壁に触れると被弾　矢印のある隙間を通過',3);
   }
   runeGate(){
@@ -492,6 +505,7 @@ export class Flight {
     p.inv=Math.max(0,p.inv-dt);this.comboTime-=dt;if(this.comboTime<=0)this.streak=0;
     this.bank+=(dx-this.bank)*Math.min(1,dt*5);
     const speed=1.12+this.gear.speed*.23;
+    const previousX=p.x,previousZ=p.z;
     p.x=clamp(p.x+dx*speed*dt,-.94,.94);p.z=clamp(p.z+dz*speed*.60*dt,.065,.71);
     this.advanceMission(dt);
     if(this.state!=='flying')return;
@@ -555,7 +569,13 @@ export class Flight {
         if(near(p,b,.105,.065))b.closePass=true;
         else if(b.closePass&&b.life>0){b.grazed=true;this.grazes++;this.chargeBurst(9);this.event('graze');this.emit(p.x,p.z,'#8ff8e9',3);}
       }}
-    for(const w of this.walls){w.z-=.145*dt;if(!w.checked&&w.z<=p.z+.02){w.checked=true;if(Math.abs(w.z-p.z)<.06 && Math.abs(p.x-w.gap)>w.width/2)this.hurt();}}
+    for(const wall of this.walls){
+      const startZ=previousZ-wall.z;
+      wall.z-=.145*dt;
+      const endZ=p.z-wall.z;
+      if(!wall.touching&&touchesWall(wall,previousX,startZ,p.x,endZ))this.hurt();
+      wall.touching=Math.abs(endZ)<=WALL_HALF_DEPTH&&Math.abs(p.x-wall.gap)>=wall.width/2;
+    }
     for(const it of this.items){if(it.life<=0)continue;it.life-=dt;it.z-=(it.type==='rune'?.145:.16)*dt;
       if(it.type==='cap'&&near(it,p,.37,.23)){it.x+=(p.x-it.x)*dt*3.9;it.z+=(p.z-it.z)*dt*3.9;}
       if(!near(it,p,it.type==='rune'?.20:.12,it.type==='rune'?.062:.073))continue;

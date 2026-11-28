@@ -1,4 +1,4 @@
-import {Flight, UPGRADES, EFFECT_TIME} from './flight.js?v=1.9.0';
+import {Flight, UPGRADES, EFFECT_TIME} from './flight.js?v=1.9.1';
 
 export const LESSONS=[
   {id:'flight',title:'動いて撃つ',success:'正面の敵に連射が命中しました。自動連射は飛行中にも切り替えられます。'},

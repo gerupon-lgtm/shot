@@ -2,13 +2,13 @@
 <html lang="ja" data-worker="../sw.js">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#090d14">
-<link rel="manifest" href="../manifest.webmanifest?v=1.9.0">
-<link rel="apple-touch-icon" href="../icons/flight-192.png?v=1.9.0">
+<link rel="manifest" href="../manifest.webmanifest?v=1.9.1">
+<link rel="apple-touch-icon" href="../icons/flight-192.png?v=1.9.1">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>シューティング・プレイテスト</title>
 <meta name="description" content="4つの視点で同じ宙域へ。オリジナル音楽とともに飛ぶアーケードシューティング。">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%235ce5da' d='m2 25 8-18h6L8 25zm9 0 8-18h5l-8 18zm9 0 8-18h3l-8 18z'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="./style.css?v=1.9.0">
+<link rel="stylesheet" href="./style.css?v=1.9.1">
 </head>
 <body>
 <header class="top"><div class="top-in">
@@ -37,7 +37,7 @@
       <div class="standby" id="standby"><span class="led"></span>DEMO PLAY</div>
       <div class="sectorhud" id="sectorhud"><span class="crosshair"></span><span id="skyLabel">S05 / ECLIPSE CROWN</span></div>
       <div id="demoCaption"><small id="demoMode">自動デモ</small><b id="demoName">環蝕機アステリオン</b></div>
-      <div id="archiveHud" hidden><b id="archiveRead"></b><canvas id="inscription" role="img"></canvas></div>
+      <div id="archiveHud" hidden><div class="archiveHeading"><b id="archiveRead"></b><strong id="archiveFocus"></strong></div><canvas id="inscription" role="img"></canvas><span id="archiveRule"></span></div>
       <div class="inHud" id="inHud" hidden>
         <div class="lh"><small>SCORE</small><strong id="score">000000</strong><div class="hp" id="hp"></div><div id="combo" class="combo" hidden></div><div id="effectTimes" hidden></div><div id="formDetail" hidden><span data-icon="wings"></span><b id="beamHint"></b></div></div>
         <div class="rh"><b id="task"></b><div id="missionTrack" hidden><span id="trackStart"></span><i class="trackLine"><i id="trackFill"></i></i><span id="trackEnd"></span></div><small id="cipher"></small><div id="powergauge" class="gearStrip" aria-label="装備の順番"></div></div>
@@ -70,7 +70,7 @@
       <button id="activate" class="controlFace equipTrigger"><span id="equipIcon" aria-hidden="true"></span><span id="equipFace">装備</span></button>
     </div>
   </section>
-  <footer><span><i class="foot-dot"></i>SIKUMI LAB <b>v1.9.0</b></span><button id="installGame" class="foothelp">ホーム画面に追加</button><button class="foothelp" data-open="guide"><span class="ico" data-icon="keyboard"></span>操作ガイド</button></footer>
+  <footer><span><i class="foot-dot"></i>SIKUMI LAB <b>v1.9.1</b></span><button id="installGame" class="foothelp">ホーム画面に追加</button><button class="foothelp" data-open="guide"><span class="ico" data-icon="keyboard"></span>操作ガイド</button></footer>
 </main>
 <dialog id="dialog"><div class="dialogtop"><div><span class="tag" id="modalTag"></span><h2 id="modalTitle"></h2></div><button id="close" class="close" aria-label="閉じる">×</button></div><div id="modalBody"></div>
 <section id="audioControls" hidden>
@@ -82,5 +82,5 @@
   <button class="secondary" id="muteAll"></button>
   <p class="note">メーターはゲーム内のBGM信号を示します。動いていて聞こえないときは、端末のメディア音量、出力先、タブのミュートを確認してください。</p>
 </section></dialog>
-<script type="module" src="./app.js?v=1.9.0"></script>
+<script type="module" src="./app.js?v=1.9.1"></script>
 </body></html>

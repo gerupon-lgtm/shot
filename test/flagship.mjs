@@ -65,6 +65,12 @@ test('the fourth view follows the pilot and keeps nearby targets larger',()=>{
   const close=project('cockpit',-.2,.45,400,700,pilot);
   assert.equal(front.x,200);
   assert(close.s>front.s&&close.y>front.y);
+  const frame=z=>project('cockpit',.04,.45,400,700,{x:pilot.x,z});
+  const before=frame(.4499),crossing=frame(.45),after=frame(.4501);
+  for(const k of ['x','y','s']){
+    assert(before[k]<crossing[k]&&crossing[k]<after[k]);
+    assert(Math.abs((crossing[k]-before[k])/(after[k]-crossing[k])-1)<.001);
+  }
   assert(project('cockpit',-.2,.85,400,700,{x:0,z:.25}).x<front.x);
   f.setView('orbit');
   for(const view of VIEWS.slice(1)){f.cycleView();assert.equal(f.view,view.id);}

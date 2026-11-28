@@ -1,4 +1,4 @@
-import {GATE_LANES,SIGILS,ARCHIVE_ROOMS} from './expedition.js?v=1.9.0';
+import {GATE_LANES,SIGILS,ARCHIVE_ROOMS,archiveStoneIndex} from './expedition.js?v=1.9.1';
 const tau=Math.PI*2;
 function face(c,pts,fill,edge){
   c.beginPath();pts.forEach((p,i)=>i?c.lineTo(p.x,p.y):c.moveTo(p.x,p.y));c.closePath();
@@ -41,6 +41,9 @@ export function crownHull(c,P,b,t,escape=0){
   const bands=[{r:1.29,in:.96,n:24,k:.067},{r:.96,in:.68,n:18,k:-.115},{r:.68,in:.38,n:12,k:.14}];
   for(const [j,band] of bands.entries()){
     const {r,in:inner,n,k}=band,broken=b.nodeIndex>j;
+    const alloy=c.createLinearGradient(q.x-size*2.3,q.y-size,q.x+size*2.1,q.y+size*.8);
+    alloy.addColorStop(0,'#374c66');alloy.addColorStop(.25,'#8b9ba3');alloy.addColorStop(.41,'#e9daca');
+    alloy.addColorStop(.49,'#b3a7a3');alloy.addColorStop(.72,j===1?'#73798e':'#9e8277');alloy.addColorStop(1,'#493e53');
     for(let i=0;i<n;i++){
       const a=i*tau/n+t*k,b0=a+.018,d=a+tau/n-.027,m=(b0+d)/2;
       const age=broken?Math.max(0,t-(b.nodes[j].shatteredAt??t)):0;
@@ -59,8 +62,7 @@ export function crownHull(c,P,b,t,escape=0){
         const angle=b0+.037+lamp*(d-b0)*.25;
         ray(c,ringPoint(angle,r,-depth*.54),ringPoint(angle+.019,r,-depth*.54),broken?'#ac6e49':'#ffd888',1.6);
       }
-      const faceColor=broken?'#35313e':i%3===0?'#bc9171':i%3===1?'#806c6b':'#a6816a';
-      face(c,[node(b0,r-.035),node(b0+.014,r),node(d-.018,r),node(d,r-.035),node(d-.012,inner),node(b0+.02,inner)],faceColor,broken?'#685562':'#e8bd87');
+      face(c,[node(b0,r-.035),node(b0+.014,r),node(d-.018,r),node(d,r-.035),node(d-.012,inner),node(b0+.02,inner)],broken?'#35313e':alloy,broken?'#685562':'#c5bec580');
       face(c,[node(b0+.027,r-.035),node(d-.026,r-.035),node(d-.061,inner+.052),node(b0+.047,inner+.052)],broken?'#282935':'#3f3b4a');
       face(c,[node(b0+.03,r-.04),node(m+.015,r-.045),node(m-.014,inner+.060),node(b0+.05,inner+.06)],broken?'#453641':'#626173');
       const ridge=inner+(r-inner)*.62;
@@ -144,8 +146,9 @@ export function drawArchiveRibbon(canvas,a){
   c.clearRect(0,0,w,h);
   for(const [i,marks] of a.stones.entries()){
     const x=50+i*100,y=27;
-    c.fillStyle='#19303c';c.fillRect(x-43,2,86,50);
-    c.strokeStyle='#70948f';c.lineWidth=1.5;c.strokeRect(x-43,2,86,50);
+    const current=i===archiveStoneIndex(a);
+    c.fillStyle=current?'#453921':'#19303c';c.fillRect(x-43,3,86,49);
+    c.strokeStyle=current?'#ffd387':'#70948f';c.lineWidth=current?4:1.5;c.strokeRect(x-43,3,86,49);
     if(marks.length===0){
       c.strokeStyle='#cead83';c.setLineDash([4,4]);c.strokeRect(x-14,y-13,28,26);c.setLineDash([]);
       c.fillStyle='#f4d4a1';c.font='bold 22px sans-serif';c.textAlign='center';c.fillText('?',x,y+8);
@@ -153,6 +156,9 @@ export function drawArchiveRibbon(canvas,a){
       marks.forEach((mark,j)=>sigil(c,mark,x+(marks.length===2?(j-.5)*37:0),y,marks.length===2?14:18,'#d4eee3'));
     }
     const solved=ARCHIVE_ROOMS[a.room].path.indexOf(i)<a.step;
-    c.fillStyle=solved?'#8bf3c1':'#425660';c.fillRect(x-30,56,60,4);
+    c.fillStyle=solved?'#8bf3c1':'#425660';c.fillRect(x-30,57,60,3);
+    if(current){
+      c.fillStyle='#ffd387';c.beginPath();c.moveTo(x-7,64);c.lineTo(x,54);c.lineTo(x+7,64);c.fill();
+    }
   }
 }

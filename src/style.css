@@ -188,9 +188,18 @@ body:not(.flying) #setup{background:linear-gradient(130deg,#1b2935,#131e2a 62%,#
 .launchRow{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:7px}.launchRow button{margin:0;min-height:44px;min-width:0;padding:0 7px;font-size:14px}.launchRow .primary{background:#f1c178;border-color:#ffe3a5;color:#302318}.launchRow .tri{border-left-color:#392816}.launchRow kbd{font:10px var(--mono);opacity:.72}
 #archiveHud{position:absolute;z-index:2;top:18%;left:50%;transform:translateX(-50%);width:126px;border:1px solid #7fbdb0;border-radius:3px;background:#0c2029e8;text-align:center;pointer-events:none;padding:3px 2px 1px}
 #archiveHud b{color:#c6f3df;font:700 10px var(--body)}#inscription{width:100%;height:28px;display:block}#installGame{color:#b2e8d9}
-.flying #archiveHud{width:clamp(140px,28%,190px);padding:2px 4px;border-inline:2px solid #79a99f}
-.flying #archiveHud b{font-size:clamp(10px,1.4vw,13px)}
-.flying #inscription{height:auto;aspect-ratio:300/64}
+.archiveHeading{display:flex;align-items:center;justify-content:space-between;gap:4px}
+#archiveFocus{color:#ffe0a8;font:700 12px/1.3 var(--body)}
+#archiveRule{display:block;color:#e6f3ef;font:600 11px/1.35 var(--body)}
+body:not(.flying) #archiveRule,body:not(.flying) #archiveRead{display:none}
+body:not(.flying) .archiveHeading{justify-content:center}
+.flying #archiveHud{width:min(94%,clamp(196px,36%,225px));padding:4px 6px;border-inline:2px solid #79a99f}
+.flying #archiveHud b{font-size:11px}
+.flying #inscription{width:158px;height:auto;aspect-ratio:300/64;margin:2px auto}
+@media(orientation:landscape) and (max-height:500px){
+  .flying #archiveHud{padding-block:2px}
+  .flying #inscription{width:130px;margin:0 auto}
+}
 .flying #archiveHud:not([hidden])~.hitLabel{top:38%}
 .flying .gearCue.capped,.flying #activate.capped{color:#abb2b7;background:#282e33;border-color:#727b82}
 #setup .deckRoute .lap{flex:none;white-space:nowrap;padding:4px 8px;min-height:36px}
@@ -272,4 +281,32 @@ body:not(.flying) #setup{background:linear-gradient(130deg,#1b2935,#131e2a 62%,#
   #setup .launchRow button{min-height:31px}
 }
 @media(pointer:coarse){.launchRow kbd{display:none}}
+.top .nav,.best,.best b,.sectorhud,.standby,.battlehead,.inHud,.combo,.foothelp{font-family:var(--body);font-variant-numeric:tabular-nums}
+body:not(.flying){background:radial-gradient(ellipse at 15% 8%,#243b4e 0,transparent 56%),#101a29}
+body:not(.flying) .top{background:#0e1926e8;border-color:#36475a}
+body:not(.flying) .cabinet{border-color:#8497a378;box-shadow:0 14px 44px #050a169e}
+body:not(.flying) #setup{color:#1c3541;background:linear-gradient(140deg,#eff4f4 0%,#dce6e9 60%,#cedce1);border-color:#869ca8}
+body:not(.flying) #setup :is(h2,#difficultyLabel,.deckRoute label){color:#283f4b;letter-spacing:.015em}
+body:not(.flying) #setup .selectGroup p{color:#425a67}
+body:not(.flying) #setup select{border:1px solid #a4b7bd;background:#f8fbfc;color:#203d4c;border-radius:8px}
+body:not(.flying) #setup .choice{border:1px solid #adc1c7;border-radius:8px;background:#f8fbfc;color:#294554;box-shadow:0 1px 2px #44576512}
+body:not(.flying) #setup .choice svg{color:#537382}
+body:not(.flying) #setup .choice[aria-pressed=true]{color:#effffa;background:#12635e;border-color:#125d59}
+body:not(.flying) #setup .choice[aria-pressed=true] :is(svg,b),body:not(.flying) #setup .choice[aria-pressed=true]:after{color:#effffa}
+body:not(.flying) #setup #mainArms .choice[aria-pressed=true]{background:#344d68;border-color:#344d68}
+#setup .levelChoices label span{color:#3a5662;border-color:#a6bac1;border-radius:8px;background:#ebf1f3}
+#setup .levelChoices input:checked+span{background:#d4e9e6;border-color:#2c8079;color:#165951;box-shadow:inset 0 0 0 1px #2c8079}
+#setup .launchRow{border-color:#aec1c8}
+#setup .launchRow button{border-radius:8px}
+#setup .launchRow .primary{background:#174f5b;border-color:#174f5b;color:white}
+#setup .launchRow .tri{border-left-color:#adf7e9}
+#setup .launchRow .secondary{background:#eef5f5;color:#294b59;border-color:#9bafb6}
+body:not(.flying) .standby{border:0;border-radius:14px;background:#112a32d6;letter-spacing:.05em}
+.flying .battlebar,.flying .pilotRail{background:linear-gradient(145deg,#14232f,#0b1723);border-color:#405664}
+.flying :is(.battlekeys button,#pause,#autoFire,#flightAudio){border-radius:9px}
+.flying .inHud .rh{background:linear-gradient(100deg,#0a18213d,#10212ec2);border-radius:8px}
+.flying .lh strong{letter-spacing:.035em}
+.flying #archiveHud{border-radius:8px;background:#102733f0}
+.flying .notice{background:#10242fe8;border-radius:8px}
+@media(orientation:landscape) and (max-height:285px){#setup .cameras .choice{flex-direction:column;gap:0}#setup .cameras .choice svg{height:12px}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}button{transition:none}}

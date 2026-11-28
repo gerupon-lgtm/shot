@@ -1,4 +1,4 @@
-import {SWEEP_RANGE} from './flight.js?v=1.9.0';
+import {SWEEP_RANGE} from './flight.js?v=1.9.1';
 
 const TAU=Math.PI*2;
 const clamp=(n,lo,hi)=>Math.min(hi,Math.max(lo,n));
@@ -95,15 +95,23 @@ export function sweepDisplay(c,P,f,unit){
 export function cockpitGlass(c,w,h,f){
   const cx=w*.5,y=h*.47,r=clamp(Math.min(w,h)*.027,6,14),tint='#a3edcf';
   c.save();
+  const edge=c.createRadialGradient(cx,h*.43,Math.min(w,h)*.20,cx,h*.45,Math.max(w,h)*.75);
+  edge.addColorStop(0,'#789fb300');edge.addColorStop(.72,'#476a7e0e');edge.addColorStop(1,'#09111c85');
+  c.fillStyle=edge;c.fillRect(0,0,w,h);
   for(const s of [-1,1]){
     const a=s<0?0:w;
     // Side posts converge toward the brow. Keep the centre of the windscreen clear.
     const glass=(x,v)=>({x:a-s*w*x,y:h*v});
+    const metal=c.createLinearGradient(a,0,a-s*w*.17,0);
+    metal.addColorStop(0,'#070d15');metal.addColorStop(.38,'#384a56');metal.addColorStop(.57,'#75858a');metal.addColorStop(.66,'#29353e');metal.addColorStop(1,'#111d28');
+    c.save();c.translate(a,0);c.scale(-s,1);c.beginPath();c.moveTo(0,h*.66);
+    c.bezierCurveTo(w*.012,h*.80,w*.075,h*.88,w*.235,h*.977);
+    c.lineTo(w*.225,h);c.lineTo(0,h);c.closePath();c.restore();c.fillStyle=metal;c.fill();
     panel(c,[[0,.04],[.078,0],[.101,0],[.027,.113],[.012,.48],[0,.57]].map(p=>glass(...p)),'#1b303dee','#556f78');
     stroke(c,[[.086,0],[.019,.106],[.006,.46]].map(p=>glass(...p)),'#9babb0',1);
     panel(c,[[0,.58],[.012,.55],[.029,.71],[.122,.84],[.16,.87],[.155,.9],[.104,.88],[.012,.75]].map(p=>glass(...p)),'#203039e6','#5e777c');
     for(let i=0;i<3;i++)stroke(c,[glass(.032+i*.021,.77+i*.03),glass(.04+i*.021,.773+i*.03)],'#a9c6c0',1.3);
-    panel(c,[{x:a,y:h*.69},{x:cx+s*w*.38,y:h*.91},{x:cx+s*w*.19,y:h*.96},{x:cx+s*w*.17,y:h},{x:a,y:h}],'#15232ef2','#58716f');
+    stroke(c,[glass(.018,.80),glass(.07,.882),glass(.196,.967)],'#a3c5cb66',1.0);
     stroke(c,[{x:cx+s*r*.55,y},{x:cx+s*r*1.8,y},{x:cx+s*r*2.65,y:y-3}],tint,1.3);
   }
   circle(c,{x:cx,y},2,null,tint);

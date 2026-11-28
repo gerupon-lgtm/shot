@@ -2,8 +2,8 @@
 <html lang="ja" data-worker="./sw.js">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#090d14">
-<link rel="manifest" href="./manifest.webmanifest?v=1.9.0">
-<link rel="apple-touch-icon" href="./icons/flight-192.png?v=1.9.0">
+<link rel="manifest" href="./manifest.webmanifest?v=1.9.1">
+<link rel="apple-touch-icon" href="./icons/flight-192.png?v=1.9.1">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>シューティング・プレイテスト</title>
 <meta name="description" content="4つの視点で同じ宙域へ。オリジナル音楽とともに飛ぶアーケードシューティング。">
@@ -198,9 +198,18 @@ body:not(.flying) #setup{background:linear-gradient(130deg,#1b2935,#131e2a 62%,#
 .launchRow{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:7px}.launchRow button{margin:0;min-height:44px;min-width:0;padding:0 7px;font-size:14px}.launchRow .primary{background:#f1c178;border-color:#ffe3a5;color:#302318}.launchRow .tri{border-left-color:#392816}.launchRow kbd{font:10px var(--mono);opacity:.72}
 #archiveHud{position:absolute;z-index:2;top:18%;left:50%;transform:translateX(-50%);width:126px;border:1px solid #7fbdb0;border-radius:3px;background:#0c2029e8;text-align:center;pointer-events:none;padding:3px 2px 1px}
 #archiveHud b{color:#c6f3df;font:700 10px var(--body)}#inscription{width:100%;height:28px;display:block}#installGame{color:#b2e8d9}
-.flying #archiveHud{width:clamp(140px,28%,190px);padding:2px 4px;border-inline:2px solid #79a99f}
-.flying #archiveHud b{font-size:clamp(10px,1.4vw,13px)}
-.flying #inscription{height:auto;aspect-ratio:300/64}
+.archiveHeading{display:flex;align-items:center;justify-content:space-between;gap:4px}
+#archiveFocus{color:#ffe0a8;font:700 12px/1.3 var(--body)}
+#archiveRule{display:block;color:#e6f3ef;font:600 11px/1.35 var(--body)}
+body:not(.flying) #archiveRule,body:not(.flying) #archiveRead{display:none}
+body:not(.flying) .archiveHeading{justify-content:center}
+.flying #archiveHud{width:min(94%,clamp(196px,36%,225px));padding:4px 6px;border-inline:2px solid #79a99f}
+.flying #archiveHud b{font-size:11px}
+.flying #inscription{width:158px;height:auto;aspect-ratio:300/64;margin:2px auto}
+@media(orientation:landscape) and (max-height:500px){
+  .flying #archiveHud{padding-block:2px}
+  .flying #inscription{width:130px;margin:0 auto}
+}
 .flying #archiveHud:not([hidden])~.hitLabel{top:38%}
 .flying .gearCue.capped,.flying #activate.capped{color:#abb2b7;background:#282e33;border-color:#727b82}
 #setup .deckRoute .lap{flex:none;white-space:nowrap;padding:4px 8px;min-height:36px}
@@ -282,6 +291,34 @@ body:not(.flying) #setup{background:linear-gradient(130deg,#1b2935,#131e2a 62%,#
   #setup .launchRow button{min-height:31px}
 }
 @media(pointer:coarse){.launchRow kbd{display:none}}
+.top .nav,.best,.best b,.sectorhud,.standby,.battlehead,.inHud,.combo,.foothelp{font-family:var(--body);font-variant-numeric:tabular-nums}
+body:not(.flying){background:radial-gradient(ellipse at 15% 8%,#243b4e 0,transparent 56%),#101a29}
+body:not(.flying) .top{background:#0e1926e8;border-color:#36475a}
+body:not(.flying) .cabinet{border-color:#8497a378;box-shadow:0 14px 44px #050a169e}
+body:not(.flying) #setup{color:#1c3541;background:linear-gradient(140deg,#eff4f4 0%,#dce6e9 60%,#cedce1);border-color:#869ca8}
+body:not(.flying) #setup :is(h2,#difficultyLabel,.deckRoute label){color:#283f4b;letter-spacing:.015em}
+body:not(.flying) #setup .selectGroup p{color:#425a67}
+body:not(.flying) #setup select{border:1px solid #a4b7bd;background:#f8fbfc;color:#203d4c;border-radius:8px}
+body:not(.flying) #setup .choice{border:1px solid #adc1c7;border-radius:8px;background:#f8fbfc;color:#294554;box-shadow:0 1px 2px #44576512}
+body:not(.flying) #setup .choice svg{color:#537382}
+body:not(.flying) #setup .choice[aria-pressed=true]{color:#effffa;background:#12635e;border-color:#125d59}
+body:not(.flying) #setup .choice[aria-pressed=true] :is(svg,b),body:not(.flying) #setup .choice[aria-pressed=true]:after{color:#effffa}
+body:not(.flying) #setup #mainArms .choice[aria-pressed=true]{background:#344d68;border-color:#344d68}
+#setup .levelChoices label span{color:#3a5662;border-color:#a6bac1;border-radius:8px;background:#ebf1f3}
+#setup .levelChoices input:checked+span{background:#d4e9e6;border-color:#2c8079;color:#165951;box-shadow:inset 0 0 0 1px #2c8079}
+#setup .launchRow{border-color:#aec1c8}
+#setup .launchRow button{border-radius:8px}
+#setup .launchRow .primary{background:#174f5b;border-color:#174f5b;color:white}
+#setup .launchRow .tri{border-left-color:#adf7e9}
+#setup .launchRow .secondary{background:#eef5f5;color:#294b59;border-color:#9bafb6}
+body:not(.flying) .standby{border:0;border-radius:14px;background:#112a32d6;letter-spacing:.05em}
+.flying .battlebar,.flying .pilotRail{background:linear-gradient(145deg,#14232f,#0b1723);border-color:#405664}
+.flying :is(.battlekeys button,#pause,#autoFire,#flightAudio){border-radius:9px}
+.flying .inHud .rh{background:linear-gradient(100deg,#0a18213d,#10212ec2);border-radius:8px}
+.flying .lh strong{letter-spacing:.035em}
+.flying #archiveHud{border-radius:8px;background:#102733f0}
+.flying .notice{background:#10242fe8;border-radius:8px}
+@media(orientation:landscape) and (max-height:285px){#setup .cameras .choice{flex-direction:column;gap:0}#setup .cameras .choice svg{height:12px}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}button{transition:none}}
 </style>
 </head>
@@ -312,7 +349,7 @@ body:not(.flying) #setup{background:linear-gradient(130deg,#1b2935,#131e2a 62%,#
       <div class="standby" id="standby"><span class="led"></span>DEMO PLAY</div>
       <div class="sectorhud" id="sectorhud"><span class="crosshair"></span><span id="skyLabel">S05 / ECLIPSE CROWN</span></div>
       <div id="demoCaption"><small id="demoMode">自動デモ</small><b id="demoName">環蝕機アステリオン</b></div>
-      <div id="archiveHud" hidden><b id="archiveRead"></b><canvas id="inscription" role="img"></canvas></div>
+      <div id="archiveHud" hidden><div class="archiveHeading"><b id="archiveRead"></b><strong id="archiveFocus"></strong></div><canvas id="inscription" role="img"></canvas><span id="archiveRule"></span></div>
       <div class="inHud" id="inHud" hidden>
         <div class="lh"><small>SCORE</small><strong id="score">000000</strong><div class="hp" id="hp"></div><div id="combo" class="combo" hidden></div><div id="effectTimes" hidden></div><div id="formDetail" hidden><span data-icon="wings"></span><b id="beamHint"></b></div></div>
         <div class="rh"><b id="task"></b><div id="missionTrack" hidden><span id="trackStart"></span><i class="trackLine"><i id="trackFill"></i></i><span id="trackEnd"></span></div><small id="cipher"></small><div id="powergauge" class="gearStrip" aria-label="装備の順番"></div></div>
@@ -345,7 +382,7 @@ body:not(.flying) #setup{background:linear-gradient(130deg,#1b2935,#131e2a 62%,#
       <button id="activate" class="controlFace equipTrigger"><span id="equipIcon" aria-hidden="true"></span><span id="equipFace">装備</span></button>
     </div>
   </section>
-  <footer><span><i class="foot-dot"></i>SIKUMI LAB <b>v1.9.0</b></span><button id="installGame" class="foothelp">ホーム画面に追加</button><button class="foothelp" data-open="guide"><span class="ico" data-icon="keyboard"></span>操作ガイド</button></footer>
+  <footer><span><i class="foot-dot"></i>SIKUMI LAB <b>v1.9.1</b></span><button id="installGame" class="foothelp">ホーム画面に追加</button><button class="foothelp" data-open="guide"><span class="ico" data-icon="keyboard"></span>操作ガイド</button></footer>
 </main>
 <dialog id="dialog"><div class="dialogtop"><div><span class="tag" id="modalTag"></span><h2 id="modalTitle"></h2></div><button id="close" class="close" aria-label="閉じる">×</button></div><div id="modalBody"></div>
 <section id="audioControls" hidden>
@@ -360,13 +397,12 @@ body:not(.flying) #setup{background:linear-gradient(130deg,#1b2935,#131e2a 62%,#
 <script>
 "use strict";
 const artModule=(()=>{
-// Original low-resolution artwork for the flight deck.
+// Procedural sky, distant terrain and the aircraft used in profile views.
 const vistas = new Map()
 const ships = []
 const cap = (x, lo = 0, hi = 1) => Math.max(lo, Math.min(hi, x))
 const mix = (a, b, f) => a + (b - a) * f
 const smooth = x => x * x * (3 - 2 * x)
-const dither = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5]
 
 function surface(w, h) {
   const c = typeof OffscreenCanvas === 'function' ? new OffscreenCanvas(w, h) : document.createElement('canvas')
@@ -395,13 +431,12 @@ function noise(x, y) {
   return mix(mix(noiseTable[row + a], noiseTable[row + b], ax), mix(noiseTable[next + a], noiseTable[next + b], ax), ay)
 }
 
-function tint(buffer, idx, palette, value, jitter) {
+function tint(buffer, idx, palette, value) {
   const z = cap(value) * (palette.length - 1)
-  const n = cap(Math.floor(z + jitter), 0, palette.length - 1)
-  const c = palette[n]
-  buffer[idx] = c[0]
-  buffer[idx + 1] = c[1]
-  buffer[idx + 2] = c[2]
+  const n = Math.floor(z), a = palette[n], b = palette[Math.min(n+1,palette.length-1)]
+  buffer[idx] = mix(a[0],b[0],z-n)
+  buffer[idx + 1] = mix(a[1],b[1],z-n)
+  buffer[idx + 2] = mix(a[2],b[2],z-n)
   buffer[idx + 3] = 255
 }
 
@@ -453,7 +488,6 @@ function backdrop(w, h, sector) {
     const v = y / h
     for (let x = 0; x < w; x++) {
       const idx = (y * w + x) * 4, u = x / w
-      const j = dither[(x & 3) + (y & 3) * 4] / 16
       const wave = .51 - .32 * u + .08 * Math.sin(u * 5.8 + seed)
       const offset = (v - wave) * 4.6
       const cloud = Math.exp(-offset * offset) * (.29 + .71 * noise(x / 57 + seed, y / 33))
@@ -462,7 +496,7 @@ function backdrop(w, h, sector) {
       let skyValue = .027 + .16 * v + .50 * feather + glow
       if (family === 1) skyValue += .27 * v + .15 * Math.pow(noise(x / 79, y / 14 + 4), 3)
       if (family === 2) skyValue += .2 * feather + .2 * v
-      tint(data, idx, skyInk, skyValue, j * .66)
+      tint(data, idx, skyInk, skyValue)
 
       const dx = (x - cx) / r, dy = (y - cy) / r
       const ex = cs * dx + sn * dy, ey = (-sn * dx + cs * dy) / squash
@@ -476,7 +510,7 @@ function backdrop(w, h, sector) {
         const ringShadow = ey > 0 && rr > 1.17 && rr < 1.83 && ey < 1.25 ? .07 : 0
         let color = .18 + .65 * light + band - ringShadow + (feat - .5) * .052
         if (p2 > .974 && dx + dy < -.14) color += .15
-        tint(data, idx, planet, color, j * .68)
+        tint(data, idx, planet, color)
       }
       if (family === 0 && rr > 1.13 && rr < 1.98 && (p2 > 1 || ey > 0)) {
         const division = rr > 1.70 && rr < 1.751
@@ -486,7 +520,7 @@ function backdrop(w, h, sector) {
           const grain = noise(x * .31, y * .23 + seed) * .13
           const cast = ex > .26 && ex < .98 && ey < 0 ? -.23 : 0
           const opacity = rr < 1.22 ? .56 : (rr > 1.91 ? .66 : 1)
-          tint(data, idx, ringBands, (.43 + major + fine + grain - .10 * dx + cast) * opacity, j * .68)
+          tint(data, idx, ringBands, (.43 + major + fine + grain - .10 * dx + cast) * opacity)
         }
       }
       if (family === 1 && p2 <= 1) {
@@ -496,12 +530,12 @@ function backdrop(w, h, sector) {
         let z = .10 + .52 * cap(.64*nz-.7*dx-.33*dy) + a*.12 + b*.08
         if (seam < .065 && a > .32) z += (.065-seam)*5.4
         if (p2 > .976 && dx + dy < -.2) z = .95
-        tint(data,idx,basalt,z,j*.83)
+        tint(data,idx,basalt,z)
       }
       if (family === 2 && p2 <= 2.0) {
         const dist = Math.sqrt(p2)
         if (dist <= 1) {
-          tint(data, idx, eclipse, .10+.19*(1-dx)+.19*noise(dx*4,dy*5+2),j*.38)
+          tint(data, idx, eclipse, .10+.19*(1-dx)+.19*noise(dx*4,dy*5+2))
         } else {
           const angle = Math.atan2(dy,dx)
           const ray = .07*noise(angle*9+41,1)+.046*noise(angle*24,2)
@@ -527,10 +561,10 @@ function backdrop(w, h, sector) {
         if (ledge > .82) color += .14 * daylight
         if (dyRock < 2 && line < 1) color += .20
         color -= cap(dyRock / (h * .28)) * .26
-        tint(data, idx, groundInk[layer], color, j * .8)
+        tint(data, idx, groundInk[layer], color)
         if (family === 1 && layer > 0 && dyRock > 4) {
           const crack = Math.abs(noise(x/24 + .22*noise(x/8,y/12),y/63 + layer*3)-.52)
-          if (crack < .017 && facet > .47) tint(data,idx,basalt,.74+ .21*(1-crack/.017),j*.45)
+          if (crack < .017 && facet > .47) tint(data,idx,basalt,.74+ .21*(1-crack/.017))
         }
       }
     }
@@ -600,15 +634,24 @@ function drawVista(ctx, w, h, t = 0, sector = 0) {
     vistas.set(key, backdrop(cw, ch, k))
   }
   ctx.save()
-  ctx.imageSmoothingEnabled = false
+  ctx.imageSmoothingEnabled = true
   ctx.drawImage(vistas.get(key), 0, 0, w, h)
   if(sector===3){
     ctx.fillStyle='#093b3f66';ctx.fillRect(0,0,w,h)
     for(let i=0;i<6;i++){
       const x=w*(i/5+.03),y=h*(.46+.12*Math.sin(i*2.9)),r=w*(.055+i%2*.02)
-      polygon(ctx,'#253d53',[x-r*.5,h,x-r*.75,y+h*.10,x,y-h*.13,x+r*.44,y+h*.09,x+r*.62,h])
-      polygon(ctx,'#478b94',[x-r*.75,y+h*.10,x,y-h*.13,x-r*.08,h])
-      polygon(ctx,'#82c3b4',[x-r*.75,y+h*.10,x,y-h*.13,x-r*.22,y+h*.06])
+      const tip=y-h*.13,body=ctx.createLinearGradient(x-r*.8,tip,x+r*.55,h)
+      body.addColorStop(0,'#619298');body.addColorStop(.26,'#335a70');body.addColorStop(1,'#142e45')
+      polygon(ctx,body,[x-r*.5,h,x-r*.75,y+h*.10,x,tip,x+r*.44,y+h*.09,x+r*.62,h])
+      const reflection=ctx.createLinearGradient(0,tip,0,h)
+      reflection.addColorStop(0,'#b9e4db');reflection.addColorStop(.30,'#63918e');reflection.addColorStop(1,'#20475a')
+      polygon(ctx,reflection,[x-r*.75,y+h*.10,x,tip,x-r*.08,h])
+      for(let j=1;j<=4;j++){
+        const u=j/5
+        ctx.strokeStyle=j%2?'#bde9db39':'#21445750';ctx.lineWidth=Math.max(.7,r*.025)
+        ctx.beginPath();ctx.moveTo(x-r*.68*u,tip+(y+h*.10-tip)*u)
+        ctx.lineTo(x-r*(.06+.20*u),h*(.74+u*.24));ctx.stroke()
+      }
     }
   }else if(sector===4){
     ctx.translate(w*.48,h*.40);ctx.rotate(-.24)
@@ -631,7 +674,8 @@ function polygon(g, fill, pts) {
 }
 
 function jet(frame) {
-  const c = surface(170, 66), g = c.getContext('2d')
+  const c = surface(510, 198), g = c.getContext('2d')
+  g.scale(3,3)
   g.translate(59, 32)
   const shape = (color, p) => polygon(g, color, p)
   const flick = [0, 4, 1, 7][frame]
@@ -698,12 +742,133 @@ function drawHero(ctx, x, y, scale = 1, t = 0) {
   const frame = Math.floor(Math.abs(t) * 12) % 4
   if (!ships[frame]) ships[frame] = jet(frame)
   ctx.save()
-  ctx.imageSmoothingEnabled = false
-  ctx.drawImage(ships[frame], Math.round(x - 101 * scale), Math.round(y - 32 * scale), 170 * scale, 66 * scale)
+  ctx.imageSmoothingEnabled = true
+  ctx.drawImage(ships[frame], x - 101 * scale, y - 32 * scale, 170 * scale, 66 * scale)
   ctx.restore()
 }
 
 return {drawVista,drawHero};
+})();
+const landscapeModule=(()=>{
+const {drawVista}=artModule;
+
+const horizon=.225,contact=.805,depth=1.9;
+const focalWidth=(w,h)=>Math.min(w*.9,h*1.20);
+function cockpitPoint(x,z,w,h,pilot){
+  // A single perspective plane supplies position and apparent size, even while a gate passes the nose.
+  const scale=1/Math.max(.36,1+depth*(z-pilot.z));
+  return {x:w*.5+(x-pilot.x)*focalWidth(w,h)*scale,
+    y:h*(horizon+(contact-horizon)*scale),s:1.42*scale};
+}
+
+// Dark bedrock, sunlit ridges, mineral veins, distant haze.
+const worlds=[
+  [[8,22,40],[72,91,132],[102,144,172],'#7885a3'],
+  [[33,17,25],[115,67,59],[247,144,77],'#a07973'],
+  [[6,25,43],[68,110,130],[148,208,211],'#82a2b7'],
+  [[6,24,35],[47,92,99],[132,187,168],'#72a5a1'],
+  [[22,18,36],[107,81,100],[223,165,112],'#aa8b96']
+];
+const tileSize=384,period=2.7,patterns=new WeakMap();
+const table=new Float32Array(64*64);
+let seed=738615;
+for(let i=0;i<table.length;i++){seed=(Math.imul(seed,1664525)+1013904223)>>>0;table[i]=seed/4294967296;}
+function noise(u,v,frequency,offset){
+  const x=u*frequency,y=v*frequency,ix=Math.floor(x),iy=Math.floor(y);
+  let fx=x-ix,fy=y-iy;fx=fx*fx*(3-2*fx);fy=fy*fy*(3-2*fy);
+  const ax=((ix&(frequency-1))+offset)&63,bx=(((ix+1)&(frequency-1))+offset)&63;
+  const ay=(((iy&(frequency-1))+offset)&63)*64,by=((((iy+1)&(frequency-1))+offset)&63)*64;
+  const a=table[ay+ax]+(table[ay+bx]-table[ay+ax])*fx;
+  const b=table[by+ax]+(table[by+bx]-table[by+ax])*fx;
+  return a+(b-a)*fy;
+}
+function reliefMap(c,sector){
+  let tiles=patterns.get(c);if(!tiles){tiles=new Map();patterns.set(c,tiles);}
+  if(tiles.has(sector))return tiles.get(sector);
+  const n=tileSize,layer=typeof OffscreenCanvas==='function'?new OffscreenCanvas(n,n):document.createElement('canvas');
+  layer.width=n;layer.height=n;
+  const ctx=layer.getContext('2d'),pixels=ctx.createImageData(n,n),out=pixels.data;
+  const altitude=new Float32Array(n*n),veins=new Float32Array(n*n),offset=3+sector*11;
+  for(let y=0;y<n;y++)for(let x=0;x<n;x++){
+    const u=x/n,v=y/n,k=y*n+x;
+    const bend=noise(u,v,4,offset);
+    const a=u+.17*bend,b=v+.12*noise(u,v,4,offset+2);
+    const ridge=1-Math.abs(2*noise(a,b,8,offset+5)-1);
+    const grain=noise(a,b,32,offset),small=noise(a,b,64,offset+7);
+    altitude[k]=.48*bend+.34*ridge*ridge+.12*grain+.06*small;
+    veins[k]=Math.abs(noise(a,b,4,offset+4)-.50);
+  }
+  const [base,sun,vein]=worlds[sector];
+  for(let y=0;y<n;y++)for(let x=0;x<n;x++){
+    const k=y*n+x,height=altitude[k],slope=altitude[((y+n-1)%n)*n+(x+n-1)%n]-height;
+    const light=Math.max(0,Math.min(1,height*.73+slope*8-.15));
+    const line=Math.max(0,1-veins[k]*(sector===1?74:122));
+    const mineral=line*line*(sector===1?.76:sector===2?.45:.25);
+    for(let j=0;j<3;j++){const rock=base[j]+(sun[j]-base[j])*light;out[k*4+j]=rock+(vein[j]-rock)*mineral;}
+    out[k*4+3]=255;
+  }
+  ctx.putImageData(pixels,0,0);
+  const pattern=c.createPattern(layer,'repeat');tiles.set(sector,pattern);return pattern;
+}
+function sky(c,f,w,height){
+  // Distant ridges are effectively at infinity during a short thrust manoeuvre.
+  const margin=w*.035,shift=f.view==='cockpit'?f.p.x*margin*.48:0;
+  c.save();c.translate(-margin-shift,0);drawVista(c,w+2*margin,height,f.t,f.sector);c.restore();
+}
+function landscape(c,f,w,h){
+  const {view,t,sector,p}=f,fog=worlds[sector][3];
+  if(view==='flank'){
+    sky(c,f,w,h);
+    const veil=c.createLinearGradient(0,0,0,h);veil.addColorStop(0,'#0d172529');veil.addColorStop(.64,'#1420311a');veil.addColorStop(1,'#0613209e');
+    c.fillStyle=veil;c.fillRect(0,0,w,h);
+    // Two slow banks of foreground vapour make lateral travel visible.
+    for(let i=0;i<5;i++){
+      const x=w*((i*.31+2-(t*(.008+i*.001))%1)%1.4-.2),y=h*(.62+.10*Math.sin(i*2.2)),r=Math.min(w,h)*.38;
+      c.save();c.translate(x,y);c.scale(2.7,.42);const vapour=c.createRadialGradient(0,0,0,0,0,r);
+      vapour.addColorStop(0,fog+'35');vapour.addColorStop(1,fog+'00');c.fillStyle=vapour;c.fillRect(-r,-r,2*r,2*r);c.restore();
+    }
+    return;
+  }
+  const pattern=reliefMap(c,sector),travel=t*.067;
+  c.save();c.fillStyle=pattern;
+  if(view==='orbit'){
+    const kx=w*.445*period/tileSize,ky=h*.815*period/tileSize;
+    // Texture v grows towards the viewer. This keeps the canyon fixed to world coordinates.
+    const ox=w*.5,oy=h*(.915+.815*(travel%period));
+    c.save();c.translate(ox,oy);c.scale(kx,ky);c.fillRect(-ox/kx,-oy/ky,w/kx,h/ky);c.restore();
+  }else{
+    const cockpit=view==='cockpit',level=cockpit?horizon:.19;
+    const start=Math.ceil(h*(level+.034));
+    c.fillStyle=fog;c.fillRect(0,0,w,h);sky(c,f,w,start);
+    const maxBand=Math.max(2,Math.ceil(h/160));
+    function distance(y){
+      if(cockpit){const k=Math.max(.03,(y/h-horizon)/(contact-horizon));return p.z+(1/k-1)/depth;}
+      const near=(Math.sqrt(.43*.43+4*.57*Math.max(0,y/h-.19)/.73)-.43)/1.14;
+      return 1-near;
+    }
+    c.fillStyle=pattern;
+    for(let y=start;y<h;){
+      const band=Math.max(1,Math.min(maxBand,Math.ceil((y-start)/24),h-y));
+      const z=distance(y),end=distance(y+band),mid=(y+band*.5)/h;
+      const sx=cockpit?focalWidth(w,h)*(mid-horizon)/(contact-horizon):w*.47*(.24+.84*(1-(z+end)*.5));
+      const kx=sx*period/tileSize,ky=band*period/((z-end)*tileSize);
+      const u=(cockpit?p.x:0)/period*tileSize-w/(2*kx),v=(-(travel+z)/period%1)*tileSize;
+      c.save();c.translate(-u*kx,y-v*ky);c.scale(kx,ky);c.fillRect(u,v,w/kx,band/ky+.015);c.restore();
+      y+=band;
+    }
+    const mistTop=start-h*.115,mistBottom=h*.70,crest=(start-mistTop)/(mistBottom-mistTop);
+    const mist=c.createLinearGradient(0,mistTop,0,mistBottom);
+    mist.addColorStop(0,fog+'00');mist.addColorStop(crest*.64,fog+'59');mist.addColorStop(crest,fog);
+    mist.addColorStop(crest+.16,fog+'85');mist.addColorStop(crest+.47,fog+'28');mist.addColorStop(1,fog+'00');
+    c.fillStyle=mist;c.fillRect(0,mistTop,w,mistBottom-mistTop);
+  }
+  // Oblique sunlight ties terrain and structures together while preserving projectile contrast.
+  const light=c.createRadialGradient(w*.18,h*.20,0,w*.18,h*.20,Math.max(w,h)*.9);
+  light.addColorStop(0,fog+'32');light.addColorStop(.55,'#16223008');light.addColorStop(1,'#070f1b68');
+  c.fillStyle=light;c.fillRect(0,0,w,h);c.restore();
+}
+
+return {cockpitPoint,landscape};
 })();
 const musicModule=(()=>{
 // One bar per line. Durations use sixteenth notes.
@@ -1262,9 +1427,9 @@ const SIGILS=['月','翼','星'];
 const GATE_LANES=[-.64,0,.64];
 const CROWN_APPROACH=50;
 const ARCHIVE_ROOMS=[
-  {name:'欠けた石板',path:[0,1,2],read:'左 → 中 → 右',hint:'月・翼・星は各1枚。欠けた石の印を推理'},
-  {name:'鏡文字の間',path:[2,1,0],read:'右 → 中 → 左',hint:'鏡文字は右から。欠けた印も数えて読む'},
-  {name:'双影の間',path:[1,0,2],read:'中 → 左 → 右',hint:'各石にない印を選ぶ。中央、左、右の順'}
+  {name:'欠けた石板',path:[0,1,2],read:'左 → 中 → 右',hint:'石板は左から。月・翼・星が1回ずつ並ぶ'},
+  {name:'鏡文字の間',path:[2,1,0],read:'右 → 中 → 左',hint:'石板は右から。月・翼・星が1回ずつ並ぶ'},
+  {name:'双影の間',path:[1,0,2],read:'中 → 左 → 右',hint:'石板を読む順は中央→左→右。門は印で選ぶ'}
 ];
 function shuffle(f){
   const marks=[0,1,2];
@@ -1282,7 +1447,8 @@ function startArchive(f){
   f.archive={misses:0,serial:0,feedback:'',feedbackUntil:0};
   enterRoom(f,0);
 }
-function archiveAnswer(a){return a.order[ARCHIVE_ROOMS[a.room].path[a.step]];}
+function archiveStoneIndex(a){return ARCHIVE_ROOMS[a.room].path[a.step];}
+function archiveAnswer(a){return a.order[archiveStoneIndex(a)];}
 function signal(f,text,seconds){
   f.archive.feedback=text;f.archive.feedbackUntil=f.t+seconds;
 }
@@ -1383,11 +1549,11 @@ function advanceExpedition(f,dt){
   if(f.sector===3)archiveRun(f,dt);else ringRun(f);
 }
 
-return {SIGILS,GATE_LANES,CROWN_APPROACH,ARCHIVE_ROOMS,startArchive,archiveAnswer,advanceExpedition};
+return {SIGILS,GATE_LANES,CROWN_APPROACH,ARCHIVE_ROOMS,startArchive,archiveStoneIndex,archiveAnswer,advanceExpedition};
 })();
 const flightModule=(()=>{
 const {advanceExpedition,startArchive}=expeditionModule;
-const VERSION = '1.9.0';
+const VERSION = '1.9.1';
 const DIFFICULTIES = [
   {id:'easy',name:'Easy',fireRate:.72,projectileSpeed:.80,lockTime:1.40,openingTime:1.30,escapeTime:95},
   {id:'normal',name:'Normal',fireRate:1,projectileSpeed:1,lockTime:1,openingTime:1,escapeTime:75},
@@ -1395,6 +1561,7 @@ const DIFFICULTIES = [
 ];
 function difficultyFor(id){return DIFFICULTIES.find(level=>level.id===id)||DIFFICULTIES[1];}
 const ESCORT_TIME = 112;
+const WALL_HALF_DEPTH=.014;
 const FLAGSHIP_APPROACH=86;
 const CORE_APPROACH=[10,42,76];
 const SWEEP_RANGE={x:.75,z:.48};
@@ -1407,10 +1574,10 @@ const SECTORS = [
   {id:'eclipse-crown',name:'環蝕の天蓋',en:'ECLIPSE CROWN',type:'超大型決戦',goal:'軌道都市を抜け、三重の環をまとう環蝕機アステリオンと決戦。',color:'#ffb56d'}
 ];
 const VIEWS = [
-  {id:'orbit', name:'俯瞰', detail:'上から編隊と弾の隙間を読む'},
-  {id:'dive', name:'追尾', detail:'後方から遠近を読み、奥へ飛ぶ'},
-  {id:'flank', name:'側方', detail:'横から高低差を読み、右へ飛ぶ'},
-  {id:'cockpit',name:'操縦席',detail:'機首から敵を捉え、後方はレーダーで読む'}
+  {id:'orbit', name:'Top-Down', detail:'上から編隊と弾の隙間を読む'},
+  {id:'dive', name:'Chase', detail:'後方から遠近を読み、奥へ飛ぶ'},
+  {id:'flank', name:'Side', detail:'横から高低差を読み、右へ飛ぶ'},
+  {id:'cockpit',name:'Cockpit',detail:'機首から敵を捉え、後方はレーダーで読む'}
 ];
 const ARMS = [
   {id:'fan', name:'ワイド', en:'WIDE', detail:'扇状の3連射。横に広がった編隊に強い。'},
@@ -1420,6 +1587,18 @@ const ARMS = [
 const UPGRADES = ['加速','ミサイル','主砲強化','分身機','シールド'];
 const GEAR_FIELDS=['speed','missile','power','option'];
 const clamp = (n,l,h)=>Math.max(l,Math.min(h,n));
+// Clip the ship's motion to the wall's depth before checking either solid panel.
+function touchesWall(wall,x0,z0,x1,z1){
+  if(Math.min(z0,z1)>WALL_HALF_DEPTH||Math.max(z0,z1)<-WALL_HALF_DEPTH)return false;
+  const dz=z1-z0;
+  let enter=0,exit=1;
+  if(dz!==0){
+    const a=(-WALL_HALF_DEPTH-z0)/dz,b=(WALL_HALF_DEPTH-z0)/dz;
+    enter=Math.max(0,Math.min(a,b));exit=Math.min(1,Math.max(a,b));
+  }
+  const dx=x1-x0,lo=x0+dx*enter,hi=x0+dx*exit,half=wall.width/2;
+  return Math.min(lo,hi)<=wall.gap-half||Math.max(lo,hi)>=wall.gap+half;
+}
 const near = (a,b,x,z)=>Math.abs(a.x-b.x)<x && Math.abs(a.z-b.z)<z;
 function random(seed) {
   let state=seed>>>0;
@@ -1628,7 +1807,7 @@ class Flight {
     this.nextWave=this.t+Math.max(2.9,(this.finalBeat?4.4:4.8)+(kind===2?.8:0)-Math.min(5,this.lap-1)*.28);
   }
   addWall(){
-    const gaps=[-.49,.48,0];this.walls.push({z:1.04,gap:gaps[(this.wallN+this.sector+this.lap-1)%3],width:.64,checked:false});
+    const gaps=[-.49,.48,0];this.walls.push({z:1.04,gap:gaps[(this.wallN+this.sector+this.lap-1)%3],width:.64,touching:false});
     this.wallN++;this.popup('隔壁に触れると被弾　矢印のある隙間を通過',3);
   }
   runeGate(){
@@ -1880,6 +2059,7 @@ class Flight {
     p.inv=Math.max(0,p.inv-dt);this.comboTime-=dt;if(this.comboTime<=0)this.streak=0;
     this.bank+=(dx-this.bank)*Math.min(1,dt*5);
     const speed=1.12+this.gear.speed*.23;
+    const previousX=p.x,previousZ=p.z;
     p.x=clamp(p.x+dx*speed*dt,-.94,.94);p.z=clamp(p.z+dz*speed*.60*dt,.065,.71);
     this.advanceMission(dt);
     if(this.state!=='flying')return;
@@ -1943,7 +2123,13 @@ class Flight {
         if(near(p,b,.105,.065))b.closePass=true;
         else if(b.closePass&&b.life>0){b.grazed=true;this.grazes++;this.chargeBurst(9);this.event('graze');this.emit(p.x,p.z,'#8ff8e9',3);}
       }}
-    for(const w of this.walls){w.z-=.145*dt;if(!w.checked&&w.z<=p.z+.02){w.checked=true;if(Math.abs(w.z-p.z)<.06 && Math.abs(p.x-w.gap)>w.width/2)this.hurt();}}
+    for(const wall of this.walls){
+      const startZ=previousZ-wall.z;
+      wall.z-=.145*dt;
+      const endZ=p.z-wall.z;
+      if(!wall.touching&&touchesWall(wall,previousX,startZ,p.x,endZ))this.hurt();
+      wall.touching=Math.abs(endZ)<=WALL_HALF_DEPTH&&Math.abs(p.x-wall.gap)>=wall.width/2;
+    }
     for(const it of this.items){if(it.life<=0)continue;it.life-=dt;it.z-=(it.type==='rune'?.145:.16)*dt;
       if(it.type==='cap'&&near(it,p,.37,.23)){it.x+=(p.x-it.x)*dt*3.9;it.z+=(p.z-it.z)*dt*3.9;}
       if(!near(it,p,it.type==='rune'?.20:.12,it.type==='rune'?.062:.073))continue;
@@ -1968,7 +2154,7 @@ class Flight {
   }
 }
 
-return {VERSION,DIFFICULTIES,difficultyFor,ESCORT_TIME,FLAGSHIP_APPROACH,SWEEP_RANGE,EFFECT_TIME,SECTORS,VIEWS,ARMS,UPGRADES,Flight};
+return {VERSION,DIFFICULTIES,difficultyFor,ESCORT_TIME,WALL_HALF_DEPTH,FLAGSHIP_APPROACH,SWEEP_RANGE,EFFECT_TIME,SECTORS,VIEWS,ARMS,UPGRADES,Flight};
 })();
 const trainingModule=(()=>{
 const {Flight, UPGRADES, EFFECT_TIME}=flightModule;
@@ -2238,15 +2424,23 @@ function sweepDisplay(c,P,f,unit){
 function cockpitGlass(c,w,h,f){
   const cx=w*.5,y=h*.47,r=clamp(Math.min(w,h)*.027,6,14),tint='#a3edcf';
   c.save();
+  const edge=c.createRadialGradient(cx,h*.43,Math.min(w,h)*.20,cx,h*.45,Math.max(w,h)*.75);
+  edge.addColorStop(0,'#789fb300');edge.addColorStop(.72,'#476a7e0e');edge.addColorStop(1,'#09111c85');
+  c.fillStyle=edge;c.fillRect(0,0,w,h);
   for(const s of [-1,1]){
     const a=s<0?0:w;
     // Side posts converge toward the brow. Keep the centre of the windscreen clear.
     const glass=(x,v)=>({x:a-s*w*x,y:h*v});
+    const metal=c.createLinearGradient(a,0,a-s*w*.17,0);
+    metal.addColorStop(0,'#070d15');metal.addColorStop(.38,'#384a56');metal.addColorStop(.57,'#75858a');metal.addColorStop(.66,'#29353e');metal.addColorStop(1,'#111d28');
+    c.save();c.translate(a,0);c.scale(-s,1);c.beginPath();c.moveTo(0,h*.66);
+    c.bezierCurveTo(w*.012,h*.80,w*.075,h*.88,w*.235,h*.977);
+    c.lineTo(w*.225,h);c.lineTo(0,h);c.closePath();c.restore();c.fillStyle=metal;c.fill();
     panel(c,[[0,.04],[.078,0],[.101,0],[.027,.113],[.012,.48],[0,.57]].map(p=>glass(...p)),'#1b303dee','#556f78');
     stroke(c,[[.086,0],[.019,.106],[.006,.46]].map(p=>glass(...p)),'#9babb0',1);
     panel(c,[[0,.58],[.012,.55],[.029,.71],[.122,.84],[.16,.87],[.155,.9],[.104,.88],[.012,.75]].map(p=>glass(...p)),'#203039e6','#5e777c');
     for(let i=0;i<3;i++)stroke(c,[glass(.032+i*.021,.77+i*.03),glass(.04+i*.021,.773+i*.03)],'#a9c6c0',1.3);
-    panel(c,[{x:a,y:h*.69},{x:cx+s*w*.38,y:h*.91},{x:cx+s*w*.19,y:h*.96},{x:cx+s*w*.17,y:h},{x:a,y:h}],'#15232ef2','#58716f');
+    stroke(c,[glass(.018,.80),glass(.07,.882),glass(.196,.967)],'#a3c5cb66',1.0);
     stroke(c,[{x:cx+s*r*.55,y},{x:cx+s*r*1.8,y},{x:cx+s*r*2.65,y:y-3}],tint,1.3);
   }
   circle(c,{x:cx,y},2,null,tint);
@@ -2286,7 +2480,7 @@ function cockpitGlass(c,w,h,f){
 return {flagshipHull,flagshipNode,targetCallout,sweepDisplay,cockpitGlass};
 })();
 const spectacleModule=(()=>{
-const {GATE_LANES,SIGILS,ARCHIVE_ROOMS}=expeditionModule;
+const {GATE_LANES,SIGILS,ARCHIVE_ROOMS,archiveStoneIndex}=expeditionModule;
 const tau=Math.PI*2;
 function face(c,pts,fill,edge){
   c.beginPath();pts.forEach((p,i)=>i?c.lineTo(p.x,p.y):c.moveTo(p.x,p.y));c.closePath();
@@ -2329,6 +2523,9 @@ function crownHull(c,P,b,t,escape=0){
   const bands=[{r:1.29,in:.96,n:24,k:.067},{r:.96,in:.68,n:18,k:-.115},{r:.68,in:.38,n:12,k:.14}];
   for(const [j,band] of bands.entries()){
     const {r,in:inner,n,k}=band,broken=b.nodeIndex>j;
+    const alloy=c.createLinearGradient(q.x-size*2.3,q.y-size,q.x+size*2.1,q.y+size*.8);
+    alloy.addColorStop(0,'#374c66');alloy.addColorStop(.25,'#8b9ba3');alloy.addColorStop(.41,'#e9daca');
+    alloy.addColorStop(.49,'#b3a7a3');alloy.addColorStop(.72,j===1?'#73798e':'#9e8277');alloy.addColorStop(1,'#493e53');
     for(let i=0;i<n;i++){
       const a=i*tau/n+t*k,b0=a+.018,d=a+tau/n-.027,m=(b0+d)/2;
       const age=broken?Math.max(0,t-(b.nodes[j].shatteredAt??t)):0;
@@ -2347,8 +2544,7 @@ function crownHull(c,P,b,t,escape=0){
         const angle=b0+.037+lamp*(d-b0)*.25;
         ray(c,ringPoint(angle,r,-depth*.54),ringPoint(angle+.019,r,-depth*.54),broken?'#ac6e49':'#ffd888',1.6);
       }
-      const faceColor=broken?'#35313e':i%3===0?'#bc9171':i%3===1?'#806c6b':'#a6816a';
-      face(c,[node(b0,r-.035),node(b0+.014,r),node(d-.018,r),node(d,r-.035),node(d-.012,inner),node(b0+.02,inner)],faceColor,broken?'#685562':'#e8bd87');
+      face(c,[node(b0,r-.035),node(b0+.014,r),node(d-.018,r),node(d,r-.035),node(d-.012,inner),node(b0+.02,inner)],broken?'#35313e':alloy,broken?'#685562':'#c5bec580');
       face(c,[node(b0+.027,r-.035),node(d-.026,r-.035),node(d-.061,inner+.052),node(b0+.047,inner+.052)],broken?'#282935':'#3f3b4a');
       face(c,[node(b0+.03,r-.04),node(m+.015,r-.045),node(m-.014,inner+.060),node(b0+.05,inner+.06)],broken?'#453641':'#626173');
       const ridge=inner+(r-inner)*.62;
@@ -2432,8 +2628,9 @@ function drawArchiveRibbon(canvas,a){
   c.clearRect(0,0,w,h);
   for(const [i,marks] of a.stones.entries()){
     const x=50+i*100,y=27;
-    c.fillStyle='#19303c';c.fillRect(x-43,2,86,50);
-    c.strokeStyle='#70948f';c.lineWidth=1.5;c.strokeRect(x-43,2,86,50);
+    const current=i===archiveStoneIndex(a);
+    c.fillStyle=current?'#453921':'#19303c';c.fillRect(x-43,3,86,49);
+    c.strokeStyle=current?'#ffd387':'#70948f';c.lineWidth=current?4:1.5;c.strokeRect(x-43,3,86,49);
     if(marks.length===0){
       c.strokeStyle='#cead83';c.setLineDash([4,4]);c.strokeRect(x-14,y-13,28,26);c.setLineDash([]);
       c.fillStyle='#f4d4a1';c.font='bold 22px sans-serif';c.textAlign='center';c.fillText('?',x,y+8);
@@ -2441,7 +2638,10 @@ function drawArchiveRibbon(canvas,a){
       marks.forEach((mark,j)=>sigil(c,mark,x+(marks.length===2?(j-.5)*37:0),y,marks.length===2?14:18,'#d4eee3'));
     }
     const solved=ARCHIVE_ROOMS[a.room].path.indexOf(i)<a.step;
-    c.fillStyle=solved?'#8bf3c1':'#425660';c.fillRect(x-30,56,60,4);
+    c.fillStyle=solved?'#8bf3c1':'#425660';c.fillRect(x-30,57,60,3);
+    if(current){
+      c.fillStyle='#ffd387';c.beginPath();c.moveTo(x-7,64);c.lineTo(x,54);c.lineTo(x+7,64);c.fill();
+    }
   }
 }
 
@@ -2449,13 +2649,11 @@ return {sectorScenery,crownHull,sigil,archiveScene,drawArchiveRibbon};
 })();
 const renderModule=(()=>{
 const {drawVista, drawHero}=artModule;
-const {ARMS,SECTORS,EFFECT_TIME,ESCORT_TIME}=flightModule;
+const {ARMS,SECTORS,EFFECT_TIME,ESCORT_TIME,WALL_HALF_DEPTH}=flightModule;
 const {flagshipHull,flagshipNode,targetCallout,sweepDisplay,cockpitGlass}=avionicsModule;
 const {sectorScenery,crownHull,archiveScene}=spectacleModule;
+const {landscape,cockpitPoint}=landscapeModule;
 const TAU=Math.PI*2;
-const palette=['#a09af9','#ff965b','#7ce3df','#7be7cb','#eab178'];
-const skies=[['#070b1c','#111c36','#293859'],['#120e1b','#292132','#4b3037'],['#04131d','#0c2739','#194853'],['#081322','#122e40','#205050'],['#140f23','#37263b','#694135']];
-const stars=Array.from({length:95},(_,i)=>({x:((i*317+139)%983)/983,y:((i*i*31+43)%953)/953,r:i%9===0?1.7:.85}));
 function path(c,pts,col,stroke){
   c.beginPath();pts.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));c.closePath();
   if(col){c.fillStyle=col;c.fill();}if(stroke){c.strokeStyle=stroke;c.stroke();}
@@ -2480,44 +2678,51 @@ function thumbnail(canvas,sec){
   const {c,w,h}=fit(canvas);drawVista(c,w,h,0,sec);
 }
 function project(view,x,z,w,h,pilot={x:0,z:.2}){
-  if(view==='cockpit'){
-    const dz=z-pilot.z,k=1/(1+2.85*Math.max(0,dz));
-    return {x:w*(.5+(x-pilot.x)*.90*k),y:h*(.225+.58*k+Math.max(0,-dz)*.95),s:.30+1.15*k};
-  }
+  if(view==='cockpit')return cockpitPoint(x,z,w,h,pilot);
   if(view==='flank')return{x:w*(.075+.85*z),y:h*(.49-.363*x-.034*z),s:.87+x*.07};
   if(view==='dive'){const near=1-z,k=.24+.84*near;return{x:w*(.5+x*k*.47),y:h*(.19+.73*near*(.43+.57*near)),s:.44+.67*near};}
   return{x:w*(.5+x*.445),y:h*(.915-.815*z),s:.83};
 }
-function terrain(c,f,w,h,P){
-  const {sector:s,view:v,t}=f,col=palette[s];
-  if(v==='flank'){drawVista(c,w,h,t,s);c.fillStyle='rgba(1,8,16,.45)';c.fillRect(0,0,w,h);}
-  else{
-    const g=c.createLinearGradient(0,0,0,h);skies[s].forEach((color,i)=>g.addColorStop(i*.5,color));c.fillStyle=g;c.fillRect(0,0,w,h);
-    for(const a of stars){let y=(a.y*h+t*(v==='dive'?3:13)*a.r)%h;c.fillStyle=a.r>1?'#7c98b6':'#52647d';c.fillRect(a.x*w,y,a.r,a.r);}
-    if(v==='dive'||v==='cockpit'){
-      const horizon=v==='cockpit'?h*.225:P(0,1).y;
-      c.save();c.beginPath();c.rect(0,0,w,horizon+4);c.clip();drawVista(c,w,Math.max(horizon+4,h*.28),t,s);c.restore();
-      c.fillStyle=col+'48';c.fillRect(0,horizon,w,1.5);
-    }
-    for(const side of [-1,1]){
-      const points=[];
-      for(let i=0;i<=46;i++){const z=1.14-i*.029,d=z-t*.14,a=Math.sin(d*17+s)*.061+Math.sin(d*44+side)*.041+Math.cos(d*81)*.019;
-        const p=P(side*(.99+a),z);points.push([p.x,p.y]);}
-      const edge=side===1?w:0;
-      path(c,[[edge,points[0][1]],...points,[edge,points.at(-1)[1]]],s===1?'#432e3a':s===2?'#193842':'#27344e');
-      c.beginPath();points.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));c.strokeStyle='#91a2b140';c.lineWidth=1.5;c.stroke();
-    }
+function airframe(c,kind,t,flash){
+  const pilot=kind==='player',heavy=kind==='hunter',scout=kind==='scout';
+  const reach=pilot?1.16:heavy?1.12:scout?.76:1.05;
+  const nose=pilot?1.44:heavy?1.00:scout?1.18:1.05;
+  const tail=heavy?.76:scout?.39:.62;
+  const accent=pilot?'#73e9f0':heavy?'#ff995b':scout?'#ffad79':'#f6a5bf';
+  const coat=c.createLinearGradient(-reach,-1,reach,.9);
+  coat.addColorStop(0,flash?'#fff7dc':pilot?'#e3f4f0':'#efd2c4');
+  coat.addColorStop(.37,flash?'#fff2cc':pilot?'#8cabb7':heavy?'#af735b':'#ac8297');
+  coat.addColorStop(.49,pilot?'#c2d2d6':'#d8afad');coat.addColorStop(.55,pilot?'#506b7c':'#65596f');
+  coat.addColorStop(1,pilot?'#20394e':'#40364c');
+  for(const side of [-1,1]){
+    c.save();c.scale(side,1);
+    const glow=c.createRadialGradient(.24,tail,0,.24,tail,.65);
+    glow.addColorStop(0,pilot?'#74e6eec9':'#ffae79ab');glow.addColorStop(1,pilot?'#66dfff00':'#fb945500');
+    c.fillStyle=glow;c.fillRect(-.4,tail-.5,1.29,1.15);
+    c.fillStyle=coat;c.beginPath();c.moveTo(.10,-nose*.64);
+    c.bezierCurveTo(.29,-.36,.49,scout?-.24:0,reach,heavy?-.17:tail*.59);
+    c.lineTo(reach-.06,tail+.10);c.lineTo(.39,tail-.20);c.lineTo(.31,tail+.14);c.lineTo(.16,tail+.14);c.closePath();c.fill();
+    c.lineWidth=.038;c.strokeStyle='#f0f5efbe';c.beginPath();c.moveTo(.19,-.5);c.quadraticCurveTo(.54,.12,reach,.34);c.stroke();
+    path(c,[[.34,.07],[reach-.14,tail*.67],[reach-.19,tail*.84],[.41,.21]],pilot?'#405f70':'#644a5e');
+    path(c,[[reach-.29,tail*.54],[reach-.15,tail*.62],[reach-.18,tail*.73],[reach-.32,tail*.63]],accent);
+    path(c,[[.16,.09],[.30,.02],[.36,tail],[.19,tail+.10]],'#263340');
+    const flame=c.createLinearGradient(0,tail,0,tail+.67);
+    flame.addColorStop(0,'#fafbea');flame.addColorStop(.28,accent);flame.addColorStop(1,pilot?'#55c8ee00':'#ee9c6d00');
+    c.fillStyle=flame;c.beginPath();c.moveTo(.186,tail+.02);c.lineTo(.35,tail+.02);
+    c.quadraticCurveTo(.31,tail+.40,.25,tail+.57+.07*Math.sin(t*24));c.closePath();c.fill();c.restore();
   }
-  if(v!=='flank'){
-    for(let x=-1;x<=1.05;x+=.25)line(c,P(x,-.05),P(x,1),col+'24');
-    for(let i=0;i<18;i++){const z=((i/18+1-(t*.09)%1)%1);line(c,P(-1,z),P(1,z),col+'26');}
-  }else{
-    for(let i=0;i<18;i++){const k=((i/17+1-(t*.055)%1)%1);c.fillStyle='#a5dfef43';c.fillRect(w*k,(.14+(i*31%69)/100)*h,3+i%4,1);}
-  }
+  c.fillStyle=coat;c.beginPath();c.moveTo(0,-nose);
+  c.bezierCurveTo(-.12,-nose*.91,-.29,-.31,-.23,.40);c.lineTo(-.15,tail+.08);c.lineTo(.15,tail+.08);
+  c.bezierCurveTo(.31,.12,.21,-.82,0,-nose);c.fill();
+  const glass=c.createLinearGradient(-.15,-.64,.17,-.19);glass.addColorStop(0,'#efffff');
+  glass.addColorStop(.22,pilot?'#8cdce2':'#e8bbad');glass.addColorStop(.5,'#365563');glass.addColorStop(1,'#152331');
+  c.fillStyle=glass;c.beginPath();c.moveTo(0,-nose*.69);c.bezierCurveTo(-.13,-.61,-.20,-.18,-.10,-.09);
+  c.quadraticCurveTo(0,-.04,.12,-.14);c.quadraticCurveTo(.14,-.46,0,-nose*.69);c.fill();
+  c.lineWidth=.042;c.strokeStyle='#d4dee4';c.beginPath();c.moveTo(-.11,.23);c.lineTo(0,.16);c.lineTo(.11,.23);c.stroke();
 }
 function sprite(c,x,y,size,angle,kind,t,flash=false,open=false){
   c.save();c.translate(x,y);c.rotate(angle);c.scale(size,size);c.lineWidth=.085;
-  const bright=flash?'#fffceb':'#e4eff1',enemy=flash?'#fff5df':'#eb927f';
+  const enemy=flash?'#fff5df':'#eb927f';
   if(kind==='mine'){
     c.rotate(t*.65);for(let i=0;i<6;i++){c.rotate(Math.PI/3);path(c,[[-.12,-.45],[-.1,-1.13],[.10,-1.13],[.16,-.4]],'#a77660');}
     oval(c,0,0,.65,.65,'#59374b','#ffb766');oval(c,0,0,.24,.24,'#ffe79d');
@@ -2532,9 +2737,7 @@ function sprite(c,x,y,size,angle,kind,t,flash=false,open=false){
     path(c,[[-.44,-.51],[0,-.71],[.44,-.51],[.55,.34],[.22,.77],[-.22,.77],[-.55,.34]],'#514d69','#ae9cb2');
     oval(c,0,0,.28,.31,flash?'#fffadd':'#e5a075','#f6d5a9');
   }else if(kind==='scout'){
-    path(c,[[0,-1.32],[.22,-.49],[.86,.21],[.83,.60],[.18,.39],[0,.78],[-.18,.39],[-.83,.60],[-.86,.21],[-.22,-.49]],flash?'#fff4cc':'#a86a73','#fac4a1');
-    path(c,[[0,-1.1],[.11,-.24],[0,.31],[-.11,-.24]],'#ffdb99');
-    for(const side of [-1,1])path(c,[[side*.31,.06],[side*.72,.31],[side*.65,.44],[side*.28,.23]],'#654565');
+    airframe(c,kind,t,flash);
   }else if(kind==='core'){
     c.rotate(-angle);const outer=open?'#ffcf65':'#91b2c8';
     for(let i=0;i<8;i++){c.rotate(TAU/8);path(c,[[-.38,-.63],[-.3,-1.12],[.30,-1.12],[.37,-.63]],'#2c4252',outer);}
@@ -2549,17 +2752,7 @@ function sprite(c,x,y,size,angle,kind,t,flash=false,open=false){
       for(let i=0;i<3;i++){c.fillStyle='#ffd38c';c.fillRect(side*(.8+i*.18)-.045,-.11,.09,.29);}}
     oval(c,0,0,.42,.56,'#34394f','#f8be9c');oval(c,0,.04,.21,.3,'#fff0b3');
   }else{
-    let friendly=kind==='player',gun=kind==='gun',wing=kind==='wing',hunter=kind==='hunter';
-    const a=friendly?'#c7e1df':gun?'#b29cc6':hunter?'#f2ab76':wing?'#db90bc':enemy;
-    const b=friendly?'#487986':'#5c4c68';
-    path(c,[[0,-1.22],[-.27,-.55],[-.34,-.04],[-1,.52],[-.91,.83],[-.27,.54],[-.21,.87],[.21,.87],[.27,.54],[.91,.83],[1,.52],[.34,-.04],[.27,-.55]],b,a);
-    path(c,[[0,-1.16],[-.23,-.39],[-.18,.55],[0,.79],[.20,.49],[.22,-.39]],a);
-    for(const side of [-1,1]){
-      path(c,[[.27*side,-.03],[.89*side,.49],[.82*side,.60],[.29*side,.33]],friendly?'#eee6d0':a);
-      c.fillStyle=friendly?'#edac56':'#f7cf89';c.fillRect(side*.68-.08,.42,.16,.12);
-      path(c,[[side*.32-.08,.55],[side*.32+.08,.55],[side*.32,1.08+.12*Math.sin(t*35)]],friendly?'#57f6e7':'#eea384');
-    }
-    path(c,[[0,-.65],[-.13,-.19],[-.1,.03],[.11,.03],[.14,-.19]],friendly?'#25ced3':bright);
+    airframe(c,kind,t,flash);
   }
   c.restore();
 }
@@ -2629,7 +2822,7 @@ function scene(canvas,f,departure=0){
   const P=(x,z)=>{const b=project(v,x,z,w,h,f.p);if(blend>=1)return b;const a=project(f.oldView,x,z,w,h,f.p);return {x:a.x+(b.x-a.x)*blend,y:a.y+(b.y-a.y)*blend,s:a.s+(b.s-a.s)*blend};};
   const angle=view=>view==='flank'?Math.PI/2:0;
   const unit=Math.max(9,Math.min(20,w*.028,h*.040)),direction=angle(f.oldView)+(angle(v)-angle(f.oldView))*blend;
-  terrain(c,f,w,h,(x,z)=>project(v,x,z,w,h,f.p));
+  landscape(c,f,w,h);
   sectorScenery(c,f,P,w,h);surface(c,f,P,unit);exitBeacon(c,f,P,unit);archiveScene(c,P,f,w,h);
   if(f.boss&&!f.boss.dead)(f.boss.ringed?crownHull:flagshipHull)(c,P,f.boss,t,f.escaped?departure:0);
   if(f.transformed)sweepDisplay(c,P,f,unit);
@@ -2680,22 +2873,24 @@ function scene(canvas,f,departure=0){
   }
   for(const wall of f.walls){
     const half=wall.width/2,gapLeft=wall.gap-half,gapRight=wall.gap+half;
+    const near=wall.z-WALL_HALF_DEPTH,far=wall.z+WALL_HALF_DEPTH;
+    const vertex=(x,z)=>{const q=P(x,z);return [q.x,q.y];};
     for(const [l,r] of [[-1.07,gapLeft],[gapRight,1.07]]){
-      const a=P(l,wall.z),e=P(r,wall.z);
-      line(c,a,e,'#3a2630',unit*.96);line(c,a,e,'#be705d',unit*.68);
-      const distance=Math.hypot(e.x-a.x,e.y-a.y),ux=(e.x-a.x)/distance,uy=(e.y-a.y)/distance;
-      const thickness=unit*.32;
-      for(let d=thickness*2;d<distance-thickness*2;d+=unit*.92){
-        const x=a.x+ux*d,y=a.y+uy*d;
-        line(c,{x:x-(ux-uy)*thickness,y:y-(uy+ux)*thickness},{x:x+(ux-uy)*thickness,y:y+(uy+ux)*thickness},'#432d36',unit*.27);
+      c.save();
+      path(c,[vertex(l,near),vertex(r,near),vertex(r,far),vertex(l,far)],'#af6352');c.clip();
+      for(let x=l-.08;x<r;x+=.092){
+        path(c,[vertex(x,near),vertex(x+.031,near),vertex(x+.078,far),vertex(x+.047,far)],'#4f3440');
       }
+      c.restore();
+      line(c,P(l,near),P(r,near),'#efac8d',1);
+      line(c,P(l,far),P(r,far),'#e4a18a',1);
     }
     for(const x of [gapLeft,gapRight]){const p=P(x,wall.z);oval(c,p.x,p.y,4,4,'#c0ffe6','#265b55');}
     const q=P(wall.gap,wall.z),arrow=P(wall.gap,wall.z+.035),angle=Math.atan2(arrow.y-q.y,arrow.x-q.x);
     c.save();c.translate(q.x,q.y);c.rotate(angle);c.strokeStyle='#a2ffdb';c.lineWidth=2;c.lineJoin='round';
     for(const offset of [-3,3]){c.beginPath();c.moveTo(offset-2,-4);c.lineTo(offset+2,0);c.lineTo(offset-2,4);c.stroke();}
     c.restore();
-    if(!wall.checked){const label=P(wall.gap,wall.z-.055);
+    if(wall.z>=f.p.z-.16){const label=P(wall.gap,wall.z-.055);
       c.textAlign='center';c.font='bold 10px sans-serif';c.fillStyle='#102a29ed';c.fillRect(label.x-19,label.y-6,38,13);
       c.fillStyle='#b6ffe0';c.fillText('通過口',label.x,label.y+4);}
   }
@@ -2936,7 +3131,7 @@ const {SoundEngine}=audioModule;
 const {TrainingFlight,LESSONS}=trainingModule;
 const {makeDemo,flyDemo}=attractModule;
 const {drawArchiveRibbon}=spectacleModule;
-const {SIGILS, ARCHIVE_ROOMS, CROWN_APPROACH}=expeditionModule;
+const {SIGILS, ARCHIVE_ROOMS, CROWN_APPROACH, archiveStoneIndex}=expeditionModule;
 const $=q=>document.getElementById(q);
 function setText(id,value){const el=$(id);if(el.textContent!==value)el.textContent=value;}
 const drawings={
@@ -3027,8 +3222,14 @@ function archiveHud(f){
   const room=ARCHIVE_ROOMS[a.room],key=[a.room,a.step,...a.stones.map(stone=>stone.join(''))].join('/');
   if($('inscription').dataset.pattern===key)return;
   $('inscription').dataset.pattern=key;
-  $('archiveRead').textContent=room.name+'　'+room.read;
-  $('inscription').setAttribute('aria-label',room.read+'。'+a.stones.map(s=>s.length?s.map(i=>SIGILS[i]).join('と'):'欠けた石').join('、')+'。解除 '+a.step+' / 3');
+  const stone=archiveStoneIndex(a),position=['左','中央','右'][stone];
+  const rule=stone===undefined?'三つの封印を解除':a.room===2?'月・翼・星のうち、枠にない印の門へ':
+    a.stones[stone].length?'枠に描かれた印と同じ門へ':'ほかの2枚にない印の門へ';
+  $('archiveRead').textContent=room.name;
+  $('archiveFocus').textContent=position?position+'の石板を読む':'解読完了';
+  $('archiveRule').textContent=rule;
+  $('inscription').setAttribute('aria-label','石板を読む順は'+room.read+'。'+
+    a.stones.map(s=>s.length?s.map(i=>SIGILS[i]).join('と'):'欠けた石').join('、')+'。解除 '+a.step+' / 3');
   drawArchiveRibbon($('inscription'),a);
 }
 $('routeSelect').onchange=e=>{if(!f){selected=Number(e.target.value);syncDeck();previewLoadout();}};
@@ -3161,7 +3362,7 @@ function syncHud(){
   const battery=f.armor,phase=battery?.mode;
   const double=battery&&(battery.kind==='boss'&&battery.plates===1||battery.kind==='core'&&f.cores===2);
   const salvo=double?(battery.followUp?'2射目　':'1射目　'):'';
-  const wall=f.walls.find(w=>!w.checked&&w.z>f.p.z&&w.z-f.p.z<.4);
+  const wall=f.walls.find(w=>w.z>=f.p.z-.06&&w.z-f.p.z<.4);
   const nearbyTorpedo=f.ark&&f.enemies.some(e=>!e.dead&&e.kind==='torpedo');
   const tactical=wall?'斜線の壁は被弾　矢印の通過口へ':battery?.valves?.some(v=>!v.dead)&&!battery.open?'左右の冷却弁を撃って装甲を開く':battery?.kind==='core'&&battery.open&&battery.valves?.every(v=>v.dead)?'冷却停止！　中央の炉心に集中砲火':
     f.ark&&f.t>=ESCORT_TIME-14?'出口が見えた　ミラが通過するまで護衛':f.ark&&f.ark.hp<5?'ミラのそばで船体を修復':nearbyTorpedo?'赤い魚雷をミラから遠いうちに撃墜':'';
@@ -3211,12 +3412,12 @@ function guideBody(){
     '<div class="helpRow"><span>移動</span><span>WASD / 矢印<br>スマホは画面をドラッグ</span></div><div class="helpRow"><span>チャージ砲</span><span>Space長押し → 離して発射</span></div><div class="helpRow"><span>視点 / バースト / ポーズ</span><span>V / X / P</span></div>'+
     '<h3>難易度</h3><p>出撃前に選べます。Easyは敵弾が遅く、砲撃をかわす時間と反撃の隙が長め。Hardは敵弾が速く、回避と反撃の判断が早く求められます。練習飛行は全員共通です。</p>'+ 
     '<h3>装備を育てる</h3><p>橙の「P」で次の装備が点灯します。自機のそばに出た絵と右のボタンは同じ候補です。ボタンか C キーで装着。スマホでは移動中に別の指で戦場を軽くタップしても装着できます。緑の番号チップは主砲を切り替え、同じ番号ならレベルが上がります。上限の装備は灰色の鍵付きです。シールドがない状態で被弾すると、最も育った装備が1段階損傷します。装備がなければ使用中の主砲が1段階下がります。Pや同じ番号のチップで再強化できます。</p>'+
-    '<div class="gearLegend">'+UPGRADES.map((n,i)=>'<span>'+icon(gearKeys[i])+n+'</span>').join('')+'</div><h3>操縦席と巨大旗艦</h3><p>操縦席は機首からの眺めです。横移動して敵を中央の照準に合わせます。左下のレーダーは上が前方、下が後方。旗艦では照準枠が示す部位を①→②→③の順に破壊し、時間内に中央装甲を3枚破壊してください。</p><h3>敵の大砲を逆手に取る</h3><p>砲台の点線は自機を追います。線が止まったら帯の外へ。砲撃が終わったら、光る放熱口を正面に0.5秒捉えると通常弾が通ります。2段階以上のチャージ砲なら一発で装甲を貫けます。無傷でかわして放熱口を壊すと、砲列の弾が消え、周囲の敵も爆発に巻き込まれます。敵弾をかすめるか、反撃を決めるとバーストが充填されます。</p>'+
+    '<div class="gearLegend">'+UPGRADES.map((n,i)=>'<span>'+icon(gearKeys[i])+n+'</span>').join('')+'</div><h3>Cockpitと巨大旗艦</h3><p>Cockpitでは機首から前方を見ます。横移動して敵を中央の照準に合わせます。左下のレーダーは上が前方、下が後方。旗艦では照準枠が示す部位を①→②→③の順に破壊し、時間内に中央装甲を3枚破壊してください。</p><h3>敵の大砲を逆手に取る</h3><p>砲台の点線は自機を追います。線が止まったら帯の外へ。砲撃が終わったら、光る放熱口を正面に0.5秒捉えると通常弾が通ります。2段階以上のチャージ砲なら一発で装甲を貫けます。無傷でかわして放熱口を壊すと、砲列の弾が消え、周囲の敵も爆発に巻き込まれます。敵弾をかすめるか、反撃を決めるとバーストが充填されます。</p>'+
     '<h3>宙域ごとの攻め方</h3><p>迎撃では金色の輪が隊長機の印です。先に撃墜すると、線でつながった僚機に爆発が伝わります。鋳造炉では青緑の点の間を抜け、炉心の左右の冷却弁を撃ってください。両方を壊すと装甲が5秒間開きます。護衛ではミラへ向かう赤い魚雷を遠くで落とすと盾を1枚獲得します。盾は2枚までで、1枚につき攻撃を1回防ぎます。</p>'+
     '<h3>地上への投弾</h3><p>地上砲座や燃料庫が接近すると自機の前に丸い照準が出ます。施設に重なって金色になったら連射で投弾。燃料庫に命中すると隣の砲座やレーダーも誘爆します。</p>'+ 
     '<h3>レーダー送信と遊撃形態</h3><p>アンテナが現れてから送信まで6秒。その前にレーダー基地を爆撃して壊すと翼が開き、12秒間、左右それぞれで近くの敵を1機ずつ照準します。水色の点線が射程です。枠が付いた敵は、機首を向け直さず後方にも撃てます。射撃を押すか自動連射をONにして、敵の間へ飛び込んでください。チャージ砲と地上への投弾も使えます。送信されると敵機が8秒間速射します。その間に送信元を壊せば解除できます。</p>'+
     '<h3>探査宙域</h3><p>碑文には月・翼・星の3種類の印があります。第一書庫は左から、第二は右から読み、欠けた石には残る1種類を補います。第三は各石に刻まれていない印を、中央→左→右の順に選びます。門の中央を通ると判定。別の門なら今の書庫の一手目へ、門に入らなければその一手をやり直します。第一・第二書庫を一度も間違えずに抜けると耐久が1回復します。環蝕の天蓋では、外環・中環・内環の回転軸を順に撃ち、中心核を狙ってください。どちらもデッキで最初から選べます。</p>'+
-    '<h3>隔壁</h3><p>背景の岩壁や地上施設には、機体が重なっても通れます。赤橙の斜線が入った隔壁に触れると被弾します。緑の矢印と「通過口」のある隙間に機体の中心を合わせてください。</p>'+
+    '<h3>隔壁</h3><p>背景の岩壁や地上施設には、機体が重なっても通れます。赤橙の斜線部分は、機体の中心が前・後ろ・横のどこから触れても被弾します。緑の矢印と「通過口」のある隙間に機体の中心を合わせてください。</p>'+
     '<h3>任意の中継回路</h3><p>「電源」から伸びる線をたどり、つながっている門に機体を通してください。3灯点けば星図を解読。8秒間だけ、敵弾が近づいて回収できる緑の星に変わります。ほかの門を選んでも、次の回路で続きを狙えます。</p>'+
     '<p class="note">視点は自由に変更できます。スマホでは片方の指で画面をドラッグしながら、もう片方で下のボタンを操作できます。</p>';
 }
@@ -3259,7 +3460,7 @@ function installHelp(){
   return '<p>'+(standalone?'ホーム画面から起動しています。':apple?'共有メニューを開き「ホーム画面に追加」を選んでください。':'ブラウザーのメニューから「アプリをインストール」または「ホーム画面に追加」を選べます。対応ブラウザーで利用できます。')+'</p><p id="offlineState">'+(offlineReady?'オフライン起動の準備ができました。':navigator.serviceWorker?'初回のオフライン準備には接続が必要です。':'このブラウザーではオフライン保存を利用できません。')+'</p>';
 }
 if('serviceWorker' in navigator&&['https:','http:'].includes(location.protocol)){
-  navigator.serviceWorker.register(document.documentElement.dataset.worker+'?v=1.9.0',{updateViaCache:'none'}).then(()=>navigator.serviceWorker.ready).then(()=>{
+  navigator.serviceWorker.register(document.documentElement.dataset.worker+'?v=1.9.1',{updateViaCache:'none'}).then(()=>navigator.serviceWorker.ready).then(()=>{
     offlineReady=true;if(dialogPage==='install'&&$('offlineState'))$('offlineState').textContent='オフライン起動の準備ができました。';
   }).catch(()=>{});
 }
