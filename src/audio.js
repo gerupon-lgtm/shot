@@ -1,6 +1,8 @@
-import {MUSIC} from './music.js?v=3.0.0';
+import {MUSIC,OPENING_MUSIC} from './music.js?v=3.1.0';
 const VIEW_FILTER = { orbit: 6900, dive: 3400, flank: 8600, cockpit: 5600 };
 const hz = midi => 440 * 2 ** ((midi - 69) / 12);
+// Harmonic amplitudes for bowed strings, stopped brass and an electric-piano tine.
+const partials={strings:[1,.54,.42,.24,.29,.11,.15,.07,.09,.05],horn:[1,.86,.55,.36,.19,.10,.065,.025],keys:[1,.19,.36,.05,.13,.02,.035]};
 function glide(param, target, now, rate = .025) {
   param.cancelScheduledValues(now);
   param.setTargetAtTime(target, now, rate);
@@ -28,6 +30,9 @@ export class SoundEngine {
         if (!Audio){this.failed=true;return false;}
         const ctx = new Audio({ latencyHint: 'interactive' });
         this.ctx = ctx;
+        this.waves=Object.fromEntries(Object.entries(partials).map(([name,harmonics])=>{
+          const imag=Float32Array.from([0,...harmonics]);return [name,ctx.createPeriodicWave(new Float32Array(imag.length),imag)];
+        }));
         this.master = ctx.createGain();
         this.master.gain.value = this.muted ? 0 : .72;
         this.music = ctx.createGain();
@@ -110,7 +115,7 @@ export class SoundEngine {
   setLevel(index, boss=false) {
     if (boss) { this.pendingClimax=true; return; }
     this.silenceCue();this.musicEntry=0;
-    this.level=index;this.sceneTone='';this.liftBeat=null; this.step=0; this.boss=false; this.pendingClimax=false;this.lastSignal=-Infinity;
+    this.level=index;this.opening=false;this.sceneTone='';this.liftBeat=null; this.step=0; this.boss=false; this.pendingClimax=false;this.lastSignal=-Infinity;
     if(this.ctx){this.stopVoices();this.nextBeat=this.ctx.currentTime+.035;}
   }
   setView(value) {
@@ -144,7 +149,7 @@ export class SoundEngine {
     const now = this.ctx.currentTime;
     // Drop elapsed beats after background timer throttling instead of stacking old notes.
     if (this.nextBeat < now) this.nextBeat = now + .02;
-    const score = MUSIC[this.level];
+    const score = this.opening?OPENING_MUSIC:MUSIC[this.level];
     const unit = 15 / score.bpm;
     while (this.nextBeat < now + .13) {
       if(this.pendingClimax && this.step%16===0){this.boss=true;this.step=0;this.pendingClimax=false;}
@@ -162,7 +167,7 @@ export class SoundEngine {
       source.buffer = this.noiseBuffer;
       source.loop = true;
     } else {
-      source.type = type;
+      if(this.waves?.[type])source.setPeriodicWave(this.waves[type]);else source.type=type;
       source.frequency.setValueAtTime(from, at);
       if (to) source.frequency.exponentialRampToValueAtTime(to, end);
     }
@@ -172,6 +177,11 @@ export class SoundEngine {
       filter.type = noise || 'lowpass';
       const top=Math.min(cutoff || 2400, ctx.sampleRate / 2 - 1);
       filter.frequency.value=top;
+      if(type==='horn'){
+        filter.frequency.setValueAtTime(top*.28,at);
+        filter.frequency.exponentialRampToValueAtTime(top,at+dur*.29);
+        filter.frequency.exponentialRampToValueAtTime(top*.65,end);
+      }
       if(!noise&&bus===this.music&&type==='sawtooth'){
         filter.frequency.setValueAtTime(top,at);
         filter.frequency.exponentialRampToValueAtTime(top*.46,end);
@@ -208,15 +218,36 @@ export class SoundEngine {
     const index=this.boss?bar%sequence.length:bar<sequence.length?bar:score.repeatFrom+(bar-score.repeatFrom)%(sequence.length-score.repeatFrom);
     const b=sequence[index],part=b.part;
     const spacious=part==='bridge'||part==='turn', hot=part==='peak'||part==='lift';
-    const forge=[1,4,7].includes(this.level),convoy=[2,3,6].includes(this.level);
+    const forge=!this.opening&&[1,4,7].includes(this.level),convoy=this.opening||[2,3,6].includes(this.level);
     const play=(note,steps,amp,type,pan=0,cutoff=0,delay=0,hold=.48,attack=.008)=>
       this.voice({at:at+delay,from:hz(note),dur:steps*u,amp,type,pan,cutoff,hold,attack,bus:this.music});
     const drum=opts=>this.voice({at,bus:this.music,...opts});
     if(this.sceneTone==='station'||this.sceneTone==='read'){
       if(n===0)play(b.bass,10,.12,'triangle',0,500,0,.4,.09);
       if(this.sceneTone==='station'&&[0,3,8,11].includes(n))drum({noise:'bandpass',cutoff:n%2?1090:810,dur:.035,amp:.14,pan:n%2?.28:-.28});
-      if(this.sceneTone==='read'&&n===8)play(b.chord[2]+12,5,.064,'sine',.2,1400,0,.3,.05);
+      if(this.sceneTone==='read'&&n===8)play(b.chord[2]+12,5,.095,'keys',.2,2600,0,.21,.009);
       return;
+    }
+    // Leave space for the lead: long contrary voices in transit, short brass answers in battle.
+    if(!this.boss&&(n===0||n===8)&&(convoy||hot||spacious)){
+      const pitch=b.chord[(bar+(n===8?1:2))%b.chord.length]+12;
+      play(pitch,7.8,.095,'strings',-.54,3200,0,.74,.12);
+      play(pitch+.065,7.5,.057,'strings',.52,2850,.016,.65,.16);
+    }
+    if(!this.boss&&!forge&&[3,10,14].includes(n)&&(spacious||bar%4===2))
+      play(b.chord[n===3?1:n===10?2:0]+12,3.3,.12,'keys',.30,4300,0,.19);
+    if(this.boss){
+      if((bar%2===0?[0,6,11]:[3,8,14]).includes(n)){
+        const top=b.chord[n===0||n===8?2:1]+12,long=n===0||n===8;
+        play(top,long?4.8:2.6,.18,'horn',-.32,3600,0,.72,.04);
+        play(b.chord[0]+12,long?4.4:2.4,.105,'horn',.34,2700,.014,.64,.055);
+      }
+      if(n===0&&bar%4===0||bar%4===3&&(n===12||n===14)){
+        const fundamental=hz(b.bass-12);
+        drum({from:fundamental*1.38,to:fundamental,dur:4*u,amp:.32,type:'sine'});
+        drum({from:fundamental*1.58,to:fundamental*1.50,dur:3*u,amp:.13,type:'triangle',pan:.19});
+        if(n===0)drum({noise:'highpass',cutoff:4800,dur:5*u,amp:.18,pan:-.36,attack:.012});
+      }
     }
     if(this.liftBeat!==null&&step>=this.liftBeat&&n%4===0){
       this.liftBeat=null;play(b.chord[0]+24,3.4,.21,'sawtooth',-.12,2050);play(b.chord[2]+24,4,.13,'triangle',.24,2400);
@@ -225,7 +256,7 @@ export class SoundEngine {
     if(m){
       const len=m.len*(forge&&!spacious?.72:.91);
       // A dark pulse and a detuned reed share the cockpit, with a single timed echo in the convoy.
-      play(m.note,len,forge?.148:.126,forge?'sawtooth':convoy?'triangle':'square',-.16,forge?1220:convoy?2500:1580,0,.6,forge?.006:.018);
+      play(m.note,len,this.opening?.19:forge?.148:.126,this.opening?'keys':forge?'sawtooth':convoy?'triangle':'square',-.16,forge?1220:convoy?3100:1580,0,.6,forge?.006:.018);
       play(m.note+(forge?-12:.07),len*.96,convoy?.074:.057,'sawtooth',.22,forge?820:hot?2600:1850,.008,.57,.022);
       if(convoy&&m.len>=3)play(m.note,Math.min(3.8,len),.042,'triangle',.53,1450,3*u,.29);
       if(hot&&m.len>=4){
@@ -274,6 +305,18 @@ export class SoundEngine {
     if(this.ctx&&this.cues)this.stopVoices(this.cues);
     this.cueEnd=0;
   }
+  startOpening(withIdent){
+    this.setPlaying(false);this.setLevel(0);this.opening=true;this.setView('orbit');
+    const at=this.ctx.currentTime+.025;
+    if(withIdent){
+      for(const [offset,note,length,pan] of [[0,50,.50,-.22],[.19,57,.55,.20],[.44,64,.54,-.12],[.65,65,.74,.12]]){
+        this.voice({at:at+offset,from:hz(note),dur:length,amp:.23,type:'keys',pan,hold:.26,bus:this.cues});
+      }
+      this.cueEnd=at+1.39;
+    }
+    this.musicEntry=withIdent?this.cueEnd:at;
+    this.setPlaying(true);
+  }
   jingle(kind,delay=0){
     if(!this.ctx||this.ctx.state!=='running'||this.muted)return;
     this.silenceCue();
@@ -285,7 +328,10 @@ export class SoundEngine {
       [[0,0,2],[3,0,2],[6,6,2],[9,7,3],[13,12,3]],
       [[0,0,3],[5,7,2],[8,14,4],[13,10,3]],
       [[0,0,3],[4,7,2],[7,14,2],[10,10,5]],
-      [[0,0,2],[2,1,2],[5,7,4],[10,13,4],[15,12,3]]
+      [[0,0,2],[2,1,2],[5,7,4],[10,13,4],[15,12,3]],
+      [[0,0,2],[3,3,1],[4,7,3],[8,10,2],[11,14,4]],
+      [[0,4,5],[5,7,3],[9,14,4],[13,11,4]],
+      [[0,0,2],[3,7,1],[5,1,2],[8,0,3],[12,10,4]]
     ];
     const endings=[
       [[0,7,3],[3,13,1],[4,12,5],[10,7,3],[14,19,9]],
@@ -296,12 +342,17 @@ export class SoundEngine {
     ];
     const loss=[[0,12,3],[4,11,4],[9,6,5],[16,0,9]];
     const motif=[0,1,2,3,4,0,2,1][this.level];
-    const phrase=kind==='launch'?entries[motif]:kind==='clear'?endings[motif]:loss;
+    const phrase=kind==='launch'?entries[this.level]:kind==='clear'?endings[motif]:loss;
     const sound=(offset,note,len,amp,type,pan,filter)=>this.voice({at:at+offset*u,from:hz(root+note),dur:len*u,
       amp,type,pan,cutoff:filter,hold:.56,attack:.012,bus:this.cues});
     for(const [step,note,len] of phrase){
-      sound(step,note,len,.24,'sawtooth',-.19,kind==='lose'?990:2050);
+      sound(step,note,len,.24,kind==='launch'?'horn':'sawtooth',-.19,kind==='lose'?990:2650);
       sound(step,note+.065,len*.95,.12,'triangle',.24,2400);
+    }
+    if(kind==='launch'){
+      sound(0,-12,9,.18,'strings',-.45,1800);sound(4,-5,8,.13,'strings',.44,2150);
+      for(const [i,note] of [7,12,14].entries())sound(6+i*2,note+12,3,.10,'keys',.24-i*.20,3800);
+      this.voice({at,from:hz(root-12)*1.42,to:hz(root-12),dur:5*u,amp:.32,bus:this.cues});
     }
     const last=phrase.at(-1);
     for(const [i,interval] of (kind==='lose'?[-12,-6,3]:kind==='clear'?[-12,4,11,14]:[-12,7]).entries())
@@ -330,7 +381,13 @@ export class SoundEngine {
     const phrase = (notes, gap, dur, amp, type = 'triangle') =>
       notes.forEach((midi, i) => tone(hz(midi), 0, dur, amp, type, i * gap, (i % 3 - 1) * .22));
     switch (name) {
-      case 'miraCall': phrase([69,76,74],.12,.16,.20,'sine');break;
+      case 'select':tone(490,635,.045,.085,'sine');break;
+      case 'handover':tone(316,474,.16,.18,'triangle');break;
+      case 'recall':phrase([74,69,62],.095,.17,.16,'keys');break;
+      case 'lapComplete':phrase([62,69,76,77,81],.13,.28,.20,'horn');break;
+      case 'radio': hiss(.085,.13,2450);phrase([78,71,78],.095,.12,.23,'sine');break;
+      case 'jam': tone(600,105,.40,.21,'triangle');break;
+      case 'pierce': hiss(.10,.18,2800);tone(955,300,.18,.19,'triangle');break;
       case 'dock':tone(133,386,.28,.23,'triangle');tone(390,783,.26,.17,'sawtooth',.13,.24,1400);break;
       case 'railQuiet':this.sceneTone='station';break;
       case 'railClack':tone(120,61,.18,.26);hiss(.11,.13,1100);break;

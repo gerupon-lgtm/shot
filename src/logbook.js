@@ -15,6 +15,7 @@ export function flightSnapshot(f){
   return {objects,random:[f.rng.state(),f.fxRng.state(),f.runeRng.state()]};
 }
 export function restoreFlight(f,snapshot){
+  const difficulty=f.difficulty;
   const items=snapshot.objects.map(row=>row.kind==='list'?[]:row.kind==='set'?new Set():{});
   items[0]=f;
   const decode=v=>v&&typeof v==='object'?(Object.hasOwn(v,'ref')?items[v.ref]:Number(v.number)):v;
@@ -24,6 +25,20 @@ export function restoreFlight(f,snapshot){
     else for(const v of row.values){if(row.kind==='set')dst.add(decode(v));else dst.push(decode(v));}
   });
   [f.rng,f.fxRng,f.runeRng].forEach((r,i)=>r.restore(snapshot.random[i]));
+  const oldArmor=f.difficulty.nodeHP==null;
+  f.difficulty=difficulty;
+  if(oldArmor){
+    for(const e of f.enemies){
+      if(e.kind==='bossNode'||e.kind==='valve'){
+        const max=e.kind==='valve'?12:f.partStrength('node',e.order);
+        e.hp=max*e.hp/e.max;e.max=max;
+      }else if(e.battery&&['boss','core'].includes(e.kind)){
+        const strength=e.kind==='boss'?f.partStrength('plate'):15;
+        e.hp*=strength/e.plateHP;e.max*=strength/e.plateHP;e.plateHP=strength;
+        if(e.kind==='boss'&&e.mode==='shield'&&!e.ringed)e.salvoAt=f.t+5;
+      }
+    }
+  }
   return f;
 }
 export function putEntry(log,entry){

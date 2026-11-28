@@ -36,10 +36,14 @@ test('a checkpoint restores shared enemy objects, volley sets and random streams
 test('commander and train each have a real kill and escape outcome',()=>{
   for(const kill of [true,false]){
     const d=new Flight(DECK);d.deck.wave=6;d.t=10;d.advanceMission(0);assert(d.deck.commander);
-    if(kill)d.hit(d.deck.commander,500);else d.t=d.deck.departAt;
+    if(kill){for(let i=0;i<3;i++)d.hit(d.deck.commander,500);}else d.t=d.deck.departAt;
     d.advanceMission(0);assert.equal(d.state,kill?'clear':'withdrawn');
     const f=new Flight(RAIL);f.t=3;f.advanceMission(0);
-    if(kill)f.hit(f.rail.engine,1000);else f.t=104;
+    if(kill){
+      for(let i=0;i<3;i++)f.hit(f.rail.gun,18,false,true);
+      assert(f.rail.gun.dead);
+      for(let i=0;i<4;i++)f.hit(f.rail.engine,18,false,true);
+    }else f.t=104;
     f.advanceMission(0);assert.equal(f.state,kill?'clear':'withdrawn');
   }
 });

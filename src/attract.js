@@ -1,5 +1,5 @@
-import {Flight,FLAGSHIP_APPROACH} from './flight.js?v=3.0.0';
-import {archiveAnswer,GATE_LANES,CROWN_APPROACH} from './expedition.js?v=3.0.0';
+import {Flight,FLAGSHIP_APPROACH} from './flight.js?v=3.1.0';
+import {archiveAnswer,GATE_LANES,CROWN_APPROACH} from './expedition.js?v=3.1.0';
 const steer=(d,gain)=>Math.max(-1,Math.min(1,d*gain));
 export function makeDemo(sector,view,arm){
   const f=new Flight(sector,view,arm,1,97311,null,'normal');
@@ -20,9 +20,20 @@ export function flyDemo(d,dt){
   if(b){
     const target=b.nodes?.[b.nodeIndex]||b;
     x=target.x;
-    if(target===b&&['lock','fire'].includes(b.mode))x=b.lockX+(b.lockX>0?-.47:.47);
+    if(target!==b){
+      if(b.ringed)x=b.x+Math.sin((f.t+.34)*.44+target.order*2.094)*(.62-target.order*.08);
+      if(!f.charging&&!(f.t+.40<target.breachUntil))f.beginCharge();
+      if(f.charging&&f.charge>=1.65&&f.nodeOpen(target)&&Math.abs(f.p.x-x)<.15)f.releaseCharge();
+    }
+    if(target===b&&['lock','fire'].includes(b.mode)){
+      const lanes=f.fireLanes(b);
+      const exits=[f.p.x,...lanes.flatMap(lane=>[lane-.19,lane+.19])].filter(lane=>Math.abs(lane)<.92&&lanes.every(l=>Math.abs(l-lane)>.15));
+      exits.sort((a,c)=>Math.abs(a-f.p.x)+Math.abs(a-b.x)*.22-Math.abs(c-f.p.x)-Math.abs(c-b.x)*.22);
+      x=exits[0]??x;
+    }
     if(b.mode==='aim'&&!f.charging)f.beginCharge();
     if(f.charging&&b.open&&Math.abs(f.p.x-b.x)<.10)f.releaseCharge();
+    if(b===f.boss&&f.energy>=100&&(b.mode==='lock'||b.salvoAt>f.t&&b.salvoAt-f.t<.65))f.burst();
   }else if(f.deck?.commander){x=f.deck.commander.x;}
   else if(f.deck?.group.some(e=>!e.dead)){x=f.deck.group.find(e=>!e.dead).x;}
   else if(f.rail?.engine){x=(f.rail.gun.dead?f.rail.engine:f.rail.gun).x;}
@@ -55,7 +66,7 @@ export function flyDemo(d,dt){
         const score=clearance-Math.abs(lane-aim)*1.7-(exposed?6:0);
         if(score>best){best=score;x=lane;}
       }
-      if(best<1.05&&f.energy>=100)f.burst();
+      if(best<1.7&&f.energy>=100)f.burst();
     }
   }
   f.step(dt,steer(x-f.p.x,8),steer(z-f.p.z,8));f.events.length=0;

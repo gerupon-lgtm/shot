@@ -22,11 +22,12 @@ function sample(id) {
   return {shots,speed,warning,opening:boss.clock};
 }
 
-test('Normal retains the original bullet speed and flagship timings', () => {
+test('Easy uses the previous Normal bullet pace and Normal remains the default', () => {
+  const easy=sample('easy');
+  assert.equal(easy.speed,.295);
+  assert.equal(easy.warning,.70);
+  assert.equal(easy.opening,2.75);
   const normal = sample('normal');
-  assert.equal(normal.speed,.295);
-  assert.equal(normal.warning,.70);
-  assert.equal(normal.opening,2.75);
   assert.deepEqual(sample(undefined),normal);
   assert.deepEqual(sample('obsolete'),normal);
 });

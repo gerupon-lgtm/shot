@@ -30,28 +30,31 @@ test('the flagship clock starts on arrival and ends each difficulty as an escape
   }
 });
 
-test('one burst cannot cascade and the core needs three exposed plate hits',()=>{
+test('fresh parts survive full charge and burst, cracks reward follow-up, the core opens in sequence',()=>{
   const f=encounter('normal'),b=f.boss;
   frames(f,90);
   f.hit(b,999,false,true);
   f.hit(b.nodes[1],999,true,true);
   assert.equal(b.hp,b.max);
-  assert.equal(b.nodes[1].hp,4);
+  assert.equal(b.nodes[1].hp,b.nodes[1].max);
   f.energy=100;
   f.burst();
-  assert.equal(b.nodeIndex,1);
+  assert.equal(b.nodeIndex,0);assert(b.jammedUntil>f.t);
   assert.equal(b.nodes[1].dead,false);
-  for(const i of [1,2]){
+  for(const i of [0,1,2]){
     frames(f,26);
     f.hit(b,999,false,true);
     assert.equal(b.hp,b.max);
-    f.hit(b.nodes[i],999);
+    const node=b.nodes[i];f.hit(node,18,false,true);assert(!node.dead);
+    const hp=node.hp;f.hit(node,1);assert(Math.abs((hp-node.hp)-1.6)<1e-8);
+    for(let n=0;n<3;n++)f.hit(node,18,false,true);
   }
   assert.equal(b.open,true);
   for(let remaining=2;remaining>=0;remaining--){
     for(let i=0;i<600&&!b.open;i++)frames(f,1);
     assert.equal(b.open,true);
-    f.hit(b,999,false,true);
+    f.hit(b,18,false,true);assert.equal(b.plates,remaining+1);
+    for(let n=0;n<4&&b.open;n++)f.hit(b,18,false,true);
     assert.equal(b.plates,remaining);
     if(remaining)assert.equal(b.dead,false);
   }

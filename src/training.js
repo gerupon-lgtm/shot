@@ -1,4 +1,4 @@
-import {Flight, UPGRADES, EFFECT_TIME} from './flight.js?v=3.0.0';
+import {Flight, UPGRADES, EFFECT_TIME} from './flight.js?v=3.1.0';
 
 export const LESSONS=[
   {id:'flight',title:'動いて撃つ',success:'正面の敵に連射が命中しました。自動連射は飛行中にも切り替えられます。'},
@@ -25,7 +25,7 @@ export class TrainingFlight extends Flight{
       case 'burst':this.energy=91;this.phase='graze';this.spawnAt=1.0;break;
       case 'circuit':this.runeGate();break;
       case 'radar':this.p.z=.37;this.practiceRadar();break;
-      case 'flagship':this.boss=this.deployBattery('boss',0,1.08);this.bossEntered=this.t;break;
+      case 'flagship':this.boss=this.deployBattery('boss',0,1.08);this.bossEntered=this.t;this.energy=100;break;
     }
   }
   finish(win,reason){
@@ -71,7 +71,7 @@ export class TrainingFlight extends Flight{
     if(this.done)return false;
     if(control==='view')return true;
     if(control==='charge')return ['charge','counter','flagship'].includes(this.lesson.id);
-    if(control==='burst')return this.lesson.id==='burst'&&this.phase==='ready';
+    if(control==='burst')return this.lesson.id==='flagship'||this.lesson.id==='burst'&&this.phase==='ready';
     return control==='equip'&&this.lesson.id==='equipment'&&this.phase==='equip';
   }
   complete(){this.done=true;this.afterglow=.65;this.marker=null;this.retry='';this.cancelCharge();this.event('gate');}

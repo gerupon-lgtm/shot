@@ -196,6 +196,20 @@ const rail={
  lift:'Fm9 | C5/5 Eb5/3 G5/5 Ab5/3\nG7b9 | Ab5/3 D5/2 B4/3 G5/6 ./2',
  peak:'Cm9 | C5/3 G5/2 Db6/2 C6/1 Bb5/4 G5/4\nG7b9 | D5/3 Ab5/2 G5/3 F5/2 D5/2 B4/4'
 };
+export const OPENING_MUSIC={bpm:112,repeatFrom:4,route:[
+  ...bars(`Dm9 | ./4 A4/3 E5/1 F5/6 E5/2
+Bbmaj7 | D5/6 A4/2 ./3 C5/2 D5/3
+Gm9 | Bb4/4 D5/3 A5/1 G5/4 D5/4
+A7b9 | F5/3 E5/1 C#5/4 Bb4/4 A4/4`,'bridge'),
+  ...bars(`Dm9 | D5/3 A4/1 ./2 E5/2 F5/6 E5/2
+Fmaj7/C | C5/6 A4/2 G4/3 A4/1 E5/4
+Bbmaj7 | F5/4 D5/2 A4/2 C5/4 D5/4
+A7b9 | Bb4/3 A4/1 C#5/4 E5/4 ./4`,'drive'),
+  ...bars(`Gm9 | D5/3 F5/1 A5/6 G5/2 D5/4
+C7 | E5/4 Bb4/2 C5/2 G5/6 E5/2
+Fmaj7 | A5/6 G5/2 E5/3 C5/1 A4/4
+A7b9 | Bb4/5 A4/1 G4/2 E4/4 C#5/4`,'lift')
+]};
 export const MUSIC=[ring,forge,convoy,archive,crown,slipway,tide,rail].map(s=>{
   const parts=Object.fromEntries(['intro','drive','turn','bridge','lift','peak'].map(k=>[k,bars(s[k],k)]));
   return {bpm:s.bpm,route:[...parts.intro,...parts.drive,...parts.turn,...parts.bridge,...parts.lift],repeatFrom:parts.intro.length,

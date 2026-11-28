@@ -46,13 +46,13 @@ export function updateSupport(f,dt){
   if(a&&f.t>=a.at&&f.t<a.end){
     if(!a.arrived){
       a.arrived=true;a.x=f.p.x>0?-.46:.46;a.z=clamp(f.p.z+.075,.18,.60);
-      f.popup('こちらミラ。今度はこちらが援護します',3);f.event('miraCall');
+      f.transmit('援護機・ミラの操縦士','さっきはありがとう。今度は私が援護します。翼の灯に並んで！',6);
     }
     if(!a.joined){
       // A stable rendezvous for the player to fly to. The wingtip light marks the join point.
       a.z+=(clamp(f.p.z+.045,.12,.72)-a.z)*dt*2;
       a.hold=Math.abs(f.p.x-a.x)<.14&&Math.abs(f.p.z-a.z)<.10?a.hold+dt:0;
-      if(a.hold>=.36){a.joined=true;f.event('dock');f.popup('合体　正面火力増幅',2);}
+      if(a.hold>=.36){a.joined=true;f.event('dock');f.transmit('援護機・ミラの操縦士','接続完了。正面へ集中射撃！',3);}
     }else{a.x=f.p.x;a.z=f.p.z;}
     if(f.t>=a.shot&&(!a.joined||f.firing)){
       a.shot=f.t+(a.joined?.22:.45);
@@ -60,7 +60,7 @@ export function updateSupport(f,dt){
       const vx=a.joined?0:sideTarget?clamp((sideTarget.x-a.x)*1.35/Math.max(.15,sideTarget.z-a.z),-1.2,1.2):-.38*Math.sign(a.x);
       for(const offset of [-.038,.038])f.shots.push({x:a.x+offset,z:a.z+.05,vx,vz:1.35,kind:'support',damage:a.joined?2.7:1,life:1.3,seen:new Set()});
     }
-  }else if(a&&a.arrived&&!a.departed){a.departed=true;f.popup('援護完了　また会いましょう',2);}
+  }else if(a&&a.arrived&&!a.departed){a.departed=true;f.transmit('援護機・ミラの操縦士','援護終了。ここで離れます。',3);}
   const p=f.pursuit;
   if(!p||p.over)return;
   if(!p.observer&&f.t>=3){
@@ -93,7 +93,8 @@ function deckFlight(f){
   if(d.group.length&&live.length===0){d.group=[];d.next=f.t+1.8;}
   if(!d.group.length&&f.t>=d.next){
     if(d.wave===6){
-      d.commander=f.spawn('commander',0,.85,{onDeck:true,hp:20,max:20,speed:0,shot:Infinity});
+      const hull=f.partStrength('node')+8;
+      d.commander=f.spawn('commander',0,.85,{onDeck:true,hp:hull,max:hull,speed:0,shot:Infinity});
       d.departAt=f.t+19/f.difficulty.fireRate;d.escorts=[];
       for(let i=0;i<Math.min(6,d.escaped||0);i++)d.escorts.push(f.spawn('wing',0,.82,{onDeck:true,hp:3,max:3,nextFire:f.t+1+i*.41}));
       f.popup('指揮機が始動　離陸前に仕留めろ',4);f.event('boss');return;
@@ -132,8 +133,9 @@ function railFlight(f){
   const r=f.rail;
   if(r.phase==='approach'&&f.t>=2){
     r.phase=r.ambush?'coupling':'chase';r.deadline=f.t+(r.ambush?16:0);
-    r.engine=f.spawn('engine',.23,.95,{hp:34,max:34,speed:0,shot:Infinity});
-    r.gun=f.spawn('railgun',r.ambush?-.82:.23,.68,{hp:14,max:14,speed:0,shot:Infinity});
+    const armor=f.partStrength('node');
+    r.engine=f.spawn('engine',.23,.95,{hp:armor+16,max:armor+16,speed:0,shot:Infinity});
+    r.gun=f.spawn('railgun',r.ambush?-.82:.23,.68,{hp:armor,max:armor,speed:0,shot:Infinity});
     r.fireAt=f.t+(r.ambush?17:3);r.shotUntil=0;r.next=f.t+(r.ambush?18:7);
     f.popup(r.ambush?'星図の補給駅　連結前の砲車を狙え':'砲車は連結済み　発射後の機関車を狙え',4);
     f.event(r.ambush?'railQuiet':'railClack');

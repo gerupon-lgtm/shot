@@ -315,4 +315,10 @@ body:not(.flying) .standby{border:0;border-radius:14px;background:#112a32d6;lett
 .logTabs button,#modalBody>button{padding:9px 12px;border-radius:6px;margin:3px}
 .logTabs button[aria-pressed=true]{color:white;background:#155563}
 .sortieLog{border-bottom:1px solid #74909866;padding:12px 2px}.sortieLog summary{cursor:pointer}.sortieLog ol{padding-left:22px}
+#standby{pointer-events:auto;cursor:pointer;z-index:4}#openingMark{position:absolute;inset:0;display:grid;place-items:center;background:radial-gradient(ellipse,#081921bf,transparent 67%);pointer-events:none}#openingMark[hidden]{display:none}#brushMark{width:min(62%,340px);height:auto;filter:drop-shadow(0 2px 3px #06131c)}
+#radioCall{position:absolute;bottom:4.5%;left:50%;transform:translateX(-50%);width:max-content;max-width:min(89%,360px);box-sizing:border-box;background:#0b202bed;border:1px solid #7ca9ad;border-left:3px solid #8cf4d6;border-radius:5px;color:#eef9f5;display:flex;align-items:center;gap:9px;padding:8px 12px;pointer-events:none;line-height:1.35;z-index:4;text-align:left}
+#radioCall[hidden]{display:none}#radioCall b,#radioCall div>span{display:block}#radioCall b{color:#9af3dc;font-size:11px;letter-spacing:.04em}#radioCall div>span{font-size:13px}.radioMark{color:#94ffe0;font:18px monospace}
+#screen:has(#notice:not([hidden])) #radioCall{bottom:13%}
+.lapWeapons{display:flex;flex-wrap:wrap;justify-content:center;gap:5px}.lapWeapons button{min-height:42px;padding:7px 10px;font-size:13px}.resultactions:has(.lapWeapons){display:flex;flex-direction:column;align-items:center}.resultactions:has(.lapWeapons)>p{margin:4px}
+@media(max-height:470px){#radioCall{bottom:3%;padding:4px 7px;max-width:92%}#radioCall div>span{font-size:12px}.mask:has(.lapWeapons){overflow:auto;align-content:safe center}.resultbox:has(.lapWeapons) .resultstats{display:none}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}button{transition:none}}
