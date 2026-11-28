@@ -1,4 +1,4 @@
-import {Flight, UPGRADES, EFFECT_TIME} from './flight.js?v=1.8.1';
+import {Flight, UPGRADES, EFFECT_TIME} from './flight.js?v=1.9.0';
 
 export const LESSONS=[
   {id:'flight',title:'動いて撃つ',success:'正面の敵に連射が命中しました。自動連射は飛行中にも切り替えられます。'},
@@ -41,6 +41,7 @@ export class TrainingFlight extends Flight{
   // Practice uses the same ship, projectiles, gates and hit detection as a sortie.
   // Only the encounters and the cost of a failed attempt are different.
   advanceMission(){}
+  damageEquipment(){return '';}
   hurt(){
     if(this.p.inv>0)return;
     super.hurt();this.p.hp=5;

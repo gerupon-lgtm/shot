@@ -1,7 +1,7 @@
-import {drawVista, drawHero} from './art.js?v=1.8.1';
-import {ARMS,SECTORS,EFFECT_TIME} from './flight.js?v=1.8.1';
-import {flagshipHull,flagshipNode,targetCallout,sweepDisplay,cockpitGlass} from './avionics.js?v=1.8.1';
-import {sectorScenery,crownHull,archiveScene} from './spectacle.js?v=1.8.1';
+import {drawVista, drawHero} from './art.js?v=1.9.0';
+import {ARMS,SECTORS,EFFECT_TIME,ESCORT_TIME} from './flight.js?v=1.9.0';
+import {flagshipHull,flagshipNode,targetCallout,sweepDisplay,cockpitGlass} from './avionics.js?v=1.9.0';
+import {sectorScenery,crownHull,archiveScene} from './spectacle.js?v=1.9.0';
 const TAU=Math.PI*2;
 const palette=['#a09af9','#ff965b','#7ce3df','#7be7cb','#eab178'];
 const skies=[['#070b1c','#111c36','#293859'],['#120e1b','#292132','#4b3037'],['#04131d','#0c2739','#194853'],['#081322','#122e40','#205050'],['#140f23','#37263b','#694135']];
@@ -159,7 +159,7 @@ function surface(c,f,P,unit){
   }
 }
 function exitBeacon(c,f,P,unit){
-  if(!f.ark||f.t<81)return;
+  if(!f.ark||f.t<ESCORT_TIME-14)return;
   const gate=f.exitGate,q=P(gate.x,gate.z),s=unit*q.s;
   const l=P(gate.x-.24,gate.z),r=P(gate.x+.24,gate.z);
   const spread=Math.hypot(l.x-r.x,l.y-r.y),cross=Math.atan2(r.y-l.y,r.x-l.x);

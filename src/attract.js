@@ -1,12 +1,12 @@
-import {Flight} from './flight.js?v=1.8.1';
-import {archiveAnswer,GATE_LANES} from './expedition.js?v=1.8.1';
+import {Flight,FLAGSHIP_APPROACH} from './flight.js?v=1.9.0';
+import {archiveAnswer,GATE_LANES,CROWN_APPROACH} from './expedition.js?v=1.9.0';
 const steer=(d,gain)=>Math.max(-1,Math.min(1,d*gain));
 export function makeDemo(sector,view,arm){
   const f=new Flight(sector,view,arm,1,97311,null,'normal');
-  f.autoFire=true;f.gear.power=2;f.ranks[arm]=3;f.p.shield=3;
+  f.autoFire=true;f.gear.power=2;f.ranks[arm]=3;f.p.shield=2;
   // The demonstration begins at an authored checkpoint, then uses the normal flight model.
   if(sector===4||sector===0){
-    f.t=sector===4?22.99:67.99;f.raids=3;f.runeN=4;f.surfaceWave=4;f.nextWave=Infinity;
+    f.t=(sector===4?CROWN_APPROACH:FLAGSHIP_APPROACH)-.01;f.raids=4;f.runeN=4;f.surfaceWave=5;f.nextWave=Infinity;
     f.p.z=.23;f.step(1/60);
   }else if(sector===2){f.t=22;f.nextWave=22;}
   else if(sector===1){f.t=6.8;f.nextWave=8;}
@@ -26,20 +26,29 @@ export function flyDemo(d,dt){
   }else if(f.archive?.row){
     const a=f.archive;x=GATE_LANES[a.row.signs.indexOf(archiveAnswer(a))];z=.28;
   }else if(f.ark)x=f.ark.x;
-  if(!f.archive&&f.p.inv<.12){
+  else if(f.charging&&!f.archive)f.releaseCharge();
+  const crossing=f.archive?.row&&f.archive.row.z-f.p.z<.16;
+  if(f.p.inv<.12){
     const incoming=f.hostile.filter(b=>Math.abs(b.x-f.p.x)<.44&&Math.abs(b.z-f.p.z)<.24);
-    if(incoming.length){
+    const nearby=f.enemies.filter(e=>!e.dead&&!e.battery&&Math.abs(e.x-f.p.x)<.40&&Math.abs(e.z-f.p.z)<.19);
+    if(incoming.length||nearby.length){
       const aim=x;
       let best=-Infinity;
-      for(const offset of [0,-.18,.18,-.35,.35]){
-        const lane=Math.max(-.91,Math.min(.91,f.p.x+offset));
+      for(const offset of [0,-.16,.16,-.33,.33]){
+        const lane=Math.max(-.91,Math.min(.91,(crossing?aim:f.p.x)+offset));
+        if(crossing&&Math.abs(lane-aim)>.19)continue;
         let clearance=3;
         for(const bullet of incoming)for(const ahead of [.09,.24,.39]){
           const px=f.p.x+Math.sign(lane-f.p.x)*Math.min(Math.abs(lane-f.p.x),ahead*.99);
           const d=Math.hypot((px-bullet.x-bullet.vx*ahead)/.065,(f.p.z-bullet.z-bullet.vz*ahead)/.044);
           clearance=Math.min(clearance,d);
         }
-        const score=clearance-Math.abs(lane-aim)*1.7;
+        for(const enemy of nearby){
+          const dx=lane-enemy.x,dz=z-(enemy.z-enemy.speed*.3);
+          clearance=Math.min(clearance,Math.hypot(dx/.14,dz/.08));
+        }
+        const exposed=b&&['lock','fire'].includes(b.mode)&&f.fireLanes(b).some(x=>Math.abs(lane-x)<.18);
+        const score=clearance-Math.abs(lane-aim)*1.7-(exposed?6:0);
         if(score>best){best=score;x=lane;}
       }
       if(best<1.05&&f.energy>=100)f.burst();

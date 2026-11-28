@@ -1,4 +1,4 @@
-import {GATE_LANES,SIGILS} from './expedition.js?v=1.8.1';
+import {GATE_LANES,SIGILS,ARCHIVE_ROOMS} from './expedition.js?v=1.9.0';
 const tau=Math.PI*2;
 function face(c,pts,fill,edge){
   c.beginPath();pts.forEach((p,i)=>i?c.lineTo(p.x,p.y):c.moveTo(p.x,p.y));c.closePath();
@@ -110,6 +110,18 @@ export function sigil(c,id,x,y,r,color){
 export function archiveScene(c,P,f,w,h){
   const a=f.archive;if(!a)return;
   c.save();
+  // The seal opens away from the pilot, or folds shut at the rejected gate.
+  const contact=a.contact,age=contact?f.t-contact.at:1;
+  if(contact&&!contact.missed&&age<.8){
+    const u=age/.8,p=P(contact.x,contact.z),r=Math.min(w,h)*.052*p.s;
+    c.save();c.translate(p.x,p.y);c.globalAlpha=1-u;c.rotate(u*(contact.correct?.6:-.5));
+    c.strokeStyle=contact.correct?'#a1ffe3':'#ff987e';c.lineWidth=2;
+    const span=r*(contact.correct?.8+1.4*u:1.6-1.2*u);
+    for(let j=0;j<4;j++){
+      c.rotate(Math.PI/2);c.beginPath();c.moveTo(-span*.45,-span);c.lineTo(0,-span*1.2);c.lineTo(span*.45,-span);c.stroke();
+    }
+    c.restore();
+  }
   if(a.row){
     for(const [i,x] of GATE_LANES.entries()){
       const z=a.row.z,pt=(dx,dz)=>P(x+dx,z+dz),p=pt(0,0),left=pt(-.245,0),right=pt(.245,0);
@@ -127,15 +139,20 @@ export function archiveScene(c,P,f,w,h){
   c.restore();
 }
 export function drawArchiveRibbon(canvas,a){
-  const c=canvas.getContext('2d'),w=248,h=56;
-  if(canvas.width!==w){canvas.width=w;canvas.height=h;}
+  const c=canvas.getContext('2d'),w=300,h=64;
+  if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}
   c.clearRect(0,0,w,h);
-  for(let i=0;i<3;i++){
-    const done=a.room===0?i<a.step:i>2-a.step,active=i===(a.room===0?a.step:2-a.step);
-    const x=45+i*78,col=done?'#78eab7':active?'#ffd28b':'#a8b5c9';
-    c.fillStyle=active?'#493728':'#192438';c.fillRect(x-25,3,50,49);
-    c.strokeStyle=col;c.lineWidth=active?3:1;c.strokeRect(x-25,3,50,49);
-    sigil(c,a.order[i],x,27,16,col);
-    if(i<2){c.fillStyle='#b9d2c9';c.font='bold 19px sans-serif';c.textAlign='center';c.fillText(a.room?'‹':'›',x+39,33);}
+  for(const [i,marks] of a.stones.entries()){
+    const x=50+i*100,y=27;
+    c.fillStyle='#19303c';c.fillRect(x-43,2,86,50);
+    c.strokeStyle='#70948f';c.lineWidth=1.5;c.strokeRect(x-43,2,86,50);
+    if(marks.length===0){
+      c.strokeStyle='#cead83';c.setLineDash([4,4]);c.strokeRect(x-14,y-13,28,26);c.setLineDash([]);
+      c.fillStyle='#f4d4a1';c.font='bold 22px sans-serif';c.textAlign='center';c.fillText('?',x,y+8);
+    }else{
+      marks.forEach((mark,j)=>sigil(c,mark,x+(marks.length===2?(j-.5)*37:0),y,marks.length===2?14:18,'#d4eee3'));
+    }
+    const solved=ARCHIVE_ROOMS[a.room].path.indexOf(i)<a.step;
+    c.fillStyle=solved?'#8bf3c1':'#425660';c.fillRect(x-30,56,60,4);
   }
 }

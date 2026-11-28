@@ -1,10 +1,10 @@
-import {Flight, SECTORS, ARMS, VIEWS, UPGRADES, ESCORT_TIME, EFFECT_TIME, DIFFICULTIES, difficultyFor} from './flight.js?v=1.8.1';
-import {scene,extraction,failureScene,project} from './render.js?v=1.8.1';
-import {SoundEngine} from './audio.js?v=1.8.1';
-import {TrainingFlight,LESSONS} from './training.js?v=1.8.1';
-import {makeDemo,flyDemo} from './attract.js?v=1.8.1';
-import {drawArchiveRibbon} from './spectacle.js?v=1.8.1';
-import {SIGILS} from './expedition.js?v=1.8.1';
+import {Flight, SECTORS, ARMS, VIEWS, UPGRADES, FLAGSHIP_APPROACH, ESCORT_TIME, EFFECT_TIME, DIFFICULTIES, difficultyFor} from './flight.js?v=1.9.0';
+import {scene,extraction,failureScene,project} from './render.js?v=1.9.0';
+import {SoundEngine} from './audio.js?v=1.9.0';
+import {TrainingFlight,LESSONS} from './training.js?v=1.9.0';
+import {makeDemo,flyDemo} from './attract.js?v=1.9.0';
+import {drawArchiveRibbon} from './spectacle.js?v=1.9.0';
+import {SIGILS, ARCHIVE_ROOMS, CROWN_APPROACH} from './expedition.js?v=1.9.0';
 const $=q=>document.getElementById(q);
 function setText(id,value){const el=$(id);if(el.textContent!==value)el.textContent=value;}
 const drawings={
@@ -92,9 +92,11 @@ function drawDemo(dt){
 function archiveHud(f){
   const a=f.archive;$('archiveHud').hidden=!a||f.state!=='flying';
   if(!a)return;
-  const key=[a.room,a.step,...a.order].join('/');if($('inscription').dataset.pattern===key)return;$('inscription').dataset.pattern=key;
-  $('archiveRead').textContent=a.room?'第二碑文　右から読む':'第一碑文　左から読む';
-  $('inscription').setAttribute('aria-label',a.order.map(i=>SIGILS[i]).join('・')+'　解除 '+a.step+' / 3');
+  const room=ARCHIVE_ROOMS[a.room],key=[a.room,a.step,...a.stones.map(stone=>stone.join(''))].join('/');
+  if($('inscription').dataset.pattern===key)return;
+  $('inscription').dataset.pattern=key;
+  $('archiveRead').textContent=room.name+'　'+room.read;
+  $('inscription').setAttribute('aria-label',room.read+'。'+a.stones.map(s=>s.length?s.map(i=>SIGILS[i]).join('と'):'欠けた石').join('、')+'。解除 '+a.step+' / 3');
   drawArchiveRibbon($('inscription'),a);
 }
 $('routeSelect').onchange=e=>{if(!f){selected=Number(e.target.value);syncDeck();previewLoadout();}};
@@ -155,7 +157,13 @@ function syncControls(){
   $('autoFire').setAttribute('aria-pressed',String(autoFire));$('autoFire').disabled=!available;
   $('fireState').textContent=autoFire?'ON':'OFF';
   $('autoFire').title=autoFire?'自動連射を切る (F)':'自動連射を入れる (F)';
-  for(const [i,c] of [...$('powergauge').children].entries())c.classList.toggle('active',i===f.slot);
+  for(const [i,c] of [...$('powergauge').children].entries()){
+    const level=f.equipmentLevel(i),max=f.equipmentFull(i);
+    c.classList.toggle('active',i===f.slot);c.classList.toggle('capped',max);
+    const label=UPGRADES[i]+' '+level+'/2'+(max?' 上限':'');
+    if(c.title!==label){c.title=label;c.setAttribute('aria-label',label);}
+  }
+  $('activate').classList.toggle('capped',full);
 }
 const timerRows=new Map();
 function syncEffectTimes(){
@@ -192,7 +200,7 @@ function syncEffectTimes(){
 }
 function syncHud(){
   if(!f)return;
-  $('score').textContent=numeric(f.score);$('hp').innerHTML=hull();$('hp').setAttribute('aria-label','耐久 '+f.p.hp+'/5');
+  $('score').textContent=numeric(f.previousScore+f.score);$('hp').innerHTML=hull();$('hp').setAttribute('aria-label','耐久 '+f.p.hp+'/5');
   const bossFight=Boolean(f.boss),escort=Boolean(f.ark);
   archiveHud(f);
   const track=$('missionTrack');track.hidden=(isPractice()&&f.lesson.id!=='flagship')||(!escort&&!bossFight&&f.sector!==0);
@@ -210,11 +218,11 @@ function syncHud(){
     track.classList.toggle('bossTrack',true);
     $('trackFill').setAttribute('style','width:'+(sealed?b.nodeIndex/3*100:Math.max(0,b.hp/b.max*100))+'%');
   }else if(f.sector===0){
-    $('task').textContent='旗艦到達まで '+Math.max(0,Math.ceil(68-f.t))+'秒';
+    $('task').textContent='旗艦到達まで '+Math.max(0,Math.ceil(FLAGSHIP_APPROACH-f.t))+'秒';
     $('trackStart').textContent='航路';$('trackEnd').textContent='旗艦';track.classList.toggle('bossTrack',false);
-    $('trackFill').setAttribute('style','width:'+Math.min(100,f.t/68*100)+'%');
-  }else if(f.archive)$('task').textContent='封印解除 '+f.archive.step+' / 3';
-  else if(f.sector===4)$('task').textContent='環蝕機まで '+Math.max(0,Math.ceil(23-f.t))+'秒';
+    $('trackFill').setAttribute('style','width:'+Math.min(100,f.t/FLAGSHIP_APPROACH*100)+'%');
+  }else if(f.archive)$('task').textContent='書庫 '+(f.archive.room+1)+'/3　封印 '+f.archive.step+'/3';
+  else if(f.sector===4)$('task').textContent='環蝕機まで '+Math.max(0,Math.ceil(CROWN_APPROACH-f.t))+'秒';
   else $('task').textContent='炉心停止 '+f.cores+' / 3';
   const signal=f.items.some(it=>it.type==='rune');
   $('cipher').textContent=f.t<f.echoEnd?'緑の星を回収　残り'+Math.ceil(f.echoEnd-f.t)+'秒':f.secret?'中継器 3/3　通電完了':signal?'任意　電源の先の門へ　'+f.runes+'/3灯':f.runeN?'中継回路　'+f.runes+'/3灯':'S0'+(f.sector+1)+' / '+SECTORS[f.sector].en;
@@ -224,19 +232,25 @@ function syncHud(){
   const wall=f.walls.find(w=>!w.checked&&w.z>f.p.z&&w.z-f.p.z<.4);
   const nearbyTorpedo=f.ark&&f.enemies.some(e=>!e.dead&&e.kind==='torpedo');
   const tactical=wall?'斜線の壁は被弾　矢印の通過口へ':battery?.valves?.some(v=>!v.dead)&&!battery.open?'左右の冷却弁を撃って装甲を開く':battery?.kind==='core'&&battery.open&&battery.valves?.every(v=>v.dead)?'冷却停止！　中央の炉心に集中砲火':
-    f.ark&&f.t>=86?'出口が見えた　ミラが通過するまで護衛':f.ark&&f.ark.hp<5?'ミラのそばで船体を修復':nearbyTorpedo?'赤い魚雷をミラから遠いうちに撃墜':'';
+    f.ark&&f.t>=ESCORT_TIME-14?'出口が見えた　ミラが通過するまで護衛':f.ark&&f.ark.hp<5?'ミラのそばで船体を修復':nearbyTorpedo?'赤い魚雷をミラから遠いうちに撃墜':'';
   const prompt=phase==='aim'?salvo+'砲台が追尾中　射線が止まるまで引きつける':phase==='lock'?salvo+'射線固定！　帯の外へ回避':phase==='fire'?salvo+'砲撃中　帯の外を維持':phase==='vent'?'反撃！　放熱口を正面に捉えるか、溜め撃ち':'';
   $('weaponRead').textContent=(f.transformed?'遊撃形態':ARMS.find(a=>a.id===f.arm).name+' Lv.'+f.ranks[f.arm])+(f.p.shield?'　◆'+f.p.shield:'');
   $('flightView').textContent=VIEWS.find(v=>v.id===f.view).name;
   $('missionRead').textContent=f.difficulty.name+' · 周回 '+f.lap+' · '+SECTORS[f.sector].type;
   $('combo').hidden=f.streak<2;if(f.streak>=2){$('combo').textContent=f.streak+' CHAIN';$('combo').setAttribute('style','--chain:'+Math.min(100,f.comboTime/EFFECT_TIME.chain*100)+'%');}
   syncEffectTimes();
-  const archiveHint=f.archive?(f.archive.room===1&&f.archive.step===2&&!f.archive.misses?'隠し碑文「溜めた光を最後の門へ」':f.noticeTime>0&&f.archive.misses&&f.notice.includes('再試行')?f.notice:f.archive.phase==='cross'?'碑文と同じ印の門を、機体で通過':'次に通る門の印を読もう'):'';
+  const a=f.archive;
+  let archiveHint='';
+  if(a){
+    if(f.t<a.feedbackUntil)archiveHint=a.feedback;
+    else if(a.room===2&&a.step===2&&!a.misses)archiveHint='隠し碑文「溜めた光を最後の門へ」';
+    else archiveHint=ARCHIVE_ROOMS[a.room].hint;
+  }
   const hint=archiveHint|| (f.t<f.echoEnd?'緑のひし形に近づいて回収':(phase==='lock'||phase==='fire')?prompt:tactical||prompt||(f.noticeTime>0?f.notice:''));
   $('notice').hidden=!hint||paused||f.state!=='flying';$('notice').textContent=hint;
-  const hit=f.impact&&f.t-f.impact.at<.85;
+  const hit=f.impact&&f.t-f.impact.at<(f.impact.loss?1.9:.85);
   $('hitLabel').hidden=!hit||paused||isPractice()||f.state!=='flying';
-  if(hit)$('hitLabel').textContent=f.impact.shield?'シールドで吸収':'被弾　耐久 '+f.p.hp+' / 5';
+  if(hit)$('hitLabel').textContent=f.impact.shield?'シールドで吸収':f.impact.loss?'装備損傷　'+f.impact.loss:'被弾　耐久 '+f.p.hp+' / 5';
   const bossArrival=bossFight&&f.bossEntered!==null&&f.t-f.bossEntered<2.30;
   $('entryCard').classList.toggle('bossEntry',bossArrival);
   if(bossArrival){$('entrySector').textContent='BOSS BATTLE';$('entryName').textContent=f.boss.ringed?'環蝕機アステリオン':'旗艦ヴェスパー';$('entryGoal').textContent=f.boss.ringed?'回転する外環・中環・内環を破壊し、中心核を撃て':'① → ② → ③ を破壊し、中央の放熱口を開け';}
@@ -264,19 +278,19 @@ function guideBody(){
   return '<h3>まずは飛んでみる</h3><p>戦場を押し続けて連射、そのままドラッグで移動します。横置きでは左のパッドでも操縦できます。PCはZ長押しで射撃。「自動連射」（F）をONにすると、指を離しても連射します。機雷は撃つと周囲を巻き込んで連鎖します。橙の敵弾と隔壁を避け、宙域ごとの任務を達成してください。</p>'+
     '<div class="helpRow"><span>移動</span><span>WASD / 矢印<br>スマホは画面をドラッグ</span></div><div class="helpRow"><span>チャージ砲</span><span>Space長押し → 離して発射</span></div><div class="helpRow"><span>視点 / バースト / ポーズ</span><span>V / X / P</span></div>'+
     '<h3>難易度</h3><p>出撃前に選べます。Easyは敵弾が遅く、砲撃をかわす時間と反撃の隙が長め。Hardは敵弾が速く、回避と反撃の判断が早く求められます。練習飛行は全員共通です。</p>'+ 
-    '<h3>装備を育てる</h3><p>橙の「P」で次の装備が点灯します。自機のそばに出た絵と右のボタンは同じ候補です。ボタンか C キーで装着。スマホでは移動中に別の指で戦場を軽くタップしても装着できます。緑の番号チップは主砲を切り替え、同じ番号ならレベルが上がります。</p>'+
+    '<h3>装備を育てる</h3><p>橙の「P」で次の装備が点灯します。自機のそばに出た絵と右のボタンは同じ候補です。ボタンか C キーで装着。スマホでは移動中に別の指で戦場を軽くタップしても装着できます。緑の番号チップは主砲を切り替え、同じ番号ならレベルが上がります。上限の装備は灰色の鍵付きです。シールドがない状態で被弾すると、最も育った装備が1段階損傷します。装備がなければ使用中の主砲が1段階下がります。Pや同じ番号のチップで再強化できます。</p>'+
     '<div class="gearLegend">'+UPGRADES.map((n,i)=>'<span>'+icon(gearKeys[i])+n+'</span>').join('')+'</div><h3>操縦席と巨大旗艦</h3><p>操縦席は機首からの眺めです。横移動して敵を中央の照準に合わせます。左下のレーダーは上が前方、下が後方。旗艦では照準枠が示す部位を①→②→③の順に破壊し、時間内に中央装甲を3枚破壊してください。</p><h3>敵の大砲を逆手に取る</h3><p>砲台の点線は自機を追います。線が止まったら帯の外へ。砲撃が終わったら、光る放熱口を正面に0.5秒捉えると通常弾が通ります。2段階以上のチャージ砲なら一発で装甲を貫けます。無傷でかわして放熱口を壊すと、砲列の弾が消え、周囲の敵も爆発に巻き込まれます。敵弾をかすめるか、反撃を決めるとバーストが充填されます。</p>'+
     '<h3>宙域ごとの攻め方</h3><p>迎撃では金色の輪が隊長機の印です。先に撃墜すると、線でつながった僚機に爆発が伝わります。鋳造炉では青緑の点の間を抜け、炉心の左右の冷却弁を撃ってください。両方を壊すと装甲が5秒間開きます。護衛ではミラへ向かう赤い魚雷を遠くで落とすと盾を1枚獲得します。盾は2枚までで、1枚につき攻撃を1回防ぎます。</p>'+
     '<h3>地上への投弾</h3><p>地上砲座や燃料庫が接近すると自機の前に丸い照準が出ます。施設に重なって金色になったら連射で投弾。燃料庫に命中すると隣の砲座やレーダーも誘爆します。</p>'+ 
     '<h3>レーダー送信と遊撃形態</h3><p>アンテナが現れてから送信まで6秒。その前にレーダー基地を爆撃して壊すと翼が開き、12秒間、左右それぞれで近くの敵を1機ずつ照準します。水色の点線が射程です。枠が付いた敵は、機首を向け直さず後方にも撃てます。射撃を押すか自動連射をONにして、敵の間へ飛び込んでください。チャージ砲と地上への投弾も使えます。送信されると敵機が8秒間速射します。その間に送信元を壊せば解除できます。</p>'+
-    '<h3>探査宙域</h3><p>鏡潮の書庫では、碑文を読み、同じ絵の門の中央に機体を通します。第二書庫は右から読みます。失敗した列はもう一度現れます。環蝕の天蓋では、外環・中環・内環の回転軸を順に撃ち、中心核を狙ってください。どちらもデッキで最初から選べます。</p>'+
+    '<h3>探査宙域</h3><p>碑文には月・翼・星の3種類の印があります。第一書庫は左から、第二は右から読み、欠けた石には残る1種類を補います。第三は各石に刻まれていない印を、中央→左→右の順に選びます。門の中央を通ると判定。別の門なら今の書庫の一手目へ、門に入らなければその一手をやり直します。第一・第二書庫を一度も間違えずに抜けると耐久が1回復します。環蝕の天蓋では、外環・中環・内環の回転軸を順に撃ち、中心核を狙ってください。どちらもデッキで最初から選べます。</p>'+
     '<h3>隔壁</h3><p>背景の岩壁や地上施設には、機体が重なっても通れます。赤橙の斜線が入った隔壁に触れると被弾します。緑の矢印と「通過口」のある隙間に機体の中心を合わせてください。</p>'+
     '<h3>任意の中継回路</h3><p>「電源」から伸びる線をたどり、つながっている門に機体を通してください。3灯点けば星図を解読。8秒間だけ、敵弾が近づいて回収できる緑の星に変わります。ほかの門を選んでも、次の回路で続きを狙えます。</p>'+
     '<p class="note">視点は自由に変更できます。スマホでは片方の指で画面をドラッグしながら、もう片方で下のボタンを操作できます。</p>';
 }
 function recordsBody(){
   return '<h3>'+difficulty.name+' の航行記録</h3>'+SECTORS.map((s,i)=>{const r=rec(i);return '<div class="recrow"><div><strong>'+s.name+'</strong><small>'+s.type+' · '+(r.mirrorWing?'隠し装備・反照翼発見':r.secret?'星図解読済み':i===4?'環蝕機決戦':'星図未解読')+'</small></div><span>'+numeric(r.best)+'<br>'+(r.lap?'周回 '+r.lap+' クリア':'未クリア')+'</span></div>';}).join('')+
-    '<p class="note">同じ難易度で基本の3宙域をクリアすると次の周回が開きます。スコア・クリア・発見は難易度ごとに、このブラウザーに保存されます。</p>'+(!savedOK?'<p class="storageNote">このブラウザーでは記録を保存できません。</p>':'');
+    '<p class="note">クリア後は装備と合計スコアを引き継ぎ、耐久を1回復して次の宙域へ進みます。第5宙域の次は第1宙域です。同じ難易度で基本の3宙域をクリアすると次の周回が開きます。スコア・クリア・発見は難易度ごとに、このブラウザーに保存されます。</p>'+(!savedOK?'<p class="storageNote">このブラウザーでは記録を保存できません。</p>':'');
 }
 function showDialog(name){
   if(name==='deck'){if($('dialog').open)$('dialog').close();return;}
@@ -313,7 +327,7 @@ function installHelp(){
   return '<p>'+(standalone?'ホーム画面から起動しています。':apple?'共有メニューを開き「ホーム画面に追加」を選んでください。':'ブラウザーのメニューから「アプリをインストール」または「ホーム画面に追加」を選べます。対応ブラウザーで利用できます。')+'</p><p id="offlineState">'+(offlineReady?'オフライン起動の準備ができました。':navigator.serviceWorker?'初回のオフライン準備には接続が必要です。':'このブラウザーではオフライン保存を利用できません。')+'</p>';
 }
 if('serviceWorker' in navigator&&['https:','http:'].includes(location.protocol)){
-  navigator.serviceWorker.register(document.documentElement.dataset.worker+'?v=1.8.1',{updateViaCache:'none'}).then(()=>navigator.serviceWorker.ready).then(()=>{
+  navigator.serviceWorker.register(document.documentElement.dataset.worker+'?v=1.9.0',{updateViaCache:'none'}).then(()=>navigator.serviceWorker.ready).then(()=>{
     offlineReady=true;if(dialogPage==='install'&&$('offlineState'))$('offlineState').textContent='オフライン起動の準備ができました。';
   }).catch(()=>{});
 }
@@ -381,11 +395,11 @@ function activeUI(on){
 }
 function start(i=selected,carry=null){
   stopPreview();sound.setPlaying(false);const unlocked=sound.unlock();keys.clear();drag=null;selected=i;tracked=false;paused=false;acc=0;last=performance.now();
-  const routeSeed=(i+1)*73856093 + lap*19349663;
+  const routeSeed=i===3?Math.floor(Math.random()*0x100000000):(i+1)*73856093+lap*19349663;
   f=new Flight(i,carry?.view||view,carry?.arm||arm,lap,routeSeed,carry,difficulty.id);f.autoFire=autoFire;resetStick();activeUI(true);
   f.popup(autoFire?'自動連射 ON':touch()?'押して連射、そのままドラッグで移動':'Z長押しで連射 · Fで自動連射',3.4);
   $('entrySector').textContent='SECTOR 0'+(i+1)+' / '+SECTORS[i].en+' · '+f.difficulty.name;$('entryName').textContent=SECTORS[i].name;
-  $('entryGoal').textContent=['隊長機を狙い、旗艦を撃破','冷却弁を撃ち、炉心3基を停止','ミラが出口を通るまで約95秒、船体を守れ','碑文と同じ印の門を順にくぐれ','三重環の回転軸を破壊し、中心核を狙え'][i];
+  $('entryGoal').textContent=['隊長機を狙い、旗艦を撃破','冷却弁を撃ち、炉心3基を停止','ミラが出口を通るまで約'+ESCORT_TIME+'秒、船体を守れ','欠けた石の印を読み、三つの書庫を突破せよ','三重環の回転軸を破壊し、中心核を狙え'][i];
   if(sound.ctx)sound.stopVoices(sound.fx);sound.setLevel(i,false);sound.setView(f.view);
   const sortie=f,begin=()=>{if(f===sortie&&live())sound.startRoute();};
   if(sound.ctx?.state==='running')begin();else unlocked.then(begin);
@@ -433,16 +447,15 @@ function end(){
   const impact=f.endPoint||f.p;
   $('mask').classList.toggle('aboveWreck',!clear&&project(f.view,impact.x,impact.z,1,1,f.p).y>.52);
   $('resultTag').textContent=clear?['FLAGSHIP DESTROYED','REACTORS OFFLINE','CONVOY ARRIVED','ARCHIVE DECODED','ECLIPSE BROKEN'][f.sector]:'GAME OVER';$('resultTitle').textContent=clear?'任務達成':'作戦終了';$('resultInfo').textContent=f.reason;
-  $('resultStats').innerHTML='<span>'+f.difficulty.name+'</span><span>SCORE '+numeric(f.score)+'</span><span>反撃 '+f.counters+'回</span><span>'+f.bestCombo+' CHAIN</span>'+(f.secret?'<span>星図解読</span>':'');
+  $('resultStats').innerHTML='<span>'+f.difficulty.name+'</span><span>宙域 '+numeric(f.score)+'</span><span>通算 '+numeric(f.previousScore+f.score)+'</span><span>反撃 '+f.counters+'回</span><span>'+f.bestCombo+' CHAIN</span>'+(f.secret?'<span>星図解読</span>':'');
   $('resultActions').replaceChildren();
   if(clear){
-    const all=unlockLap()>lap;
-    const next=f.sector>=3?(f.sector===3?4:0):f.sector<2?f.sector+1:all?0:SECTORS.slice(0,3).findIndex((s,i)=>(rec(i).lap||0)<lap);
-    const carry={arm:f.arm,view:f.view,gear:f.gear,ranks:f.ranks,shield:f.p.shield,slot:f.slot,energy:f.energy,mirrorWing:f.mirrorWing};
-    const newLap=f.sector===2&&all;
-    const go=()=>{if(!departure)return;if(f.sector===4){toDeck();return;}if(newLap)lap++;start(next,carry);};
-    departure={time:0,next:f.sector===4?'フライトデッキ':SECTORS[next].name,go};action(f.sector===4?'帰投する':'すぐに出発',go,true);
-    $('resultTitle').textContent=['旗艦撃破！　ステージクリア','炉心停止！　ステージクリア',newLap?'ミラ脱出！　基本3宙域クリア':'ミラ脱出！　ステージクリア','鏡潮の書庫　解読完了','環蝕機撃破！　天蓋突破'][f.sector];
+    const next=(f.sector+1)%SECTORS.length,carry=f.nextSortie();
+    const newLap=next===0&&unlockLap()>lap;
+    const go=()=>{if(!departure)return;if(newLap)lap++;start(next,carry);};
+    departure={time:0,next:(newLap?'周回 '+(lap+1)+'　':'')+SECTORS[next].name,go};
+    action('次の宙域へ',go,true);
+    $('resultTitle').textContent=['旗艦撃破！　ステージクリア','炉心停止！　ステージクリア','ミラ脱出！　ステージクリア','鏡潮の書庫　解読完了','環蝕機撃破！　天蓋突破'][f.sector];
   }else if(isPractice())action('もう一度練習',()=>startPractice(f.index),true);
   else action('再出撃',()=>start(f.sector),true);
   if(f.escaped)$('resultTitle').textContent='時間切れ　旗艦離脱';

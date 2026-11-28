@@ -1,19 +1,21 @@
-import {advanceExpedition,startArchive} from './expedition.js?v=1.8.1';
-export const VERSION = '1.8.1';
+import {advanceExpedition,startArchive} from './expedition.js?v=1.9.0';
+export const VERSION = '1.9.0';
 export const DIFFICULTIES = [
   {id:'easy',name:'Easy',fireRate:.72,projectileSpeed:.80,lockTime:1.40,openingTime:1.30,escapeTime:95},
   {id:'normal',name:'Normal',fireRate:1,projectileSpeed:1,lockTime:1,openingTime:1,escapeTime:75},
   {id:'hard',name:'Hard',fireRate:1.30,projectileSpeed:1.18,lockTime:.80,openingTime:.84,escapeTime:60}
 ];
 export function difficultyFor(id){return DIFFICULTIES.find(level=>level.id===id)||DIFFICULTIES[1];}
-export const ESCORT_TIME = 95;
+export const ESCORT_TIME = 112;
+export const FLAGSHIP_APPROACH=86;
+const CORE_APPROACH=[10,42,76];
 export const SWEEP_RANGE={x:.75,z:.48};
 export const EFFECT_TIME = {form:12, scan:6, alert:8, stars:8, chain:2.35};
 export const SECTORS = [
   {id:'vesper-ring', name:'紫環の外縁', en:'VESPER RING', type:'迎撃', goal:'金色の隊長機を先に落とすと、僚機が連鎖爆発。敵編隊を突破して旗艦ヴェスパーへ。', color:'#9c97ff'},
   {id:'cinder-forge', name:'熔星の鋳造炉', en:'CINDER FORGE', type:'施設攻略', goal:'隔壁の切れ目を抜けて炉心3基を停止。左右の冷却弁を撃てば、装甲をこじ開けられる。', color:'#ffa369'},
-  {id:'azure-vault', name:'蒼晶の回廊', en:'AZURE VAULT', type:'護衛', goal:'ミラが約95秒で出口ゲートに到達する。船体を守り、ゲート通過を見届けよう。', color:'#79eee3'},
-  {id:'mirror-archive',name:'鏡潮の書庫',en:'MIRROR ARCHIVE',type:'碑文解読',goal:'碑文の絵を読み、同じ印の門をくぐる。鏡に映る第二書庫で順序が反転する。',color:'#7ef5d9'},
+  {id:'azure-vault', name:'蒼晶の回廊', en:'AZURE VAULT', type:'護衛', goal:'ミラが約'+ESCORT_TIME+'秒で出口ゲートに到達する。船体を守り、ゲート通過を見届けよう。', color:'#79eee3'},
+  {id:'mirror-archive',name:'鏡潮の書庫',en:'MIRROR ARCHIVE',type:'碑文解読',goal:'三つの書庫を突破する。欠けた印、鏡文字、二つの影を読み解き、守備隊をかわして門を選ぼう。',color:'#7ef5d9'},
   {id:'eclipse-crown',name:'環蝕の天蓋',en:'ECLIPSE CROWN',type:'超大型決戦',goal:'軌道都市を抜け、三重の環をまとう環蝕機アステリオンと決戦。',color:'#ffb56d'}
 ];
 export const VIEWS = [
@@ -28,6 +30,7 @@ export const ARMS = [
   {id:'seek', name:'シーカー', en:'SEEKER', detail:'敵を追う双発弾。回避や護衛に集中できる。'}
 ];
 export const UPGRADES = ['加速','ミサイル','主砲強化','分身機','シールド'];
+const GEAR_FIELDS=['speed','missile','power','option'];
 const clamp = (n,l,h)=>Math.max(l,Math.min(h,n));
 const near = (a,b,x,z)=>Math.abs(a.x-b.x)<x && Math.abs(a.z-b.z)<z;
 function random(seed) {
@@ -40,7 +43,8 @@ export class Flight {
     this.sector=sector; this.view=view; this.arm=arm; this.lap=lap;
     this.rng=random(seed);this.fxRng=random(seed^5003);this.runeRng=random(seed^0x6b77);
     this.t=0; this.frame=0;this.bank=0; this.state='flying'; this.id=0;
-    this.p={x:0,z:.20,hp:5,inv:2.3,invSpan:2.3,shield:carry?.shield||0};
+    this.previousScore=carry?.score??0;
+    this.p={x:0,z:.20,hp:Math.min(5,(carry?.hp??5)+1),inv:2.3,invSpan:2.3,shield:carry?.shield||0};
     this.gear={speed:0,missile:0,power:0,option:0,...carry?.gear};
     this.slot=carry?.slot??-1; this.cool=0;this.energy=carry?.energy??0;this.burstFx=0;this.fire=0;this.missile=0;
     this.armor=null;this.raids=0;this.hitsTaken=0;this.burstsUsed=0;this.counters=0;this.grazes=0;this.counterFx=0;
@@ -55,7 +59,7 @@ export class Flight {
     this.lastEquip=null;this.formEnd=sector===4&&carry?.mirrorWing?EFFECT_TIME.form:0;this.alertEnd=0;this.alertSource=null;this.links=[];
     this.ground=[];this.bombs=[];this.surfaceWave=0;this.bombReady=0;
     this.bossEntered=null;
-    if(sector===1)this.nextCore=7;
+    if(sector===1)this.nextCore=CORE_APPROACH[0];
     if(sector===3)startArchive(this);
     this.torpedoWaves=0;
     this.events=[];this.notice='';this.noticeTime=0;this.popup('自動射撃開始',2);
@@ -86,14 +90,16 @@ export class Flight {
     if(this.arm===id)this.ranks[id]=Math.min(4,this.ranks[id]+1);
     this.arm=id;const weapon=ARMS.find(a=>a.id===id);this.popup(weapon.name+' Lv.'+this.ranks[id],2.2);this.event('pickup');
   }
-  equipmentFull(){
-    return this.slot===4?this.p.shield>=2:this.gear[['speed','missile','power','option'][this.slot]]>=2;
+  equipmentLevel(slot){return slot===4?this.p.shield:this.gear[GEAR_FIELDS[slot]]??0;}
+  equipmentFull(slot=this.slot){return this.equipmentLevel(slot)>=2;}
+  nextSortie(){
+    return {arm:this.arm,view:this.view,gear:{...this.gear},ranks:{...this.ranks},hp:this.p.hp,
+      shield:this.p.shield,slot:this.slot,energy:this.energy,mirrorWing:this.mirrorWing,score:this.previousScore+this.score};
   }
   upgrade(){
     if(this.state!=='flying'||this.slot<0)return false;
-    const field=['speed','missile','power','option'][this.slot];
-    if(field && this.gear[field]>=2){this.popup('装備済み · 次のカプセルで選択を進めよう',2);return false;}
-    if(this.slot===4 && this.p.shield>=2){this.popup('シールド充填済み',2);return false;}
+    const field=GEAR_FIELDS[this.slot];
+    if(this.equipmentFull()){this.popup('装備上限 · 次のカプセルで選択を進めよう',2);return false;}
     if(field)this.gear[field]++;else this.p.shield=2;
     this.lastEquip={slot:this.slot,at:this.t};this.popup(UPGRADES[this.slot]+' 装備',2);this.slot=-1;this.event('pickup');return true;
   }
@@ -215,6 +221,10 @@ export class Flight {
       const gap=(n+this.lap)%4;
       for(let k=0;k<4;k++)if(k!==gap)this.spawn('mine',(k-1.5)*.41,1+Math.abs(gap-k)*.045,{speed:.095});
       if(n%2)this.spawn('gun',(gap-1.5)*.41,1.13);
+      if(this.cores>0&&n%3===2){
+        for(const x of [-.75,.75])this.spawn('wing',x,1.04,{pattern:'cross'});
+        this.popup('迎撃機が交差　機雷の誘爆を狙え',2.5);
+      }
       this.nextWave=this.t+6;return;
     }
     if(this.sector===2){
@@ -335,10 +345,34 @@ export class Flight {
     const dx=target.x-e.x,dz=target.z-e.z,mag=Math.hypot(dx*.58,dz)||1,rate=.295+.018*Math.min(6,this.lap-1),speed=this.difficulty.projectileSpeed;
     this.hostile.push({x:e.x,z:e.z-.02,vx:(dx/mag*rate+spread)*speed,vz:dz/mag*rate*speed,life:7});
   }
+  damageEquipment(){
+    // On a tie, lose an offensive module before propulsion.
+    let slot=-1;
+    for(const candidate of [3,2,1,0]){
+      if(this.equipmentLevel(candidate)>this.equipmentLevel(slot))slot=candidate;
+    }
+    if(slot>=0){
+      const level=--this.gear[GEAR_FIELDS[slot]];
+      return UPGRADES[slot]+(level?' Lv.'+level:' 解除');
+    }
+    if(this.ranks[this.arm]>1){
+      const level=--this.ranks[this.arm];
+      return ARMS.find(a=>a.id===this.arm).name+' Lv.'+level;
+    }
+    return '';
+  }
   hurt(){
     if(this.p.inv>0||this.state!=='flying')return;
     this.impact={x:this.p.x,z:this.p.z,at:this.t,shield:this.p.shield>0};
-    this.hitsTaken++;if(this.p.shield)this.p.shield--;else{this.p.hp--;this.damage++;}
+    this.hitsTaken++;
+    if(this.p.shield)this.p.shield--;
+    else{
+      this.p.hp--;this.damage++;
+      if(this.p.hp>0){
+        this.impact.loss=this.damageEquipment();
+        if(this.impact.loss)this.lastEquip=null;
+      }
+    }
     this.p.inv=this.p.invSpan=1.7;this.streak=0;this.emit(this.p.x,this.p.z,'#9bfff1',14);this.event('damage');
     if(this.p.hp<=0)this.finish(false,'自機の耐久が尽きた');
   }
@@ -386,7 +420,7 @@ export class Flight {
       this.popup('魚雷を早期撃墜　ミラの盾 '+this.ark.guard+'/2',2);this.event('guard');
     }
     if(e.kind==='boss'){this.finish(true,e.ringed?'環蝕機アステリオン撃破':'旗艦ヴェスパー撃破');return;}
-    if(e.kind==='core'){this.cores++;this.nextCore=this.t+10;this.capsule(e.x,e.z);
+    if(e.kind==='core'){this.cores++;this.nextCore=Math.max(this.t+14,CORE_APPROACH[this.cores]??Infinity);this.capsule(e.x,e.z);
       if(this.cores===3)this.finish(true,'3基の炉心を停止');else this.popup('炉心停止 '+this.cores+' / 3',2.6);return;}
     if(this.kills%7===3||e.kind==='hunter'&&this.kills%2===0){
       const id=this.kills%3===0?ARMS[(Math.floor(this.kills/7)+this.sector)%3].id:this.arm;
@@ -409,13 +443,13 @@ export class Flight {
   advanceMission(dt){
     if(this.sector>=3){advanceExpedition(this,dt);return;}
     const p=this.p;
-    const bossTime=68;
-    const groundTimes=[[3,22,40,55],[1,12,26,40,56],[8,30,52,72]][this.sector];
+    const bossTime=FLAGSHIP_APPROACH;
+    const groundTimes=[[3,22,40,55,71],[1,16,34,54,69],[8,30,52,74,92]][this.sector];
     if(this.surfaceWave<groundTimes.length&&this.t>=groundTimes[this.surfaceWave])this.surfaceSite();
-    if(this.t>=this.nextWave && !(this.sector===0&&this.t>bossTime-4)&&!(this.ark&&this.t>87))this.formation();
-    if(this.sector===1&&this.wallN<6 && this.t>3+this.wallN*10)this.addWall();
+    if(this.t>=this.nextWave && !(this.sector===0&&this.t>bossTime-4)&&!(this.ark&&this.t>ESCORT_TIME-8))this.formation();
+    if(this.sector===1&&this.wallN<8 && this.t>3+this.wallN*10)this.addWall();
     if(!this.secret&&this.runeN<4 && this.t>14+this.runeN*12)this.runeGate();
-    const raids=this.sector===0?[8,31,49]:[];
+    const raids=this.sector===0?[8,31,49,68]:[];
     if(this.raids<raids.length&&this.t>=raids[this.raids]&&!this.armor&&!this.boss){
       this.deployBattery('gun',this.raids%2?.46:-.46,1.04);this.raids++;
     }
@@ -434,9 +468,9 @@ export class Flight {
       a.z=(.37+Math.sin(this.t*.2)*.035)*(1-lane)+gate.z*lane;
       a.inv=Math.max(0,a.inv-dt);
       if(near(a,p,.24,.14))a.hp=Math.min(a.max,a.hp+dt*.23);
-      if(!this.finalBeat&&this.t>=67){this.finalBeat=true;this.event('boss');this.popup('輸送船が最終航路へ · 追撃機接近',4);}
-      if(this.finalBeat&&this.t<87 && this.frame%240===0)this.spawn('hunter',this.rng()*1.5-.75,1.07);
-      const ambush=[4,17,31,45,60,74,85];
+      if(!this.finalBeat&&this.t>=ESCORT_TIME-28){this.finalBeat=true;this.event('boss');this.popup('輸送船が最終航路へ · 追撃機接近',4);}
+      if(this.finalBeat&&this.t<ESCORT_TIME-8 && this.frame%240===0)this.spawn('hunter',this.rng()*1.5-.75,1.07);
+      const ambush=[4,17,31,45,60,74,89,102];
       if(this.torpedoWaves<ambush.length&&this.t>=ambush[this.torpedoWaves]){
         const side=this.torpedoWaves++%2===0?-1:1;
         for(const i of [0,1,2])this.spawn('torpedo',side*(.92-i*.20),.91+i*.045,{speed:.185*this.difficulty.projectileSpeed});

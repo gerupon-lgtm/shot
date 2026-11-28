@@ -1,61 +1,102 @@
 export const SIGILS=['月','翼','星'];
 export const GATE_LANES=[-.64,0,.64];
+export const CROWN_APPROACH=50;
+export const ARCHIVE_ROOMS=[
+  {name:'欠けた石板',path:[0,1,2],read:'左 → 中 → 右',hint:'月・翼・星は各1枚。欠けた石の印を推理'},
+  {name:'鏡文字の間',path:[2,1,0],read:'右 → 中 → 左',hint:'鏡文字は右から。欠けた印も数えて読む'},
+  {name:'双影の間',path:[1,0,2],read:'中 → 左 → 右',hint:'各石にない印を選ぶ。中央、左、右の順'}
+];
+function shuffle(f){
+  const marks=[0,1,2];
+  for(let i=2;i>0;i--){const j=Math.floor(f.runeRng()*(i+1));[marks[i],marks[j]]=[marks[j],marks[i]];}
+  return marks;
+}
+function enterRoom(f,room){
+  const order=shuffle(f),blank=Math.floor(f.runeRng()*3);
+  // In the last vault both engravings are evidence. Each missing sign is unique per stone.
+  const stones=order.map((sign,i)=>room===2?shuffle(f).filter(mark=>mark!==sign):i===blank?[]:[sign]);
+  Object.assign(f.archive,{room,order,stones,step:0,bestStep:0,missesAtEntry:f.archive.misses,row:null,phase:'read',until:f.t+(room===0?6.2:8)});
+}
 
 export function startArchive(f){
-  const first=Math.floor(f.runeRng()*3),direction=f.runeRng()<.5?1:2;
-  f.archive={room:0,step:0,misses:0,phase:'read',until:f.t+5.2,
-    order:[first,(first+direction)%3,(first+2*direction)%3],row:null,serial:0};
+  f.archive={misses:0,serial:0,feedback:'',feedbackUntil:0};
+  enterRoom(f,0);
 }
-export function archiveAnswer(a){return a.order[a.room===0?a.step:2-a.step];}
-function nextRoom(f){
-  const a=f.archive;
-  a.room++;a.step=0;a.order=[a.order[1],a.order[2],a.order[0]];
-  a.phase='read';a.until=f.t+5.2;f.chargeBurst(25);
-  f.popup('第二書庫　鏡文字は最後から読む',4);
+export function archiveAnswer(a){return a.order[ARCHIVE_ROOMS[a.room].path[a.step]];}
+function signal(f,text,seconds){
+  f.archive.feedback=text;f.archive.feedbackUntil=f.t+seconds;
 }
 function sendGates(f){
-  const a=f.archive,shift=(a.serial+f.lap+a.room)%3;
+  const a=f.archive;
+  a.row={z:1.06,signs:shuffle(f)};
   a.serial++;
-  a.row={z:1.06,signs:[shift,(shift+1)%3,(shift+2)%3]};a.phase='cross';
+  a.phase='cross';
+  const side=a.serial%2?-1:1;
+  const hard=f.difficulty.id==='hard',easy=f.difficulty.id==='easy';
+  const pattern=['v','cross','curve'][(a.step+a.room)%3];
+  const count=easy?2:hard?4:3;
+  for(let i=0;i<count;i++){
+    const x=side*(i%2?-.78:.80-i*.13);
+    f.spawn(i===0&&a.room>0?'gun':'wing',x,.94+i*.055,
+      {pattern,speed:.105+(i%2)*.018,shot:.85+i*.38});
+  }
+}
+function passage(f){
+  const a=f.archive,side=a.room===0?-1:1;
+  const leader=f.spawn('wing',side*.42,.91,{leader:true,hp:3,pattern:'cross'});
+  for(const dx of [-.22,.22])f.spawn('scout',leader.x+dx,1.01,{command:leader,pattern:'cross'});
+  a.phase='passage';a.until=f.t+7;
+  const repaired=a.misses===a.missesAtEntry&&f.p.hp<5;
+  if(repaired)f.p.hp++;
+  signal(f,(repaired?'完全解読・耐久＋1':'書庫開放！')+'　金色の隊長機を狙え',5.5);
+  f.chargeBurst(25);f.event('break');
 }
 function archiveRun(f,dt){
-  if(!f.archive)startArchive(f);
   const a=f.archive;
-  if(f.t>=f.nextWave){
-    const x=f.wave++%2?.79:-.79;
-    for(let j=0;j<2;j++)f.spawn('wing',x-j*Math.sign(x)*.20,1.05+j*.12,{pattern:'v',speed:.12});
-    f.nextWave=f.t+(a.room?6.7:8.2);
+  if(a.phase==='passage'){
+    if(f.t>=a.until){enterRoom(f,a.room+1);if(a.room===2){f.finalBeat=true;f.event('boss');}}
+    return;
   }
   if(a.phase!=='cross'){
     if(f.t>=a.until)sendGates(f);
     return;
   }
-  a.row.z-=dt*.147;
+  a.row.z-=dt*.123;
   if(a.row.z>f.p.z+.025)return;
   const slot=GATE_LANES.findIndex(x=>Math.abs(x-f.p.x)<.25);
   const correct=slot>=0&&a.row.signs[slot]===archiveAnswer(a);
+  a.contact={x:slot<0?f.p.x:GATE_LANES[slot],z:a.row.z,at:f.t,correct,missed:slot<0};
   a.row=null;
   if(correct){
-    a.step++;f.event('gate');f.score+=350;f.emit(f.p.x,f.p.z,'#aaffde',18);f.chargeBurst(9);
+    a.step++;f.event('gate');f.emit(f.p.x,f.p.z,'#aaffde',18);
+    if(a.step>a.bestStep){a.bestStep=a.step;f.score+=350;f.chargeBurst(9);}
     if(a.step===3){
-      if(a.room===1){
+      if(a.room===ARCHIVE_ROOMS.length-1){
         f.secret=true;f.mirrorWing=a.misses===0&&f.charging&&f.charge>=.85;
         if(f.mirrorWing){f.score+=2400;f.emit(f.p.x,f.p.z,'#ffdb9a',36);}
-        f.finish(true,f.mirrorWing?'反照翼を発見！　次の宙域へ遊撃形態で突入':'二つの碑文を解読し、星図書庫を開放');return;
+        f.finish(true,f.mirrorWing?'反照翼を発見！　次の宙域へ遊撃形態で突入':'三つの碑文を解読し、星図書庫を開放');return;
       }
-      nextRoom(f);return;
+      passage(f);return;
     }
-    f.popup('封印解除　'+a.step+' / 3',1.5);
+    signal(f,'封印解除　'+a.step+' / 3',1.6);
   }else{
-    a.misses++;f.event('deflect');f.popup(slot<0?'門の中央を通ろう　同じ封印を再試行':'鏡面が巻き戻った　同じ封印を再試行',2.2);
+    a.misses++;f.event('deflect');
+    if(slot>=0)a.step=0;
+    signal(f,slot<0?'門を通過できず　同じ一手をもう一度':'違う印！　この書庫の一手目へ',3);
   }
-  a.phase='read';a.until=f.t+(correct?1.15:2.8);
+  a.phase='read';a.until=f.t+(correct?1.85:3.5);
 }
 function ringRun(f){
   if(!f.boss){
-    if(f.t>=f.nextWave&&f.t<19)f.formation();
-    if(f.surfaceWave===0&&f.t>3)f.surfaceSite();
-    if(f.t<23)return;
+    if(!f.armor&&f.t>=f.nextWave&&f.t<CROWN_APPROACH-5)f.formation();
+    if(f.armor)f.nextWave=f.t+3;
+    if(f.surfaceWave<2&&f.t>=[3,24][f.surfaceWave])f.surfaceSite();
+    if(f.raids===0&&f.t>=23&&f.t<CROWN_APPROACH-4){
+      f.raids++;f.deployBattery('gun',-.42,1.04);
+      f.popup('環状防衛線　主砲をかわして放熱口を狙え',3);
+    }
+    if(f.t<CROWN_APPROACH)return;
+    if(f.armor){f.armor.dead=true;f.armor=null;}
     const b=f.boss=f.deployBattery('boss',0,1.11);
     b.ringed=true;b.salvoAt=f.t+5.4;b.salvo=0;
     f.bossEntered=f.t;f.finalBeat=true;f.event('boss');
