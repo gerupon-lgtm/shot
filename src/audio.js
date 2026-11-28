@@ -1,5 +1,5 @@
-import {MUSIC,OPENING_MUSIC} from './music.js?v=3.4.0';
-import {instrumentBank} from './instruments.js?v=3.4.0';
+import {MUSIC,OPENING_MUSIC} from './music.js?v=3.4.1';
+import {instrumentBank} from './instruments.js?v=3.4.1';
 const VIEW_FILTER = { orbit: 12200, dive: 9700, flank: 13400, cockpit: 10800 };
 const hz = midi => 440 * 2 ** ((midi - 69) / 12);
 function glide(param, target, now, rate = .025) {
@@ -128,7 +128,7 @@ export class SoundEngine {
 
   setLevel(index, boss=false) {
     if (boss) { this.pendingClimax=true; return; }
-    this.silenceCue();this.musicEntry=0;this.previewSolo=false;this.previewStopStep=null;
+    this.silenceCue();this.musicEntry=0;this.previewSolo=false;this.previewRide=false;this.previewStopStep=null;
     this.level=index;this.opening=false;this.sceneTone='';this.liftBeat=null; this.step=0; this.boss=false; this.pendingClimax=false;this.lastSignal=-Infinity;
     if(this.ctx){this.stopVoices();this.nextBeat=this.ctx.currentTime+.035;}
   }
@@ -175,6 +175,7 @@ export class SoundEngine {
   voice({ at, dur, amp, bus, type = 'sine', from, to, pan = 0, noise, cutoff, attack = .005, hold = 0, release = .09 }) {
     const ctx = this.ctx;
     if (!ctx || this.voices.size >= 80 || dur <= 0) return;
+    if(this.previewRide&&bus===this.music&&!type.startsWith('ride'))return;
     const instrument=this.bank?.[type];
     const isKey=type==='piano'||type==='pianoFirm';
     const end = at + dur + (isKey ? .115 : 0);
@@ -278,7 +279,13 @@ export class SoundEngine {
     if(intense&&n===0&&bar%4===0)drum('crash',.30,1.45,.32);
     if(!intro&&n%2===0||intro&&(n===2||n===10)){
       const accent=n%4===0,ride=intense||!heavy&&!intro&&bar%4>=2;
-      drum(ride?(accent?'rideEdge':'ride'):(accent?'kitHat':'hatTip'),accent?.24:.15,ride?.83:n===10?.20:.10,ride?.38:-.26,n%4===2?.007:0);
+      if(ride){
+        const alternate=(Math.floor(n/4)+bar)%3===1;
+        const stroke=accent?(alternate?'rideEdgeAlt':'rideEdge'):(alternate?'rideAlt':'ride');
+        drum(stroke,accent?.19:.124,1.12,.38,accent?0:.007);
+      }else{
+        drum(accent?'kitHat':'hatTip',accent?.24:.15,n===10?.20:.10,-.26,n%4===2?.007:0);
+      }
     }
     if(this.liftBeat!=null&&step>=this.liftBeat&&n%4===0){this.liftBeat=null;drum('crash',.35,1.24,.35);}
   }

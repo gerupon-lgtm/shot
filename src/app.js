@@ -1,14 +1,14 @@
-import {Flight, SECTORS, ARMS, VIEWS, UPGRADES, FLAGSHIP_APPROACH, ESCORT_TIME, EFFECT_TIME, DIFFICULTIES, difficultyFor} from './flight.js?v=3.4.0';
-import {scene,extraction,failureScene,project} from './render.js?v=3.4.0';
-import {dragTarget} from './geometry.js?v=3.4.0';
-import {SoundEngine} from './audio.js?v=3.4.0';
-import {TrainingFlight,LESSONS} from './training.js?v=3.4.0';
-import {makeDemo,flyDemo} from './attract.js?v=3.4.0';
-import {drawArchiveRibbon} from './spectacle.js?v=3.4.0';
-import {SIGILS, ARCHIVE_ROOMS, CROWN_APPROACH, archiveStoneIndex} from './expedition.js?v=3.4.0';
-import {OPERATIONS,TIDE_LENGTH,AID_SECONDS,DECK,TIDE,RAIL,nextLeg,phaseOf,operationOf} from './campaign.js?v=3.4.0';
-import {flightSnapshot,restoreFlight,putEntry} from './logbook.js?v=3.4.0';
-import {MUSIC} from './music.js?v=3.4.0';
+import {Flight, SECTORS, ARMS, VIEWS, UPGRADES, FLAGSHIP_APPROACH, ESCORT_TIME, EFFECT_TIME, DIFFICULTIES, difficultyFor} from './flight.js?v=3.4.1';
+import {scene,extraction,failureScene,project} from './render.js?v=3.4.1';
+import {dragTarget} from './geometry.js?v=3.4.1';
+import {SoundEngine} from './audio.js?v=3.4.1';
+import {TrainingFlight,LESSONS} from './training.js?v=3.4.1';
+import {makeDemo,flyDemo} from './attract.js?v=3.4.1';
+import {drawArchiveRibbon} from './spectacle.js?v=3.4.1';
+import {SIGILS, ARCHIVE_ROOMS, CROWN_APPROACH, archiveStoneIndex} from './expedition.js?v=3.4.1';
+import {OPERATIONS,TIDE_LENGTH,AID_SECONDS,DECK,TIDE,RAIL,nextLeg,phaseOf,operationOf} from './campaign.js?v=3.4.1';
+import {flightSnapshot,restoreFlight,putEntry} from './logbook.js?v=3.4.1';
+import {MUSIC} from './music.js?v=3.4.1';
 const $=q=>document.getElementById(q);
 function setText(id,value){const el=$(id);if(el.textContent!==value)el.textContent=value;}
 const drawings={
@@ -390,7 +390,7 @@ function installHelp(){
   return '<p>'+(standalone?'ホーム画面から起動しています。':apple?'共有メニューを開き「ホーム画面に追加」を選んでください。':'ブラウザーのメニューから「アプリをインストール」または「ホーム画面に追加」を選べます。対応ブラウザーで利用できます。')+'</p><p id="offlineState">'+(offlineReady?'オフライン起動の準備ができました。':navigator.serviceWorker?'初回のオフライン準備には接続が必要です。':'このブラウザーではオフライン保存を利用できません。')+'</p>';
 }
 if('serviceWorker' in navigator&&['https:','http:'].includes(location.protocol)){
-  navigator.serviceWorker.register(document.documentElement.dataset.worker+'?v=3.4.0',{updateViaCache:'none'}).then(()=>navigator.serviceWorker.ready).then(()=>{
+  navigator.serviceWorker.register(document.documentElement.dataset.worker+'?v=3.4.1',{updateViaCache:'none'}).then(()=>navigator.serviceWorker.ready).then(()=>{
     offlineReady=true;if(dialogPage==='install'&&$('offlineState'))$('offlineState').textContent='オフライン起動の準備ができました。';
   }).catch(()=>{});
 }
@@ -408,7 +408,7 @@ function lessonList(){
 function drawSound(){
   if(preview?.ends&&sound.ctx.currentTime>=preview.ends)stopPreview();
   for(const btn of document.querySelectorAll('[data-listen]'))btn.setAttribute('aria-pressed',String(btn.dataset.listen===preview?.stem));
-  const label=preview?.stem==='solo'?'主旋律だけ':'バンド全体';
+  const label={solo:'主旋律だけ',band:'バンド全体',ride:'ライドだけ'}[preview?.stem];
   setText('auditionState',sound.failed?'音声を開始できません。もう一度再生してください。':preview?.stem?'試聴中　'+label:'');
   const s=sound.musicSignal();
   $('signalState').textContent=s.label;$('audioMeter').value=s.level;
@@ -436,9 +436,10 @@ async function previewScene(stem=null){
   if(!ok){stopPreview(false);drawSound();return;}
   sound.stopVoices(sound.fx);sound.setLevel(stem?0:f?.sector??selected);
   if(stem){
-    sound.setView('orbit');sound.previewSolo=stem==='solo';sound.step=4*16;
-    sound.previewStopStep=sound.step+8*16;
-    prior.ends=sound.nextBeat+8*16*15/MUSIC[0].bpm+.115;
+    const ride=stem==='ride',steps=(ride?2:8)*16;
+    sound.setView('orbit');sound.previewSolo=stem==='solo';sound.previewRide=ride;
+    sound.step=(ride?6:4)*16;sound.previewStopStep=sound.step+steps;
+    prior.ends=sound.nextBeat+steps*15/MUSIC[0].bpm+(ride?.95:.115);
     sound.setPlaying(true);
   }else{
     sound.boss=$('previewPart').value==='boss';sound.step=sound.boss?0:64;sound.setPlaying(true);

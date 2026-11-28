@@ -316,7 +316,7 @@ body:not(.flying) .standby{border:0;border-radius:14px;background:#112a32d6;lett
 .logTabs button[aria-pressed=true]{color:white;background:#155563}
 .sortieLog{border-bottom:1px solid #74909866;padding:12px 2px}.sortieLog summary{cursor:pointer}.sortieLog ol{padding-left:22px}
 #standby{pointer-events:auto;cursor:pointer;z-index:4}
-.auditionChoices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.auditionChoices{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
 .auditionChoices button{min-height:44px;padding:8px 4px;border:1px solid #728a96;background:#172532;color:#edf6f7;font:inherit;font-size:14px;border-radius:5px}
 .auditionChoices button[aria-pressed=true]{background:#153c39;color:#a4f9dd;border-color:#71d9b9}
 #audioControls .auditionState{margin:.45em 0 1.1em;color:#a4c4c6;font-size:12px}
