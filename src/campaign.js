@@ -1,0 +1,168 @@
+// Sector ids remain stable so earlier difficulty records and direct starts still work.
+export const DECK=5, TIDE=6, RAIL=7;
+export const AID_SECONDS=12;
+export const TIDE_LENGTH=106;
+export const OPERATIONS=[
+  {name:'紫環突破',start:0,sectors:[0,1]},
+  {name:'鏡潮航路',start:2,sectors:[2,3,TIDE,RAIL]},
+  {name:'発艦阻止',start:DECK,sectors:[DECK]},
+  {name:'環蝕決戦',start:4,sectors:[4]}
+];
+export function operationOf(sector){return OPERATIONS.findIndex(op=>op.sectors.includes(sector));}
+export function phaseOf(f){
+  const op=operationOf(f.sector),n=f.run.visited.filter(s=>operationOf(s)===op).length+1;
+  return (op+1)+'-'+n;
+}
+export function newRun(start){
+  return {start,visited:[],successes:0,streak:0,longest:0,chart:false,mira:false,pursuit:false};
+}
+export function nextLeg(f){
+  const won=f.state==='clear',run={...f.run,visited:[...f.run.visited,f.sector]};
+  if(f.sector===3)run.chart=won;
+  if(f.sector===2)run.mira=won;
+  if(f.sector===3)run.mira=false;
+  run.pursuit=Boolean(f.escaped);
+  run.successes+=Number(won);
+  run.streak=won?run.streak+1:0;
+  run.longest=Math.max(run.longest,run.streak);
+  const order=[0,1,2,3,...(run.chart?[TIDE,RAIL]:[RAIL,TIDE]),DECK,4];
+  const index=order.indexOf(f.sector);
+  const next=[...order.slice(index+1),...order.slice(0,index+1)].find(n=>!run.visited.includes(n));
+  if(next!==undefined)return {next,run,summary:null};
+  const fresh=newRun(0);
+  Object.assign(fresh,{streak:run.streak,longest:run.longest,pursuit:run.pursuit,mira:run.mira});
+  return {next:0,run:fresh,summary:run};
+}
+export function setupOperation(f){
+  if(f.sector===DECK)f.deck={wave:0,group:[],next:2,launch:0,spotted:0,disabled:0};
+  if(f.sector===TIDE)f.tide={distance:0,push:0,center:0,phase:0,beacon:0};
+  if(f.sector===RAIL)f.rail={ambush:f.run.chart,phase:'approach',next:4,convoys:0,fireAt:0,shotX:0,shotUntil:0,gun:null,engine:null,reached:false};
+  if(f.run.pursuit)f.pursuit={observer:null,cycle:5,x:0,fire:0,armed:false,over:false};
+  if(f.sector===3&&f.run.mira)f.aid={x:.48,z:.40,at:2,end:2+AID_SECONDS,joined:false,hold:0,shot:0,arrived:false};
+}
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+export function updateSupport(f,dt){
+  const a=f.aid;
+  if(a&&f.t>=a.at&&f.t<a.end){
+    if(!a.arrived){
+      a.arrived=true;a.x=f.p.x>0?-.46:.46;a.z=clamp(f.p.z+.075,.18,.60);
+      f.popup('こちらミラ。今度はこちらが援護します',3);f.event('miraCall');
+    }
+    if(!a.joined){
+      // A stable rendezvous for the player to fly to. The wingtip light marks the join point.
+      a.z+=(clamp(f.p.z+.045,.12,.72)-a.z)*dt*2;
+      a.hold=Math.abs(f.p.x-a.x)<.14&&Math.abs(f.p.z-a.z)<.10?a.hold+dt:0;
+      if(a.hold>=.36){a.joined=true;f.event('dock');f.popup('合体　正面火力増幅',2);}
+    }else{a.x=f.p.x;a.z=f.p.z;}
+    if(f.t>=a.shot&&(!a.joined||f.firing)){
+      a.shot=f.t+(a.joined?.22:.45);
+      const sideTarget=f.enemies.filter(e=>!e.dead&&e.z>a.z).sort((x,y)=>Math.abs(y.x-f.p.x)-Math.abs(x.x-f.p.x))[0];
+      const vx=a.joined?0:sideTarget?clamp((sideTarget.x-a.x)*1.35/Math.max(.15,sideTarget.z-a.z),-1.2,1.2):-.38*Math.sign(a.x);
+      for(const offset of [-.038,.038])f.shots.push({x:a.x+offset,z:a.z+.05,vx,vz:1.35,kind:'support',damage:a.joined?2.7:1,life:1.3,seen:new Set()});
+    }
+  }else if(a&&a.arrived&&!a.departed){a.departed=true;f.popup('援護完了　また会いましょう',2);}
+  const p=f.pursuit;
+  if(!p||p.over)return;
+  if(!p.observer&&f.t>=3){
+    p.observer=f.spawn('observer',-.50,.86,{hp:7,max:7,speed:0,shot:Infinity});
+    f.popup('旗艦の観測機　撃墜で追撃を解除',3);f.event('aim');
+  }
+  if(!p.observer)return;
+  if(p.observer.dead){p.over=true;p.armed=false;p.fire=0;f.popup('観測機撃破　旗艦の追撃終了',3);return;}
+  p.observer.x=-.10+Math.sin(f.t*.41)*.63;
+  if(f.t>=p.cycle&&!p.armed){p.armed=true;p.x=f.p.x;p.fire=f.t+1.55/f.difficulty.fireRate;f.event('lock');}
+  if(p.armed&&f.t>=p.fire){
+    if(f.t-p.fire<.42){if(Math.abs(f.p.x-p.x)<.092)f.hurt();}
+    else{p.armed=false;p.cycle=f.t+7.2/f.difficulty.fireRate;}
+  }
+}
+function deckFlight(f){
+  const d=f.deck;
+  const live=d.group.filter(e=>!e.dead&&e.z>-.10);
+  if(d.commander){
+    const chief=d.commander;
+    if(chief.dead){f.finish(true,'指揮機撃破　発艦阻止成功');return;}
+    chief.z=.85+Math.max(0,f.t-(d.departAt-3))*.09;
+    for(const [i,w] of d.escorts.entries()){
+      w.x=chief.x+(i%2?1:-1)*(.19+.14*Math.floor(i/2));w.z=chief.z-.14-.04*Math.floor(i/2);
+      if(!w.dead&&f.t>=w.nextFire){f.hostileShot(w,f.p);w.nextFire=f.t+3.5/f.difficulty.fireRate;}
+    }
+    if(f.t>=d.departAt){f.finish(false,'指揮機が発艦　任務失敗',true);return;}
+    return;
+  }
+  if(d.group.length&&live.length===0){d.group=[];d.next=f.t+1.8;}
+  if(!d.group.length&&f.t>=d.next){
+    if(d.wave===6){
+      d.commander=f.spawn('commander',0,.85,{onDeck:true,hp:20,max:20,speed:0,shot:Infinity});
+      d.departAt=f.t+19/f.difficulty.fireRate;d.escorts=[];
+      for(let i=0;i<Math.min(6,d.escaped||0);i++)d.escorts.push(f.spawn('wing',0,.82,{onDeck:true,hp:3,max:3,nextFire:f.t+1+i*.41}));
+      f.popup('指揮機が始動　離陸前に仕留めろ',4);f.event('boss');return;
+    }
+    const n=d.wave++,base=[-.47,.22,0,.49,-.26,0][n%6],side=n%2?1:-1;
+    const leader=f.spawn('wing',base,.81,{speed:0,shot:Infinity,hp:4,leader:true,onDeck:true});
+    d.group=[leader];d.spotted=n+1;d.launch=f.t+5.8/f.difficulty.fireRate;
+    for(let i=1;i<=4;i++){
+      const x=clamp(base+(n%3===1?side*.11*i:(i%2?1:-1)*Math.ceil(i/2)*.14),-.87,.87);
+      d.group.push(f.spawn('scout',x,.83+(n%3===1?i*.045:Math.ceil(i/2)*.058),{command:leader,onDeck:true,speed:0,shot:Infinity}));
+    }
+    if(d.wave===1)f.popup('甲板点灯　金色の隊長機を発艦前に撃て',4);
+    f.event('deckReady');return;
+  }
+  if(!live.length)return;
+  const leader=d.group[0];
+  if(leader.dead&&leader.onDeck&&!leader.counted){leader.counted=true;d.disabled++;f.event('break');}
+  if(f.t>=d.launch&&live.some(e=>e.onDeck)){
+    d.escaped=(d.escaped||0)+live.length;
+    for(const e of live){e.onDeck=false;e.speed=.21;e.pattern='v';e.shot=.6;}
+    f.event('beam');
+  }
+}
+function tideFlight(f,dt){
+  const u=f.tide,section=Math.floor(u.distance/18),clock=u.distance%18;
+  u.center=.50*Math.sin(section*2.35+.55);u.phase=section;
+  const inStream=Math.abs(f.p.x-u.center)<.31&&clock>2.2&&clock<15.4;
+  u.push=inStream?(section%2?-.30:.30):0;
+  f.p.x=clamp(f.p.x+u.push*dt,-.94,.94);
+  u.distance+=dt*(inStream?1.55:.86);
+  if(f.t>=f.nextWave){f.formation();f.nextWave=f.t+(section%3===1?9:6.5);}
+  if(section>u.beacon){u.beacon=section;f.chargeBurst(9);f.event('gate');}
+  if(u.distance>=TIDE_LENGTH)f.finish(true,'潮流回廊を突破　出口ビーコン通過');
+}
+function railFlight(f){
+  const r=f.rail;
+  if(r.phase==='approach'&&f.t>=2){
+    r.phase=r.ambush?'coupling':'chase';r.deadline=f.t+(r.ambush?16:0);
+    r.engine=f.spawn('engine',.23,.95,{hp:34,max:34,speed:0,shot:Infinity});
+    r.gun=f.spawn('railgun',r.ambush?-.82:.23,.68,{hp:14,max:14,speed:0,shot:Infinity});
+    r.fireAt=f.t+(r.ambush?17:3);r.shotUntil=0;r.next=f.t+(r.ambush?18:7);
+    f.popup(r.ambush?'星図の補給駅　連結前の砲車を狙え':'砲車は連結済み　発射後の機関車を狙え',4);
+    f.event(r.ambush?'railQuiet':'railClack');
+  }
+  if(!r.engine)return;
+  const e=r.engine,g=r.gun;
+  if(g.dead&&!r.gunBroken){
+    r.gunBroken=true;r.prevented=r.phase==='coupling';f.event('railBreak');f.popup(r.phase==='coupling'?'連結阻止　機関車が露出':'列車砲を破壊　機関車が露出',2.8);
+    r.shotUntil=0;
+  }
+  if(r.phase==='coupling'){
+    e.x=.16+.17*Math.sin(f.t*.25);g.x=e.x-.96*clamp((r.deadline-f.t)/14,0,1);
+    if(f.t>=r.deadline||g.dead){r.phase='chase';r.next=f.t+4;if(!g.dead){f.event('dock');f.popup('連結完了　列車が動き出す',2.5);}}
+  }else{
+    e.x=.54*Math.sin((f.t-2)*.205);e.z=.86+.035*Math.cos(f.t*.34);
+    g.x=e.x+.04*Math.sin(f.t*.6);g.z=e.z-.21;
+    if(!g.dead&&f.t>=r.fireAt){
+      r.shotX=f.p.x;r.shotUntil=f.t+1.7;r.fireAt=f.t+6.7/f.difficulty.fireRate;f.event('lock');
+    }
+    if(!g.dead&&r.shotUntil>0&&f.t>=r.shotUntil){
+      for(let i=-2;i<=2;i++)f.hostileShot(g,{x:r.shotX,z:f.p.z},i*.12);f.event('beam');r.shotUntil=0;r.recoilUntil=f.t+2.4;
+    }
+    if(f.t>=r.next){f.formation();r.next=f.t+7.5; r.convoys++;}
+  }
+  if(e.dead){f.finish(true,'機関車停止　'+(r.prevented?'補給駅に先回り':'装甲列車を捕捉'));return;}
+  if(f.t>=104)f.finish(false,'装甲列車がトンネルへ離脱',true);
+}
+export function advanceOperation(f,dt){
+  if(f.sector===RAIL)railFlight(f);
+  else if(f.sector===TIDE)tideFlight(f,dt);
+  else deckFlight(f);
+}

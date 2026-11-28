@@ -1,4 +1,4 @@
-import {MUSIC} from './music.js?v=2.0.1';
+import {MUSIC} from './music.js?v=3.0.0';
 const VIEW_FILTER = { orbit: 6900, dive: 3400, flank: 8600, cockpit: 5600 };
 const hz = midi => 440 * 2 ** ((midi - 69) / 12);
 function glide(param, target, now, rate = .025) {
@@ -110,7 +110,7 @@ export class SoundEngine {
   setLevel(index, boss=false) {
     if (boss) { this.pendingClimax=true; return; }
     this.silenceCue();this.musicEntry=0;
-    this.level=index; this.step=0; this.boss=false; this.pendingClimax=false;this.lastSignal=-Infinity;
+    this.level=index;this.sceneTone='';this.liftBeat=null; this.step=0; this.boss=false; this.pendingClimax=false;this.lastSignal=-Infinity;
     if(this.ctx){this.stopVoices();this.nextBeat=this.ctx.currentTime+.035;}
   }
   setView(value) {
@@ -208,10 +208,19 @@ export class SoundEngine {
     const index=this.boss?bar%sequence.length:bar<sequence.length?bar:score.repeatFrom+(bar-score.repeatFrom)%(sequence.length-score.repeatFrom);
     const b=sequence[index],part=b.part;
     const spacious=part==='bridge'||part==='turn', hot=part==='peak'||part==='lift';
-    const forge=this.level===1||this.level===4,convoy=this.level===2||this.level===3;
+    const forge=[1,4,7].includes(this.level),convoy=[2,3,6].includes(this.level);
     const play=(note,steps,amp,type,pan=0,cutoff=0,delay=0,hold=.48,attack=.008)=>
       this.voice({at:at+delay,from:hz(note),dur:steps*u,amp,type,pan,cutoff,hold,attack,bus:this.music});
     const drum=opts=>this.voice({at,bus:this.music,...opts});
+    if(this.sceneTone==='station'||this.sceneTone==='read'){
+      if(n===0)play(b.bass,10,.12,'triangle',0,500,0,.4,.09);
+      if(this.sceneTone==='station'&&[0,3,8,11].includes(n))drum({noise:'bandpass',cutoff:n%2?1090:810,dur:.035,amp:.14,pan:n%2?.28:-.28});
+      if(this.sceneTone==='read'&&n===8)play(b.chord[2]+12,5,.064,'sine',.2,1400,0,.3,.05);
+      return;
+    }
+    if(this.liftBeat!==null&&step>=this.liftBeat&&n%4===0){
+      this.liftBeat=null;play(b.chord[0]+24,3.4,.21,'sawtooth',-.12,2050);play(b.chord[2]+24,4,.13,'triangle',.24,2400);
+    }
     const m=b.lead[n];
     if(m){
       const len=m.len*(forge&&!spacious?.72:.91);
@@ -268,7 +277,7 @@ export class SoundEngine {
   jingle(kind,delay=0){
     if(!this.ctx||this.ctx.state!=='running'||this.muted)return;
     this.silenceCue();
-    const root=[55,52,50,57,54][this.level],u=15/MUSIC[this.level].bpm;
+    const root=[55,52,50,57,54,50,52,48][this.level],u=15/MUSIC[this.level].bpm;
     const at=this.ctx.currentTime+.012+delay;
     // Entries use the rhythmic cell of each sector. The clearance answers it in longer values.
     const entries=[
@@ -286,7 +295,8 @@ export class SoundEngine {
       [[0,1,2],[3,7,3],[7,13,3],[11,12,4],[16,19,8]]
     ];
     const loss=[[0,12,3],[4,11,4],[9,6,5],[16,0,9]];
-    const phrase=kind==='launch'?entries[this.level]:kind==='clear'?endings[this.level]:loss;
+    const motif=[0,1,2,3,4,0,2,1][this.level];
+    const phrase=kind==='launch'?entries[motif]:kind==='clear'?endings[motif]:loss;
     const sound=(offset,note,len,amp,type,pan,filter)=>this.voice({at:at+offset*u,from:hz(root+note),dur:len*u,
       amp,type,pan,cutoff:filter,hold:.56,attack:.012,bus:this.cues});
     for(const [step,note,len] of phrase){
@@ -320,6 +330,13 @@ export class SoundEngine {
     const phrase = (notes, gap, dur, amp, type = 'triangle') =>
       notes.forEach((midi, i) => tone(hz(midi), 0, dur, amp, type, i * gap, (i % 3 - 1) * .22));
     switch (name) {
+      case 'miraCall': phrase([69,76,74],.12,.16,.20,'sine');break;
+      case 'dock':tone(133,386,.28,.23,'triangle');tone(390,783,.26,.17,'sawtooth',.13,.24,1400);break;
+      case 'railQuiet':this.sceneTone='station';break;
+      case 'railClack':tone(120,61,.18,.26);hiss(.11,.13,1100);break;
+      case 'railBreak':this.sceneTone='';this.liftBeat=Math.ceil(this.step/4)*4;tone(124,39,.35,.46);hiss(.23,.37,1720);break;
+      case 'deckReady':phrase([62,69,74],.055,.11,.14);break;
+      case 'withdraw':phrase([63,58,55],.14,.22,.19);break;
       case 'transform': tone(191,762,.32,.26,'sawtooth',0,-.22,1650);tone(571,1142,.20,.19,'triangle',.16,.35);break;
       case 'revert': tone(688,344,.20,.17,'triangle');break;
       case 'radar': tone(440,452,.11,.18,'square',0,0,1200);tone(560,575,.15,.18,'square',.17,0,1250);break;

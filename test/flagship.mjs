@@ -25,7 +25,7 @@ test('the flagship clock starts on arrival and ends each difficulty as an escape
     assert.equal(b.deadline-f.t,escapeTime);
     frames(f,escapeTime*60+1);
     assert.equal(f.escaped,true);
-    assert.equal(f.state,'lost');
+    assert.equal(f.state,'withdrawn');
     assert.equal(f.p.hp,5);
   }
 });

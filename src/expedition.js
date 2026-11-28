@@ -54,6 +54,14 @@ function passage(f){
 }
 function archiveRun(f,dt){
   const a=f.archive;
+  if(f.t<15&&!f.lesson&&f.run.visited.includes(2)){
+    if(!a.welcomed){a.welcomed=true;f.deployBattery('gun',0,1.04);for(const side of [-1,1])f.spawn('wing',side*.7,.91,{pattern:'v'});a.until=18;}
+    return;
+  }
+  if(a.welcomed&&!a.approachDone){
+    a.approachDone=true;
+    if(f.armor?.kind==='gun'){f.armor.dead=true;f.armor=null;}
+  }
   if(a.phase==='passage'){
     if(f.t>=a.until){enterRoom(f,a.room+1);if(a.room===2){f.finalBeat=true;f.event('boss');}}
     return;
@@ -65,6 +73,7 @@ function archiveRun(f,dt){
   a.row.z-=dt*.123;
   if(a.row.z>f.p.z+.025)return;
   const slot=GATE_LANES.findIndex(x=>Math.abs(x-f.p.x)<.25);
+  if(a.misses-a.missesAtEntry>=2&&f.p.x>.89){f.finish(false,'書庫は未解読　退避路から離脱',true);return;}
   const correct=slot>=0&&a.row.signs[slot]===archiveAnswer(a);
   a.contact={x:slot<0?f.p.x:GATE_LANES[slot],z:a.row.z,at:f.t,correct,missed:slot<0};
   a.row=null;
@@ -75,7 +84,7 @@ function archiveRun(f,dt){
       if(a.room===ARCHIVE_ROOMS.length-1){
         f.secret=true;f.mirrorWing=a.misses===0&&f.charging&&f.charge>=.85;
         if(f.mirrorWing){f.score+=2400;f.emit(f.p.x,f.p.z,'#ffdb9a',36);}
-        f.finish(true,f.mirrorWing?'反照翼を発見！　次の宙域へ遊撃形態で突入':'三つの碑文を解読し、星図書庫を開放');return;
+        f.finish(true,f.mirrorWing?'反照翼を発見！　次の宙域へ遊撃形態で突入':'星図解読　潮流の近道から補給駅へ先回り');return;
       }
       passage(f);return;
     }
@@ -83,7 +92,7 @@ function archiveRun(f,dt){
   }else{
     a.misses++;f.event('deflect');
     if(slot>=0)a.step=0;
-    signal(f,slot<0?'門を通過できず　同じ一手をもう一度':'違う印！　この書庫の一手目へ',3);
+    signal(f,a.misses-a.missesAtEntry>=2?'再挑戦は印の門へ　右端は退避路':slot<0?'門を通過できず　同じ一手をもう一度':'違う印！　この書庫の一手目へ',3);
   }
   a.phase='read';a.until=f.t+(correct?1.85:3.5);
 }
@@ -91,7 +100,7 @@ function ringRun(f){
   if(!f.boss){
     if(!f.armor&&f.t>=f.nextWave&&f.t<CROWN_APPROACH-5)f.formation();
     if(f.armor)f.nextWave=f.t+3;
-    if(f.surfaceWave<2&&f.t>=[3,24][f.surfaceWave])f.surfaceSite();
+    if(f.t>=f.nextSurfaceTime)f.surfaceSite();
     if(f.raids===0&&f.t>=23&&f.t<CROWN_APPROACH-4){
       f.raids++;f.deployBattery('gun',-.42,1.04);
       f.popup('環状防衛線　主砲をかわして放熱口を狙え',3);

@@ -1,5 +1,5 @@
-import {Flight,FLAGSHIP_APPROACH} from './flight.js?v=2.0.1';
-import {archiveAnswer,GATE_LANES,CROWN_APPROACH} from './expedition.js?v=2.0.1';
+import {Flight,FLAGSHIP_APPROACH} from './flight.js?v=3.0.0';
+import {archiveAnswer,GATE_LANES,CROWN_APPROACH} from './expedition.js?v=3.0.0';
 const steer=(d,gain)=>Math.max(-1,Math.min(1,d*gain));
 export function makeDemo(sector,view,arm){
   const f=new Flight(sector,view,arm,1,97311,null,'normal');
@@ -23,7 +23,11 @@ export function flyDemo(d,dt){
     if(target===b&&['lock','fire'].includes(b.mode))x=b.lockX+(b.lockX>0?-.47:.47);
     if(b.mode==='aim'&&!f.charging)f.beginCharge();
     if(f.charging&&b.open&&Math.abs(f.p.x-b.x)<.10)f.releaseCharge();
-  }else if(f.archive?.row){
+  }else if(f.deck?.commander){x=f.deck.commander.x;}
+  else if(f.deck?.group.some(e=>!e.dead)){x=f.deck.group.find(e=>!e.dead).x;}
+  else if(f.rail?.engine){x=(f.rail.gun.dead?f.rail.engine:f.rail.gun).x;}
+  else if(f.tide){x=f.tide.center;}
+  else if(f.archive?.row){
     const a=f.archive;x=GATE_LANES[a.row.signs.indexOf(archiveAnswer(a))];z=.28;
   }else if(f.ark)x=f.ark.x;
   else if(f.charging&&!f.archive)f.releaseCharge();

@@ -1,5 +1,6 @@
-import {advanceExpedition,startArchive} from './expedition.js?v=2.0.1';
-export const VERSION = '2.0.1';
+import {advanceExpedition,startArchive} from './expedition.js?v=3.0.0';
+import {DECK,newRun,setupOperation,advanceOperation,updateSupport} from './campaign.js?v=3.0.0';
+export const VERSION = '3.0.0';
 export const DIFFICULTIES = [
   {id:'easy',name:'Easy',fireRate:.72,projectileSpeed:.80,lockTime:1.40,openingTime:1.30,escapeTime:95},
   {id:'normal',name:'Normal',fireRate:1,projectileSpeed:1,lockTime:1,openingTime:1,escapeTime:75},
@@ -10,6 +11,8 @@ export const ESCORT_TIME = 112;
 export const WALL_HALF_DEPTH=.014;
 export const FLAGSHIP_APPROACH=86;
 const CORE_APPROACH=[10,42,76];
+const SURFACE_TIMES=[[3,22,40,55,71],[1,16,34,54,69],[8,30,52,74,92],[],[3,24]];
+const SURFACE_DRIFT=.045;
 export const SWEEP_RANGE={x:.75,z:.48};
 export const EFFECT_TIME = {form:12, scan:6, alert:8, stars:8, chain:2.35};
 export const SECTORS = [
@@ -17,7 +20,10 @@ export const SECTORS = [
   {id:'cinder-forge', name:'熔星の鋳造炉', en:'CINDER FORGE', type:'施設攻略', goal:'隔壁の切れ目を抜けて炉心3基を停止。左右の冷却弁を撃てば、装甲をこじ開けられる。', color:'#ffa369'},
   {id:'azure-vault', name:'蒼晶の回廊', en:'AZURE VAULT', type:'護衛', goal:'ミラが約'+ESCORT_TIME+'秒で出口ゲートに到達する。船体を守り、ゲート通過を見届けよう。', color:'#79eee3'},
   {id:'mirror-archive',name:'鏡潮の書庫',en:'MIRROR ARCHIVE',type:'碑文解読',goal:'三つの書庫を突破する。欠けた印、鏡文字、二つの影を読み解き、守備隊をかわして門を選ぼう。',color:'#7ef5d9'},
-  {id:'eclipse-crown',name:'環蝕の天蓋',en:'ECLIPSE CROWN',type:'超大型決戦',goal:'軌道都市を抜け、三重の環をまとう環蝕機アステリオンと決戦。',color:'#ffb56d'}
+  {id:'eclipse-crown',name:'環蝕の天蓋',en:'ECLIPSE CROWN',type:'超大型決戦',goal:'軌道都市を抜け、三重の環をまとう環蝕機アステリオンと決戦。',color:'#ffb56d'},
+  {id:'vector-slip',name:'黎明の発艦甲板',en:'DAWN SLIPWAY',type:'発艦阻止',goal:'点灯した甲板の隊長機を発艦前に撃て。取り逃がした機体が指揮機を守る。離陸前に指揮機を止めろ。',color:'#ffc98c'},
+  {id:'tidal-pass',name:'潮流回廊',en:'TIDAL PASS',type:'潮流航行',goal:'光る流れに乗って加速。流れを渡り、出口ビーコンまで飛べ。',color:'#83eee7'},
+  {id:'iron-meridian',name:'薄明の鉄路',en:'IRON MERIDIAN',type:'装甲列車',goal:'トンネルに逃げ込む前に機関車を止めろ。砲車を先に壊すと装甲が開く。',color:'#f5ad86'}
 ];
 export const VIEWS = [
   {id:'orbit', name:'Top-Down', detail:'上から編隊と弾の隙間を読む'},
@@ -48,7 +54,8 @@ function touchesWall(wall,x0,z0,x1,z1){
 const near = (a,b,x,z)=>Math.abs(a.x-b.x)<x && Math.abs(a.z-b.z)<z;
 function random(seed) {
   let state=seed>>>0;
-  return ()=>{state=(Math.imul(1664525,state)+1013904223)>>>0;return state/4294967296;};
+  const next=()=>{state=(Math.imul(1664525,state)+1013904223)>>>0;return state/4294967296;};
+  next.state=()=>state;next.restore=value=>{state=value>>>0;};return next;
 }
 export class Flight {
   constructor(sector=0, view='orbit', arm='fan', lap=1, seed=Date.now(), carry=null, difficultyId='normal') {
@@ -56,8 +63,8 @@ export class Flight {
     this.sector=sector; this.view=view; this.arm=arm; this.lap=lap;
     this.rng=random(seed);this.fxRng=random(seed^5003);this.runeRng=random(seed^0x6b77);
     this.t=0; this.frame=0;this.bank=0; this.state='flying'; this.id=0;
-    this.previousScore=carry?.score??0;
-    this.p={x:0,z:.20,hp:Math.min(5,(carry?.hp??5)+1),inv:2.3,invSpan:2.3,shield:carry?.shield||0};
+    this.previousScore=carry?.score??0;this.run=carry?.run||newRun(sector);
+    this.p={x:0,z:.20,hp:carry?.hp??5,inv:2.3,invSpan:2.3,shield:carry?.shield||0};
     this.gear={speed:0,missile:0,power:0,option:0,...carry?.gear};
     this.slot=carry?.slot??-1; this.cool=0;this.energy=carry?.energy??0;this.burstFx=0;this.fire=0;this.missile=0;
     this.armor=null;this.raids=0;this.hitsTaken=0;this.burstsUsed=0;this.counters=0;this.grazes=0;this.counterFx=0;
@@ -69,11 +76,12 @@ export class Flight {
     this.ark=sector===2?{x:0,z:.39,hp:8,max:8,inv:0,guard:0}:null;
     this.impact=null;this.endPoint=null;
     this.autoFire=true;this.fireHeld=false;
-    this.lastEquip=null;this.formEnd=sector===4&&carry?.mirrorWing?EFFECT_TIME.form:0;this.alertEnd=0;this.alertSource=null;this.links=[];
+    this.lastEquip=null;this.formEnd=carry?.mirrorWing?EFFECT_TIME.form:0;this.alertEnd=0;this.alertSource=null;this.links=[];
     this.ground=[];this.bombs=[];this.surfaceWave=0;this.bombReady=0;
     this.bossEntered=null;
     if(sector===1)this.nextCore=CORE_APPROACH[0];
     if(sector===3)startArchive(this);
+    setupOperation(this);
     this.torpedoWaves=0;
     this.events=[];this.notice='';this.noticeTime=0;this.popup('自動射撃開始',2);
   }
@@ -106,7 +114,7 @@ export class Flight {
   equipmentLevel(slot){return slot===4?this.p.shield:this.gear[GEAR_FIELDS[slot]]??0;}
   equipmentFull(slot=this.slot){return this.equipmentLevel(slot)>=2;}
   nextSortie(){
-    return {arm:this.arm,view:this.view,gear:{...this.gear},ranks:{...this.ranks},hp:this.p.hp,
+    return {arm:this.arm,view:this.view,gear:{...this.gear},ranks:{...this.ranks},hp:Math.min(5,this.p.hp+(this.state==='clear'?1:0)),
       shield:this.p.shield,slot:this.slot,energy:this.energy,mirrorWing:this.mirrorWing,score:this.previousScore+this.score};
   }
   upgrade(){
@@ -253,7 +261,7 @@ export class Flight {
     this.nextWave=this.t+Math.max(2.9,(this.finalBeat?4.4:4.8)+(kind===2?.8:0)-Math.min(5,this.lap-1)*.28);
   }
   addWall(){
-    const gaps=[-.49,.48,0];this.walls.push({z:1.04,gap:gaps[(this.wallN+this.sector+this.lap-1)%3],width:.64,touching:false});
+    const gaps=[-.49,.48,0];this.walls.push({z:1.38,gap:gaps[(this.wallN+this.sector+this.lap-1)%3],width:.64,touching:false});
     this.wallN++;this.popup('隔壁に触れると被弾　矢印のある隙間を通過',3);
   }
   runeGate(){
@@ -297,14 +305,19 @@ export class Flight {
     if(g.missile&&this.missile<=0){add(.05,0,'missile',1.45);if(g.missile>1)add(-.05,0,'missile',1.45);this.missile=1.10;}
     this.event('shot');
   }
-  surfaceSite(){
-    const index=this.surfaceWave++,side=(index+this.sector)%2?1:-1;
+  get nextSurfaceTime(){return SURFACE_TIMES[this.sector]?.[this.surfaceWave]??Infinity;}
+  surfaceLayout(secondsAhead=0){
+    const index=this.surfaceWave,side=(index+this.sector)%2?1:-1;
     const x=side*(index%3===0?.32:.59);
-    if(index===0)this.popup('レーダー基地接近　送信前に爆撃すると変形',3.5);
-    for(const [kind,offset] of [['turret',0],['fuel',side*.23]]){
-      this.ground.push({kind,x:x+offset,z:.98+(kind==='fuel'?-.07:0),hp:kind==='fuel'?1:2,shot:2.3,flash:0});
-    }
-    this.ground.push({kind:'radar',x:x+side*.12,z:.86,hp:2,flash:0,sendAt:this.t+EFFECT_TIME.scan,sent:false});
+    const advance=secondsAhead*SURFACE_DRIFT;
+    return [{kind:'turret',x,z:.98+advance,hp:2,shot:2.3,flash:0},
+      {kind:'fuel',x:x+side*.23,z:.91+advance,hp:1,shot:2.3,flash:0},
+      {kind:'radar',x:x+side*.12,z:.86+advance,hp:2,flash:0,sendAt:this.t+secondsAhead+EFFECT_TIME.scan,sent:false}];
+  }
+  surfaceSite(){
+    if(this.surfaceWave===0)this.popup('レーダー基地接近　送信前に爆撃すると変形',3.5);
+    this.ground.push(...this.surfaceLayout());
+    this.surfaceWave++;
   }
   bombHit(g){
     if(g.hp<=0)return;
@@ -327,7 +340,7 @@ export class Flight {
   }
   updateGround(dt){
     if(!this.ground.length&&!this.bombs.length){this.bombReady=0;return;}
-    const drift=.045,sight=this.bombSight;
+    const drift=SURFACE_DRIFT,sight=this.bombSight;
     for(const g of this.ground){
       g.z-=drift*dt;g.flash=Math.max(0,g.flash-dt);
       if(g.hp<=0)continue;
@@ -374,13 +387,13 @@ export class Flight {
     }
     return '';
   }
-  hurt(){
+  hurt(amount=1){
     if(this.p.inv>0||this.state!=='flying')return;
     this.impact={x:this.p.x,z:this.p.z,at:this.t,shield:this.p.shield>0};
     this.hitsTaken++;
     if(this.p.shield)this.p.shield--;
     else{
-      this.p.hp--;this.damage++;
+      this.p.hp=Math.max(0,this.p.hp-amount);this.damage++;
       if(this.p.hp>0){
         this.impact.loss=this.damageEquipment();
         if(this.impact.loss)this.lastEquip=null;
@@ -391,20 +404,23 @@ export class Flight {
   }
   strikeArk(damage){
     if(this.state!=='flying')return;
-    const a=this.ark;
+    const a=this.ark;if(!a)return;
     if(a.guard){a.guard--;this.emit(a.x,a.z,'#87fff0',18);this.event('guard');this.popup('ミラの盾が攻撃を吸収',1.8);return;}
     a.hp=Math.max(0,a.hp-damage);this.emit(a.x,a.z,'#ffae82',14);this.event('arkDamage');
-    if(a.hp<=0)this.finish(false,'輸送船ミラが大破');
+    if(a.hp<=0){this.ark=null;this.arkLost=true;this.blasts.push({x:a.x,z:a.z,age:0,large:true});this.event('break');this.popup('ミラ大破　残存機は航路の終端まで離脱せよ',5);}
   }
   hit(e,amount,chain=false,charged=false){
     if(e.dead||this.state!=='flying')return;
     if(e.kind==='bossNode'&&!this.nodeOpen(e))return;
+    if(e.kind==='engine'&&this.rail&&!this.rail.gun.dead&&this.rail.phase==='chase'&&!(this.t<this.rail.recoilUntil))amount*=charged?.65:.12;
+    if(e.kind==='commander'&&this.deck?.escorts.some(w=>!w.dead))amount*=charged?.85:.42;
     if(e.battery){if(!this.destroyPlate(e,amount,charged))return;}
     else{e.hp-=amount;e.flash=.1;if(e.hp>0)return;}
     e.dead=true;this.kills++;this.streak++;this.bestCombo=Math.max(this.bestCombo,this.streak);this.comboTime=EFFECT_TIME.chain;
     this.score+=Math.round(({boss:3000,core:1200,mine:150,gun:240,hunter:180}[e.kind]||100)*(1+.15*Math.min(15,this.streak-1)));
     this.emit(e.x,e.z,e.kind==='mine'?'#ffc86e':'#ff987e',e.kind==='boss'?50:12);
-    this.blasts.push({x:e.x,z:e.z,age:0,large:e.kind==='mine'||e.kind==='core'||e.kind==='boss'});
+    if(e.kind==='engine'&&this.rail?.phase==='coupling')this.event('railBreak');
+    this.blasts.push({x:e.x,z:e.z,age:0,large:['mine','core','boss','engine','railgun'].includes(e.kind)});
     this.event('down');
     if(e.leader){
       const wing=this.enemies.filter(other=>other.command===e&&!other.dead);
@@ -446,22 +462,25 @@ export class Flight {
       if(!chain){this.chargeBurst(6);this.popup('機雷誘爆',1.3);}
     }
   }
-  finish(win,reason){
+  finish(win,reason,survived=false){
     if(this.state!=='flying')return;
-    this.state=win?'clear':'lost';this.reason=reason;
+    this.state=win?'clear':survived&&this.p.hp>0?'withdrawn':'lost';this.reason=reason;
     const target=win?(this.boss||this.ark||this.enemies.find(e=>e.kind==='core'&&e.dead)||this.p):(this.ark&&this.ark.hp<=0?this.ark:this.p);
     this.endPoint={x:target.x,z:target.z};
-    if(win)this.score+=1000+this.p.hp*200;this.event(win?'clear':'lose');
+    if(win)this.score+=1000+this.p.hp*200;this.event(win?'clear':this.state==='withdrawn'?'withdraw':'lose');
   }
   advanceMission(dt){
+    if(this.sector>=DECK){advanceOperation(this,dt);return;}
     if(this.sector>=3){advanceExpedition(this,dt);return;}
     const p=this.p;
     const bossTime=FLAGSHIP_APPROACH;
-    const groundTimes=[[3,22,40,55,71],[1,16,34,54,69],[8,30,52,74,92]][this.sector];
-    if(this.surfaceWave<groundTimes.length&&this.t>=groundTimes[this.surfaceWave])this.surfaceSite();
-    if(this.t>=this.nextWave && !(this.sector===0&&this.t>bossTime-4)&&!(this.ark&&this.t>ESCORT_TIME-8))this.formation();
+    if(this.t>=this.nextSurfaceTime)this.surfaceSite();
+    if(this.t>=this.nextWave && !(this.sector===0&&this.t>bossTime-4)&&!(this.sector===2&&this.t>ESCORT_TIME-8)){
+      if(this.arkLost){this.spawn('wing',this.rng()*1.4-.7,1.04,{pattern:'curve'});this.nextWave=this.t+5;}
+      else this.formation();
+    }
     if(this.sector===1&&this.wallN<8 && this.t>3+this.wallN*10)this.addWall();
-    if(!this.secret&&this.runeN<4 && this.t>14+this.runeN*12)this.runeGate();
+    if(!this.secret&&this.runeN<4&&this.runes+4-this.runeN>=3 && this.t>14+this.runeN*12)this.runeGate();
     const raids=this.sector===0?[8,31,49,68]:[];
     if(this.raids<raids.length&&this.t>=raids[this.raids]&&!this.armor&&!this.boss){
       this.deployBattery('gun',this.raids%2?.46:-.46,1.04);this.raids++;
@@ -469,10 +488,12 @@ export class Flight {
     if(this.sector===0 && !this.boss && this.t>=bossTime){
       if(this.armor){this.armor.dead=true;this.armor=null;}
       this.boss=this.deployBattery('boss',0,1.08);this.bossEntered=this.t;this.finalBeat=true;this.popup('巨大旗艦接近　①から順に光る部位を壊せ',3);this.event('boss');}
+    if(this.sector===1&&this.t>=144){this.finish(false,'防護扉が閉鎖　炉心停止 '+this.cores+'/3',true);return;}
     if(this.sector===1 && this.t>=this.nextCore && !this.armor){
       this.deployBattery('core',[-.50,.49,0][this.cores],1.05);this.nextCore=Infinity;this.popup('左右の冷却弁を撃て　炉心の装甲が開く',3);
       if(this.cores===2&&!this.finalBeat){this.finalBeat=true;this.event('boss');}
     }
+    if(this.arkLost&&this.t>=ESCORT_TIME){this.finish(false,'ミラ護衛失敗　自機は安全圏へ離脱',true);return;}
     if(this.ark){
       const a=this.ark,gate=this.exitGate;
       const approach=clamp((this.t-(ESCORT_TIME-9))/9,0,1);
@@ -506,8 +527,10 @@ export class Flight {
     this.bank+=(dx-this.bank)*Math.min(1,dt*5);
     const speed=1.12+this.gear.speed*.23;
     const previousX=p.x,previousZ=p.z;
-    p.x=clamp(p.x+dx*speed*dt,-.94,.94);p.z=clamp(p.z+dz*speed*.60*dt,.065,.71);
+    p.x=clamp(p.x+dx*speed*dt,-.94,.94);const forwardLimit=this.view==='cockpit'?Math.max(.55,p.z):.71;
+    p.z=clamp(p.z+dz*speed*.60*dt,.065,forwardLimit);
     this.advanceMission(dt);
+    if(!this.lesson&&this.state==='flying')updateSupport(this,dt);
     if(this.state!=='flying')return;
     if(this.fire<=0&&this.firing)this.shoot();
     this.updateGround(dt);
@@ -521,6 +544,7 @@ export class Flight {
         continue;
       }
       if(e.kind==='valve'){e.x=e.parent.x+e.side*.29;e.z=e.parent.z-.10;continue;}
+      if(['engine','railgun','observer'].includes(e.kind)||e.onDeck)continue;
       if(e.battery){const mode=e.mode;this.updateBattery(e,dt);if(mode!==e.mode)e.phaseSpan=e.clock;}else{
         e.z-=e.speed*dt;
         if(e.pattern==='v')e.x=e.base+Math.sin(e.age*1.2)*.17;
@@ -550,7 +574,7 @@ export class Flight {
       }
       const prev=b.z;b.x+=b.vx*dt;b.z+=b.vz*dt;b.life-=dt;
       for(const e of this.enemies){
-        if(e.dead||b.seen.has(e.id))continue;const big=e.kind==='boss'||e.kind==='core';
+        if(e.dead||b.seen.has(e.id))continue;const big=['boss','core','engine','railgun'].includes(e.kind);
         if(Math.abs(b.x-e.x)<(big?.16:.084)+(b.grade||0)*.038&&prev<=e.z+.047&&b.z>=e.z-.047){
           b.seen.add(e.id);
           const main=b.kind==='fan'||b.kind==='lance'||b.kind==='seek';
@@ -573,7 +597,7 @@ export class Flight {
       const startZ=previousZ-wall.z;
       wall.z-=.145*dt;
       const endZ=p.z-wall.z;
-      if(!wall.touching&&touchesWall(wall,previousX,startZ,p.x,endZ))this.hurt();
+      if(!wall.touching&&touchesWall(wall,previousX,startZ,p.x,endZ))this.hurt(this.difficulty.id==='easy'?1:2);
       wall.touching=Math.abs(endZ)<=WALL_HALF_DEPTH&&Math.abs(p.x-wall.gap)>=wall.width/2;
     }
     for(const it of this.items){if(it.life<=0)continue;it.life-=dt;it.z-=(it.type==='rune'?.145:.16)*dt;
@@ -585,14 +609,14 @@ export class Flight {
         for(const other of this.items)if(other.type==='rune'&&other.row===it.row)other.life=0;
         if(it.powered){
           this.runes++;this.event('gate');this.score+=300;this.popup('中継器に通電　'+this.runes+' / 3灯',2.5);
-          if(this.runes===3){this.secret=true;this.echoEnd=this.t+EFFECT_TIME.stars;this.score+=1800;p.hp=Math.min(5,p.hp+2);this.cool=0;this.popup('星図解読 · 8秒間、敵弾が回収できる星片に変化',5);this.event('discovery');}
+          if(this.runes===3){this.secret=true;this.echoEnd=this.t+EFFECT_TIME.stars;this.score+=1800;p.hp=Math.min(5,p.hp+2);this.cool=0;this.popup('通電完了 · 8秒間、敵弾が回収できる星片に変化',5);this.event('discovery');}
         }else{this.popup('この線は未接続　次の電源を探そう',2.5);}
       }}
     for(const s of this.spark){s.life-=dt;s.x+=s.vx*dt;s.z+=s.vz*dt;}
     this.enemies=this.enemies.filter(e=>!e.dead&&e.z>-.12);this.shots=this.shots.filter(b=>b.life>0&&b.z<1.18);
     this.hostile=this.hostile.filter(b=>b.life>0&&b.z>-.1&&b.z<1.18&&Math.abs(b.x)<1.25);
     if(this.boss?.deadline!=null&&!this.boss.dead&&this.t>=this.boss.deadline&&this.state==='flying'){
-      this.escaped=true;this.finish(false,'時間切れ　旗艦が宙域を離脱');
+      this.escaped=true;this.finish(false,'撃破失敗　時間切れ・旗艦離脱',true);
     }
     if(this.ark&&this.ark.hp>0&&this.t>=ESCORT_TIME&&near(this.ark,this.exitGate,.02,.02))
       this.finish(true,'輸送船ミラが出口ゲートを通過');

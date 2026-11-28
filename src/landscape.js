@@ -1,5 +1,5 @@
-import {drawVista} from './art.js?v=2.0.1';
-import {AIR,SKYLINE,DROP,EYE_OFFSET,focalLength,modelUnit,chaseZoom,projectPoint} from './geometry.js?v=2.0.1';
+import {drawVista} from './art.js?v=3.0.0';
+import {AIR,SKYLINE,DROP,EYE_OFFSET,focalLength,modelUnit,chaseZoom,projectPoint} from './geometry.js?v=3.0.0';
 
 // Dark bedrock, sunlit ridges, mineral veins, distant haze.
 const worlds=[
@@ -7,7 +7,10 @@ const worlds=[
   [[33,17,25],[115,67,59],[247,144,77],'#a07973'],
   [[6,25,43],[68,110,130],[148,208,211],'#82a2b7'],
   [[6,24,35],[47,92,99],[132,187,168],'#72a5a1'],
-  [[22,18,36],[107,81,100],[223,165,112],'#aa8b96']
+  [[22,18,36],[107,81,100],[223,165,112],'#aa8b96'],
+  [[21,25,41],[85,83,101],[229,164,91],'#aa9190'],
+  [[6,32,48],[34,100,115],[82,211,200],'#78aeb5'],
+  [[28,22,32],[111,77,73],[203,146,98],'#9b8a91']
 ];
 const tileSize=384,period=2.7,patterns=new WeakMap();
 const table=new Float32Array(64*64);

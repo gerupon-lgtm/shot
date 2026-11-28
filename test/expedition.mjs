@@ -72,7 +72,7 @@ test('a clean cipher flight can carry its hidden wing into the crown sector',()=
   assert.equal(new Flight(4,'orbit','fan',1,42,f.nextSortie()).transformed,true);
 });
 test('new scores have independently scored routes and both boss fights are beatable with stock guns',()=>{
-  assert.equal(MUSIC.length,5);
+  assert.equal(MUSIC.length,8);
   for(const s of [3,4])assert(MUSIC[s].route.length>=16&&MUSIC[s].climax.length>=6);
   for(const difficulty of ['easy','normal','hard'])for(const {id:arm} of ARMS){
     const f=new Flight(4,'cockpit',arm,1,654,null,difficulty),d={f,age:0,outro:0};

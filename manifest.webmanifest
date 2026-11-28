@@ -3,7 +3,7 @@
   "lang": "ja",
   "name": "シクミラボ・シューティング プレイテスト",
   "short_name": "シクミラボ STG",
-  "description": "5つの宙域を4つの視点で飛ぶアーケードシューティング",
+  "description": "4作戦8つの宙域を4つの視点で飛ぶアーケードシューティング",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
@@ -12,13 +12,13 @@
   "theme_color": "#0b1822",
   "icons": [
     {
-      "src": "./icons/flight-192.png?v=2.0.1",
+      "src": "./icons/flight-192.png?v=3.0.0",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "any maskable"
     },
     {
-      "src": "./icons/flight-512.png?v=2.0.1",
+      "src": "./icons/flight-512.png?v=3.0.0",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any maskable"

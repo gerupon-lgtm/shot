@@ -168,7 +168,35 @@ const crown={
   lift:'F#m | F#5/7 C#5/2 A4/3 ./4\nDmaj7 | D5/3 F#5/3 A5/6 E5/4\nGmaj7 | B5/4 A5/2 G5/3 D5/7\nC#7b9 | E#5/3 G#5/3 D5/4 C#5/6',
   peak:'F#m | F#4/3 G4/1 C#5/3 ./1 F#5/3 A5/2 G5/3\nC#7b9 | G#5/3 ./1 D5/3 C#5/1 G#4/4 E#4/4'
 };
-export const MUSIC=[ring,forge,convoy,archive,crown].map(s=>{
+// A rising deck signal, a long tidal line and the railway's staggered three-note figure.
+const slipway={
+ bpm:166,
+ intro:'Dm9 | D4/2 ./2 A4/3 C5/1 D5/4 ./4\nBbmaj7 | F4/3 A4/1 Bb4/2 D5/2 C5/6 ./2',
+ drive:'Dm9 | D4/3 E4/1 F4/2 A4/2 C5/3 A4/1 D5/4\nG13 | B4/2 ./1 D5/3 F5/2 E5/4 ./4\nBbmaj7 | D5/5 A4/3 F4/2 D5/2 C5/4\nA7b9 | Bb4/2 E5/2 C#5/3 G4/1 A4/6 ./2',
+ turn:'Gm7 | G4/6 Bb4/2 A4/4 ./4\nA7b9 | C#5/4 E5/2 ./2 G5/4 F5/4',
+ bridge:'Bbmaj7 | F4/7 ./1 A4/4 D5/4\nEm7b5 | G4/4 Bb4/6 ./2 E5/4',
+ lift:'Gm9 | D5/5 F5/3 A5/6 ./2\nA7 | G5/2 E5/3 C#5/3 E5/4 A5/4',
+ peak:'Dm9 | D5/3 A4/1 D5/3 F5/1 A5/3 G5/1 F5/4\nA7b9 | E5/4 Bb5/2 A5/2 G5/3 E5/1 C#5/4'
+};
+const tide={
+ bpm:119,
+ intro:'Emaj7 | G#4/7 ./1 B4/6 F#5/2\nAmaj7 | E5/9 C#5/3 ./4',
+ drive:'C#m7 | B4/3 E5/5 G#5/3 F#5/5\nAmaj7 | E5/6 ./2 B4/4 C#5/4\nF#m7 | A4/5 C#5/3 E5/6 ./2\nB7 | D#5/4 A4/3 B4/3 F#5/6',
+ turn:'G#m7 | D#5/8 ./2 F#5/6\nAmaj7 | G#5/5 E5/3 C#5/8',
+ bridge:'F#m9 | C#5/9 E5/3 ./4\nB7 | A4/7 F#4/3 D#5/6',
+ lift:'Amaj7 | E5/5 B5/3 A5/4 G#5/4\nB7 | F#5/5 D#5/3 A5/6 ./2',
+ peak:'Emaj7 | G#5/6 B5/3 F#5/3 E5/4\nC#m7 | B4/3 E5/5 G#5/8'
+};
+const rail={
+ bpm:137,
+ intro:'Cm9 | C3/2 ./1 G3/2 ./2 Db4/1 C4/4 ./4\nAbmaj7 | Eb4/3 ./2 G4/3 Ab4/2 G4/6',
+ drive:'Cm9 | C4/3 G4/2 Db5/2 C5/1 ./2 Eb5/3 Bb4/3\nAbmaj7 | G4/3 Eb4/2 Bb4/3 C5/5 ./3\nFm9 | Ab4/5 F4/2 C5/1 Eb5/4 C5/4\nG7b9 | Ab4/3 G4/2 D5/3 B4/3 ./2 D5/3',
+ turn:'Dbmaj7 | F5/6 Eb5/2 C5/5 ./3\nG7b9 | B4/3 Ab4/2 D5/3 G4/8',
+ bridge:'Abmaj7 | Eb4/6 ./2 G4/3 C5/5\nG7 | F4/4 ./4 B4/6 ./2',
+ lift:'Fm9 | C5/5 Eb5/3 G5/5 Ab5/3\nG7b9 | Ab5/3 D5/2 B4/3 G5/6 ./2',
+ peak:'Cm9 | C5/3 G5/2 Db6/2 C6/1 Bb5/4 G5/4\nG7b9 | D5/3 Ab5/2 G5/3 F5/2 D5/2 B4/4'
+};
+export const MUSIC=[ring,forge,convoy,archive,crown,slipway,tide,rail].map(s=>{
   const parts=Object.fromEntries(['intro','drive','turn','bridge','lift','peak'].map(k=>[k,bars(s[k],k)]));
   return {bpm:s.bpm,route:[...parts.intro,...parts.drive,...parts.turn,...parts.bridge,...parts.lift],repeatFrom:parts.intro.length,
     climax:[...parts.peak,...parts.lift]};

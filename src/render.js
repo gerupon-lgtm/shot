@@ -1,10 +1,10 @@
-import {drawVista, drawHero} from './art.js?v=2.0.1';
-import {ARMS,SECTORS,EFFECT_TIME,ESCORT_TIME,WALL_HALF_DEPTH} from './flight.js?v=2.0.1';
-import {targetCallout,sweepDisplay,cockpitGlass} from './avionics.js?v=2.0.1';
-import {archiveScene} from './spectacle.js?v=2.0.1';
-import {landscape} from './landscape.js?v=2.0.1';
-import {AIR,World,projectPoint} from './geometry.js?v=2.0.1';
-import {bulkhead,installation,mothership,batteryModel,weakPoint,aircraft,sweepWings,ordnance,ruins,gatePosts} from './models.js?v=2.0.1';
+import {drawVista, drawHero} from './art.js?v=3.0.0';
+import {ARMS,SECTORS,EFFECT_TIME,ESCORT_TIME,WALL_HALF_DEPTH} from './flight.js?v=3.0.0';
+import {targetCallout,sweepDisplay,cockpitGlass} from './avionics.js?v=3.0.0';
+import {archiveScene} from './spectacle.js?v=3.0.0';
+import {landscape} from './landscape.js?v=3.0.0';
+import {AIR,World,projectPoint} from './geometry.js?v=3.0.0';
+import {bulkhead,installation,mothership,batteryModel,weakPoint,aircraft,sweepWings,ordnance,ruins,gatePosts,relayModel,railwayCar,operationLandscape} from './models.js?v=3.0.0';
 const TAU=Math.PI*2;
 function path(c,pts,col,stroke){
   c.beginPath();pts.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));c.closePath();
@@ -106,6 +106,10 @@ function sprite(c,x,y,size,angle,kind,t,flash=false,open=false){
   c.restore();
 }
 function surface(c,f,P,unit,world,labels){
+  const ahead=f.nextSurfaceTime-f.t;
+  if(!f.lesson&&Number.isFinite(ahead)&&ahead>0){
+    for(const site of f.surfaceLayout(ahead))installation(world,f,site);
+  }
   if(!f.ground.length)return;
   const sight=f.bombSight,armed=f.ground.some(g=>g.hp>0&&Math.abs(sight.x-g.x)<.105&&Math.abs(sight.z-g.z)<.075);
   for(const g of f.ground){
@@ -161,9 +165,9 @@ export function scene(canvas,f,departure=0){
   const world=new World(c,v,f.p,w,h,P,f.walls,WALL_HALF_DEPTH,f.oldView,blend);
   const inAir=(e,draw,bias=0)=>world.at(e.x,e.z,AIR,draw,bias);
   const labels=[];
-  ruins(world,f);surface(c,f,P,unit,world,labels);
+  operationLandscape(world,f);ruins(world,f);surface(c,f,P,unit,world,labels);
   if(f.archive?.row)for(const [i,x] of [-.64,0,.64].entries())gatePosts(world,x,f.archive.row.z,.235,['#f4c887','#8eddd8','#baa8ef'][f.archive.row.signs[i]]);
-  if(f.ark&&f.t>=ESCORT_TIME-14)gatePosts(world,f.exitGate.x,f.exitGate.z,.24,'#b1ffde');
+  if(f.sector===2&&f.t>=ESCORT_TIME-14)gatePosts(world,f.exitGate.x,f.exitGate.z,.24,'#b1ffde');
   if(f.ark)world.at(f.exitGate.x,f.exitGate.z,AIR,()=>exitBeacon(c,f,P,unit));
   if(f.archive)world.at(0,f.archive.row?.z??f.p.z,AIR,()=>archiveScene(c,P,f,w,h));
   if(f.boss&&!f.boss.dead)mothership(world,f.boss,t,f.escaped?departure:0);
@@ -193,18 +197,23 @@ export function scene(canvas,f,departure=0){
       }
     }
   }
-  for(const it of f.items.filter(a=>a.type==='rune')){
-    const start=P(it.inlet,it.z-.235),a=P(it.inlet,it.z-.183),b=P(it.x,it.z-.072),end=P(it.x,it.z);
-    const glow=it.powered?'#a7eacb':'#648797';
-    for(const [s,e] of [[start,a],[a,b],[b,end]]){line(c,s,e,'#0b1721',5);line(c,s,e,glow,1.7);}
-    if(it.powered){
-      const pulse=(t*1.5)%1;
-      const pts=[start,a,b,end],i=Math.min(2,Math.floor(pulse*3)),k=pulse*3-i;
-      oval(c,pts[i].x*(1-k)+pts[i+1].x*k,pts[i].y*(1-k)+pts[i+1].y*k,3.2,3.2,'#ffe39b');
-      c.fillStyle='#182a2a';c.fillRect(start.x-13,start.y-7,26,14);c.strokeStyle='#edc578';c.strokeRect(start.x-13,start.y-7,26,14);
-      c.fillStyle='#ffe8ad';c.textAlign='center';c.font='bold 11px sans-serif';c.fillText('電源',start.x,start.y+4);
-    }else{c.fillStyle='#628190';c.fillRect(start.x-2,start.y-2,4,4);}
+  for(const it of f.items)if(it.type==='rune'){
+    relayModel(world,it,t);
+    if(it.powered)world.at(it.inlet,it.z-.235,.07,()=>{const q=P(it.inlet,it.z-.235,.07);c.fillStyle='#ffdd8e';c.font='bold 10px sans-serif';c.textAlign='center';c.fillText('電源',q.x,q.y-5);});
   }
+  const retreat=f.archive?.row&&f.archive.misses-f.archive.missesAtEntry>=2;
+  if(retreat){const z=f.archive.row.z;gatePosts(world,.915,z,.065,'#ffcb8d');world.at(.90,z,AIR,()=>{const q=P(.90,z);c.fillStyle='#ffdb9a';c.textAlign='right';c.font='bold 11px sans-serif';c.fillText('退避',q.x,q.y-8);});}
+  if(f.aid?.arrived&&!f.aid.departed){
+    const a=f.aid,x=a.joined?f.p.x+.074:a.x,z=a.joined?f.p.z:a.z;
+    aircraft(world,{kind:'player',x,z},t,true);
+    world.at(x,z,AIR,()=>{const q=P(x,z);c.fillStyle='#b6ffe0';c.textAlign='center';c.font='bold 10px sans-serif';c.fillText(a.joined?'合体':'◇ 並走',q.x,q.y-15);});
+  }
+  const observer=f.pursuit;
+  if(observer?.armed){
+    const x=observer.x,on=f.t>=observer.fire;
+    world.face([[x-.092,AIR,0],[x+.092,AIR,0],[x+.092,AIR,1.33],[x-.092,AIR,1.33]],on?'#ffc57cba':'#ffab684d',false);
+  }
+  if(f.rail?.shotUntil>t){const g=f.rail.gun;line(c,P(g.x,g.z),P(f.rail.shotX,f.p.z),'#ffb76d',2);}
   if(v==='orbit'){
     for(const e of f.enemies){if(e.kind!=='mine')continue;const q=P(e.x,e.z),r=P(e.x+.40,e.z+.18);
       c.lineWidth=1;c.setLineDash([3,5]);oval(c,q.x,q.y,Math.abs(q.x-r.x),Math.abs(q.y-r.y),null,'#e1b07d48');c.setLineDash([]);}
@@ -225,7 +234,7 @@ export function scene(canvas,f,departure=0){
       c.fillStyle='#b6ffe0';c.fillText('通過口',q.x,q.y+22);
     });
   }
-  for(const it of f.items)inAir(it,()=>{const p=P(it.x,it.z),r=Math.max(8,unit*p.s*.87);
+  for(const it of f.items)if(it.type!=='rune')inAir(it,()=>{const p=P(it.x,it.z),r=Math.max(8,unit*p.s*.87);
     const color=it.type==='rune'?'#aee3ff':it.type==='chip'?'#8bf6cc':'#ffc567';
     c.save();c.translate(p.x,p.y);c.lineWidth=1.5;
     if(it.type==='rune'){
@@ -242,9 +251,13 @@ export function scene(canvas,f,departure=0){
     if(special)weakPoint(world,e,e.kind==='valve'||f.nodeOpen(e));
     else if(e.battery&&e.kind!=='boss')batteryBody=batteryModel(world,e);
     else if(e.kind==='mine'||e.kind==='torpedo')ordnance(world,e,t);
-    else if(!e.battery)aircraft(world,e,t);
+    else if(e.kind==='engine'||e.kind==='railgun')railwayCar(world,e,t,f.rail?.recoilUntil>t);
+    else if(!e.battery)aircraft(world,e.kind==='commander'?{...e,kind:'gun'}:e,t);
     inAir(e,()=>{
       const p=P(e.x,e.z),big=e.kind==='core'||e.kind==='boss',s=unit*p.s*(big?2.45:1);
+      if(['engine','railgun','observer','commander'].includes(e.kind)){
+        const name={engine:'機関車',railgun:'列車砲',observer:'観測機',commander:'指揮機'}[e.kind];c.textAlign='center';c.font='bold 11px sans-serif';c.fillStyle='#ffe5ae';c.fillText(name,p.x,p.y-17);c.fillStyle='#473e46';c.fillRect(p.x-19,p.y+17,38,3);c.fillStyle='#ffcc88';c.fillRect(p.x-19,p.y+17,38*Math.max(0,e.hp/e.max),3);return;
+      }
       if(e.kind==='bossNode'){
         if(f.nodeOpen(e)){c.lineWidth=1.5;oval(c,p.x,p.y,9,9,null,'#ffcf78');}
         return;
@@ -390,6 +403,7 @@ export function failureScene(canvas,f,t){
 }
 export function extraction(canvas,f,elapsed){
   const {c,w,h}=fit(canvas);
+  if(elapsed<1.46&&f.state==='withdrawn'){scene(canvas,f,f.escaped?elapsed:0);return;}
   if(elapsed<1.46){
     scene(canvas,f,f.ark?elapsed:0);
     if(!f.ark){
@@ -401,7 +415,7 @@ export function extraction(canvas,f,elapsed){
         world.flush();c.restore();
       }
       if(f.archive){const radius=Math.min(w,h)*(.08+elapsed*.64);for(let i=0;i<4;i++)oval(c,q.x,q.y,radius*(1-i*.12),radius*(1-i*.12),null,['#9dffee','#81a5ff','#ddb5ff','#ffcd8c'][i]);}
-      else wreck(c,q,Math.min(w,h),elapsed,f.boss?'boss':'core',f.view==='flank'?Math.PI*1.5:Math.PI,matchMedia('(prefers-reduced-motion: reduce)').matches);
+      else if(f.boss||f.sector===1)wreck(c,q,Math.min(w,h),elapsed,f.boss?'boss':'core',f.view==='flank'?Math.PI*1.5:Math.PI,matchMedia('(prefers-reduced-motion: reduce)').matches);
     }
     return;
   }
@@ -413,7 +427,7 @@ export function extraction(canvas,f,elapsed){
     const xx=((x-elapsed*(38+(i%7)*17))%w+w)%w;
     line(c,{x:xx,y},{x:xx+(i%5+1)*(1+3*u),y:y-1},'#a3d9ec72',1);
   }
-  if(f.ark) sprite(c,w*(.29+.57*u),h*(.47-.19*u),Math.min(w,h)*.037,Math.PI/2,'ark',elapsed);
+  if(f.ark?.hp>0) sprite(c,w*(.29+.57*u),h*(.47-.19*u),Math.min(w,h)*.037,Math.PI/2,'ark',elapsed);
   c.save();c.translate(w*(.18+.66*u),h*(.62-.29*u));c.rotate(-.17);
   drawHero(c,0,0,Math.min(w/465,h/220)*(1.1-.5*u),elapsed);c.restore();
 }

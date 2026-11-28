@@ -18,6 +18,7 @@ test('stock gun is the floor, chip ranks can be rebuilt and next sector carries 
   const f=new Flight(3,'dive','seek');f.ranks.seek=2;f.p.inv=0;f.hurt();
   assert.equal(f.ranks.seek,1);f.p.inv=0;f.hurt();assert.equal(f.ranks.seek,1);
   f.chip('seek');f.gear.power=1;f.slot=4;f.p.shield=1;f.score=2450;f.energy=53;
+  f.state='clear';
   const next=new Flight(4,f.view,f.arm,1,62,f.nextSortie());
   assert.equal(next.p.hp,4);assert.equal(next.p.shield,1);assert.equal(next.slot,4);
   assert.equal(next.gear.power,1);assert.equal(next.ranks.seek,2);assert.equal(next.energy,53);
