@@ -2,8 +2,8 @@
 <html lang="ja" data-worker="./sw.js">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#090d14">
-<link rel="manifest" href="./manifest.webmanifest?v=1.8.0">
-<link rel="apple-touch-icon" href="./icons/flight-192.png?v=1.8.0">
+<link rel="manifest" href="./manifest.webmanifest?v=1.8.1">
+<link rel="apple-touch-icon" href="./icons/flight-192.png?v=1.8.1">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>シューティング・プレイテスト</title>
 <meta name="description" content="4つの視点で同じ宙域へ。オリジナル音楽とともに飛ぶアーケードシューティング。">
@@ -166,15 +166,23 @@ footer .foothelp{color:var(--muted);background:none;border:0;min-height:32px}
 @media(orientation:landscape) and (max-height:310px){.flying .battlebar{gap:2px}.flying .battlebar #activate{min-height:50px}}
 
 /* Front cabinet: a live monitor beside a physical-looking selector console. */
-body:not(.flying){background:radial-gradient(ellipse at 16% 0,#203642 0,transparent 47%),#0a101a}
-body:not(.flying) .cabinet{display:grid;grid-template-columns:minmax(0,1.53fr) minmax(326px,.91fr);border:1px solid #475c68;border-radius:9px;box-shadow:0 16px 42px #01050a70}
-body:not(.flying) #screen{height:100%;min-height:348px;border:0;background:#101824}
+body:not(.flying){
+  display:grid;grid-template-rows:auto minmax(0,1fr);min-height:0;height:100vh;height:100dvh;
+  padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  background:radial-gradient(ellipse at 16% 0,#203642 0,transparent 47%),#0a101a}
+body:not(.flying) main{
+  min-height:0;margin:0 auto;display:grid;grid-template-rows:auto minmax(0,1fr) auto;
+  gap:clamp(6px,1.35vh,14px);padding-block:clamp(6px,1.7vh,18px) 3px;
+}
+body:not(.flying) .deckheading,body:not(.flying) footer{margin:0}
+body:not(.flying) .cabinet{display:grid;min-height:0;grid-template-rows:minmax(0,1fr);grid-template-columns:minmax(0,1.53fr) minmax(326px,.91fr);border:1px solid #475c68;border-radius:9px;box-shadow:0 16px 42px #01050a70}
+body:not(.flying) #screen{height:100%;min-height:0;min-width:0;border:0;background:#101824}
 body:not(.flying) .shade{background:linear-gradient(0deg,#050c18c4,transparent 21%,transparent 90%,#060d1e99);pointer-events:none}
 body:not(.flying) .standby{color:#9ef6d9;background:#0d2026de;padding:4px 8px;border:1px solid #40766e;font-size:10px;top:13px;left:15px;border-radius:2px;letter-spacing:1.2px}
 body:not(.flying) .sectorhud{top:16px;right:15px;color:#eff7f3;font-size:10px;text-shadow:0 1px 4px #060910}
 #demoCaption{position:absolute;z-index:2;left:18px;bottom:12px;pointer-events:none;display:grid;gap:1px;text-shadow:0 2px 6px #000}
 #demoCaption small{color:#a2e9db;font:700 11px var(--body)}#demoCaption b{font-size:clamp(16px,2.2vw,29px);letter-spacing:.045em;color:#fff1d7}
-body:not(.flying) #setup{background:linear-gradient(130deg,#1b2935,#131e2a 62%,#172832);border:0;border-left:1px solid #405764;padding:clamp(13px,1.6vw,24px);display:flex;flex-direction:column;align-items:stretch;justify-content:center;gap:13px}
+body:not(.flying) #setup{background:linear-gradient(130deg,#1b2935,#131e2a 62%,#172832);border:0;border-left:1px solid #405764;padding:clamp(13px,1.6vw,24px);display:flex;flex-flow:column nowrap;align-items:stretch;justify-content:center;gap:13px}
 .deckRoute{display:flex;align-items:center;gap:9px}.deckRoute label,.selectGroup h2,#setup #difficultyLabel{font:750 13px/1.3 var(--body);color:#eaf4ef;margin:0}
 .deckRoute select{min-width:0;flex:1;background:#0d1822;color:#ffd596;border:1px solid #586471;border-radius:4px;padding:6px;font:650 13px var(--body);height:36px}
 .selectGroup h2{margin:0 0 6px}.selectGroup p{min-height:1.25em;margin:5px 0 0;font:500 12px/1.4 var(--body);color:#b9ccd2}
@@ -184,23 +192,85 @@ body:not(.flying) #setup{background:linear-gradient(130deg,#1b2935,#131e2a 62%,#
 #mainArms .choice[aria-pressed=true]{background:#493626;border-color:#dba65f;color:#ffdfae}#mainArms .choice[aria-pressed=true] svg,#mainArms .choice[aria-pressed=true]:after{color:#ffd497}
 #setup .difficultySet{display:flex;align-items:center;justify-content:space-between;width:100%;gap:8px;flex-wrap:nowrap}#setup .levelChoices{display:flex}#setup .levelChoices label span{min-height:33px;display:grid;place-items:center}
 .launchRow{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:7px}.launchRow button{margin:0;min-height:44px;min-width:0;padding:0 7px;font-size:14px}.launchRow .primary{background:#f1c178;border-color:#ffe3a5;color:#302318}.launchRow .tri{border-left-color:#392816}.launchRow kbd{font:10px var(--mono);opacity:.72}
-body:not(.flying) .cards{grid-template-columns:repeat(auto-fit,minmax(176px,1fr));gap:8px}body:not(.flying) .card{padding:6px;gap:8px;min-height:59px}body:not(.flying) .card canvas{width:49px;height:50px}.cards .cardtxt strong{font-size:14px}.card.selected .cardcheck{color:#9ffae1}
 #archiveHud{position:absolute;z-index:2;top:18%;left:50%;transform:translateX(-50%);width:126px;border:1px solid #7fbdb0;border-radius:3px;background:#0c2029e8;text-align:center;pointer-events:none;padding:3px 2px 1px}
 #archiveHud b{color:#c6f3df;font:700 10px var(--body)}#inscription{width:100%;height:28px;display:block}#installGame{color:#b2e8d9}
-@media(max-width:760px){
-  body:not(.flying) main{padding:10px 8px 0}body:not(.flying) .top{height:40px}body:not(.flying) .deckheading{margin-bottom:8px}body:not(.flying) .deckheading h1{font-size:17px}
-  body:not(.flying) .cabinet{display:flex;flex-direction:column}body:not(.flying) #screen{width:100%;height:clamp(175px,30svh,265px);min-height:0}
-  body:not(.flying) #setup{border:0;border-top:1px solid #425661;padding:9px 11px;gap:9px}.choice{min-height:44px}.choice svg{height:18px}.selectGroup h2{margin-bottom:4px}.selectGroup p{margin-top:3px;font-size:11px}
-  body:not(.flying) .routes{margin-top:14px}body:not(.flying) .cards{grid-template-columns:repeat(2,minmax(0,1fr))}body:not(.flying) .card canvas{width:35px;height:39px}body:not(.flying) .cardtxt strong{font-size:12px}body:not(.flying) footer{gap:5px;flex-wrap:wrap}
+#setup .deckRoute .lap{flex:none;white-space:nowrap;padding:4px 8px;min-height:36px}
+@media(max-width:760px), (orientation:portrait) and (max-width:1024px) {
+  body:not(.flying) main{padding:5px 8px 2px;gap:5px}
+  body:not(.flying) .top{height:40px}
+  body:not(.flying) .deckheading h1{font-size:17px}
+  body:not(.flying) .cabinet{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto}
+  body:not(.flying) #setup{border:0;border-top:1px solid #425661;padding:9px 11px;gap:9px}
+  #setup .choice{min-height:44px}#setup .choice svg{height:18px}
+  .selectGroup h2{margin-bottom:4px}.selectGroup p{margin-top:3px;font-size:11px}
+  body:not(.flying) footer{gap:3px;letter-spacing:0}
 }
-@media(orientation:landscape) and (max-height:560px) and (min-width:500px){
-  body:not(.flying) .cabinet{display:grid;grid-template-columns:1fr minmax(272px,.9fr)}
-  body:not(.flying) #screen{min-height:280px;height:100%}body:not(.flying) #setup{gap:6px;padding:8px}
-  #setup .choice{min-height:37px}#setup .choice svg{height:15px}.launchRow button{min-height:37px}
-  #archiveHud{top:18%;left:50%;width:102px}
+@media(max-width:760px) and (max-height:650px){
+  body:not(.flying) #setup{padding:6px 8px;gap:5px}
+  #setup .selectGroup p{margin:2px 0 0}
+  #setup .selectGroup h2{margin-bottom:3px}
+  body:not(.flying) #demoCaption{left:10px;bottom:6px}
 }
-@media(orientation:landscape) and (max-height:480px){
-  body:not(.flying) .top{height:35px}body:not(.flying) main{padding:5px 8px 0}body:not(.flying) .deckheading{margin:0 0 3px}body:not(.flying) .deckheading h1{font-size:15px}body:not(.flying) .cabinet{grid-template-columns:1.1fr minmax(270px,1fr)}
+@media(max-width:370px){
+  body:not(.flying) .top-in{padding-inline:8px;gap:6px}
+  body:not(.flying) .top nav{gap:8px}
+  body:not(.flying) .deckRoute{gap:4px}
+  .deckRoute label{font-size:12px}
+  #setup .deckRoute select{padding-inline:3px;font-size:12px}
+}
+@media (max-width:430px){
+  body:not(.flying) .deckheading{gap:4px}
+  body:not(.flying) .deckheading h1{white-space:nowrap}
+  body:not(.flying) .best{font-size:9px;letter-spacing:0;white-space:nowrap}
+}
+@media (orientation:portrait) and (max-height:560px){
+  body:not(.flying) .top{height:34px}
+  body:not(.flying) main{gap:3px;padding-block:2px}
+  body:not(.flying) .deckheading h1{font-size:15px}
+  #setup .selectGroup{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-areas:"name hint" "buttons buttons";gap:3px 5px}
+  #setup .selectGroup h2{grid-area:name;margin:0}
+  #setup .selectGroup p{grid-area:hint;align-self:center;margin:0;min-height:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+  #setup .choiceGrid{grid-area:buttons}
+  body:not(.flying) .standby{top:5px;left:8px}
+  body:not(.flying) .sectorhud{top:7px;right:8px}
+  body:not(.flying) footer button{min-height:29px}
+}
+/* On short landscape displays, the monitor keeps its own heading and utility row.
+   The selector column can then use the full height below the navigation bar. */
+@media(orientation:landscape) and (max-height:540px) and (min-width:480px){
+  body:not(.flying) .top{height:35px}
+  body:not(.flying) main{padding:4px 7px;gap:4px 8px;grid-template-columns:minmax(0,1.1fr) minmax(253px,1fr);
+    grid-template-areas:"heading setup" "monitor setup" "utilities setup";grid-template-rows:auto minmax(0,1fr) auto}
+  body:not(.flying) .cabinet{display:contents}
+  body:not(.flying) .deckheading{grid-area:heading}
+  body:not(.flying) .deckheading h1{font-size:14px}
+  body:not(.flying) .deckheading .english{display:none}
+  body:not(.flying) .best{gap:4px;font-size:9px;letter-spacing:0}
+  body:not(.flying) .best b{font-size:13px}
+  body:not(.flying) #screen{grid-area:monitor;border:1px solid #475c68;border-radius:6px}
+  body:not(.flying) #setup{grid-area:setup;min-width:0;gap:6px;padding:6px 8px;border:1px solid #475c68;border-radius:6px}
+  body:not(.flying) footer{grid-area:utilities;gap:2px;font-size:9px;letter-spacing:0}
+  body:not(.flying) footer button{font-size:10px;min-height:30px;padding:2px}
+  .selectGroup h2{margin-bottom:2px}.selectGroup p{margin-top:2px;font-size:11px}
+  #setup .choice{min-height:39px}#setup .choice svg{height:17px}
+  #setup .launchRow button{min-height:38px}
+  #archiveHud{width:102px}
+}
+@media(orientation:landscape) and (max-height:360px) and (min-width:480px){
+  body:not(.flying) #setup{padding:4px 6px;gap:4px}
+  #setup .selectGroup p{display:none}
+  .selectGroup h2{font-size:12px}
+}
+@media(orientation:landscape) and (max-height:285px) and (min-width:480px){
+  body:not(.flying) .top{height:30px}
+  body:not(.flying) #setup{gap:3px}
+  #setup .deckRoute select,#setup .deckRoute .lap{height:30px;min-height:30px}
+  #setup .choice{min-height:31px;flex-direction:row;gap:3px}
+  #setup .choice svg{width:18px;height:15px}
+  #setup .choice b{font-size:11px}
+  #setup .difficultySet{padding-bottom:0}
+  #setup .levelChoices label span{min-height:28px}
+  #setup .launchRow button{min-height:31px}
 }
 @media(pointer:coarse){.launchRow kbd{display:none}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}button{transition:none}}
@@ -247,7 +317,7 @@ body:not(.flying) .cards{grid-template-columns:repeat(auto-fit,minmax(176px,1fr)
       </div></div>
     </div>
     <div id="setup" class="setup">
-      <div class="deckRoute"><label for="routeSelect">出撃する宙域</label><select id="routeSelect"></select></div>
+      <div class="deckRoute"><label for="routeSelect">出撃する宙域</label><select id="routeSelect"></select><button id="lapButton" type="button" class="lap" title="次の周回に切り替える" hidden></button></div>
       <section class="selectGroup" aria-labelledby="cameraLabel"><h2 id="cameraLabel">初期視点を選ぶ</h2><div id="views" class="choiceGrid cameras"></div><p id="cameraDetail"></p></section>
       <section class="selectGroup" aria-labelledby="weaponLabel"><h2 id="weaponLabel">主砲を選ぶ</h2><div id="mainArms" class="choiceGrid weapons"></div><p id="weaponDetail"></p></section>
       <div class="difficultySet" role="group" aria-labelledby="difficultyLabel"><b id="difficultyLabel">難易度</b><div class="levelChoices">
@@ -266,8 +336,7 @@ body:not(.flying) .cards{grid-template-columns:repeat(auto-fit,minmax(176px,1fr)
       <button id="activate" class="controlFace equipTrigger"><span id="equipIcon" aria-hidden="true"></span><span id="equipFace">装備</span></button>
     </div>
   </section>
-  <section class="routes" id="routes"><div class="routesheading"><div class="headname"><span class="slits" aria-hidden="true">///</span><h2>宙域選択</h2><span class="english">SECTOR SELECT</span></div><button id="lapButton" class="lap" hidden></button></div><div id="cards" class="cards"></div></section>
-  <footer><span><i class="foot-dot"></i>SIKUMI LAB <b>v1.8.0</b></span><button id="installGame" class="foothelp">ホーム画面に追加</button><button class="foothelp" data-open="guide"><span class="ico" data-icon="keyboard"></span>操作ガイド</button></footer>
+  <footer><span><i class="foot-dot"></i>SIKUMI LAB <b>v1.8.1</b></span><button id="installGame" class="foothelp">ホーム画面に追加</button><button class="foothelp" data-open="guide"><span class="ico" data-icon="keyboard"></span>操作ガイド</button></footer>
 </main>
 <dialog id="dialog"><div class="dialogtop"><div><span class="tag" id="modalTag"></span><h2 id="modalTitle"></h2></div><button id="close" class="close" aria-label="閉じる">×</button></div><div id="modalBody"></div>
 <section id="audioControls" hidden>
@@ -1268,7 +1337,7 @@ return {SIGILS,GATE_LANES,startArchive,archiveAnswer,advanceExpedition};
 })();
 const flightModule=(()=>{
 const {advanceExpedition,startArchive}=expeditionModule;
-const VERSION = '1.8.0';
+const VERSION = '1.8.1';
 const DIFFICULTIES = [
   {id:'easy',name:'Easy',fireRate:.72,projectileSpeed:.80,lockTime:1.40,openingTime:1.30,escapeTime:95},
   {id:'normal',name:'Normal',fireRate:1,projectileSpeed:1,lockTime:1,openingTime:1,escapeTime:75},
@@ -2751,7 +2820,7 @@ return {makeDemo,flyDemo};
 })();
 const appModule=(()=>{
 const {Flight, SECTORS, ARMS, VIEWS, UPGRADES, ESCORT_TIME, EFFECT_TIME, DIFFICULTIES, difficultyFor}=flightModule;
-const {scene,poster,thumbnail,extraction,failureScene,project}=renderModule;
+const {scene,extraction,failureScene,project}=renderModule;
 const {SoundEngine}=audioModule;
 const {TrainingFlight,LESSONS}=trainingModule;
 const {makeDemo,flyDemo}=attractModule;
@@ -2808,10 +2877,6 @@ sound.setMix(musicVol,fxVol);
 const keys=new Set(),numeric=n=>String(Math.max(0,Math.floor(n||0))).padStart(6,'0');
 const rec=(i,level=difficulty)=>records[level.id][SECTORS[i].id]||{};
 const unlockLap=()=>1+Math.min(...SECTORS.slice(0,3).map((s,i)=>Number(rec(i).lap)||0));
-function cardMarkup(s,i){
-  return '<button class="card" data-sector="'+i+'"><canvas aria-hidden="true"></canvas><span class="cardtxt"><small>SECTOR 0'+(i+1)+'</small><strong>'+s.name+'</strong><em>'+s.type+'</em></span><span class="cardcheck"></span></button>';
-}
-$('cards').innerHTML=SECTORS.map(cardMarkup).join('');
 const cameras=[
  '<path d="M4 3h20v16H4zM9 15l5-9 5 9-5-2z"/>',
  '<path d="M2 17l9-9h6l9 9M2 11l8-5m16 5-8-5M10 17l4-6 4 6-4-1z"/>',
@@ -2824,7 +2889,7 @@ function choice(key,id,name,art){
 }
 $('views').innerHTML=VIEWS.map((v,i)=>choice('view',v.id,v.name,cameras[i])).join('');
 $('mainArms').innerHTML=ARMS.map((a,i)=>choice('arm',a.id,a.name,gunIcons[i])).join('');
-$('routeSelect').innerHTML=SECTORS.map((s,i)=>'<option value="'+i+'">0'+(i+1)+'　'+s.name+'　／ '+s.type+'</option>').join('');
+for(const [i,sector] of SECTORS.entries())$('routeSelect').add(new Option(sector.name,i));
 const reel=[4,3,0],demoViews=['orbit','dive','flank'];
 let reelIndex=0,demo=makeDemo(4,view,arm),previewChoice=false,demoClock=0;
 function previewLoadout(){
@@ -2855,7 +2920,6 @@ function archiveHud(f){
 }
 $('routeSelect').onchange=e=>{if(!f){selected=Number(e.target.value);syncDeck();previewLoadout();}};
 $('powergauge').innerHTML=UPGRADES.map((name,i)=>'<span title="'+name+'" aria-label="'+name+'">'+icon(gearKeys[i])+'</span>').join('');
-function drawCards(){document.querySelectorAll('.card canvas').forEach((c,i)=>thumbnail(c,i));}
 for(const level of DIFFICULTIES){
   $('level-'+level.id).onchange=event=>{
     if(f||!event.target.checked)return;
@@ -2866,11 +2930,14 @@ function syncDeck(){
   for(const level of DIFFICULTIES)$('level-'+level.id).checked=level===difficulty;
   $('bestMode').textContent=difficulty.name+' · HI-SCORE';
   $('best').textContent=numeric(Math.max(0,...SECTORS.map((s,i)=>rec(i).best||0)));
+  for(const [i,sector] of SECTORS.entries()){
+    const cleared=rec(i).lap?' ★':'';
+    $('routeSelect').options[i].textContent='0'+(i+1)+'　'+sector.name+' ／ '+sector.type+cleared;
+  }
   $('routeSelect').value=String(selected);
   $('cameraDetail').textContent=VIEWS.find(v=>v.id===view).detail;
   $('weaponDetail').textContent=ARMS.find(a=>a.id===arm).detail;
   $('lapButton').hidden=unlockLap()<2;$('lapButton').textContent='周回 '+lap+' ▾';
-  document.querySelectorAll('.card').forEach((el,i)=>{el.classList.toggle('selected',i===selected);el.setAttribute('aria-pressed',i===selected);el.querySelector('.cardcheck').textContent=i===selected?'✓':rec(i).lap?'★':'';});
   for(const el of document.querySelectorAll('#setup .choice')){
     el.setAttribute('aria-pressed',String(el.dataset.view===view||el.dataset.arm===arm));
   }
@@ -3046,10 +3113,9 @@ function showDialog(name){
   if(!$('dialog').open)$('dialog').showModal();
 }
 document.addEventListener('click',e=>{
-  const open=e.target.closest('[data-open]'),v=e.target.closest('[data-view]'),s=e.target.closest('[data-sector]'),a=e.target.closest('[data-arm]');
+  const open=e.target.closest('[data-open]'),v=e.target.closest('[data-view]'),a=e.target.closest('[data-arm]');
   if(open)showDialog(open.dataset.open);
   if(v&&!f){view=v.dataset.view;book.view=view;remember();syncDeck();previewLoadout();}
-  if(s&&!f){selected=Number(s.dataset.sector);syncDeck();previewLoadout();}
   if(a){arm=a.dataset.arm;book.arm=arm;remember();syncDeck();previewLoadout();if(a.closest('dialog')){showDialog('hangar');$('modalBody').querySelector('[data-arm="'+arm+'"]').focus();}}
   if(e.target.closest('[data-close]'))$('dialog').close();
   const drill=e.target.closest('[data-drill]');if(drill){
@@ -3068,7 +3134,7 @@ function installHelp(){
   return '<p>'+(standalone?'ホーム画面から起動しています。':apple?'共有メニューを開き「ホーム画面に追加」を選んでください。':'ブラウザーのメニューから「アプリをインストール」または「ホーム画面に追加」を選べます。対応ブラウザーで利用できます。')+'</p><p id="offlineState">'+(offlineReady?'オフライン起動の準備ができました。':navigator.serviceWorker?'初回のオフライン準備には接続が必要です。':'このブラウザーではオフライン保存を利用できません。')+'</p>';
 }
 if('serviceWorker' in navigator&&['https:','http:'].includes(location.protocol)){
-  navigator.serviceWorker.register(document.documentElement.dataset.worker+'?v=1.8.0',{updateViaCache:'none'}).then(()=>navigator.serviceWorker.ready).then(()=>{
+  navigator.serviceWorker.register(document.documentElement.dataset.worker+'?v=1.8.1',{updateViaCache:'none'}).then(()=>navigator.serviceWorker.ready).then(()=>{
     offlineReady=true;if(dialogPage==='install'&&$('offlineState'))$('offlineState').textContent='オフライン起動の準備ができました。';
   }).catch(()=>{});
 }
@@ -3203,7 +3269,7 @@ function end(){
   if(f.escaped)$('resultTitle').textContent='時間切れ　旗艦離脱';
   action('デッキに戻る',toDeck);syncHud();sound.setPlaying(false);
 }
-function toDeck(){sound.silenceCue();if(sound.ctx)sound.stopVoices(sound.fx);clearInput();f=null;paused=false;tracked=false;sound.setPlaying(false);activeUI(false);syncDeck();drawCards();previewLoadout();drawDemo(0);window.scrollTo(0,0);}
+function toDeck(){sound.silenceCue();if(sound.ctx)sound.stopVoices(sound.fx);clearInput();f=null;paused=false;tracked=false;sound.setPlaying(false);activeUI(false);syncDeck();previewLoadout();drawDemo(0);window.scrollTo(0,0);}
 const live=()=>f&&f.state==='flying'&&!paused&&!$('dialog').open;
 const can=control=>live()&&(!isPractice()||f.accepts(control));
 function shift(){if(!can('view'))return;drag=null;resetStick();f.cycleView();sound.setView(f.view);syncHud();}
@@ -3312,7 +3378,7 @@ window.addEventListener('keyup',e=>{keys.delete(e.code);if(e.code==='Space'&&liv
 document.addEventListener('visibilitychange',()=>{if(document.hidden){stopPreview();if(live())pauseGame();}});
 window.addEventListener('blur',()=>{if(live())pauseGame();});
 window.addEventListener('resize',()=>{
-  if(!f){drawCards();drawDemo(0);return;}
+  if(!f){drawDemo(0);return;}
   clearInput();
   if(departure)extraction($('game'),f,departure.time);
   else if(f.state==='lost')failureScene($('game'),f,lossTime);
@@ -3361,7 +3427,7 @@ function tick(now){
     }
   }else if(!document.hidden&&!$('dialog').open){drawDemo(dt);}
 }
-syncDeck();drawCards();drawDemo(0);requestAnimationFrame(tick);
+syncDeck();drawDemo(0);requestAnimationFrame(tick);
 
 return {};
 })();

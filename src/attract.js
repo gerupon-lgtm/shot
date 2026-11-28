@@ -1,5 +1,5 @@
-import {Flight} from './flight.js?v=1.8.0';
-import {archiveAnswer,GATE_LANES} from './expedition.js?v=1.8.0';
+import {Flight} from './flight.js?v=1.8.1';
+import {archiveAnswer,GATE_LANES} from './expedition.js?v=1.8.1';
 const steer=(d,gain)=>Math.max(-1,Math.min(1,d*gain));
 export function makeDemo(sector,view,arm){
   const f=new Flight(sector,view,arm,1,97311,null,'normal');

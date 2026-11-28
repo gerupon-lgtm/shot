@@ -1,5 +1,5 @@
-import {advanceExpedition,startArchive} from './expedition.js?v=1.8.0';
-export const VERSION = '1.8.0';
+import {advanceExpedition,startArchive} from './expedition.js?v=1.8.1';
+export const VERSION = '1.8.1';
 export const DIFFICULTIES = [
   {id:'easy',name:'Easy',fireRate:.72,projectileSpeed:.80,lockTime:1.40,openingTime:1.30,escapeTime:95},
   {id:'normal',name:'Normal',fireRate:1,projectileSpeed:1,lockTime:1,openingTime:1,escapeTime:75},

@@ -1,10 +1,10 @@
-import {Flight, SECTORS, ARMS, VIEWS, UPGRADES, ESCORT_TIME, EFFECT_TIME, DIFFICULTIES, difficultyFor} from './flight.js?v=1.8.0';
-import {scene,poster,thumbnail,extraction,failureScene,project} from './render.js?v=1.8.0';
-import {SoundEngine} from './audio.js?v=1.8.0';
-import {TrainingFlight,LESSONS} from './training.js?v=1.8.0';
-import {makeDemo,flyDemo} from './attract.js?v=1.8.0';
-import {drawArchiveRibbon} from './spectacle.js?v=1.8.0';
-import {SIGILS} from './expedition.js?v=1.8.0';
+import {Flight, SECTORS, ARMS, VIEWS, UPGRADES, ESCORT_TIME, EFFECT_TIME, DIFFICULTIES, difficultyFor} from './flight.js?v=1.8.1';
+import {scene,extraction,failureScene,project} from './render.js?v=1.8.1';
+import {SoundEngine} from './audio.js?v=1.8.1';
+import {TrainingFlight,LESSONS} from './training.js?v=1.8.1';
+import {makeDemo,flyDemo} from './attract.js?v=1.8.1';
+import {drawArchiveRibbon} from './spectacle.js?v=1.8.1';
+import {SIGILS} from './expedition.js?v=1.8.1';
 const $=q=>document.getElementById(q);
 function setText(id,value){const el=$(id);if(el.textContent!==value)el.textContent=value;}
 const drawings={
@@ -56,10 +56,6 @@ sound.setMix(musicVol,fxVol);
 const keys=new Set(),numeric=n=>String(Math.max(0,Math.floor(n||0))).padStart(6,'0');
 const rec=(i,level=difficulty)=>records[level.id][SECTORS[i].id]||{};
 const unlockLap=()=>1+Math.min(...SECTORS.slice(0,3).map((s,i)=>Number(rec(i).lap)||0));
-function cardMarkup(s,i){
-  return '<button class="card" data-sector="'+i+'"><canvas aria-hidden="true"></canvas><span class="cardtxt"><small>SECTOR 0'+(i+1)+'</small><strong>'+s.name+'</strong><em>'+s.type+'</em></span><span class="cardcheck"></span></button>';
-}
-$('cards').innerHTML=SECTORS.map(cardMarkup).join('');
 const cameras=[
  '<path d="M4 3h20v16H4zM9 15l5-9 5 9-5-2z"/>',
  '<path d="M2 17l9-9h6l9 9M2 11l8-5m16 5-8-5M10 17l4-6 4 6-4-1z"/>',
@@ -72,7 +68,7 @@ function choice(key,id,name,art){
 }
 $('views').innerHTML=VIEWS.map((v,i)=>choice('view',v.id,v.name,cameras[i])).join('');
 $('mainArms').innerHTML=ARMS.map((a,i)=>choice('arm',a.id,a.name,gunIcons[i])).join('');
-$('routeSelect').innerHTML=SECTORS.map((s,i)=>'<option value="'+i+'">0'+(i+1)+'　'+s.name+'　／ '+s.type+'</option>').join('');
+for(const [i,sector] of SECTORS.entries())$('routeSelect').add(new Option(sector.name,i));
 const reel=[4,3,0],demoViews=['orbit','dive','flank'];
 let reelIndex=0,demo=makeDemo(4,view,arm),previewChoice=false,demoClock=0;
 function previewLoadout(){
@@ -103,7 +99,6 @@ function archiveHud(f){
 }
 $('routeSelect').onchange=e=>{if(!f){selected=Number(e.target.value);syncDeck();previewLoadout();}};
 $('powergauge').innerHTML=UPGRADES.map((name,i)=>'<span title="'+name+'" aria-label="'+name+'">'+icon(gearKeys[i])+'</span>').join('');
-function drawCards(){document.querySelectorAll('.card canvas').forEach((c,i)=>thumbnail(c,i));}
 for(const level of DIFFICULTIES){
   $('level-'+level.id).onchange=event=>{
     if(f||!event.target.checked)return;
@@ -114,11 +109,14 @@ function syncDeck(){
   for(const level of DIFFICULTIES)$('level-'+level.id).checked=level===difficulty;
   $('bestMode').textContent=difficulty.name+' · HI-SCORE';
   $('best').textContent=numeric(Math.max(0,...SECTORS.map((s,i)=>rec(i).best||0)));
+  for(const [i,sector] of SECTORS.entries()){
+    const cleared=rec(i).lap?' ★':'';
+    $('routeSelect').options[i].textContent='0'+(i+1)+'　'+sector.name+' ／ '+sector.type+cleared;
+  }
   $('routeSelect').value=String(selected);
   $('cameraDetail').textContent=VIEWS.find(v=>v.id===view).detail;
   $('weaponDetail').textContent=ARMS.find(a=>a.id===arm).detail;
   $('lapButton').hidden=unlockLap()<2;$('lapButton').textContent='周回 '+lap+' ▾';
-  document.querySelectorAll('.card').forEach((el,i)=>{el.classList.toggle('selected',i===selected);el.setAttribute('aria-pressed',i===selected);el.querySelector('.cardcheck').textContent=i===selected?'✓':rec(i).lap?'★':'';});
   for(const el of document.querySelectorAll('#setup .choice')){
     el.setAttribute('aria-pressed',String(el.dataset.view===view||el.dataset.arm===arm));
   }
@@ -294,10 +292,9 @@ function showDialog(name){
   if(!$('dialog').open)$('dialog').showModal();
 }
 document.addEventListener('click',e=>{
-  const open=e.target.closest('[data-open]'),v=e.target.closest('[data-view]'),s=e.target.closest('[data-sector]'),a=e.target.closest('[data-arm]');
+  const open=e.target.closest('[data-open]'),v=e.target.closest('[data-view]'),a=e.target.closest('[data-arm]');
   if(open)showDialog(open.dataset.open);
   if(v&&!f){view=v.dataset.view;book.view=view;remember();syncDeck();previewLoadout();}
-  if(s&&!f){selected=Number(s.dataset.sector);syncDeck();previewLoadout();}
   if(a){arm=a.dataset.arm;book.arm=arm;remember();syncDeck();previewLoadout();if(a.closest('dialog')){showDialog('hangar');$('modalBody').querySelector('[data-arm="'+arm+'"]').focus();}}
   if(e.target.closest('[data-close]'))$('dialog').close();
   const drill=e.target.closest('[data-drill]');if(drill){
@@ -316,7 +313,7 @@ function installHelp(){
   return '<p>'+(standalone?'ホーム画面から起動しています。':apple?'共有メニューを開き「ホーム画面に追加」を選んでください。':'ブラウザーのメニューから「アプリをインストール」または「ホーム画面に追加」を選べます。対応ブラウザーで利用できます。')+'</p><p id="offlineState">'+(offlineReady?'オフライン起動の準備ができました。':navigator.serviceWorker?'初回のオフライン準備には接続が必要です。':'このブラウザーではオフライン保存を利用できません。')+'</p>';
 }
 if('serviceWorker' in navigator&&['https:','http:'].includes(location.protocol)){
-  navigator.serviceWorker.register(document.documentElement.dataset.worker+'?v=1.8.0',{updateViaCache:'none'}).then(()=>navigator.serviceWorker.ready).then(()=>{
+  navigator.serviceWorker.register(document.documentElement.dataset.worker+'?v=1.8.1',{updateViaCache:'none'}).then(()=>navigator.serviceWorker.ready).then(()=>{
     offlineReady=true;if(dialogPage==='install'&&$('offlineState'))$('offlineState').textContent='オフライン起動の準備ができました。';
   }).catch(()=>{});
 }
@@ -451,7 +448,7 @@ function end(){
   if(f.escaped)$('resultTitle').textContent='時間切れ　旗艦離脱';
   action('デッキに戻る',toDeck);syncHud();sound.setPlaying(false);
 }
-function toDeck(){sound.silenceCue();if(sound.ctx)sound.stopVoices(sound.fx);clearInput();f=null;paused=false;tracked=false;sound.setPlaying(false);activeUI(false);syncDeck();drawCards();previewLoadout();drawDemo(0);window.scrollTo(0,0);}
+function toDeck(){sound.silenceCue();if(sound.ctx)sound.stopVoices(sound.fx);clearInput();f=null;paused=false;tracked=false;sound.setPlaying(false);activeUI(false);syncDeck();previewLoadout();drawDemo(0);window.scrollTo(0,0);}
 const live=()=>f&&f.state==='flying'&&!paused&&!$('dialog').open;
 const can=control=>live()&&(!isPractice()||f.accepts(control));
 function shift(){if(!can('view'))return;drag=null;resetStick();f.cycleView();sound.setView(f.view);syncHud();}
@@ -560,7 +557,7 @@ window.addEventListener('keyup',e=>{keys.delete(e.code);if(e.code==='Space'&&liv
 document.addEventListener('visibilitychange',()=>{if(document.hidden){stopPreview();if(live())pauseGame();}});
 window.addEventListener('blur',()=>{if(live())pauseGame();});
 window.addEventListener('resize',()=>{
-  if(!f){drawCards();drawDemo(0);return;}
+  if(!f){drawDemo(0);return;}
   clearInput();
   if(departure)extraction($('game'),f,departure.time);
   else if(f.state==='lost')failureScene($('game'),f,lossTime);
@@ -609,4 +606,4 @@ function tick(now){
     }
   }else if(!document.hidden&&!$('dialog').open){drawDemo(dt);}
 }
-syncDeck();drawCards();drawDemo(0);requestAnimationFrame(tick);
+syncDeck();drawDemo(0);requestAnimationFrame(tick);

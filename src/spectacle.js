@@ -1,4 +1,4 @@
-import {GATE_LANES,SIGILS} from './expedition.js?v=1.8.0';
+import {GATE_LANES,SIGILS} from './expedition.js?v=1.8.1';
 const tau=Math.PI*2;
 function face(c,pts,fill,edge){
   c.beginPath();pts.forEach((p,i)=>i?c.lineTo(p.x,p.y):c.moveTo(p.x,p.y));c.closePath();

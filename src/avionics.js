@@ -1,4 +1,4 @@
-import {SWEEP_RANGE} from './flight.js?v=1.8.0';
+import {SWEEP_RANGE} from './flight.js?v=1.8.1';
 
 const TAU=Math.PI*2;
 const clamp=(n,lo,hi)=>Math.min(hi,Math.max(lo,n));

@@ -1,7 +1,7 @@
-import {drawVista, drawHero} from './art.js?v=1.8.0';
-import {ARMS,SECTORS,EFFECT_TIME} from './flight.js?v=1.8.0';
-import {flagshipHull,flagshipNode,targetCallout,sweepDisplay,cockpitGlass} from './avionics.js?v=1.8.0';
-import {sectorScenery,crownHull,archiveScene} from './spectacle.js?v=1.8.0';
+import {drawVista, drawHero} from './art.js?v=1.8.1';
+import {ARMS,SECTORS,EFFECT_TIME} from './flight.js?v=1.8.1';
+import {flagshipHull,flagshipNode,targetCallout,sweepDisplay,cockpitGlass} from './avionics.js?v=1.8.1';
+import {sectorScenery,crownHull,archiveScene} from './spectacle.js?v=1.8.1';
 const TAU=Math.PI*2;
 const palette=['#a09af9','#ff965b','#7ce3df','#7be7cb','#eab178'];
 const skies=[['#070b1c','#111c36','#293859'],['#120e1b','#292132','#4b3037'],['#04131d','#0c2739','#194853'],['#081322','#122e40','#205050'],['#140f23','#37263b','#694135']];
