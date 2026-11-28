@@ -1,6 +1,6 @@
-import {MUSIC,OPENING_MUSIC} from './music.js?v=3.6.9';
-import {instrumentBank} from './instruments.js?v=3.6.9';
-import {TRACK_SECONDS,TRACK_TRIM,CUES} from './soundtrack.js?v=3.6.9';
+import {MUSIC,OPENING_MUSIC} from './music.js?v=3.6.10';
+import {instrumentBank} from './instruments.js?v=3.6.10';
+import {TRACK_FRAMES,CUES} from './soundtrack.js?v=3.6.10';
 const CUE_GAP = .30;
 const VIEW_FILTER = { orbit: 12200, dive: 9700, flank: 13400, cockpit: 10800 };
 const hz = midi => 440 * 2 ** ((midi - 69) / 12);
@@ -164,7 +164,7 @@ export class SoundEngine {
 
   loadClip(key) {
     if(!this.clips.has(key)){
-      const url=new URL(key+'.mp3?v=3.6.9',this.soundtrackBase);
+      const url=new URL(key+'.mp3?v=3.6.10',this.soundtrackBase);
       const pending=fetch(url).then(response=>{
         if(!response.ok)throw new Error('Soundtrack HTTP '+response.status);
         return response.arrayBuffer();
@@ -213,13 +213,13 @@ export class SoundEngine {
     this.syncClock();
   }
 
-  playClip(buffer,bus,start,loopEnd=0,offset=0,trim=1) {
+  playClip(buffer,bus,start,loopEnd=0,offset=0) {
     const source=this.ctx.createBufferSource();
     const gain=this.ctx.createGain();
     source.buffer=buffer;
     source.loop=loopEnd>0;
     if(loopEnd)source.loopEnd=loopEnd;
-    gain.gain.value=.83*trim;
+    gain.gain.value=.83;
     source.connect(gain).connect(bus);
     const voice={source,bus,gain};
     if(!loopEnd)this.voices.add(voice);
@@ -251,10 +251,10 @@ export class SoundEngine {
     const ready=this.trackReady||Promise.resolve(this.musicEntry);
     Promise.all([this.loadClip(String(index).padStart(2,'0')),ready]).then(([buffer,after])=>{
       if(request!==this.trackRequest||!this.playing||this.muted)return;
-      const length=Math.min(TRACK_SECONDS[index],buffer.duration);
+      const length=Math.min(TRACK_FRAMES[index]/44100,buffer.duration);
       const start=Math.max(this.ctx.currentTime+.025,after||0);
       const offset=this.trackOffset%length;
-      this.track={...this.playClip(buffer,this.music,start,length,offset,TRACK_TRIM[index]??1),start,offset,length};
+      this.track={...this.playClip(buffer,this.music,start,length,offset),start,offset,length};
     }).catch(async ()=>{
       const after=await ready;
       if(request!==this.trackRequest)return;
@@ -496,8 +496,11 @@ export class SoundEngine {
       case 'handover':tone(316,474,.16,.18,'triangle');break;
       case 'recall':phrase([74,69,62],.095,.17,.18,'piano');break;
       case 'lapComplete':phrase([62,69,76,77,81],.13,.28,.22,'pianoFirm');break;
-      case 'radio':hiss(.105,.32,2150);hiss(.036,.20,3600,'highpass');break;
-      case 'radioText':hiss(.046,.22,3800);tone(1350,760,.043,.13,'sine');break;
+      case 'radio':
+        hiss(.13,.53,1580);hiss(.05,.34,3900,'highpass',.1);
+        tone(980,650,.14,.28,'square',.017,0,1750);break;
+      case 'radioText':
+        hiss(.034,.36,3650);tone(1450,1020,.072,.32,'triangle',0,0,2700);break;
       case 'jam': tone(600,105,.40,.21,'triangle');break;
       case 'pierce': hiss(.10,.18,2800);tone(955,300,.18,.19,'triangle');break;
       case 'dock':tone(133,386,.28,.23,'triangle');tone(390,783,.26,.17,'sawtooth',.13,.24,1400);break;
