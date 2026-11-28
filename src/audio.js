@@ -1,6 +1,6 @@
-import {MUSIC,OPENING_MUSIC} from './music.js?v=3.6.4';
-import {instrumentBank} from './instruments.js?v=3.6.4';
-import {TRACK_SECONDS,CUES} from './soundtrack.js?v=3.6.4';
+import {MUSIC,OPENING_MUSIC} from './music.js?v=3.6.5';
+import {instrumentBank} from './instruments.js?v=3.6.5';
+import {TRACK_SECONDS,CUES} from './soundtrack.js?v=3.6.5';
 const CUE_GAP = .30;
 const VIEW_FILTER = { orbit: 12200, dive: 9700, flank: 13400, cockpit: 10800 };
 const hz = midi => 440 * 2 ** ((midi - 69) / 12);
@@ -141,9 +141,9 @@ export class SoundEngine {
     this.syncClock();
   }
 
-  setLevel(index, boss=false, preserveCue=false) {
+  setLevel(index, boss=false) {
     if (boss) { this.pendingClimax=true; return; }
-    this.stopTrack();this.trackOffset=0;this.trackReady=null;this.trackFallback=false;this.useRecordedTrack=true;if(!preserveCue)this.silenceCue();this.musicEntry=0;this.previewSolo=false;this.previewRide=false;this.previewStopStep=null;
+    this.stopTrack();this.trackOffset=0;this.trackReady=null;this.trackFallback=false;this.useRecordedTrack=true;this.silenceCue();this.musicEntry=0;this.previewSolo=false;this.previewRide=false;this.previewStopStep=null;
     this.level=index;this.opening=false;this.sceneTone='';this.liftBeat=null; this.step=0; this.boss=false; this.pendingClimax=false;this.lastSignal=-Infinity;
     if(this.ctx){this.stopVoices();this.nextBeat=this.ctx.currentTime+.035;}
   }
@@ -164,7 +164,7 @@ export class SoundEngine {
 
   loadClip(key) {
     if(!this.clips.has(key)){
-      const url=new URL(key+'.mp3?v=3.6.4',this.soundtrackBase);
+      const url=new URL(key+'.mp3?v=3.6.5',this.soundtrackBase);
       const pending=fetch(url).then(response=>{
         if(!response.ok)throw new Error('Soundtrack HTTP '+response.status);
         return response.arrayBuffer();

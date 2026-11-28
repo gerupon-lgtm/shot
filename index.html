@@ -2,8 +2,8 @@
 <html lang="ja" data-worker="./sw.js">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#090d14">
-<link rel="manifest" href="./manifest.webmanifest?v=3.6.4">
-<link rel="apple-touch-icon" href="./icons/flight-192.png?v=3.6.4">
+<link rel="manifest" href="./manifest.webmanifest?v=3.6.5">
+<link rel="apple-touch-icon" href="./icons/flight-192.png?v=3.6.5">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>シューティング・プレイテスト</title>
 <meta name="description" content="4つの視点で同じ宙域へ。オリジナル音楽とともに飛ぶアーケードシューティング。">
@@ -340,7 +340,7 @@ body:not(.flying) .standby{border:0;border-radius:14px;background:#112a32d6;lett
 </head>
 <body>
 <header class="top"><div class="top-in">
-  <a class="brand" href="#deck" aria-label="フライトデッキ"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span><b>SIKUMI LAB</b><small class="buildTag">v3.6.4</small></a>
+  <a class="brand" href="#deck" aria-label="フライトデッキ"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span><b>SIKUMI LAB</b><small class="buildTag">v3.6.5</small></a>
   <nav aria-label="メインメニュー">
     <button class="nav on" data-open="deck"><span class="ico" data-icon="deck"></span>フライトデッキ</button>
     <button class="nav" data-open="hangar"><span class="ico" data-icon="gear"></span>格納庫</button>
@@ -399,7 +399,7 @@ body:not(.flying) .standby{border:0;border-radius:14px;background:#112a32d6;lett
       <button id="activate" class="controlFace equipTrigger"><span id="equipIcon" aria-hidden="true"></span><span id="equipFace">装備</span></button>
     </div>
   </section>
-  <footer><span><i class="foot-dot"></i>SIKUMI LAB <b>v3.6.4</b></span><button id="installGame" class="foothelp">ホーム画面に追加</button><button class="foothelp" data-open="guide"><span class="ico" data-icon="keyboard"></span>操作ガイド</button></footer>
+  <footer><span><i class="foot-dot"></i>SIKUMI LAB <b>v3.6.5</b></span><button id="installGame" class="foothelp">ホーム画面に追加</button><button class="foothelp" data-open="guide"><span class="ico" data-icon="keyboard"></span>操作ガイド</button></footer>
 </main>
 <dialog id="dialog"><div class="dialogtop"><div><span class="tag" id="modalTag"></span><h2 id="modalTitle"></h2></div><button id="close" class="close" aria-label="閉じる">×</button></div><div id="modalBody"></div>
 <section id="audioControls" hidden>
@@ -1690,9 +1690,9 @@ class SoundEngine {
     this.syncClock();
   }
 
-  setLevel(index, boss=false, preserveCue=false) {
+  setLevel(index, boss=false) {
     if (boss) { this.pendingClimax=true; return; }
-    this.stopTrack();this.trackOffset=0;this.trackReady=null;this.trackFallback=false;this.useRecordedTrack=true;if(!preserveCue)this.silenceCue();this.musicEntry=0;this.previewSolo=false;this.previewRide=false;this.previewStopStep=null;
+    this.stopTrack();this.trackOffset=0;this.trackReady=null;this.trackFallback=false;this.useRecordedTrack=true;this.silenceCue();this.musicEntry=0;this.previewSolo=false;this.previewRide=false;this.previewStopStep=null;
     this.level=index;this.opening=false;this.sceneTone='';this.liftBeat=null; this.step=0; this.boss=false; this.pendingClimax=false;this.lastSignal=-Infinity;
     if(this.ctx){this.stopVoices();this.nextBeat=this.ctx.currentTime+.035;}
   }
@@ -1713,7 +1713,7 @@ class SoundEngine {
 
   loadClip(key) {
     if(!this.clips.has(key)){
-      const url=new URL(key+'.mp3?v=3.6.4',this.soundtrackBase);
+      const url=new URL(key+'.mp3?v=3.6.5',this.soundtrackBase);
       const pending=fetch(url).then(response=>{
         if(!response.ok)throw new Error('Soundtrack HTTP '+response.status);
         return response.arrayBuffer();
@@ -2531,7 +2531,7 @@ return {SIGILS,GATE_LANES,CROWN_APPROACH,ARCHIVE_ROOMS,startArchive,archiveStone
 const flightModule=(()=>{
 const {advanceExpedition,startArchive}=expeditionModule;
 const {DECK,newRun,setupOperation,advanceOperation,updateSupport,disruptOperation}=campaignModule;
-const VERSION = '3.6.4';
+const VERSION = '3.6.5';
 const DIFFICULTIES = [
   {id:'easy',name:'Easy',fireRate:1,projectileSpeed:1,lockTime:1,openingTime:1,escapeTime:90,nodeHP:22,plateHP:22},
   {id:'normal',name:'Normal',fireRate:1.26,projectileSpeed:1.15,lockTime:.88,openingTime:.95,escapeTime:82,nodeHP:30,plateHP:28},
@@ -4956,7 +4956,7 @@ function installHelp(){
   return '<p>'+(standalone?'ホーム画面から起動しています。':apple?'共有メニューを開き「ホーム画面に追加」を選んでください。':'ブラウザーのメニューから「アプリをインストール」または「ホーム画面に追加」を選べます。対応ブラウザーで利用できます。')+'</p><p id="offlineState">'+(offlineReady?'オフライン起動の準備ができました。':navigator.serviceWorker?'初回のオフライン準備には接続が必要です。':'このブラウザーではオフライン保存を利用できません。')+'</p>';
 }
 if('serviceWorker' in navigator&&['https:','http:'].includes(location.protocol)){
-  navigator.serviceWorker.register(document.documentElement.dataset.worker+'?v=3.6.4',{updateViaCache:'none'}).then(()=>navigator.serviceWorker.ready).then(()=>{
+  navigator.serviceWorker.register(document.documentElement.dataset.worker+'?v=3.6.5',{updateViaCache:'none'}).then(()=>navigator.serviceWorker.ready).then(()=>{
     offlineReady=true;if(dialogPage==='install'&&$('offlineState'))$('offlineState').textContent='オフライン起動の準備ができました。';
   }).catch(()=>{});
 }
@@ -5050,7 +5050,7 @@ function start(i=selected,carry=null,seed=null,cues=['launch']){
   $('entrySector').textContent='SECTOR 0'+(i+1)+' / '+SECTORS[i].en+' · '+f.difficulty.name;$('entryName').textContent=SECTORS[i].name;
   $('entrySector').textContent='PHASE '+phaseOf(f)+' / '+SECTORS[i].en;
   $('entryGoal').textContent=SECTORS[i].goal;
-  if(sound.ctx)sound.stopVoices(sound.fx);sound.setLevel(i,false,cues.length===1&&cues[0]==='next');sound.setView(f.view);
+  if(sound.ctx)sound.stopVoices(sound.fx);sound.setLevel(i);sound.setView(f.view);
   const sortie=f,begin=()=>{if(f===sortie&&live())sound.startRoute(cues);};
   if(sound.ctx?.state==='running')begin();else unlocked.then(begin);
   syncHud();scene($('game'),f);checkpointAt=f.t+5;window.scrollTo(0,0);
@@ -5076,7 +5076,7 @@ function saveCheckpoint(){
 function resumeSaved(saved,restart){
   difficulty=difficultyFor(saved.sortie.level);sortie=saved.sortie;
   const s=saved.entry;lap=s.lap;arm=s.arm;view=s.view;
-  start(s.i,s.carry,s.seed,restart?['launch']:[]);
+  start(s.i,s.carry,s.seed,restart||!saved.flight?['launch']:[]);
   if(!restart&&saved.flight)restoreFlight(f,saved.flight);
   f.autoFire=autoFire;clearInput();f.events=[];checkpointAt=f.t+5;
   scene($('game'),f);syncHud();saveCheckpoint();
@@ -5155,41 +5155,56 @@ function end(){
   }
   const fullClear=!lost&&mode==='normal'&&leg.summary?.successes===8;
   const resultCue=lost?'lose':fullClear?'all':won?'clear':'withdraw';
-  const go=(cues=['next'])=>{lap=nextLap;start(nextEntry.i,carry,nextEntry.seed,cues);saveCheckpoint();};
-  if(!stop&&!boundary){
-    const report=f.reason+(won?'　耐久＋1':'');
-    go([resultCue,'next']);
-    const result=f.rail?(f.run.chart?'書庫の星図で補給駅に先回り。連結前の砲車を狙え。':'書庫を退避。出発した装甲列車を追う。'):report;
-    $('entryGoal').textContent=result;f.popup(result,3);return;
+  const transfer=!stop&&!boundary;
+  const report=f.reason+(won?'　耐久＋1':'');
+  sound.setPlaying(false);
+  let cueEnd=0,cueReady=training;
+  if(!training){
+    sound.silenceCue();
+    sound.playCues([resultCue]).then(end=>{cueEnd=end;cueReady=true;});
   }
+  const launchNext=()=>{
+    lap=nextLap;start(nextEntry.i,carry,nextEntry.seed);saveCheckpoint();
+    if(!transfer)return;
+    const result=f.rail?(f.run.chart?'書庫の星図で補給駅に先回り。連結前の砲車を狙え。':'書庫を退避。出発した装甲列車を追う。'):report;
+    $('entryGoal').textContent=result;f.popup(result,3);
+  };
+  const queueDeparture=(go,delay,next)=>{departure={time:0,go,delay,next,lost,remainingCue:()=>{
+    if(!cueReady)return Infinity;
+    return sound.ctx?.state==='running'?Math.max(0,cueEnd-sound.ctx.currentTime):0;
+  }};};
+  const nextName=SECTORS[leg.next].name;
+  if(transfer)queueDeparture(launchNext,.8,nextName);
   $('mask').classList.toggle('departing',!lost);$('mask').classList.toggle('lost',lost);$('mask').hidden=false;
-  $('resultTag').textContent=lost?'GAME OVER':leg.summary?'FLIGHT COMPLETE':mode==='retry'?'REPLAY':'OPERATION LOG';
-  $('resultTitle').textContent=lost?'自機撃墜':leg.summary?(leg.summary.successes===8?'全8任務達成':'一周航行完了'):OPERATIONS[op].name+'　作戦終了';
+  $('resultTag').textContent=lost?'GAME OVER':leg.summary?'FLIGHT COMPLETE':transfer?'MISSION RESULT':mode==='retry'?'REPLAY':'OPERATION LOG';
+  $('resultTitle').textContent=lost?'自機撃墜':leg.summary?(leg.summary.successes===8?'全8任務達成':'一周航行完了'):transfer?SECTORS[f.sector].name:OPERATIONS[op].name+'　作戦終了';
   $('resultInfo').textContent=f.reason;
   $('resultStats').replaceChildren();
   const rows=(sortie?.phases||[]).filter(row=>row.lap===f.lap&&operationOf(row.sector)===op);
   for(const row of rows){const line=document.createElement('span');line.textContent=(row.won?'✓ ':'◇ ')+row.phase+' '+SECTORS[row.sector].name;$('resultStats').append(line);}
   const stat=document.createElement('span');stat.textContent=(mode==='retry'?'記録外':f.difficulty.name)+'　'+numeric(f.previousScore+f.score)+(leg.summary?'　任務 '+leg.summary.successes+'/8':'');$('resultStats').append(stat);
   $('resultActions').replaceChildren();
-  if(!stop){
+  if(!stop&&!transfer){
     if(leg.summary){
       if(!soundtrackBase)sound.effect('lapComplete');
-      lapWeapons($('resultActions'),nextEntry,go);
+      lapWeapons($('resultActions'),nextEntry,()=>queueDeparture(launchNext,0,nextName));
     }else{
-      departure={time:0,next:OPERATIONS[operationOf(leg.next)].name,go:()=>go(),delay:8};
-      action('次の作戦へ',()=>go(),true);
+      const nextOperation=OPERATIONS[operationOf(leg.next)].name;
+      queueDeparture(launchNext,8,nextOperation);
+      action('次の作戦へ',()=>{departure.delay=0;},true);
     }
     action('ここで帰還・記録確定',()=>{writeFlight('帰還');writeStore(resumeKey,null);toDeck();sound.effect('recall');});
-  }else{
+  }else if(stop){
     if(lost&&!training)action('直前のPHASEを再挑戦（記録外）',()=>{
-      sortie={mode:'retry',phases:[],op,level:f.difficulty.id};lap=entry.lap;start(entry.i,entry.carry,entry.seed);
+      queueDeparture(()=>{
+        sortie={mode:'retry',phases:[],op,level:f.difficulty.id};lap=entry.lap;start(entry.i,entry.carry,entry.seed);
+      },0,SECTORS[entry.i].name);
     });
     if(training)action('もう一度練習',()=>startPractice(f.index));
     action('デッキに戻る',toDeck,true);
   }
   if(!lost)extraction($('game'),f,1.55);
-  syncHud();sound.setPlaying(false);
-  if(!training){sound.silenceCue();sound.playCues([resultCue]);}
+  syncHud();
 }
 function toDeck(){sortie=null;lap=1;sound.silenceCue();if(sound.ctx)sound.stopVoices(sound.fx);clearInput();f=null;paused=false;tracked=false;sound.setPlaying(false);activeUI(false);syncDeck();previewLoadout();drawDemo(0);playOpening();window.scrollTo(0,0);}
 const live=()=>f&&f.state==='flying'&&!paused&&!$('dialog').open;
@@ -5303,7 +5318,7 @@ window.addEventListener('blur',()=>{if(live())pauseGame();});
 window.addEventListener('resize',()=>{
   if(!f){drawDemo(0);return;}
   clearInput();
-  if(departure)extraction($('game'),f,departure.time);
+  if(departure&&!departure.lost)extraction($('game'),f,departure.time);
   else if(f.state==='lost')failureScene($('game'),f,lossTime);
   else scene($('game'),f);
 });
@@ -5351,9 +5366,15 @@ function tick(now){
     if(tracked&&f.state==='lost'&&!document.hidden&&lossTime<1.8){lossTime+=dt;failureScene($('game'),f,lossTime);}
     if(departure&&!document.hidden&&!$('dialog').open){
       departure.time+=dt;
-      $('resultStats').setAttribute('style','--transfer:'+Math.max(0,(1-departure.time/departure.delay)*100)+'%');
-      $('resultInfo').textContent=f.reason+'　｜　'+departure.next+'へ '+Math.max(0,Math.ceil(departure.delay-departure.time))+'秒';
-      if(departure.time>=departure.delay)departure.go();else extraction($('game'),f,departure.time);
+      const remaining=Math.max(departure.delay-departure.time,departure.remainingCue());
+      if(remaining<=0)departure.go();
+      else{
+        const finite=Number.isFinite(remaining);
+        const seconds=finite?' '+Math.ceil(remaining)+'秒':'';
+        $('resultStats').style.setProperty('--transfer',(finite?100*departure.time/(departure.time+remaining):0)+'%');
+        $('resultInfo').textContent=f.reason+'　｜　'+departure.next+'へ'+seconds;
+        if(!departure.lost)extraction($('game'),f,departure.time);
+      }
     }
   }else if(!document.hidden&&!$('dialog').open){drawDemo(dt);}
 }
