@@ -1,14 +1,14 @@
-import {Flight, SECTORS, ARMS, VIEWS, UPGRADES, FLAGSHIP_APPROACH, ESCORT_TIME, EFFECT_TIME, DIFFICULTIES, difficultyFor} from './flight.js?v=3.8.0';
-import {scene,extraction,failureScene,project} from './render.js?v=3.8.0';
-import {dragTarget} from './geometry.js?v=3.8.0';
-import {SoundEngine} from './audio.js?v=3.8.0';
-import {TrainingFlight,LESSONS} from './training.js?v=3.8.0';
-import {makeDemo,flyDemo} from './attract.js?v=3.8.0';
-import {drawArchiveRibbon} from './spectacle.js?v=3.8.0';
-import {SIGILS, ARCHIVE_ROOMS, CROWN_APPROACH, archiveStoneIndex} from './expedition.js?v=3.8.0';
-import {OPERATIONS,TIDE_LENGTH,AID_SECONDS,DECK,TIDE,RAIL,nextLeg,phaseOf,operationOf} from './campaign.js?v=3.8.0';
-import {flightSnapshot,restoreFlight,putEntry} from './logbook.js?v=3.8.0';
-import {MUSIC} from './music.js?v=3.8.0';
+import {Flight, SECTORS, ARMS, VIEWS, UPGRADES, FLAGSHIP_APPROACH, ESCORT_TIME, EFFECT_TIME, DIFFICULTIES, difficultyFor} from './flight.js?v=3.8.1';
+import {scene,extraction,failureScene,project} from './render.js?v=3.8.1';
+import {dragTarget} from './geometry.js?v=3.8.1';
+import {SoundEngine} from './audio.js?v=3.8.1';
+import {TrainingFlight,LESSONS} from './training.js?v=3.8.1';
+import {makeDemo,flyDemo} from './attract.js?v=3.8.1';
+import {drawArchiveRibbon} from './spectacle.js?v=3.8.1';
+import {SIGILS, ARCHIVE_ROOMS, CROWN_APPROACH, archiveStoneIndex} from './expedition.js?v=3.8.1';
+import {OPERATIONS,TIDE_LENGTH,AID_SECONDS,DECK,TIDE,RAIL,nextLeg,phaseOf,operationOf} from './campaign.js?v=3.8.1';
+import {flightSnapshot,restoreFlight,putEntry} from './logbook.js?v=3.8.1';
+import {MUSIC} from './music.js?v=3.8.1';
 const $=q=>document.getElementById(q);
 const RADIO_REVEAL_DELAY=.24;
 function setText(id,value){const el=$(id);if(el.textContent!==value)el.textContent=value;}
@@ -54,7 +54,7 @@ let autoFire=book.autoFire===true,stick=null,gearTap=null,gearPress=null;
 const padFeels=[{name:'精密',radius:1.17},{name:'標準',radius:1},{name:'機敏',radius:.79}];
 let padFeel=Number.isInteger(book.padFeel)&&padFeels[book.padFeel]?book.padFeel:1;
 let dialogPage='',preview=null,signalAfter=0;
-let openingWanted=false,openingShown=false;
+let openingWanted=false;
 const touch=()=>matchMedia('(any-pointer:coarse)').matches;
 const isPractice=()=>f instanceof TrainingFlight;
 const mixValue=(v,d)=>Number.isFinite(v)?Math.max(0,Math.min(1,v)):d;
@@ -152,8 +152,7 @@ function openingLabel(){
 }
 function playOpening(){
   if(f||preview||!openingWanted||muted||document.hidden||sound.ctx?.state!=='running')return;
-  sound.startOpening(!openingShown);
-  openingShown=true;
+  sound.startOpening();
 }
 $('standby').onclick=async()=>{
   openingWanted=!openingWanted;openingLabel();
@@ -415,7 +414,7 @@ function installHelp(){
   return '<p>'+(standalone?'ホーム画面から起動しています。':apple?'共有メニューを開き「ホーム画面に追加」を選んでください。':'ブラウザーのメニューから「アプリをインストール」または「ホーム画面に追加」を選べます。対応ブラウザーで利用できます。')+'</p><p id="offlineState">'+(offlineReady?'オフライン起動の準備ができました。':navigator.serviceWorker?'初回のオフライン準備には接続が必要です。':'このブラウザーではオフライン保存を利用できません。')+'</p>';
 }
 if('serviceWorker' in navigator&&['https:','http:'].includes(location.protocol)){
-  navigator.serviceWorker.register(document.documentElement.dataset.worker+'?v=3.8.0',{updateViaCache:'none'}).then(()=>navigator.serviceWorker.ready).then(()=>{
+  navigator.serviceWorker.register(document.documentElement.dataset.worker+'?v=3.8.1',{updateViaCache:'none'}).then(()=>navigator.serviceWorker.ready).then(()=>{
     offlineReady=true;if(dialogPage==='install'&&$('offlineState'))$('offlineState').textContent='オフライン起動の準備ができました。';
   }).catch(()=>{});
 }
