@@ -1,5 +1,5 @@
-import {AIR,box,drum,loft} from './geometry.js?v=3.7.1';
-import {WALL_HALF_DEPTH,EFFECT_TIME} from './flight.js?v=3.7.1';
+import {AIR,box,drum,loft} from './geometry.js?v=3.7.2';
+import {WALL_HALF_DEPTH,EFFECT_TIME} from './flight.js?v=3.7.2';
 
 const turn=2*Math.PI;
 function front(g,x0,x1,lo,hi,z,ink,bias=-.0002){
@@ -444,8 +444,8 @@ export function operationLandscape(world,f){
       for(const s of [-1,1]){
         ribbon(world,x+s*width,z,x+s*width,z+.079,.009,.035,'#83e5e2');
         const back=x+s*(width+.19);
-        ribbon(world,back+sign*.048,z,back-sign*.055,z-.045,.006,.034,'#bf916eb5');
-        ribbon(world,back-sign*.055,z-.045,back-sign*.025,z-.005,.006,.034,'#ffd096a4');
+        ribbon(world,back-sign*.048,z,back+sign*.055,z-.045,.006,.034,'#bf916eb5');
+        ribbon(world,back+sign*.055,z-.045,back+sign*.025,z-.005,.006,.034,'#ffd096a4');
       }
       ribbon(world,x-.09*sign,z-.025,x+.07*sign,z+.025,.010,.036,'#8cded9');
       ribbon(world,x+.07*sign,z+.025,x+.026*sign,z+.03,.009,.036,'#b4f4df');

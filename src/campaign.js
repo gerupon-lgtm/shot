@@ -174,7 +174,7 @@ function tideFlight(f,dt){
     const hp=Math.ceil(f.partStrength('node')*.52);
     u.guns=sides.map(side=>f.spawn('tideFlak',side*.79,side===1?.78:.90,{hp,max:hp,speed:0}));
     u.defenseSection=section;u.volley=null;u.volleyAt=f.t+(section===0?2.8:1.7);
-    if(section===0)f.popup('青い順流で加速　潮に流される前に舵を当てる',4);
+    if(section===0)f.popup('青い順流で加速　潮に逆らう方向へ舵を当てる',4);
     if(section===2)f.popup('左右の砲台が斉射　壊した側の弾が止まる',4);
     if(section===5){f.popup('出口の防衛線　赤い照準を外して突破',4);f.event('phaseAlert');}
   }
@@ -184,7 +184,7 @@ function tideFlight(f,dt){
   u.phase=section;u.width=section<2?.32:.26;u.direction=section%2?-1:1;
   u.inStream=Math.abs(f.p.x-u.center)<u.width;
   const current=f.difficulty.id==='easy'?.76:f.difficulty.id==='hard'?1.15:1;
-  u.push=u.direction*(u.inStream?.56:-.39)*current;
+  u.push=u.direction*(u.inStream?.56:.39)*current;
   f.p.x=clamp(f.p.x+u.push*dt,-.94,.94);
   u.distance+=dt*(u.inStream?1.88:.78);
 

@@ -1,14 +1,14 @@
-import {Flight, SECTORS, ARMS, VIEWS, UPGRADES, FLAGSHIP_APPROACH, ESCORT_TIME, EFFECT_TIME, DIFFICULTIES, difficultyFor} from './flight.js?v=3.7.1';
-import {scene,extraction,failureScene,project} from './render.js?v=3.7.1';
-import {dragTarget} from './geometry.js?v=3.7.1';
-import {SoundEngine} from './audio.js?v=3.7.1';
-import {TrainingFlight,LESSONS} from './training.js?v=3.7.1';
-import {makeDemo,flyDemo} from './attract.js?v=3.7.1';
-import {drawArchiveRibbon} from './spectacle.js?v=3.7.1';
-import {SIGILS, ARCHIVE_ROOMS, CROWN_APPROACH, archiveStoneIndex} from './expedition.js?v=3.7.1';
-import {OPERATIONS,TIDE_LENGTH,AID_SECONDS,DECK,TIDE,RAIL,nextLeg,phaseOf,operationOf} from './campaign.js?v=3.7.1';
-import {flightSnapshot,restoreFlight,putEntry} from './logbook.js?v=3.7.1';
-import {MUSIC} from './music.js?v=3.7.1';
+import {Flight, SECTORS, ARMS, VIEWS, UPGRADES, FLAGSHIP_APPROACH, ESCORT_TIME, EFFECT_TIME, DIFFICULTIES, difficultyFor} from './flight.js?v=3.7.2';
+import {scene,extraction,failureScene,project} from './render.js?v=3.7.2';
+import {dragTarget} from './geometry.js?v=3.7.2';
+import {SoundEngine} from './audio.js?v=3.7.2';
+import {TrainingFlight,LESSONS} from './training.js?v=3.7.2';
+import {makeDemo,flyDemo} from './attract.js?v=3.7.2';
+import {drawArchiveRibbon} from './spectacle.js?v=3.7.2';
+import {SIGILS, ARCHIVE_ROOMS, CROWN_APPROACH, archiveStoneIndex} from './expedition.js?v=3.7.2';
+import {OPERATIONS,TIDE_LENGTH,AID_SECONDS,DECK,TIDE,RAIL,nextLeg,phaseOf,operationOf} from './campaign.js?v=3.7.2';
+import {flightSnapshot,restoreFlight,putEntry} from './logbook.js?v=3.7.2';
+import {MUSIC} from './music.js?v=3.7.2';
 const $=q=>document.getElementById(q);
 const RADIO_REVEAL_DELAY=.24;
 function setText(id,value){const el=$(id);if(el.textContent!==value)el.textContent=value;}
@@ -404,7 +404,7 @@ function installHelp(){
   return '<p>'+(standalone?'ホーム画面から起動しています。':apple?'共有メニューを開き「ホーム画面に追加」を選んでください。':'ブラウザーのメニューから「アプリをインストール」または「ホーム画面に追加」を選べます。対応ブラウザーで利用できます。')+'</p><p id="offlineState">'+(offlineReady?'オフライン起動の準備ができました。':navigator.serviceWorker?'初回のオフライン準備には接続が必要です。':'このブラウザーではオフライン保存を利用できません。')+'</p>';
 }
 if('serviceWorker' in navigator&&['https:','http:'].includes(location.protocol)){
-  navigator.serviceWorker.register(document.documentElement.dataset.worker+'?v=3.7.1',{updateViaCache:'none'}).then(()=>navigator.serviceWorker.ready).then(()=>{
+  navigator.serviceWorker.register(document.documentElement.dataset.worker+'?v=3.7.2',{updateViaCache:'none'}).then(()=>navigator.serviceWorker.ready).then(()=>{
     offlineReady=true;if(dialogPage==='install'&&$('offlineState'))$('offlineState').textContent='オフライン起動の準備ができました。';
   }).catch(()=>{});
 }
@@ -504,7 +504,7 @@ function start(i=selected,carry=null,seed=null,cues=['launch']){
   const routeSeed=seed??Math.floor(Math.random()*0x100000000);
   entry={i,carry,seed:routeSeed,lap,arm:carry?.arm||arm,view:carry?.view||view};
   f=new Flight(i,carry?.view||view,carry?.arm||arm,lap,routeSeed,carry,difficulty.id);f.autoFire=autoFire;resetStick();activeUI(true);
-  f.popup(autoFire?'自動連射 ON':touch()?'押して連射、そのままドラッグで移動':'Z長押しで連射 · Fで自動連射',3.4);
+  f.popup(f.tide&&touch()?'潮に逆らう方向へ指をずらして舵を当てる':autoFire?'自動連射 ON':touch()?'押して連射、そのままドラッグで移動':'Z長押しで連射 · Fで自動連射',3.4);
   $('entrySector').textContent='SECTOR 0'+(i+1)+' / '+SECTORS[i].en+' · '+f.difficulty.name;$('entryName').textContent=SECTORS[i].name;
   $('entrySector').textContent='PHASE '+phaseOf(f)+' / '+SECTORS[i].en;
   $('entryGoal').textContent=SECTORS[i].goal;
@@ -681,10 +681,17 @@ $('chargeBtn').addEventListener('pointerup',()=>{if(live())f.releaseCharge();});
 $('chargeBtn').addEventListener('pointercancel',()=>f?.cancelCharge());
 $('chargeBtn').addEventListener('click',e=>{if(e.detail===0&&can('charge')){if(f.charging)f.releaseCharge();else f.beginCharge();}});
 function dragOrigin(e){
-  return {id:e.pointerId,px:e.clientX,py:e.clientY,x:f.p.x,z:f.p.z,tx:f.p.x,tz:f.p.z};
+  const {pointerId:id,clientX:px,clientY:py}=e;
+  if(f.tide){
+    const width=$('screen').clientWidth;
+    const radius=Math.max(35,Math.min(53,width*.14))*padFeels[padFeel].radius;
+    return {id,px,py,steer:{x:px,y:py,h:0,v:0,radius}};
+  }
+  return {id,px,py,x:f.p.x,z:f.p.z,tx:f.p.x,tz:f.p.z};
 }
 function moveDrag(e){
   if(!live()||drag?.id!==e.pointerId)return;e.preventDefault();
+  if(drag.steer){updateSteering(drag.steer,e);return;}
   const r=$('screen').getBoundingClientRect(),dx=(e.clientX-drag.px)/r.width,dy=(e.clientY-drag.py)/r.height;
   const gain=e.pointerType==='touch'?1.45:1;
   const target=dragTarget(f.view,drag.x,drag.z,dx*gain,dy*gain);
@@ -725,15 +732,19 @@ function drawStick(h,v){
   $('stickRing').setAttribute('style','left:'+x+'px;top:'+y+'px');
   $('padKnob').setAttribute('style','transform:translate('+Math.round(h*18)+'px,'+Math.round(v*18)+'px)');
 }
+function updateSteering(control,e){
+  const dx=e.clientX-control.x,dy=e.clientY-control.y,d=Math.hypot(dx,dy),r=control.radius;
+  const nx=d?dx/d:0,ny=d?dy/d:0;
+  const n=Math.max(0,Math.min(1,(d-5)/(r-5))),speed=n*(.30+.70*n);
+  control.h=nx*speed;control.v=-ny*speed;
+  if(d>r){control.x=e.clientX-nx*r;control.y=e.clientY-ny*r;}
+  return {x:nx*Math.min(1,d/r),y:ny*Math.min(1,d/r)};
+}
 pad.addEventListener('pointermove',e=>{
   if(!live()||stick?.id!==e.pointerId)return;
   e.preventDefault();
-  const dx=e.clientX-stick.x,dy=e.clientY-stick.y,d=Math.hypot(dx,dy),r=stick.radius;
-  const nx=d?dx/d:0,ny=d?dy/d:0;
-  const n=Math.max(0,Math.min(1,(d-5)/(r-5))),speed=n*(.30+.70*n);
-  stick.h=nx*speed;stick.v=-ny*speed;
-  if(d>r){stick.x=e.clientX-nx*r;stick.y=e.clientY-ny*r;}
-  drawStick(nx*Math.min(1,d/r),ny*Math.min(1,d/r));
+  const {x,y}=updateSteering(stick,e);
+  drawStick(x,y);
 });
 for(const event of ['pointerup','pointercancel','lostpointercapture'])pad.addEventListener(event,e=>{if(stick?.id===e.pointerId)resetStick();});
 $('screen').addEventListener('pointerdown',e=>{
@@ -790,11 +801,12 @@ function tick(now){
       acc+=dt;
       while(acc>=1/60&&f.state==='flying'){
         let u=has('ArrowRight','KeyD')-has('ArrowLeft','KeyA'),v=has('ArrowUp','KeyW')-has('ArrowDown','KeyS');
-        if(stick){u=stick.h;v=stick.v;}
+        const steering=stick||drag?.steer;
+        if(steering){u=steering.h;v=steering.v;}
         f.fireHeld=Boolean(drag||stick||keys.has('KeyZ'));
         let dx=f.view==='flank'?v:u,dz=f.view==='flank'?u:v;
-        if(drag){dx=clip((drag.tx-f.p.x)*14);dz=clip((drag.tz-f.p.z)*24);}
-        else if(!stick&&dx&&dz){dx*=.7071;dz*=.7071;}
+        if(drag&&!steering){dx=clip((drag.tx-f.p.x)*14);dz=clip((drag.tz-f.p.z)*24);}
+        else if(!steering&&dx&&dz){dx*=.7071;dz*=.7071;}
         f.step(1/60,dx,dz);acc-=1/60;
       }
       if(now>=hudAfter){syncHud();hudAfter=now+90;}
