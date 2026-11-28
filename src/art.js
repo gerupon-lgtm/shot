@@ -240,6 +240,22 @@ export function drawVista(ctx, w, h, t = 0, sector = 0) {
   ctx.save()
   ctx.imageSmoothingEnabled = false
   ctx.drawImage(vistas.get(key), 0, 0, w, h)
+  if(sector===3){
+    ctx.fillStyle='#093b3f66';ctx.fillRect(0,0,w,h)
+    for(let i=0;i<6;i++){
+      const x=w*(i/5+.03),y=h*(.46+.12*Math.sin(i*2.9)),r=w*(.055+i%2*.02)
+      polygon(ctx,'#253d53',[x-r*.5,h,x-r*.75,y+h*.10,x,y-h*.13,x+r*.44,y+h*.09,x+r*.62,h])
+      polygon(ctx,'#478b94',[x-r*.75,y+h*.10,x,y-h*.13,x-r*.08,h])
+      polygon(ctx,'#82c3b4',[x-r*.75,y+h*.10,x,y-h*.13,x-r*.22,y+h*.06])
+    }
+  }else if(sector===4){
+    ctx.translate(w*.48,h*.40);ctx.rotate(-.24)
+    for(let band=0;band<3;band++){
+      const r=(.47-band*.115)*Math.min(w,h)
+      ctx.lineWidth=Math.max(2,r*.17);ctx.strokeStyle=['#be9666','#738998','#d7aa70'][band]
+      ctx.beginPath();ctx.ellipse(0,0,r,r*.46,0,0,Math.PI*2);ctx.stroke()
+    }
+  }
   ctx.restore()
 }
 

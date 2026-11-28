@@ -149,8 +149,27 @@ function bars(raw,part){
     return {lead,part,i,bass:pitch((bass||root)+'2'),chord};
   });
 }
-export const MUSIC=[ring,forge,convoy].map(s=>{
+// The archive answers each phrase backwards. The crown uses displaced brass stabs.
+const archive={
+  bpm:142,
+  intro:'Am9 | A4/4 ./2 E5/2 B5/4 G5/4\nFmaj7 | G5/4 B5/4 E5/2 ./2 A4/4',
+  drive:'Am9 | ./2 A4/2 C5/3 E5/1 B5/4 ./2 G5/2\nFmaj7 | A5/4 E5/3 ./1 C5/4 G4/4\nDm9 | F4/2 A4/3 ./1 E5/4 D5/6\nE7b9 | F5/4 E5/2 B4/3 ./1 G#4/6',
+  turn:'Dm9 | A5/6 F5/2 E5/5 ./3\nE7b9 | B4/4 G#4/4 F4/4 E4/4\nFmaj7 | A4/3 C5/2 E5/5 G5/6\nE7b9 | F5/6 E5/3 ./2 G#4/5',
+  bridge:'Fmaj7 | ./4 E5/6 A4/2 ./4\nAdim7 | C5/7 Eb5/3 F#5/4 ./2\nDm9 | ./3 A4/3 F5/7 E5/3\nE7b9 | G#4/6 F4/4 E4/6',
+  lift:'Am9 | A5/6 ./1 E5/3 B5/6\nFmaj7 | C6/5 A5/3 E5/3 G5/5\nDm7 | D5/3 F5/3 A5/6 ./4\nE7b9 | B5/4 F5/3 E5/3 G#5/6',
+  peak:'Am9 | A4/2 E5/2 B5/3 ./1 C6/4 G5/4\nE7b9 | F5/2 E5/2 B4/3 G#4/1 F5/4 E5/4'
+};
+const crown={
+  bpm:158,
+  intro:'F#m | F#3/3 ./1 G3/2 C#4/3 ./3 G4/4\nGmaj7 | F#4/3 D4/2 ./3 B3/3 G3/5',
+  drive:'F#m | F#4/3 ./2 C#5/3 G4/2 A4/2 F#4/4\nGmaj7 | B4/4 ./2 D5/3 C#5/3 ./4\nBm7 | D5/2 F#5/4 B4/2 ./2 A4/6\nC#7b9 | D5/5 C#5/2 ./1 G#4/3 E#4/5',
+  turn:'Dmaj7 | A5/7 F#5/2 E5/3 ./4\nBm7 | B4/6 D5/4 F#5/6\nGmaj7 | D5/6 G5/3 F#5/4 ./3\nC#7b9 | G#4/3 B4/3 D5/4 E#5/6',
+  bridge:'Gmaj7 | G3/4 ./6 D4/3 ./3\nC#7b9 | D4/4 C#4/4 E#4/4 G#4/4\nDmaj7 | A3/5 ./3 F#4/6 E4/2\nC#7b9 | D4/3 C#4/3 ./2 G#4/3 E#4/5',
+  lift:'F#m | F#5/7 C#5/2 A4/3 ./4\nDmaj7 | D5/3 F#5/3 A5/6 E5/4\nGmaj7 | B5/4 A5/2 G5/3 D5/7\nC#7b9 | E#5/3 G#5/3 D5/4 C#5/6',
+  peak:'F#m | F#4/3 G4/1 C#5/3 ./1 F#5/3 A5/2 G5/3\nC#7b9 | G#5/3 ./1 D5/3 C#5/1 G#4/4 E#4/4'
+};
+export const MUSIC=[ring,forge,convoy,archive,crown].map(s=>{
   const parts=Object.fromEntries(['intro','drive','turn','bridge','lift','peak'].map(k=>[k,bars(s[k],k)]));
-  return {bpm:s.bpm,route:[...parts.intro,...parts.drive,...parts.turn,...parts.bridge,...parts.lift],repeatFrom:4,
+  return {bpm:s.bpm,route:[...parts.intro,...parts.drive,...parts.turn,...parts.bridge,...parts.lift],repeatFrom:parts.intro.length,
     climax:[...parts.peak,...parts.lift]};
 });

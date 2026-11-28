@@ -1,15 +1,18 @@
 <!doctype html>
-<html lang="ja">
+<html lang="ja" data-worker="../sw.js">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#090d14">
+<link rel="manifest" href="../manifest.webmanifest?v=1.8.0">
+<link rel="apple-touch-icon" href="../icons/flight-192.png?v=1.8.0">
+<meta name="apple-mobile-web-app-capable" content="yes">
 <title>シューティング・プレイテスト</title>
 <meta name="description" content="4つの視点で同じ宙域へ。オリジナル音楽とともに飛ぶアーケードシューティング。">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%235ce5da' d='m2 25 8-18h6L8 25zm9 0 8-18h5l-8 18zm9 0 8-18h3l-8 18z'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="./style.css?v=1.7.0">
+<link rel="stylesheet" href="./style.css?v=1.8.0">
 </head>
 <body>
 <header class="top"><div class="top-in">
-  <a class="brand" href="#deck" aria-label="フライトデッキ"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span><b>FLIGHT DECK</b></a>
+  <a class="brand" href="#deck" aria-label="フライトデッキ"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span><b>SIKUMI LAB</b></a>
   <nav aria-label="メインメニュー">
     <button class="nav on" data-open="deck"><span class="ico" data-icon="deck"></span>フライトデッキ</button>
     <button class="nav" data-open="hangar"><span class="ico" data-icon="gear"></span>格納庫</button>
@@ -31,15 +34,10 @@
       <canvas id="game" aria-label="シューティングの飛行画面"></canvas>
       <div class="shade" id="shade"></div>
       <div class="br tl"></div><div class="br tr"></div><div class="br bl"></div><div class="br brt"></div>
-      <div class="standby" id="standby"><span class="led"></span>STANDBY</div>
-      <div class="sectorhud" id="sectorhud"><span class="crosshair"></span><span id="skyLabel">S01 / VESPER RING</span></div>
-      <div class="titleblock" id="titleblock">
-        <div class="genre"><span></span>MULTI-VIEW SHOOTER</div>
-        <div class="logotype" aria-label="PRESS START"><span>PRESS</span> <strong>START</strong></div>
-        <div class="jpname"><i></i>シューティング・プレイテスト<i></i></div>
-        <p class="brief" id="brief"></p>
-        <div class="titleactions"><button id="launch" class="primary"><span class="tri"></span>出撃する</button><button id="practice" class="secondary"><span class="ico" data-icon="pad"></span>練習飛行</button></div>
-      </div>
+      <div class="standby" id="standby"><span class="led"></span>DEMO PLAY</div>
+      <div class="sectorhud" id="sectorhud"><span class="crosshair"></span><span id="skyLabel">S05 / ECLIPSE CROWN</span></div>
+      <div id="demoCaption"><small id="demoMode">自動デモ</small><b id="demoName">環蝕機アステリオン</b></div>
+      <div id="archiveHud" hidden><b id="archiveRead"></b><canvas id="inscription" role="img"></canvas></div>
       <div class="inHud" id="inHud" hidden>
         <div class="lh"><small>SCORE</small><strong id="score">000000</strong><div class="hp" id="hp"></div><div id="combo" class="combo" hidden></div><div id="effectTimes" hidden></div><div id="formDetail" hidden><span data-icon="wings"></span><b id="beamHint"></b></div></div>
         <div class="rh"><b id="task"></b><div id="missionTrack" hidden><span id="trackStart"></span><i class="trackLine"><i id="trackFill"></i></i><span id="trackEnd"></span></div><small id="cipher"></small><div id="powergauge" class="gearStrip" aria-label="装備の順番"></div></div>
@@ -53,16 +51,14 @@
       </div></div>
     </div>
     <div id="setup" class="setup">
-      <div class="difficultySet" role="group" aria-labelledby="difficultyLabel">
-        <span class="setlabel" id="difficultyLabel">難易度</span>
-        <div class="levelChoices">
-          <label><input type="radio" name="difficulty" id="level-easy" value="easy"><span>Easy</span></label>
-          <label><input type="radio" name="difficulty" id="level-normal" value="normal" checked><span>Normal</span></label>
-          <label><input type="radio" name="difficulty" id="level-hard" value="hard"><span>Hard</span></label>
-        </div>
-      </div>
-      <div class="viewset"><span class="setlabel"><span class="ico" data-icon="view"></span>初期視点</span><div id="views" class="segmented"></div></div>
-      <button class="equip" data-open="hangar"><span class="ico" data-icon="gear"></span><span class="setlabel">主砲</span><b id="equipped">ワイド</b><span class="chev">⌄</span></button>
+      <div class="deckRoute"><label for="routeSelect">出撃する宙域</label><select id="routeSelect"></select></div>
+      <section class="selectGroup" aria-labelledby="cameraLabel"><h2 id="cameraLabel">初期視点を選ぶ</h2><div id="views" class="choiceGrid cameras"></div><p id="cameraDetail"></p></section>
+      <section class="selectGroup" aria-labelledby="weaponLabel"><h2 id="weaponLabel">主砲を選ぶ</h2><div id="mainArms" class="choiceGrid weapons"></div><p id="weaponDetail"></p></section>
+      <div class="difficultySet" role="group" aria-labelledby="difficultyLabel"><b id="difficultyLabel">難易度</b><div class="levelChoices">
+        <label><input type="radio" name="difficulty" id="level-easy" value="easy"><span>Easy</span></label>
+        <label><input type="radio" name="difficulty" id="level-normal" value="normal" checked><span>Normal</span></label>
+        <label><input type="radio" name="difficulty" id="level-hard" value="hard"><span>Hard</span></label></div></div>
+      <div id="titleblock" class="launchRow"><button id="launch" class="primary"><span class="tri"></span>出撃する <kbd>Enter</kbd></button><button id="practice" class="secondary">練習飛行</button></div>
     </div>
     <div class="battlebar" id="battlebar" hidden>
       <div class="trainer" id="trainer" hidden>
@@ -75,7 +71,7 @@
     </div>
   </section>
   <section class="routes" id="routes"><div class="routesheading"><div class="headname"><span class="slits" aria-hidden="true">///</span><h2>宙域選択</h2><span class="english">SECTOR SELECT</span></div><button id="lapButton" class="lap" hidden></button></div><div id="cards" class="cards"></div></section>
-  <footer><span><i class="foot-dot"></i>SIKUMI LAB <b>v1.7.0</b></span><button class="foothelp" data-open="guide"><span class="ico" data-icon="keyboard"></span>操作ガイド</button></footer>
+  <footer><span><i class="foot-dot"></i>SIKUMI LAB <b>v1.8.0</b></span><button id="installGame" class="foothelp">ホーム画面に追加</button><button class="foothelp" data-open="guide"><span class="ico" data-icon="keyboard"></span>操作ガイド</button></footer>
 </main>
 <dialog id="dialog"><div class="dialogtop"><div><span class="tag" id="modalTag"></span><h2 id="modalTitle"></h2></div><button id="close" class="close" aria-label="閉じる">×</button></div><div id="modalBody"></div>
 <section id="audioControls" hidden>
@@ -87,5 +83,5 @@
   <button class="secondary" id="muteAll"></button>
   <p class="note">メーターはゲーム内のBGM信号を示します。動いていて聞こえないときは、端末のメディア音量、出力先、タブのミュートを確認してください。</p>
 </section></dialog>
-<script type="module" src="./app.js?v=1.7.0"></script>
+<script type="module" src="./app.js?v=1.8.0"></script>
 </body></html>

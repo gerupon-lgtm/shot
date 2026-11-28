@@ -1,9 +1,10 @@
-import {drawVista, drawHero} from './art.js?v=1.7.0';
-import {ARMS,SECTORS,EFFECT_TIME} from './flight.js?v=1.7.0';
-import {flagshipHull,flagshipNode,targetCallout,sweepDisplay,cockpitGlass} from './avionics.js?v=1.7.0';
+import {drawVista, drawHero} from './art.js?v=1.8.0';
+import {ARMS,SECTORS,EFFECT_TIME} from './flight.js?v=1.8.0';
+import {flagshipHull,flagshipNode,targetCallout,sweepDisplay,cockpitGlass} from './avionics.js?v=1.8.0';
+import {sectorScenery,crownHull,archiveScene} from './spectacle.js?v=1.8.0';
 const TAU=Math.PI*2;
-const palette=['#a09af9','#ff965b','#7ce3df'];
-const skies=[['#070b1c','#111c36','#293859'],['#120e1b','#292132','#4b3037'],['#04131d','#0c2739','#194853']];
+const palette=['#a09af9','#ff965b','#7ce3df','#7be7cb','#eab178'];
+const skies=[['#070b1c','#111c36','#293859'],['#120e1b','#292132','#4b3037'],['#04131d','#0c2739','#194853'],['#081322','#122e40','#205050'],['#140f23','#37263b','#694135']];
 const stars=Array.from({length:95},(_,i)=>({x:((i*317+139)%983)/983,y:((i*i*31+43)%953)/953,r:i%9===0?1.7:.85}));
 function path(c,pts,col,stroke){
   c.beginPath();pts.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));c.closePath();
@@ -73,6 +74,17 @@ function sprite(c,x,y,size,angle,kind,t,flash=false,open=false){
   }else if(kind==='torpedo'){
     path(c,[[0,-1.12],[-.27,-.52],[-.27,.39],[-.56,.81],[.56,.81],[.27,.39],[.27,-.52]],'#dc736c','#ffcc97');
     path(c,[[-.17,.72],[0,1.55],[.17,.72]],'#ffba70');
+  }else if(kind==='gun'){
+    for(const side of [-1,1]){
+      path(c,[[side*.28,-.28],[side*.84,-.54],[side*.89,.40],[side*.64,.67],[side*.36,.38]],flash?'#ffe6bf':'#917b91','#c4a5a5');
+      path(c,[[side*.62,-.24],[side*.77,-.3],[side*.73,-1.14],[side*.56,-1.10]],'#494052','#d3b6a5');
+    }
+    path(c,[[-.44,-.51],[0,-.71],[.44,-.51],[.55,.34],[.22,.77],[-.22,.77],[-.55,.34]],'#514d69','#ae9cb2');
+    oval(c,0,0,.28,.31,flash?'#fffadd':'#e5a075','#f6d5a9');
+  }else if(kind==='scout'){
+    path(c,[[0,-1.32],[.22,-.49],[.86,.21],[.83,.60],[.18,.39],[0,.78],[-.18,.39],[-.83,.60],[-.86,.21],[-.22,-.49]],flash?'#fff4cc':'#a86a73','#fac4a1');
+    path(c,[[0,-1.1],[.11,-.24],[0,.31],[-.11,-.24]],'#ffdb99');
+    for(const side of [-1,1])path(c,[[side*.31,.06],[side*.72,.31],[side*.65,.44],[side*.28,.23]],'#654565');
   }else if(kind==='core'){
     c.rotate(-angle);const outer=open?'#ffcf65':'#91b2c8';
     for(let i=0;i<8;i++){c.rotate(TAU/8);path(c,[[-.38,-.63],[-.3,-1.12],[.30,-1.12],[.37,-.63]],'#2c4252',outer);}
@@ -168,8 +180,8 @@ export function scene(canvas,f,departure=0){
   const angle=view=>view==='flank'?Math.PI/2:0;
   const unit=Math.max(9,Math.min(20,w*.028,h*.040)),direction=angle(f.oldView)+(angle(v)-angle(f.oldView))*blend;
   terrain(c,f,w,h,(x,z)=>project(v,x,z,w,h,f.p));
-  surface(c,f,P,unit);exitBeacon(c,f,P,unit);
-  if(f.boss&&!f.boss.dead)flagshipHull(c,P,f.boss,t,f.escaped?departure:0);
+  sectorScenery(c,f,P,w,h);surface(c,f,P,unit);exitBeacon(c,f,P,unit);archiveScene(c,P,f,w,h);
+  if(f.boss&&!f.boss.dead)(f.boss.ringed?crownHull:flagshipHull)(c,P,f.boss,t,f.escaped?departure:0);
   if(f.transformed)sweepDisplay(c,P,f,unit);
   if(f.marker){
     const q=P(f.marker.x,f.marker.z),radius=Math.max(12,unit*.90);
@@ -384,8 +396,9 @@ export function extraction(canvas,f,elapsed){
     scene(canvas,f,f.ark?elapsed:0);
     if(!f.ark){
       const target=f.endPoint||f.boss||{x:0,z:.84},q=project(f.view,target.x,target.z,w,h,f.p);
-      if(f.boss){c.save();c.globalAlpha=Math.max(0,1-elapsed/1.1);flagshipHull(c,(x,z)=>project(f.view,x,z,w,h,f.p),f.boss,f.t+elapsed);c.restore();}
-      wreck(c,q,Math.min(w,h),elapsed,f.boss?'boss':'core',f.view==='flank'?Math.PI*1.5:Math.PI,matchMedia('(prefers-reduced-motion: reduce)').matches);
+      if(f.boss){c.save();c.globalAlpha=Math.max(0,1-elapsed/1.1);(f.boss.ringed?crownHull:flagshipHull)(c,(x,z)=>project(f.view,x,z,w,h,f.p),f.boss,f.t+elapsed);c.restore();}
+      if(f.archive){const radius=Math.min(w,h)*(.08+elapsed*.64);for(let i=0;i<4;i++)oval(c,q.x,q.y,radius*(1-i*.12),radius*(1-i*.12),null,['#9dffee','#81a5ff','#ddb5ff','#ffcd8c'][i]);}
+      else wreck(c,q,Math.min(w,h),elapsed,f.boss?'boss':'core',f.view==='flank'?Math.PI*1.5:Math.PI,matchMedia('(prefers-reduced-motion: reduce)').matches);
     }
     return;
   }

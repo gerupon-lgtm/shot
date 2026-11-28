@@ -1,4 +1,4 @@
-import {MUSIC} from './music.js?v=1.7.0';
+import {MUSIC} from './music.js?v=1.8.0';
 const VIEW_FILTER = { orbit: 6900, dive: 3400, flank: 8600, cockpit: 5600 };
 const hz = midi => 440 * 2 ** ((midi - 69) / 12);
 function glide(param, target, now, rate = .025) {
@@ -208,7 +208,7 @@ export class SoundEngine {
     const index=this.boss?bar%sequence.length:bar<sequence.length?bar:score.repeatFrom+(bar-score.repeatFrom)%(sequence.length-score.repeatFrom);
     const b=sequence[index],part=b.part;
     const spacious=part==='bridge'||part==='turn', hot=part==='peak'||part==='lift';
-    const forge=this.level===1,convoy=this.level===2;
+    const forge=this.level===1||this.level===4,convoy=this.level===2||this.level===3;
     const play=(note,steps,amp,type,pan=0,cutoff=0,delay=0,hold=.48,attack=.008)=>
       this.voice({at:at+delay,from:hz(note),dur:steps*u,amp,type,pan,cutoff,hold,attack,bus:this.music});
     const drum=opts=>this.voice({at,bus:this.music,...opts});
@@ -268,18 +268,22 @@ export class SoundEngine {
   jingle(kind,delay=0){
     if(!this.ctx||this.ctx.state!=='running'||this.muted)return;
     this.silenceCue();
-    const root=[55,52,50][this.level],u=15/MUSIC[this.level].bpm;
+    const root=[55,52,50,57,54][this.level],u=15/MUSIC[this.level].bpm;
     const at=this.ctx.currentTime+.012+delay;
     // Entries use the rhythmic cell of each sector. The clearance answers it in longer values.
     const entries=[
       [[0,0,2],[3,7,2],[6,13,1],[7,12,4],[12,19,3]],
       [[0,0,2],[3,0,2],[6,6,2],[9,7,3],[13,12,3]],
-      [[0,0,3],[5,7,2],[8,14,4],[13,10,3]]
+      [[0,0,3],[5,7,2],[8,14,4],[13,10,3]],
+      [[0,0,3],[4,7,2],[7,14,2],[10,10,5]],
+      [[0,0,2],[2,1,2],[5,7,4],[10,13,4],[15,12,3]]
     ];
     const endings=[
       [[0,7,3],[3,13,1],[4,12,5],[10,7,3],[14,19,9]],
       [[0,0,2],[3,6,2],[6,7,4],[12,10,3],[16,12,8]],
-      [[0,14,5],[6,10,2],[9,7,3],[14,16,3],[18,14,8]]
+      [[0,14,5],[6,10,2],[9,7,3],[14,16,3],[18,14,8]],
+      [[0,14,3],[4,7,3],[8,0,3],[12,12,8]],
+      [[0,1,2],[3,7,3],[7,13,3],[11,12,4],[16,19,8]]
     ];
     const loss=[[0,12,3],[4,11,4],[9,6,5],[16,0,9]];
     const phrase=kind==='launch'?entries[this.level]:kind==='clear'?endings[this.level]:loss;

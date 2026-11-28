@@ -1,4 +1,5 @@
-export const VERSION = '1.7.0';
+import {advanceExpedition,startArchive} from './expedition.js?v=1.8.0';
+export const VERSION = '1.8.0';
 export const DIFFICULTIES = [
   {id:'easy',name:'Easy',fireRate:.72,projectileSpeed:.80,lockTime:1.40,openingTime:1.30,escapeTime:95},
   {id:'normal',name:'Normal',fireRate:1,projectileSpeed:1,lockTime:1,openingTime:1,escapeTime:75},
@@ -11,7 +12,9 @@ export const EFFECT_TIME = {form:12, scan:6, alert:8, stars:8, chain:2.35};
 export const SECTORS = [
   {id:'vesper-ring', name:'紫環の外縁', en:'VESPER RING', type:'迎撃', goal:'金色の隊長機を先に落とすと、僚機が連鎖爆発。敵編隊を突破して旗艦ヴェスパーへ。', color:'#9c97ff'},
   {id:'cinder-forge', name:'熔星の鋳造炉', en:'CINDER FORGE', type:'施設攻略', goal:'隔壁の切れ目を抜けて炉心3基を停止。左右の冷却弁を撃てば、装甲をこじ開けられる。', color:'#ffa369'},
-  {id:'azure-vault', name:'蒼晶の回廊', en:'AZURE VAULT', type:'護衛', goal:'ミラが約95秒で出口ゲートに到達する。船体を守り、ゲート通過を見届けよう。', color:'#79eee3'}
+  {id:'azure-vault', name:'蒼晶の回廊', en:'AZURE VAULT', type:'護衛', goal:'ミラが約95秒で出口ゲートに到達する。船体を守り、ゲート通過を見届けよう。', color:'#79eee3'},
+  {id:'mirror-archive',name:'鏡潮の書庫',en:'MIRROR ARCHIVE',type:'碑文解読',goal:'碑文の絵を読み、同じ印の門をくぐる。鏡に映る第二書庫で順序が反転する。',color:'#7ef5d9'},
+  {id:'eclipse-crown',name:'環蝕の天蓋',en:'ECLIPSE CROWN',type:'超大型決戦',goal:'軌道都市を抜け、三重の環をまとう環蝕機アステリオンと決戦。',color:'#ffb56d'}
 ];
 export const VIEWS = [
   {id:'orbit', name:'俯瞰', detail:'上から編隊と弾の隙間を読む'},
@@ -49,10 +52,11 @@ export class Flight {
     this.ark=sector===2?{x:0,z:.39,hp:8,max:8,inv:0,guard:0}:null;
     this.impact=null;this.endPoint=null;
     this.autoFire=true;this.fireHeld=false;
-    this.lastEquip=null;this.formEnd=0;this.alertEnd=0;this.alertSource=null;this.links=[];
+    this.lastEquip=null;this.formEnd=sector===4&&carry?.mirrorWing?EFFECT_TIME.form:0;this.alertEnd=0;this.alertSource=null;this.links=[];
     this.ground=[];this.bombs=[];this.surfaceWave=0;this.bombReady=0;
     this.bossEntered=null;
     if(sector===1)this.nextCore=7;
+    if(sector===3)startArchive(this);
     this.torpedoWaves=0;
     this.events=[];this.notice='';this.noticeTime=0;this.popup('自動射撃開始',2);
   }
@@ -139,7 +143,7 @@ export class Flight {
     if(e.nodes&&e.nodeIndex<e.nodes.length&&(e.mode==='arrive'||e.mode==='shield')){
       if(e.mode==='arrive'&&e.clock<=0){
         e.mode='shield';e.nextNodeAt=this.t;e.deadline=this.t+this.difficulty.escapeTime;
-        this.popup('①の副砲を狙え　離脱まで '+this.difficulty.escapeTime+'秒',3);
+        this.popup((e.ringed?'外環の回転軸へ　離脱まで ':'①の副砲を狙え　離脱まで ')+this.difficulty.escapeTime+'秒',3);
       }
       return;
     }
@@ -361,12 +365,12 @@ export class Flight {
       if(wing.length){this.chargeBurst(wing.length*4);this.popup('指揮機撃破　'+wing.length+'機が連鎖爆発',2);this.event('commandBreak');}
     }
     if(e.kind==='bossNode'){
-      const boss=e.parent;boss.nodeIndex++;boss.nextNodeAt=this.t+.42;
+      e.shatteredAt=this.t;const boss=e.parent;boss.nodeIndex++;boss.nextNodeAt=this.t+.42;
       this.blasts.push({x:e.x,z:e.z,age:0,large:true});this.event('break');
       if(boss.nodeIndex===boss.nodes.length){
         boss.mode='vent';boss.open=true;boss.clean=true;boss.focus=0;boss.clock=boss.phaseSpan=3.3*this.difficulty.openingTime;
-        this.popup('発電器破壊！　中央の放熱口が開いた',3);
-      }else this.popup(boss.nodeIndex===1?'①破壊　次は②の副砲':'②破壊　次は③の発電器',2.3);
+        this.popup(boss.ringed?'三重環崩落！　中心核が露出':'発電器破壊！　中央の放熱口が開いた',3);
+      }else this.popup(boss.ringed?(boss.nodeIndex===1?'外環崩落　中環の回転軸へ':'中環崩落　内環の回転軸へ'):boss.nodeIndex===1?'①破壊　次は②の副砲':'②破壊　次は③の発電器',2.3);
       return;
     }
     if(e.kind==='valve'){
@@ -381,7 +385,7 @@ export class Flight {
       this.ark.guard=Math.min(2,this.ark.guard+1);this.emit(this.ark.x,this.ark.z,'#8affde',12);
       this.popup('魚雷を早期撃墜　ミラの盾 '+this.ark.guard+'/2',2);this.event('guard');
     }
-    if(e.kind==='boss'){this.finish(true,'旗艦ヴェスパー撃破');return;}
+    if(e.kind==='boss'){this.finish(true,e.ringed?'環蝕機アステリオン撃破':'旗艦ヴェスパー撃破');return;}
     if(e.kind==='core'){this.cores++;this.nextCore=this.t+10;this.capsule(e.x,e.z);
       if(this.cores===3)this.finish(true,'3基の炉心を停止');else this.popup('炉心停止 '+this.cores+' / 3',2.6);return;}
     if(this.kills%7===3||e.kind==='hunter'&&this.kills%2===0){
@@ -403,6 +407,7 @@ export class Flight {
     if(win)this.score+=1000+this.p.hp*200;this.event(win?'clear':'lose');
   }
   advanceMission(dt){
+    if(this.sector>=3){advanceExpedition(this,dt);return;}
     const p=this.p;
     const bossTime=68;
     const groundTimes=[[3,22,40,55],[1,12,26,40,56],[8,30,52,72]][this.sector];

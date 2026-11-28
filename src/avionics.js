@@ -1,4 +1,4 @@
-import {SWEEP_RANGE} from './flight.js?v=1.7.0';
+import {SWEEP_RANGE} from './flight.js?v=1.8.0';
 
 const TAU=Math.PI*2;
 const clamp=(n,lo,hi)=>Math.min(hi,Math.max(lo,n));
@@ -63,7 +63,7 @@ export function targetCallout(c,P,f,w,h){
   const gutter=9,tx=clamp(q.x,gutter,w-gutter),ty=clamp(q.y,gutter,h-gutter);
   const coreOrders={aim:'射線を誘導',lock:'射線から離脱',fire:'主砲を回避',rest:'次の開口を待て'};
   const title=e===b?(opened?'放熱口を撃て':coreOrders[b.mode]||'開口を待て'):
-    !opened?'次の標的':['① 副砲を撃て','② 副砲を撃て','③ 発電器を撃て'][e.order];
+    !opened?'次の標的':(b.ringed?['① 外環を撃て','② 中環を撃て','③ 内環を撃て']:['① 副砲を撃て','② 副砲を撃て','③ 発電器を撃て'])[e.order];
   const tone=opened?'#ffda88':'#a9c4d3', rad=clamp(Math.min(w,h)*.042,12,22);
   const boxW=93,boxH=30,x=clamp(tx<w*.5?tx+rad+12:tx-rad-12-boxW,4,w-boxW-4);
   const y=clamp(ty+rad+10,Math.min(56,h*.19),h-boxH-6),join=x>tx?x:x+boxW;
