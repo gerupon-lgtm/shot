@@ -1,0 +1,156 @@
+// One bar per line. Durations use sixteenth notes.
+const ring={
+  bpm:154,
+  intro:`Gm9 | G3/3 ./3 D4/2 ./5 Ab4/3
+Abmaj7/G | G4/3 ./2 D4/1 G3/4 ./6
+Gm9 | ./3 D4/3 Ab4/1 G4/5 ./2 D5/2
+D7b9 | Eb5/7 D5/1 ./3 A4/3 F#4/2`,
+  drive:`Gm9 | G4/3 ./2 D5/1 Ab4/3 G4/2 ./3 D4/2
+Abmaj7/G | ./3 Eb5/2 D5/3 ./1 G4/5 ./2
+Gm7/F | Bb4/5 ./1 F4/3 C5/2 ./2 A4/3
+D7b9 | Eb5/3 D5/1 ./4 A4/3 F#4/2 ./3
+Gm9 | ./1 G4/3 ./1 D5/2 Ab4/2 G4/2 ./2 Bb4/3
+Ebmaj7 | D5/6 ./1 Bb4/1 F5/4 ./3 D5/1
+Am7b5 | C5/3 ./2 Eb5/2 G4/3 ./1 Bb4/2 A4/3
+D7b9 | ./2 Eb5/3 D5/2 A4/5 ./2 F#4/2`,
+  turn:`Cm9 | Eb5/7 ./2 G4/3 D5/4
+Abmaj7 | C5/5 ./3 G4/6 ./2
+Ebmaj7/G | ./3 Bb4/5 F5/7 Eb5/1
+G7b9 | Ab4/6 G4/2 ./5 B4/3
+Cm9 | G5/7 ./3 Eb5/3 D5/3
+Abmaj7/C | C5/9 ./2 Eb4/3 G4/2
+Am7b5 | Eb5/4 ./2 C5/5 Bb4/2 ./3
+D7b9 | A4/6 Eb5/3 D5/2 ./5`,
+  bridge:`Gm9 | G3/3 ./8 D4/2 Ab4/3
+Abmaj7/G | ./6 Eb4/3 D4/3 ./4
+Adim7 | F#4/5 ./2 C5/2 Eb4/4 ./3
+D7b9 | D4/2 ./1 A4/2 Eb5/2 D5/3 ./3 F#5/3`,
+  lift:`Gm9 | G5/7 ./1 D5/3 Ab4/2 G4/3
+Bbmaj7/F | ./2 F5/4 D5/2 A4/5 ./3
+Ebmaj7 | Bb4/3 F5/2 ./1 G5/6 F5/2 D5/2
+D7b9 | Eb5/5 ./2 A4/2 D5/3 F#5/4
+Cm9 | G5/6 ./2 Bb5/3 G5/3 Eb5/2
+Gm/Bb | D5/7 ./2 G4/3 Bb4/4
+Am7b5 | C5/3 Eb5/2 ./1 A5/4 G5/3 Eb5/3
+D7b9 | ./3 A4/3 Eb5/2 D5/6 ./2`,
+  peak:`Gm9 | G3/2 ./1 G4/2 D5/2 ./2 Ab4/2 G4/3 D4/2
+Abmaj7/G | ./2 G4/3 Eb5/3 D5/4 G3/2 ./2
+Gm7/F | Bb4/2 ./1 D5/3 F5/2 ./3 A4/2 Bb4/3
+D7b9 | Eb5/4 D5/2 A4/1 ./2 F#4/3 D4/4
+Cm9 | G4/2 C5/3 ./1 Eb5/2 G5/4 ./2 D5/2
+Ebmaj7 | D5/5 Bb4/1 ./2 F5/5 Eb5/3
+Adim7 | A4/3 Eb5/2 ./1 F#5/3 C5/2 ./2 Eb5/3
+D7b9 | A5/5 ./1 Eb5/3 D5/3 F#4/2 ./2`
+};
+const forge={
+  bpm:117,
+  intro:`Em | E3/2 ./4 E3/1 Bb3/2 ./7
+Fmaj7/E | ./3 F3/2 E3/1 ./4 C4/2 B3/4
+Em | B3/3 ./3 E4/1 F4/1 E4/3 ./5
+Bb7/E | Bb3/4 ./2 E4/3 ./2 F4/1 E4/4`,
+  drive:`Em | E4/2 ./1 E3/2 ./1 Bb3/2 B3/3 ./3 E4/2
+Fmaj7/E | ./3 F4/2 E4/1 ./3 C4/2 B3/2 ./3
+Em/D | E3/3 ./3 E4/2 ./1 G4/3 F4/2 E4/2
+Bb7/E | Bb3/3 ./1 E4/3 F4/1 ./3 Bb3/2 B3/3
+Em | E3/2 ./1 B3/2 E4/1 ./2 Bb3/3 ./2 E4/3
+Cmaj7 | ./2 G4/3 E4/1 ./4 B3/2 C4/4
+Fmaj7/E | F4/3 C4/2 ./2 E4/2 ./2 F3/3 E3/2
+B7b9 | ./3 C4/3 B3/2 D#4/3 ./2 F4/1 E4/2`,
+  turn:`Am9 | C5/8 ./3 B4/2 E4/3
+Em/G | B4/6 ./2 G4/3 F#4/5
+Fmaj7 | ./3 E5/6 C5/3 A4/4
+B7b9 | C5/7 B4/1 ./5 D#4/3
+Am9 | E5/9 ./1 C5/3 G4/3
+Cmaj7/G | B4/5 G4/2 ./4 E5/5
+Fmaj7/E | A4/6 ./3 F4/3 E4/4
+B7 | F#4/7 ./3 D#4/3 B3/3`,
+  bridge:`Em | E3/2 ./10 Bb3/2 B3/2
+Bb7/E | ./6 Bb3/2 ./5 E4/3
+Fmaj7/E | F3/3 ./3 C4/3 B3/1 ./6
+B7b9 | ./2 B3/2 C4/1 B3/2 ./2 F4/2 E4/1 D#4/4`,
+  lift:`Em9 | B4/5 ./1 E5/3 F5/1 E5/4 ./2
+Fmaj7 | C5/6 ./3 A4/3 G4/2 F4/2
+Em/G | ./2 G4/3 B4/2 E5/5 ./2 D5/2
+Bb7 | Bb4/3 E5/3 ./2 F5/3 E5/2 ./3
+Am9 | C5/6 ./2 G4/3 B4/2 C5/3
+Cmaj7 | E5/8 ./3 B4/3 G4/2
+Fmaj7 | F5/4 E5/1 ./3 C5/3 A4/2 ./3
+B7b9 | ./1 F#4/3 C5/3 B4/3 D#4/4 ./2`,
+  peak:`Em | E3/2 E4/1 ./2 Bb3/1 B3/2 ./2 E4/3 F4/1 E4/2
+Fmaj7/E | F4/3 ./3 C4/2 F3/2 E3/4 ./2
+Em/D | ./2 B3/2 E4/3 ./1 G4/3 E4/2 ./3
+Bb7/E | Bb3/3 E4/2 ./1 F4/2 Bb4/3 ./2 E4/3
+Am9 | A3/3 ./1 E4/2 B4/3 ./2 C5/3 B4/2
+Cmaj7 | G4/5 E4/1 ./2 B4/3 C5/3 ./2
+Fmaj7/E | F4/3 ./2 E4/1 C5/3 A4/2 ./2 F4/3
+B7b9 | C5/5 B4/2 ./2 F#4/2 D#4/3 ./2`
+};
+const convoy={
+  bpm:168,
+  intro:`Dm9 | ./5 A4/2 E5/4 ./3 C5/2
+G13/D | B4/7 ./3 A4/2 E4/4
+Dm9 | ./2 E4/4 A4/3 ./2 C5/5
+Ebmaj7/D | Bb4/6 ./5 Eb5/2 D5/3`,
+  drive:`Dm9 | ./3 E5/3 A4/2 ./3 C5/1 D5/4
+G13/D | B4/6 ./1 E5/2 A4/3 ./4
+Fmaj7/A | ./2 C5/4 G4/3 ./1 E5/4 D5/2
+Ebmaj7/D | Bb4/5 ./3 F4/2 Eb5/3 D5/3
+Dm9 | ./3 A4/2 E5/4 C5/2 ./3 D5/2
+G13 | B4/7 ./4 D5/2 A4/3
+Em7b5 | G4/4 Bb4/3 ./2 E5/3 D5/2 ./2
+A7b9 | Bb4/5 A4/1 ./3 C#5/3 E5/4`,
+  turn:`Fmaj7 | A4/9 ./2 E5/3 C5/2
+G13 | B4/6 ./3 A4/3 D5/4
+Dm9/A | ./3 E5/7 C5/2 A4/4
+Ebmaj7 | Bb4/8 ./3 G4/3 F4/2
+Fmaj7 | C5/7 ./1 G5/5 E5/3
+Cmaj7/E | B4/5 ./3 G4/6 ./2
+Em7b5 | D5/6 Bb4/2 ./4 G4/4
+A7b9 | ./3 E5/3 C#5/6 Bb4/2 A4/2`,
+  bridge:`Dm9 | ./7 E4/4 A4/2 ./3
+G13/D | B3/6 ./4 E4/3 D4/3
+Ebmaj7/D | ./4 Bb3/2 F4/3 ./3 Eb4/4
+A7b9 | C#4/6 ./3 Bb4/3 A4/2 E5/2`,
+  lift:`Dm9 | ./1 A5/6 E5/2 ./2 F5/3 D5/2
+G13 | B4/5 ./2 E5/4 A5/2 G5/3
+Fmaj7 | C5/3 ./1 G5/4 E5/5 ./3
+Ebmaj7 | Bb4/6 ./1 F5/2 Eb5/3 D5/4
+Dm9 | E5/4 A5/5 ./2 C6/2 A5/3
+G13/B | B4/8 ./3 D5/3 E5/2
+Em7b5 | G5/5 E5/2 ./2 Bb4/3 D5/4
+A7b9 | ./3 C#5/2 E5/3 Bb4/4 A4/4`,
+  peak:`Dm9 | ./1 D4/2 A4/2 ./1 E5/3 C5/2 ./2 D5/3
+G13/D | B4/4 ./2 E5/2 A4/3 ./3 G4/2
+Fmaj7 | A4/3 E5/2 ./2 G5/3 E5/4 ./2
+Ebmaj7/D | Bb4/3 ./2 F5/3 Eb5/2 D5/4 ./2
+Dm9 | A5/5 ./1 C5/3 E5/2 ./2 D5/3
+G13 | B4/4 D5/2 ./2 A5/3 G5/3 ./2
+Em7b5 | E5/3 Bb4/3 ./2 G4/2 D5/3 ./3
+A7b9 | Bb4/3 A4/2 ./1 C#5/3 E5/3 ./2 A4/2`
+};
+const tones={C:0,D:2,E:4,F:5,G:7,A:9,B:11};
+function pitch(name){
+  const m=name.match(/^([A-G])([b#]?)(-?\d+)$/);
+  return 12*(Number(m[3])+1)+tones[m[1]]+(m[2]==='#'?1:m[2]==='b'?-1:0);
+}
+const harmonies={'':[0,4,7],m:[0,3,7],m7:[0,3,7,10],maj7:[0,4,7,11],m9:[0,3,7,10,14],add9:[0,4,7,14],7:[0,4,7,10],dim7:[0,3,6,9],m7b5:[0,3,6,10],'7b9':[0,4,7,10,13],13:[0,4,10,14,21]};
+function bars(raw,part){
+  return raw.trim().split('\n').map((row,i)=>{
+    const [symbol,line]=row.trim().split(/\s*\|\s*/);
+    const [,root,quality,bass]=symbol.match(/^([A-G][b#]?)([^/]*)(?:\/(.+))?$/);
+    const r=pitch(root+'3'),chord=harmonies[quality].map(v=>r+v);
+    const lead=[];let t=0;
+    for(const token of line.split(/\s+/)){
+      const [name,len]=token.split('/'),steps=Number(len);
+      if(name!=='.')lead[t]={note:pitch(name),len:steps};
+      t+=steps;
+    }
+    if(t!==16)throw new Error('Score length '+symbol+' '+line);
+    return {lead,part,i,bass:pitch((bass||root)+'2'),chord};
+  });
+}
+export const MUSIC=[ring,forge,convoy].map(s=>{
+  const parts=Object.fromEntries(['intro','drive','turn','bridge','lift','peak'].map(k=>[k,bars(s[k],k)]));
+  return {bpm:s.bpm,route:[...parts.intro,...parts.drive,...parts.turn,...parts.bridge,...parts.lift],repeatFrom:4,
+    climax:[...parts.peak,...parts.lift]};
+});

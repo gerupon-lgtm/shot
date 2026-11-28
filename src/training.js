@@ -1,0 +1,153 @@
+import {Flight, UPGRADES, EFFECT_TIME} from './flight.js?v=1.6.0';
+
+export const LESSONS=[
+  {id:'flight',title:'動いて撃つ',success:'正面の敵に連射が命中しました。自動連射は飛行中にも切り替えられます。'},
+  {id:'charge',title:'一発で貫く',success:'一発が列を貫きました。溜めている間は通常弾が止まり、離した瞬間に発射します。'},
+  {id:'counter',title:'かわして反撃',success:'無傷でかわして放熱口を破壊。これが反撃成功です。周囲の弾が消え、バーストも溜まります。'},
+  {id:'equipment',title:'装備を選ぶ',success:'橙のPは装備を選ぶためのカプセル。緑の番号は主砲のチップ。同じ番号を取ると主砲が育ちます。'},
+  {id:'burst',title:'敵弾を力にする',success:'弾のすぐ脇を抜けると充填。満タンで放つバーストは、周囲の敵と敵弾をまとめて消せます。'},
+  {id:'circuit',title:'電源の先を読む',success:'中継器に通電しました。本編では3灯で、8秒間だけ敵弾が回収できる星片に変わります。'},
+  {id:'radar',title:'レーダーを止めて変形',success:'送信を阻止して遊撃形態に変形。左右・後方にも届く近距離ビームで、両側の敵を仕留めました。'}
+];
+export class TrainingFlight extends Flight{
+  constructor(index,view){
+    super(0,view,'fan',1,29347+index);
+    this.lesson=LESSONS[index];this.index=index;this.done=false;this.phase='';this.marker=null;this.retry='';this.spawnAt=0;
+    this.p.inv=0;this.noticeTime=0;
+    switch(this.lesson.id){
+      case 'flight':this.marker={x:.53,z:.25,label:'ここへ'};break;
+      case 'charge':
+        for(const z of [.52,.69,.86])this.stationary('scout',0,z);
+        break;
+      case 'counter':this.deployBattery('gun',.12,.84);break;
+      case 'equipment':this.phase='pickup';break;
+      case 'burst':this.energy=91;this.phase='graze';this.spawnAt=1.0;break;
+      case 'circuit':this.runeGate();break;
+      case 'radar':this.p.z=.37;this.practiceRadar();break;
+    }
+  }
+  practiceRadar(){
+    this.phase='scan';this.enemies=[];this.ground=[];this.alertEnd=0;this.formEnd=0;this.retry='';
+    this.ground.push({kind:'radar',x:0,z:Math.min(.88,this.p.z+.43),hp:2,flash:0,sent:false,sendAt:this.t+EFFECT_TIME.scan});
+  }
+  stationary(kind,x,z){return this.spawn(kind,x,z,{speed:0,shot:Infinity});}
+  // Practice uses the same ship, projectiles, gates and hit detection as a sortie.
+  // Only the encounters and the cost of a failed attempt are different.
+  advanceMission(){}
+  hurt(){
+    if(this.p.inv>0)return;
+    super.hurt();this.p.hp=5;
+    this.retry=this.lesson.id==='counter'?'帯の中で被弾。次は、点線が実線に変わったら帯の外へ。':'弾の中心に触れました。次の弾は少し横へずれて見送ろう。';
+  }
+  updateBattery(e,dt){
+    const before=e.mode;
+    super.updateBattery(e,dt);
+    if(before!==e.mode){
+      if(e.mode==='lock')e.clock=1.4;
+      if(e.mode==='vent')e.clock=4;
+      if(e.mode==='aim')this.retry='';
+    }
+  }
+  hit(e,amount,chain=false,charged=false){
+    if(this.lesson.id==='charge'&&!charged)return;
+    if(this.lesson.id==='counter'&&e.battery&&e.open&&!e.clean)return;
+    super.hit(e,amount,chain,charged);
+  }
+  shoot(){if(!this.done)super.shoot();}
+  releaseCharge(){
+    const amount=this.charge;
+    super.releaseCharge();
+    if(this.lesson.id==='charge'&&amount<.85)this.retry='まだⅠです。ⅡまたはⅢと表示されてから離そう。';
+  }
+  accepts(control){
+    if(this.done)return false;
+    if(control==='view')return true;
+    if(control==='charge')return ['charge','counter'].includes(this.lesson.id);
+    if(control==='burst')return this.lesson.id==='burst'&&this.phase==='ready';
+    return control==='equip'&&this.lesson.id==='equipment'&&this.phase==='equip';
+  }
+  complete(){this.done=true;this.afterglow=.65;this.marker=null;this.retry='';this.cancelCharge();this.event('gate');}
+  step(dt,dx,dz){
+    if(this.done){
+      if(this.afterglow>0){super.step(dt,0,0);this.afterglow-=dt;}
+      return;
+    }
+    super.step(dt,dx,dz);
+    const {id}=this.lesson;
+    if(id==='flight'){
+      if(this.marker&&Math.hypot(this.p.x-this.marker.x,(this.p.z-this.marker.z)*1.7)<.15){
+        this.stationary('scout',this.marker.x,.76);this.marker=null;this.phase='aim';
+      }
+      if(this.kills>0)this.complete();
+    }else if(id==='charge'){
+      if(this.kills===3)this.complete();
+    }else if(id==='counter'){
+      if(this.counters>0)this.complete();
+    }else if(id==='equipment'){
+      if(this.phase==='pickup'&&this.slot>=0){this.phase='equip';this.spawnAt=this.t+1.5;}
+      if(this.phase==='equip'&&(Object.values(this.gear).some(n=>n>0)||this.p.shield>0)){
+        this.phase='chip';this.spawnAt=this.t+.35;this.items=[];
+      }
+      if(this.t>=this.spawnAt&&!this.items.length){
+        if(this.phase==='chip')this.items.push({x:-.40,z:.60,type:'chip',arm:'fan',life:12});
+        else this.capsule(this.slot<0?.48:-.44,.63);
+        this.spawnAt=this.t+2.2;
+      }
+      if(this.ranks.fan>1)this.complete();
+    }else if(id==='burst'){
+      if(this.phase==='graze'&&this.energy>=100){
+        this.retry='';this.phase='ready';this.hostile=[];this.marker=null;
+        for(const x of [-.58,0,.58])this.stationary('wing',x,.68);
+      }else if(this.phase==='graze'&&this.t>=this.spawnAt&&!this.hostile.length){
+        const lane=this.p.x;
+        this.hostile.push({x:lane,z:Math.max(.85,this.p.z+.35),vx:0,vz:-.30,life:6});
+        this.marker={x:lane+(lane>0?-.081:.081),z:this.p.z,label:'かすめる'};
+        this.spawnAt=this.t+2.6;
+      }
+      if(this.burstsUsed>0)this.complete();
+    }else if(id==='radar'){
+      if(this.phase==='scan'&&this.transformed){
+        this.phase='sweep';this.retry='';
+        const z=Math.max(.06,this.p.z-.12);
+        this.wingTargets=[this.stationary('wing',Math.max(-.92,this.p.x-.35),z),this.stationary('wing',Math.min(.92,this.p.x+.35),z)];
+      }else if(this.phase==='scan'&&this.ground.some(g=>g.sent)){
+        this.phase='alert';this.retry='位置を送信された！　「敵機速射」の間に基地を壊すと通信が切れます。';
+      }else if(this.phase==='alert'&&!this.radarAlert)this.practiceRadar();
+      else if(this.phase==='sweep'){
+        if(this.wingTargets.every(e=>e.dead))this.complete();
+        else if(!this.transformed)this.practiceRadar();
+      }
+    }else if(id==='circuit'){
+      if(this.runes){this.complete();return;}
+      // Each attempt gets a fresh, readable circuit. Missing one has no penalty.
+      if(!this.items.length){this.retry='もう一度。金色の「電源」を見つけて、線が交差した先までたどろう。';this.runeGate();}
+    }
+  }
+  instruction(touch){
+    if(this.done)return this.lesson.success;
+    const move=touch?'画面をドラッグ':'矢印キーかWASD',charge=touch?'「チャージ砲」を押し続け':'Spaceを押し続け';
+    const cross=this.view==='flank'?'上下':'左右';
+    switch(this.lesson.id){
+      case 'flight':return this.marker?move+'で、水色の「ここへ」に機体を重ねよう。手を離すと止まります。':(this.autoFire?'敵を正面に捉えよう。自動連射中です。':touch?'敵を正面に捉え、戦場または移動パッドを押し続けて連射しよう。':'敵を正面に捉え、Zを押し続けて連射しよう。');
+      case 'charge':return this.charging?(this.charge>=.85?'いま離そう。溜めた弾が、並んだ標的を貫きます。':'そのまま押し続けよう。表示がⅡになると貫通できます。'):(this.retry||'貫通弾用の標的が3機。'+charge+'、Ⅱが出たら標的の列に向けて離そう。');
+      case 'counter':{
+        const e=this.armor;
+        if(!e)return '';
+        if(e.mode==='vent')return e.clean?'いまが反撃の隙。光る放熱口を正面に捉え、照準の帯が満ちるまで撃とう。':this.retry;
+        if(e.mode==='lock'||e.mode==='fire')return '射線が固定された！　'+cross+'に移動して、帯の外で砲撃をやり過ごそう。';
+        return this.retry||'砲台の点線は機体を追います。引きつけて、線が止まる瞬間を見よう。';
+      }
+      case 'equipment':
+        if(this.phase==='chip')return '装備を取り付けました。次は緑の「1」に触れて、主砲のレベルを上げよう。';
+        if(this.phase==='equip')return '今は「'+(UPGRADES[this.slot]||'加速')+'」。'+(touch?'「装備」を押す':'Cキーを押す')+'と決定。次のPを取ると選択が一つ進みます。';
+        return '橙色の「P」に近づいて回収しよう。装備ボタンのゲージが一つ進みます。';
+      case 'burst':
+        if(this.phase==='ready')return '100%になりました。'+(touch?'「バースト発動」をタップ':'Xキーを押す')+'して、3機をまとめて撃破しよう。';
+        return this.retry||'練習用に91%充填済み。水色の目印に移動し、橙の弾を機体のすぐ脇に通そう。';
+      case 'radar':
+        if(this.phase==='sweep')return '翼が開いた！　左右・後方の敵に近づき、'+(this.autoFire?'自動連射を続けよう。':touch?'押し続けてビームを撃とう。':'Zを押し続けてビームを撃とう。');
+        return this.retry||'自機の少し先にある爆撃照準をレーダー基地に重ね、'+(this.autoFire?'送信前に爆撃しよう。':touch?'画面か移動パッドを押し続けよう。':'Zを押し続けよう。');
+      case 'circuit':return this.retry||'金色の「電源」から光が流れる線をたどり、つながった門に機体を通そう。本編では任意です。';
+    }
+  }
+}
