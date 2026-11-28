@@ -1,6 +1,6 @@
-import {advanceExpedition,startArchive} from './expedition.js?v=3.10.1';
-import {DECK,newRun,setupOperation,advanceOperation,updateSupport,disruptOperation} from './campaign.js?v=3.10.1';
-export const VERSION = '3.10.1';
+import {advanceExpedition,startArchive} from './expedition.js?v=3.11.0';
+import {DECK,newRun,setupOperation,advanceOperation,updateSupport,disruptOperation} from './campaign.js?v=3.11.0';
+export const VERSION = '3.11.0';
 export const DIFFICULTIES = [
   {id:'easy',name:'Easy',fireRate:1,projectileSpeed:1,lockTime:1,openingTime:1,escapeTime:90,nodeHP:22,plateHP:22},
   {id:'normal',name:'Normal',fireRate:1.26,projectileSpeed:1.15,lockTime:.88,openingTime:.95,escapeTime:82,nodeHP:30,plateHP:28},

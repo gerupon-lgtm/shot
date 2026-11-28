@@ -1,15 +1,15 @@
-import {Flight, VERSION, SECTORS, ARMS, VIEWS, UPGRADES, FLAGSHIP_APPROACH, ESCORT_TIME, EFFECT_TIME, DIFFICULTIES, difficultyFor} from './flight.js?v=3.10.1';
-import {scene,extraction,failureScene,project} from './render.js?v=3.10.1';
-import {dragTarget} from './geometry.js?v=3.10.1';
-import {SoundEngine} from './audio.js?v=3.10.1';
-import {TrainingFlight,LESSONS} from './training.js?v=3.10.1';
-import {makeDemo,flyDemo} from './attract.js?v=3.10.1';
-import {drawArchiveRibbon} from './spectacle.js?v=3.10.1';
-import {SIGILS, ARCHIVE_ROOMS, CROWN_APPROACH, archiveStoneIndex} from './expedition.js?v=3.10.1';
-import {OPERATIONS,TIDE_LENGTH,AID_SECONDS,DECK,TIDE,RAIL,nextLeg,phaseOf,operationOf} from './campaign.js?v=3.10.1';
-import {flightSnapshot,restoreFlight,putEntry} from './logbook.js?v=3.10.1';
-import {MUSIC} from './music.js?v=3.10.1';
-import {connectPwa} from './pwa.js?v=3.10.1';
+import {Flight, VERSION, SECTORS, ARMS, VIEWS, UPGRADES, FLAGSHIP_APPROACH, ESCORT_TIME, EFFECT_TIME, DIFFICULTIES, difficultyFor} from './flight.js?v=3.11.0';
+import {scene,extraction,failureScene,project} from './render.js?v=3.11.0';
+import {dragTarget} from './geometry.js?v=3.11.0';
+import {SoundEngine} from './audio.js?v=3.11.0';
+import {TrainingFlight,LESSONS} from './training.js?v=3.11.0';
+import {makeDemo,flyDemo} from './attract.js?v=3.11.0';
+import {drawArchiveRibbon} from './spectacle.js?v=3.11.0';
+import {SIGILS, ARCHIVE_ROOMS, CROWN_APPROACH, archiveStoneIndex} from './expedition.js?v=3.11.0';
+import {OPERATIONS,TIDE_LENGTH,AID_SECONDS,DECK,TIDE,RAIL,nextLeg,phaseOf,operationOf} from './campaign.js?v=3.11.0';
+import {flightSnapshot,restoreFlight,putEntry} from './logbook.js?v=3.11.0';
+import {MUSIC} from './music.js?v=3.11.0';
+import {connectPwa} from './pwa.js?v=3.11.0';
 const $=q=>document.getElementById(q);
 const RADIO_REVEAL_DELAY=.24;
 function setText(id,value){const el=$(id);if(el.textContent!==value)el.textContent=value;}
@@ -86,9 +86,9 @@ function choice(key,id,name,art){
 }
 $('views').innerHTML=VIEWS.map((v,i)=>choice('view',v.id,v.name,cameras[i])).join('');
 $('mainArms').innerHTML=ARMS.map((a,i)=>choice('arm',a.id,a.name,gunIcons[i])).join('');
-$('routeSelect').add(new Option('通常出撃　全4作戦を通して飛ぶ','normal'));
+$('routeSelect').add(new Option('通常出撃','normal'));
 const freeGroup=document.createElement('optgroup');freeGroup.label='自由出撃　作戦を選ぶ';
-OPERATIONS.forEach((op,i)=>freeGroup.append(new Option('自由 '+String(i+1).padStart(2,'0')+'　'+op.name,String(op.start))));
+OPERATIONS.forEach(op=>freeGroup.append(new Option(op.name,String(op.start))));
 $('routeSelect').append(freeGroup);
 const reel=[4,3,0],demoViews=['orbit','dive','flank'];
 let reelIndex=0,demo=makeDemo(4,view,arm),previewChoice=false,demoClock=0;
@@ -140,7 +140,8 @@ function syncDeck(){
   $('bestMode').textContent=difficulty.name+(launchMode==='normal'?' · 最長連続':' · 作戦 BEST');
   $('best').textContent=launchMode==='normal'?Math.max(0,...runs.map(r=>r.longest||0))+'面':numeric(Math.max(0,...runs.map(r=>r.score)));
   $('routeSelect').value=launchMode==='normal'?'normal':String(selected);
-  $('launch').textContent=launchMode==='free'?'▶ 作戦に出撃':latestCheckpoint()?'▶ 続きから':'▶ 通常出撃';
+  setText('routeBrief',launchMode==='normal'?'全4作戦を通して飛ぶ':'選んだ作戦の冒頭から飛ぶ');
+  setText('launchLabel',launchMode==='free'?'作戦に出撃':latestCheckpoint()?'続きから':'出撃する');
   $('cameraDetail').textContent=VIEWS.find(v=>v.id===view).detail;
   $('weaponDetail').textContent=ARMS.find(a=>a.id===arm).detail;
   $('lapButton').hidden=true;

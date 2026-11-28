@@ -101,19 +101,10 @@ footer .foothelp{color:var(--muted);background:none;border:0;min-height:32px}
 
 .timeRow[data-effect=form],.timeRow[data-effect=alert]{order:-2}.timeRow[data-effect=scan],.timeRow[data-effect=echo]{order:-1}
 .flying .battlebar #activate:disabled{opacity:1}.equipTrigger .powergauge span{color:#b7c5ce}.equipTrigger .powergauge span.active{color:#302313}
-.setup{flex-wrap:wrap;row-gap:8px}
-.difficultySet,.levelChoices{display:flex;align-items:center}
-.difficultySet{gap:10px}.levelChoices{gap:3px}
 .levelChoices label{position:relative;cursor:pointer}
 .levelChoices input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
-.levelChoices span{display:grid;place-items:center;min-width:54px;min-height:40px;padding:4px 9px;border:1px solid #3b4b55;border-radius:4px;color:#c5d0d6;font:600 13px var(--body)}
-.levelChoices input:checked+span{background:#193932;border-color:#66baab;color:#b9ffeb}
+.levelChoices span{display:grid;place-items:center;font:600 13px var(--body)}
 .levelChoices input:focus-visible+span{outline:2px solid #ffce8a;outline-offset:2px}
-@media(max-width:760px){
-  .setup{display:grid;grid-template-columns:minmax(0,1fr) auto}
-  .difficultySet{grid-column:1/-1;justify-content:space-between;border-bottom:1px solid #30404a;padding:0 2px 5px}
-  .levelChoices span{min-height:44px;min-width:61px}
-}
 
 /* Equipment is read in the flight HUD and operated at the right thumb. */
 .gearStrip{display:flex;justify-content:flex-end;gap:3px;margin-top:4px}
@@ -142,33 +133,71 @@ footer .foothelp{color:var(--muted);background:none;border:0;min-height:32px}
 @media(max-width:390px){.viewset .segment{padding-inline:4px}.gearCue{font-size:10px}}
 @media(orientation:landscape) and (max-height:310px){.flying .battlebar{gap:2px}.flying .battlebar #activate{min-height:50px}}
 
-/* Front cabinet: a live monitor beside a physical-looking selector console. */
+/* Flight deck: live demo, dispatch and loadout panels. */
 body:not(.flying){
-  display:grid;grid-template-rows:auto minmax(0,1fr);min-height:0;height:100vh;height:100dvh;
+  display:grid;grid-template-rows:auto minmax(min-content,1fr);min-height:100dvh;height:100dvh;
   padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
-  background:radial-gradient(ellipse at 16% 0,#203642 0,transparent 47%),#0a101a}
+  background:radial-gradient(ellipse at 15% 8%,#243b4e 0%,transparent 56%),#101a29;
+}
+body:not(.flying) .top{background:#0e1926e8;border-color:#36475a}
 body:not(.flying) main{
-  min-height:0;margin:0 auto;display:grid;grid-template-rows:auto minmax(0,1fr) auto;
-  gap:clamp(6px,1.35vh,14px);padding-block:clamp(6px,1.7vh,18px) 3px;
+  min-height:0;margin:0 auto;display:grid;grid-template-rows:auto minmax(min-content,1fr) auto;
+  gap:clamp(5px,1.35dvh,14px);padding-block:clamp(5px,1.7dvh,18px) 3px;
 }
 body:not(.flying) .deckheading,body:not(.flying) footer{margin:0}
-body:not(.flying) .cabinet{display:grid;min-height:0;grid-template-rows:minmax(0,1fr);grid-template-columns:minmax(0,1.53fr) minmax(326px,.91fr);border:1px solid #475c68;border-radius:9px;box-shadow:0 16px 42px #01050a70}
-body:not(.flying) #screen{height:100%;min-height:0;min-width:0;border:0;background:#101824}
-body:not(.flying) .shade{background:linear-gradient(0deg,#050c18c4,transparent 21%,transparent 90%,#060d1e99);pointer-events:none}
-body:not(.flying) .standby{color:#9ef6d9;background:#0d2026de;padding:4px 8px;border:1px solid #40766e;font-size:10px;top:13px;left:15px;border-radius:2px;letter-spacing:1.2px}
-body:not(.flying) .sectorhud{top:16px;right:15px;color:#eff7f3;font-size:10px;text-shadow:0 1px 4px #060910}
-#demoCaption{position:absolute;z-index:2;left:18px;bottom:12px;pointer-events:none;display:grid;gap:1px;text-shadow:0 2px 6px #000}
-#demoCaption small{color:#a2e9db;font:700 11px var(--body)}#demoCaption b{font-size:clamp(16px,2.2vw,29px);letter-spacing:.045em;color:#fff1d7}
-body:not(.flying) #setup{background:linear-gradient(130deg,#1b2935,#131e2a 62%,#172832);border:0;border-left:1px solid #405764;padding:clamp(13px,1.6vw,24px);display:flex;flex-flow:column nowrap;align-items:stretch;justify-content:center;gap:13px}
-.deckRoute{display:flex;align-items:center;gap:9px}.deckRoute label,.selectGroup h2,#setup #difficultyLabel{font:750 13px/1.3 var(--body);color:#eaf4ef;margin:0}
-.deckRoute select{min-width:0;flex:1;background:#0d1822;color:#ffd596;border:1px solid #586471;border-radius:4px;padding:6px;font:650 13px var(--body);height:36px}
-.selectGroup h2{margin:0 0 6px}.selectGroup p{min-height:1.25em;margin:5px 0 0;font:500 12px/1.4 var(--body);color:#b9ccd2}
-.choiceGrid{display:grid;gap:5px}.choiceGrid.cameras{grid-template-columns:repeat(4,minmax(0,1fr))}.choiceGrid.weapons{grid-template-columns:repeat(3,minmax(0,1fr))}
-.choice{position:relative;min-width:0;min-height:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;border:1px solid #4c5c69;border-bottom:3px solid #2a3946;border-radius:4px;background:linear-gradient(#293746,#1e2b38);color:#dae4e8}
-.choice svg{width:30px;height:22px;color:#9fbcc9}.choice b{font-size:12px;line-height:1.05}.choice[aria-pressed=true]{background:#1a3939;border-color:#69ccba;color:#c5fff0}.choice[aria-pressed=true] svg{color:#94ffe4}.choice[aria-pressed=true]:after{content:'✓';position:absolute;right:4px;top:1px;font:700 11px var(--body);color:#a1f7e2}
-#mainArms .choice[aria-pressed=true]{background:#493626;border-color:#dba65f;color:#ffdfae}#mainArms .choice[aria-pressed=true] svg,#mainArms .choice[aria-pressed=true]:after{color:#ffd497}
-#setup .difficultySet{display:flex;align-items:center;justify-content:space-between;width:100%;gap:8px;flex-wrap:nowrap}#setup .levelChoices{display:flex}#setup .levelChoices label span{min-height:33px;display:grid;place-items:center}
-.launchRow{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:7px}.launchRow button{margin:0;min-height:44px;min-width:0;padding:0 7px;font-size:14px}.launchRow .primary{background:#f1c178;border-color:#ffe3a5;color:#302318}.launchRow .tri{border-left-color:#392816}.launchRow kbd{font:10px var(--mono);opacity:.72}
+body:not(.flying) .cabinet{
+  display:grid;min-height:0;
+  grid-template-areas:"monitor" "course" "settings" "launch";
+  grid-template-rows:minmax(158px,1fr) auto auto auto;
+  padding:7px;gap:7px;
+  background:#111d28;border:1px solid #526973;border-radius:9px;box-shadow:0 14px 44px #050a169e;
+}
+body:not(.flying) #screen{
+  grid-area:monitor;height:100%;min-height:0;min-width:0;
+  border:1px solid #506874;border-radius:7px;background:#101824;
+}
+body:not(.flying) .shade{background:linear-gradient(0deg,#050c18c4,transparent 25%,transparent 90%,#060d1e99);pointer-events:none}
+body:not(.flying) .standby{
+  color:#aff2dd;background:#112a32e0;border:1px solid #53726f;border-radius:6px;
+  padding:4px 8px;font-size:11px;min-height:38px;top:8px;left:9px;
+}
+body:not(.flying) .sectorhud{top:10px;right:9px;color:#eff7f3;font-size:10px;text-shadow:0 1px 4px #060910}
+#demoCaption{position:absolute;z-index:2;left:12px;bottom:10px;pointer-events:none;display:grid;gap:1px;text-shadow:0 2px 6px #000}
+#demoCaption small{color:#a2e9db;font:700 11px var(--body)}
+#demoCaption b{font-size:clamp(16px,2.2vw,29px);letter-spacing:.045em;color:#fff1d7}
+body:not(.flying) #setup{display:contents}
+.deckDispatch,.deckLoadout,.launchRow{min-width:0}
+.deckDispatch{grid-area:course;padding:9px 10px;border:1px solid #496773;border-bottom:0;border-radius:7px 7px 0 0;background:#192a37;margin-bottom:-7px}
+.deckLoadout{grid-area:settings;display:grid;gap:9px;padding:4px 10px 10px;border:1px solid #496773;border-top:0;border-radius:0 0 7px 7px;background:#192a37}
+.deckRoute{display:grid;gap:4px}
+.deckRoute label,.selectGroup h2,#setup #difficultyLabel{font:750 13px/1.3 var(--body);color:#e0eef0;margin:0}
+.deckRoute select{
+  min-width:0;width:100%;min-height:44px;padding:5px 9px;font:650 13px var(--body);
+  background:#142732;color:#e0eef0;border:1px solid #496773;border-radius:6px;
+}
+.routeBrief{display:none;margin:0;color:#abc4cc;font-size:11px}
+.selectGroup h2{margin:0 0 4px}
+.selectGroup p{min-height:1.25em;margin:4px 0 0;font:500 11px/1.35 var(--body);color:#abc4cc}
+.choiceGrid{display:grid;gap:6px}
+.choiceGrid.cameras{grid-template-columns:repeat(4,minmax(0,1fr))}
+.choiceGrid.weapons{grid-template-columns:repeat(3,minmax(0,1fr))}
+#setup .choice,#setup .levelChoices label span{
+  min-width:0;min-height:44px;padding:3px;line-height:1.15;
+  border:1px solid #496773;border-radius:6px;background:#142732;color:#e0eef0;
+}
+#setup .choice{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+#setup .choice svg{width:23px;height:17px;color:#b6d2d7}
+#setup .choice b,#setup .levelChoices label span{font-size:12px}
+#setup .choice[aria-pressed=true],#setup .levelChoices input:checked+span{background:#235450;color:#d3fff4;border-color:#6ea9a1}
+#setup .choice[aria-pressed=true] svg{color:#d3fff4}
+#setup .difficultySet{display:grid;gap:4px}
+#setup .levelChoices{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.launchRow{grid-area:launch;display:grid;grid-template-columns:minmax(0,1.75fr) minmax(0,1fr);gap:8px}
+#setup .launchRow button{margin:0;min-height:54px;min-width:0;padding:3px 6px;font-size:14px;border-radius:6px}
+#setup .launchRow .primary{color:#f2fffc;background:#1c5b61;border:1px solid #73a9ad}
+#setup .launchRow .tri{border-left-color:#ace9de}
+#setup .launchRow .secondary{color:#e2efef;background:#1c2e39;border:1px solid #52707b}
+.launchRow kbd{font:10px var(--mono);opacity:.72}
 #archiveHud{position:absolute;z-index:2;top:18%;left:50%;transform:translateX(-50%);width:126px;border:1px solid #7fbdb0;border-radius:3px;background:#0c2029e8;text-align:center;pointer-events:none;padding:3px 2px 1px}
 #archiveHud b{color:#c6f3df;font:700 10px var(--body)}#inscription{width:100%;height:28px;display:block}#installGame{color:#b2e8d9}
 .archiveHeading{display:flex;align-items:center;justify-content:space-between;gap:4px}
@@ -186,112 +215,68 @@ body:not(.flying) .archiveHeading{justify-content:center}
 .flying #archiveHud:not([hidden])~.hitLabel{top:38%}
 .flying .gearCue.capped,.flying #activate.capped{color:#abb2b7;background:#282e33;border-color:#727b82}
 #setup .deckRoute .lap{flex:none;white-space:nowrap;padding:4px 8px;min-height:36px}
-@media(max-width:760px), (orientation:portrait) and (max-width:1024px) {
-  body:not(.flying) main{padding:5px 8px 2px;gap:5px}
-  body:not(.flying) .top{height:40px}
-  body:not(.flying) .deckheading h1{font-size:17px}
-  body:not(.flying) .cabinet{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto}
-  body:not(.flying) #setup{border:0;border-top:1px solid #425661;padding:9px 11px;gap:9px}
-  #setup .choice{min-height:44px}#setup .choice svg{height:18px}
-  .selectGroup h2{margin-bottom:4px}.selectGroup p{margin-top:3px;font-size:11px}
+@media(max-width:760px), (orientation:portrait) and (max-width:1024px){
+  body:not(.flying) main{padding:5px 7px 2px;gap:5px}
+  body:not(.flying) .top{height:48px}
+  body:not(.flying) .top-in{padding-inline:9px;gap:8px}
+  body:not(.flying) .top :is(.nav,.audio){min-height:44px}
+  body:not(.flying) .deckheading h1{font-size:16px}
+  body:not(.flying) .deckheading .english{display:none}
   body:not(.flying) footer{gap:3px;letter-spacing:0}
 }
-@media(max-width:760px) and (max-height:650px){
-  body:not(.flying) #setup{padding:6px 8px;gap:5px}
-  #setup .selectGroup p{margin:2px 0 0}
-  #setup .selectGroup h2{margin-bottom:3px}
-  body:not(.flying) #demoCaption{left:10px;bottom:6px}
-}
-@media(max-width:370px){
-  body:not(.flying) .top-in{padding-inline:8px;gap:6px}
-  body:not(.flying) .top nav{gap:8px}
-  body:not(.flying) .deckRoute{gap:4px}
-  .deckRoute label{font-size:12px}
-  #setup .deckRoute select{padding-inline:3px;font-size:12px}
-}
-@media (max-width:430px){
+@media(max-width:430px){
   body:not(.flying) .deckheading{gap:4px}
-  body:not(.flying) .deckheading h1{white-space:nowrap}
   body:not(.flying) .best{font-size:9px;letter-spacing:0;white-space:nowrap}
+  body:not(.flying) .top-in{gap:6px}
+  body:not(.flying) .top nav{gap:6px}
 }
-@media (orientation:portrait) and (max-height:560px){
-  body:not(.flying) .top{height:34px}
-  body:not(.flying) main{gap:3px;padding-block:2px}
+@media(orientation:landscape) and (min-width:460px){
+  body:not(.flying) .top{height:clamp(46px,10dvh,64px)}
+  body:not(.flying) main{padding:5px clamp(7px,1.5vw,24px) 3px;gap:4px}
   body:not(.flying) .deckheading h1{font-size:15px}
-  #setup .selectGroup{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-areas:"name hint" "buttons buttons";gap:3px 5px}
-  #setup .selectGroup h2{grid-area:name;margin:0}
-  #setup .selectGroup p{grid-area:hint;align-self:center;margin:0;min-height:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
-  #setup .choiceGrid{grid-area:buttons}
-  body:not(.flying) .standby{top:5px;left:8px}
-  body:not(.flying) .sectorhud{top:7px;right:8px}
-  body:not(.flying) footer button{min-height:29px}
-}
-/* On short landscape displays, the monitor keeps its own heading and utility row.
-   The selector column can then use the full height below the navigation bar. */
-@media(orientation:landscape) and (max-height:540px) and (min-width:480px){
-  body:not(.flying) .top{height:35px}
-  body:not(.flying) main{padding:4px 7px;gap:4px 8px;grid-template-columns:minmax(0,1.1fr) minmax(253px,1fr);
-    grid-template-areas:"heading setup" "monitor setup" "utilities setup";grid-template-rows:auto minmax(0,1fr) auto}
-  body:not(.flying) .cabinet{display:contents}
-  body:not(.flying) .deckheading{grid-area:heading}
-  body:not(.flying) .deckheading h1{font-size:14px}
   body:not(.flying) .deckheading .english{display:none}
-  body:not(.flying) .best{gap:4px;font-size:9px;letter-spacing:0}
-  body:not(.flying) .best b{font-size:13px}
-  body:not(.flying) #screen{grid-area:monitor;border:1px solid #475c68;border-radius:6px}
-  body:not(.flying) #setup{grid-area:setup;min-width:0;gap:6px;padding:6px 8px;border:1px solid #475c68;border-radius:6px}
-  body:not(.flying) footer{grid-area:utilities;gap:2px;font-size:9px;letter-spacing:0}
-  body:not(.flying) footer button{font-size:10px;min-height:30px;padding:2px}
-  .selectGroup h2{margin-bottom:2px}.selectGroup p{margin-top:2px;font-size:11px}
-  #setup .choice{min-height:39px}#setup .choice svg{height:17px}
-  #setup .launchRow button{min-height:38px}
-  #archiveHud{width:102px}
+  body:not(.flying) .cabinet{
+    grid-template-columns:clamp(106px,20.5%,225px) minmax(0,1fr) clamp(192px,35.5%,410px);
+    grid-template-areas:"course monitor settings" "launch monitor settings";
+    grid-template-rows:minmax(min-content,1fr) auto;row-gap:0;
+  }
+  body:not(.flying) #screen{min-height:150px}
+  .deckDispatch{display:grid;align-content:end;gap:8px;padding:8px;margin:0}
+  .routeBrief{display:block;padding:6px 7px;background:#14232d;border:1px solid #415e69;border-radius:6px}
+  .deckLoadout{
+    align-content:center;padding:9px;gap:9px;border:1px solid #496773;border-radius:7px;
+    background:linear-gradient(145deg,#263d48,#1a2e39);
+  }
+  .launchRow{
+    grid-template-columns:1fr;gap:7px;padding:0 8px 8px;
+    background:#192a37;border:1px solid #496773;border-top:0;border-radius:0 0 7px 7px;
+  }
+  #setup .cameras .choice b{font-size:clamp(9px,1.2vw,12px);white-space:nowrap}
+  #setup .launchRow button{min-height:46px}
+  body:not(.flying) footer{font-size:10px;letter-spacing:0}
 }
-@media(orientation:landscape) and (max-height:360px) and (min-width:480px){
-  body:not(.flying) #setup{padding:4px 6px;gap:4px}
+@media(orientation:landscape) and (min-width:460px) and (max-height:360px){
+  body:not(.flying) .cabinet{padding:5px;column-gap:6px}
+  .deckLoadout{padding:6px;gap:6px}
+  .deckDispatch{gap:5px;padding:6px}
+  .launchRow{padding:0 6px 6px;gap:5px}
+}
+@media(orientation:landscape) and (min-width:460px) and (max-height:440px){
   #setup .selectGroup p{display:none}
-  .selectGroup h2{font-size:12px}
 }
-@media(orientation:landscape) and (max-height:285px) and (min-width:480px){
-  body:not(.flying) .top{height:30px}
-  body:not(.flying) #setup{gap:3px}
-  #setup .deckRoute select,#setup .deckRoute .lap{height:30px;min-height:30px}
-  #setup .choice{min-height:31px;flex-direction:row;gap:3px}
-  #setup .choice svg{width:18px;height:15px}
-  #setup .choice b{font-size:11px}
-  #setup .difficultySet{padding-bottom:0}
-  #setup .levelChoices label span{min-height:28px}
-  #setup .launchRow button{min-height:31px}
+@media(max-width:359px){
+  #setup .choice b{font-size:10px}
+  body:not(.flying) .top nav .nav{font-size:10px}
+  body:not(.flying) .brand{gap:4px}
 }
 @media(pointer:coarse){.launchRow kbd{display:none}}
 .top .nav,.best,.best b,.sectorhud,.standby,.battlehead,.inHud,.combo,.foothelp{font-family:var(--body);font-variant-numeric:tabular-nums}
-body:not(.flying){background:radial-gradient(ellipse at 15% 8%,#243b4e 0,transparent 56%),#101a29}
-body:not(.flying) .top{background:#0e1926e8;border-color:#36475a}
-body:not(.flying) .cabinet{border-color:#8497a378;box-shadow:0 14px 44px #050a169e}
-body:not(.flying) #setup{color:#1c3541;background:linear-gradient(140deg,#eff4f4 0%,#dce6e9 60%,#cedce1);border-color:#869ca8}
-body:not(.flying) #setup :is(h2,#difficultyLabel,.deckRoute label){color:#283f4b;letter-spacing:.015em}
-body:not(.flying) #setup .selectGroup p{color:#425a67}
-body:not(.flying) #setup select{border:1px solid #a4b7bd;background:#f8fbfc;color:#203d4c;border-radius:8px}
-body:not(.flying) #setup .choice{border:1px solid #adc1c7;border-radius:8px;background:#f8fbfc;color:#294554;box-shadow:0 1px 2px #44576512}
-body:not(.flying) #setup .choice svg{color:#537382}
-body:not(.flying) #setup .choice[aria-pressed=true]{color:#effffa;background:#12635e;border-color:#125d59}
-body:not(.flying) #setup .choice[aria-pressed=true] :is(svg,b),body:not(.flying) #setup .choice[aria-pressed=true]:after{color:#effffa}
-body:not(.flying) #setup #mainArms .choice[aria-pressed=true]{background:#344d68;border-color:#344d68}
-#setup .levelChoices label span{color:#3a5662;border-color:#a6bac1;border-radius:8px;background:#ebf1f3}
-#setup .levelChoices input:checked+span{background:#d4e9e6;border-color:#2c8079;color:#165951;box-shadow:inset 0 0 0 1px #2c8079}
-#setup .launchRow{border-color:#aec1c8}
-#setup .launchRow button{border-radius:8px}
-#setup .launchRow .primary{background:#174f5b;border-color:#174f5b;color:white}
-#setup .launchRow .tri{border-left-color:#adf7e9}
-#setup .launchRow .secondary{background:#eef5f5;color:#294b59;border-color:#9bafb6}
-body:not(.flying) .standby{border:0;border-radius:14px;background:#112a32d6;letter-spacing:.05em}
 .flying .battlebar,.flying .pilotRail{background:linear-gradient(145deg,#14232f,#0b1723);border-color:#405664}
 .flying :is(.battlekeys button,#pause,#autoFire,#flightAudio){border-radius:9px}
 .flying .inHud .rh{background:linear-gradient(100deg,#0a18213d,#10212ec2);border-radius:8px}
 .flying .lh strong{letter-spacing:.035em}
 .flying #archiveHud{border-radius:8px;background:#102733f0}
 .flying .notice{background:#10242fe8;border-radius:8px}
-@media(orientation:landscape) and (max-height:285px){#setup .cameras .choice{flex-direction:column;gap:0}#setup .cameras .choice svg{height:12px}}
 #demoLaunch{align-self:flex-start;margin-top:3px;background:#0b2028c9;color:#aaf7e1;border:1px solid #95d7cf6e;border-radius:5px;font:600 11px system-ui;padding:4px 9px;pointer-events:auto}
 .buildTag{font:600 9px/1.2 system-ui,sans-serif;color:#45747b;margin-left:4px;white-space:nowrap}
 .logTabs{display:flex;gap:5px;flex-wrap:wrap;margin:8px 0 14px}
