@@ -385,8 +385,7 @@ body:not(.flying) .standby{border:0;border-radius:14px;background:#112a32d6;lett
   .flying .battlebar #activate{grid-area:equip;position:static;transform:none;display:flex;flex-direction:row;align-items:center;width:auto;gap:2px}
   .flying .battlebar #activate:disabled{visibility:visible;opacity:.7}
   .flying #activate #equipFace small{white-space:normal;text-align:center}
-  .flying #equipIcon{width:22px;height:22px;flex:none}
-  .flying .battlebar :is(#chargeBtn,#burstBtn,#activate){margin:0 3px 4px;padding:2px 3px}
+  .flying .battlebar :is(#chargeBtn,#burstBtn,#activate){margin:0 4px 4px}
   .flying .battlebar .controlFace small{white-space:normal;text-align:center}
   .flying .battlebar kbd{display:none}
 }
@@ -398,6 +397,7 @@ body:not(.flying) .standby{border:0;border-radius:14px;background:#112a32d6;lett
   }
   .flying .cabinet{--attack-height:clamp(52px,16dvh,60px)}
   .flying #soundToggle{grid-area:audio}
+  .flying .battlebar #burstBtn{margin-block:4px}
   .flying:not(.training) .cabinet.archiveMission{--mission-strip-height:74px}
   .flightInfo #inscription{width:min(100%,148px)}
   .flightInfo .entryCard b{font-size:14px}
@@ -416,6 +416,7 @@ body:not(.flying) .standby{border:0;border-radius:14px;background:#112a32d6;lett
 }
 @keyframes multiKillFlash{0%{background:#624d29;transform:translateY(3px)}100%{transform:translateY(0)}}
 
+.attackFrame,.attackIcon[data-icon]{display:none}
 #soundToggle{display:none}
 .flying #soundToggle{align-items:center;justify-content:center;gap:4px;padding:2px 5px;border-radius:9px;touch-action:manipulation;white-space:nowrap}
 #soundToggle .ico{display:inline-flex;width:16px;height:16px;flex:none}
@@ -426,8 +427,49 @@ body:not(.flying) .standby{border:0;border-radius:14px;background:#112a32d6;lett
        (orientation:landscape) and (any-pointer:coarse),(orientation:landscape) and (max-width:1050px) and (max-height:620px){
   .flying #soundToggle{display:flex;min-height:44px}
   .flying .battlebar :is(#chargeBtn,#burstBtn,#activate){
+    --attack-fill:#11262f;
+    --attack-stroke:#598d89;
+    --attack-outline:polygon(7px 0,calc(100% - 7px) 0,100% 7px,100% calc(100% - 7px),calc(100% - 7px) 100%,7px 100%,0 calc(100% - 7px),0 7px);
+    position:relative;inset:auto;isolation:isolate;
     box-sizing:border-box;min-width:0;min-height:0;height:var(--attack-height);
-    border-radius:9px;
+    display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;justify-items:stretch;
+    gap:clamp(4px,1vw,9px);padding:3px clamp(3px,1vw,9px);
+    background:none;border:0;border-radius:0;box-shadow:none;color:#d6eeeb;
+  }
+  .flying .battlebar :is(#chargeBtn,#burstBtn,#activate):is(.ready,:disabled){
+    background:none;border:0;box-shadow:none;
+  }
+  .flying .battlebar :is(#chargeBtn,#burstBtn).ready{
+    --attack-fill:#173c3c;--attack-stroke:#91ebd6;color:#c2fff1;
+  }
+  .flying .battlebar #activate.ready{
+    --attack-fill:#3a2b20;--attack-stroke:#edbf78;color:#ffe0a4;
+  }
+  .flying .battlebar :is(#chargeBtn,#burstBtn,#activate):disabled{
+    --attack-fill:#16252d;--attack-stroke:#526870;color:#aabdc1;opacity:1;
+  }
+  .flying .battlebar :is(#chargeBtn,#burstBtn,#activate):focus-visible{
+    outline:2px solid #f3f9ec;outline-offset:1px;
+  }
+  .attackFrame,.attackFrame::after{
+    display:block;position:absolute;inset:0;
+    clip-path:var(--attack-outline);pointer-events:none;
+  }
+  .attackFrame{z-index:-1;background:var(--attack-stroke)}
+  .attackFrame::after{content:"";inset:1px;background:var(--attack-fill)}
+  .flying .battlebar :is(.attackIcon,#equipIcon){
+    display:grid;place-items:center;width:clamp(22px,5.6vw,34px);height:24px;
+    padding-right:clamp(3px,1vw,8px);border-right:1px solid var(--attack-stroke);
+  }
+  .attackIcon svg{display:block;width:100%;max-width:24px;height:100%;max-height:24px}
+  .flying .battlebar .attackCopy,.flying #activate #equipFace{
+    display:grid;gap:2px;min-width:0;justify-items:start;text-align:left;
+  }
+  .flying .battlebar .attackCopy b,.flying #activate #equipFace b{
+    font:700 clamp(11px,3.25vw,14px)/1.1 var(--body);white-space:normal;
+  }
+  .flying .battlebar .attackCopy small,.flying #activate #equipFace small{
+    font:500 10px/1.15 var(--body);white-space:normal;text-align:left;
   }
   .flying #pilotRail #swap:disabled{opacity:.6}
 }
@@ -436,4 +478,10 @@ body:not(.flying) .standby{border:0;border-radius:14px;background:#112a32d6;lett
 }
 @media (orientation:landscape) and (max-height:245px){
   .flying .cabinet{--attack-height:48px}
+  .flying .battlebar{padding-block:3px}
+  .flying .battlehead{flex-wrap:nowrap}
+  .flying #flightAudio{min-width:0}
+  .flying #flightSoundLabel{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .flying .battlebar .attackCopy b,.flying #activate #equipFace b{font-size:12px}
+  .flying .battlebar #burstBtn{margin-block:2px}
 }

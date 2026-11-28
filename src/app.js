@@ -1,15 +1,15 @@
-import {Flight, VERSION, SECTORS, ARMS, VIEWS, UPGRADES, FLAGSHIP_APPROACH, ESCORT_TIME, EFFECT_TIME, DIFFICULTIES, difficultyFor} from './flight.js?v=3.10.0';
-import {scene,extraction,failureScene,project} from './render.js?v=3.10.0';
-import {dragTarget} from './geometry.js?v=3.10.0';
-import {SoundEngine} from './audio.js?v=3.10.0';
-import {TrainingFlight,LESSONS} from './training.js?v=3.10.0';
-import {makeDemo,flyDemo} from './attract.js?v=3.10.0';
-import {drawArchiveRibbon} from './spectacle.js?v=3.10.0';
-import {SIGILS, ARCHIVE_ROOMS, CROWN_APPROACH, archiveStoneIndex} from './expedition.js?v=3.10.0';
-import {OPERATIONS,TIDE_LENGTH,AID_SECONDS,DECK,TIDE,RAIL,nextLeg,phaseOf,operationOf} from './campaign.js?v=3.10.0';
-import {flightSnapshot,restoreFlight,putEntry} from './logbook.js?v=3.10.0';
-import {MUSIC} from './music.js?v=3.10.0';
-import {connectPwa} from './pwa.js?v=3.10.0';
+import {Flight, VERSION, SECTORS, ARMS, VIEWS, UPGRADES, FLAGSHIP_APPROACH, ESCORT_TIME, EFFECT_TIME, DIFFICULTIES, difficultyFor} from './flight.js?v=3.10.1';
+import {scene,extraction,failureScene,project} from './render.js?v=3.10.1';
+import {dragTarget} from './geometry.js?v=3.10.1';
+import {SoundEngine} from './audio.js?v=3.10.1';
+import {TrainingFlight,LESSONS} from './training.js?v=3.10.1';
+import {makeDemo,flyDemo} from './attract.js?v=3.10.1';
+import {drawArchiveRibbon} from './spectacle.js?v=3.10.1';
+import {SIGILS, ARCHIVE_ROOMS, CROWN_APPROACH, archiveStoneIndex} from './expedition.js?v=3.10.1';
+import {OPERATIONS,TIDE_LENGTH,AID_SECONDS,DECK,TIDE,RAIL,nextLeg,phaseOf,operationOf} from './campaign.js?v=3.10.1';
+import {flightSnapshot,restoreFlight,putEntry} from './logbook.js?v=3.10.1';
+import {MUSIC} from './music.js?v=3.10.1';
+import {connectPwa} from './pwa.js?v=3.10.1';
 const $=q=>document.getElementById(q);
 const RADIO_REVEAL_DELAY=.24;
 function setText(id,value){const el=$(id);if(el.textContent!==value)el.textContent=value;}
@@ -22,6 +22,8 @@ const drawings={
  trophy:'<path d="M8 4h8v5a4 4 0 0 1-8 0zm0 2H4v2c0 3 2 4 5 4m7-6h4v2c0 3-2 4-5 4m-3 2v4m-4 2h8"/>',
  pad:'<path d="M7 7h10c2 0 3 1 4 5l1 4c0 3-2 4-5 1l-2-2H9l-2 2c-3 3-5 2-5-1l1-4c1-4 2-5 4-5zM6 11v4m-2-2h4m7-1h1m2 2h1"/>',
  view:'<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+ charge:'<circle cx="12" cy="12" r="7"/><path d="M12 2v5m0 10v5M2 12h5m10 0h5"/><circle cx="12" cy="12" r="1"/>',
+ burst:'<path d="m3 14 5 1-1-7 5 4 3-9 2 9 5-2-3 6 3 2-6 1-3 3-4-3-6 1 3-3z"/>',
  keyboard:'<path d="M2 6h20v13H2zM5 10h1m2 0h1m2 0h1m2 0h1m2 0h1M6 15h12"/>'
 };
 const gearKeys=['boost','missile','cannon','option','shield'];
@@ -174,7 +176,7 @@ $('standby').onclick=async()=>{
 function hull(){return Array.from({length:5},(_,i)=>'<i class="'+(i<f.p.hp?'':'off')+'"></i>').join('');}
 function controlFace(id,title,detail,key,ready,disabled){
   const btn=$(id),face='<b>'+title+'</b><small>'+detail+(key?' <kbd>'+key+'</kbd>':'')+'</small>';
-  const content=id==='activate'?$('equipFace'):btn;
+  const content=btn.querySelector('.attackCopy')??btn;
   if(content.innerHTML!==face)content.innerHTML=face;
   btn.disabled=disabled;btn.classList.toggle('ready',ready&&!disabled);
   btn.setAttribute('aria-label',title+'　'+detail+(key?' '+key:''));
