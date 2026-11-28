@@ -1,6 +1,6 @@
-import {advanceExpedition,startArchive} from './expedition.js?v=3.6.6';
-import {DECK,newRun,setupOperation,advanceOperation,updateSupport,disruptOperation} from './campaign.js?v=3.6.6';
-export const VERSION = '3.6.6';
+import {advanceExpedition,startArchive} from './expedition.js?v=3.6.7';
+import {DECK,newRun,setupOperation,advanceOperation,updateSupport,disruptOperation} from './campaign.js?v=3.6.7';
+export const VERSION = '3.6.7';
 export const DIFFICULTIES = [
   {id:'easy',name:'Easy',fireRate:1,projectileSpeed:1,lockTime:1,openingTime:1,escapeTime:90,nodeHP:22,plateHP:22},
   {id:'normal',name:'Normal',fireRate:1.26,projectileSpeed:1.15,lockTime:.88,openingTime:.95,escapeTime:82,nodeHP:30,plateHP:28},
@@ -16,11 +16,11 @@ const SURFACE_DRIFT=.045;
 export const SWEEP_RANGE={x:.75,z:.48};
 export const EFFECT_TIME = {form:12, scan:6, alert:8, stars:8, chain:2.35};
 export const SECTORS = [
-  {id:'vesper-ring', name:'紫環の外縁', en:'VESPER RING', type:'迎撃', goal:'金色の隊長機を先に落とすと、僚機が連鎖爆発。敵編隊を突破して旗艦ヴェスパーへ。', color:'#9c97ff'},
+  {id:'vesper-ring', boss:true, name:'紫環の外縁', en:'VESPER RING', type:'迎撃', goal:'金色の隊長機を先に落とすと、僚機が連鎖爆発。敵編隊を突破して旗艦ヴェスパーへ。', color:'#9c97ff'},
   {id:'cinder-forge', name:'熔星の鋳造炉', en:'CINDER FORGE', type:'施設攻略', goal:'隔壁の切れ目を抜けて炉心3基を停止。左右の冷却弁を撃てば、装甲をこじ開けられる。', color:'#ffa369'},
   {id:'azure-vault', name:'蒼晶の回廊', en:'AZURE VAULT', type:'護衛', goal:'ミラが約'+ESCORT_TIME+'秒で出口ゲートに到達する。船体を守り、ゲート通過を見届けよう。', color:'#79eee3'},
   {id:'mirror-archive',name:'鏡潮の書庫',en:'MIRROR ARCHIVE',type:'碑文解読',goal:'三つの書庫を突破する。欠けた印、鏡文字、二つの影を読み解き、守備隊をかわして門を選ぼう。',color:'#7ef5d9'},
-  {id:'eclipse-crown',name:'環蝕の天蓋',en:'ECLIPSE CROWN',type:'超大型決戦',goal:'軌道都市を抜け、三重の環をまとう環蝕機アステリオンと決戦。',color:'#ffb56d'},
+  {id:'eclipse-crown',boss:true,name:'環蝕の天蓋',en:'ECLIPSE CROWN',type:'超大型決戦',goal:'軌道都市を抜け、三重の環をまとう環蝕機アステリオンと決戦。',color:'#ffb56d'},
   {id:'vector-slip',name:'黎明の発艦甲板',en:'DAWN SLIPWAY',type:'発艦阻止',goal:'両側の砲座が狙う。砲座を壊して射線を減らすか、先に金色の隊長機を撃つ。最後に指揮機の発艦を止めろ。',color:'#ffc98c'},
   {id:'tidal-pass',name:'潮流回廊',en:'TIDAL PASS',type:'潮流航行',goal:'光る流れに乗って加速。流れを渡り、出口ビーコンまで飛べ。',color:'#83eee7'},
   {id:'iron-meridian',name:'薄明の鉄路',en:'IRON MERIDIAN',type:'装甲列車',goal:'砲車を壊すか、発射直後の機関車を狙う。機関車が単独で逃げ始めたら、斉射をかわして光る放熱口を順に撃て。',color:'#f5ad86'}
@@ -541,7 +541,7 @@ export class Flight {
     if(this.sector===1&&this.t>=144){this.finish(false,'防護扉が閉鎖　炉心停止 '+this.cores+'/3',true);return;}
     if(this.sector===1 && this.t>=this.nextCore && !this.armor){
       this.deployBattery('core',[-.50,.49,0][this.cores],1.05);this.nextCore=Infinity;this.popup('左右の冷却弁を撃て　炉心の装甲が開く',3);
-      if(this.cores===2&&!this.finalBeat){this.finalBeat=true;this.event('boss');}
+      if(this.cores===2&&!this.finalBeat){this.finalBeat=true;this.event('phaseAlert');}
     }
     if(this.arkLost&&this.t>=ESCORT_TIME){this.finish(false,'ミラ護衛失敗　自機は安全圏へ離脱',true);return;}
     if(this.ark){
@@ -555,7 +555,7 @@ export class Flight {
       a.z=(.37+Math.sin(this.t*.2)*.035)*(1-lane)+gate.z*lane;
       a.inv=Math.max(0,a.inv-dt);
       if(near(a,p,.24,.14))a.hp=Math.min(a.max,a.hp+dt*.23);
-      if(!this.finalBeat&&this.t>=ESCORT_TIME-28){this.finalBeat=true;this.event('boss');this.popup('輸送船が最終航路へ · 追撃機接近',4);}
+      if(!this.finalBeat&&this.t>=ESCORT_TIME-28){this.finalBeat=true;this.event('phaseAlert');this.popup('輸送船が最終航路へ · 追撃機接近',4);}
       if(this.finalBeat&&this.t<ESCORT_TIME-8 && this.frame%240===0)this.spawn('hunter',this.rng()*1.5-.75,1.07);
       const ambush=[4,17,31,45,60,74,89,102];
       if(this.torpedoWaves<ambush.length&&this.t>=ambush[this.torpedoWaves]){

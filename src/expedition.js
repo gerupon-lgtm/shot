@@ -63,7 +63,7 @@ function archiveRun(f,dt){
     if(f.armor?.kind==='gun'){f.armor.dead=true;f.armor=null;}
   }
   if(a.phase==='passage'){
-    if(f.t>=a.until){enterRoom(f,a.room+1);if(a.room===2){f.finalBeat=true;f.event('boss');}}
+    if(f.t>=a.until){enterRoom(f,a.room+1);if(a.room===2){f.finalBeat=true;f.event('phaseAlert');}}
     return;
   }
   if(a.phase!=='cross'){

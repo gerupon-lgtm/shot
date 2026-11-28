@@ -1,14 +1,14 @@
-import {Flight, SECTORS, ARMS, VIEWS, UPGRADES, FLAGSHIP_APPROACH, ESCORT_TIME, EFFECT_TIME, DIFFICULTIES, difficultyFor} from './flight.js?v=3.6.6';
-import {scene,extraction,failureScene,project} from './render.js?v=3.6.6';
-import {dragTarget} from './geometry.js?v=3.6.6';
-import {SoundEngine} from './audio.js?v=3.6.6';
-import {TrainingFlight,LESSONS} from './training.js?v=3.6.6';
-import {makeDemo,flyDemo} from './attract.js?v=3.6.6';
-import {drawArchiveRibbon} from './spectacle.js?v=3.6.6';
-import {SIGILS, ARCHIVE_ROOMS, CROWN_APPROACH, archiveStoneIndex} from './expedition.js?v=3.6.6';
-import {OPERATIONS,TIDE_LENGTH,AID_SECONDS,DECK,TIDE,RAIL,nextLeg,phaseOf,operationOf} from './campaign.js?v=3.6.6';
-import {flightSnapshot,restoreFlight,putEntry} from './logbook.js?v=3.6.6';
-import {MUSIC} from './music.js?v=3.6.6';
+import {Flight, SECTORS, ARMS, VIEWS, UPGRADES, FLAGSHIP_APPROACH, ESCORT_TIME, EFFECT_TIME, DIFFICULTIES, difficultyFor} from './flight.js?v=3.6.7';
+import {scene,extraction,failureScene,project} from './render.js?v=3.6.7';
+import {dragTarget} from './geometry.js?v=3.6.7';
+import {SoundEngine} from './audio.js?v=3.6.7';
+import {TrainingFlight,LESSONS} from './training.js?v=3.6.7';
+import {makeDemo,flyDemo} from './attract.js?v=3.6.7';
+import {drawArchiveRibbon} from './spectacle.js?v=3.6.7';
+import {SIGILS, ARCHIVE_ROOMS, CROWN_APPROACH, archiveStoneIndex} from './expedition.js?v=3.6.7';
+import {OPERATIONS,TIDE_LENGTH,AID_SECONDS,DECK,TIDE,RAIL,nextLeg,phaseOf,operationOf} from './campaign.js?v=3.6.7';
+import {flightSnapshot,restoreFlight,putEntry} from './logbook.js?v=3.6.7';
+import {MUSIC} from './music.js?v=3.6.7';
 const $=q=>document.getElementById(q);
 function setText(id,value){const el=$(id);if(el.textContent!==value)el.textContent=value;}
 const drawings={
@@ -399,7 +399,7 @@ function installHelp(){
   return '<p>'+(standalone?'ホーム画面から起動しています。':apple?'共有メニューを開き「ホーム画面に追加」を選んでください。':'ブラウザーのメニューから「アプリをインストール」または「ホーム画面に追加」を選べます。対応ブラウザーで利用できます。')+'</p><p id="offlineState">'+(offlineReady?'オフライン起動の準備ができました。':navigator.serviceWorker?'初回のオフライン準備には接続が必要です。':'このブラウザーではオフライン保存を利用できません。')+'</p>';
 }
 if('serviceWorker' in navigator&&['https:','http:'].includes(location.protocol)){
-  navigator.serviceWorker.register(document.documentElement.dataset.worker+'?v=3.6.6',{updateViaCache:'none'}).then(()=>navigator.serviceWorker.ready).then(()=>{
+  navigator.serviceWorker.register(document.documentElement.dataset.worker+'?v=3.6.7',{updateViaCache:'none'}).then(()=>navigator.serviceWorker.ready).then(()=>{
     offlineReady=true;if(dialogPage==='install'&&$('offlineState'))$('offlineState').textContent='オフライン起動の準備ができました。';
   }).catch(()=>{});
 }
@@ -415,6 +415,9 @@ function lessonList(){
     '<button data-drill="'+i+'"><span>'+String(i+1).padStart(2,'0')+'</span><b>'+l.title+'</b><small>'+(completed.includes(l.id)?'修了':'練習する')+'</small></button>').join('')+'</div>';
 }
 function drawSound(){
+  const part=$('previewPart'),hasBoss=Boolean(SECTORS[f?.sector??selected].boss);
+  part.options[1].disabled=!hasBoss;
+  if(!hasBoss)part.value='route';
   if(preview?.ends&&sound.ctx.currentTime>=preview.ends)stopPreview();
   for(const btn of document.querySelectorAll('[data-listen]'))btn.setAttribute('aria-pressed',String(btn.dataset.listen===preview?.stem));
   const label={solo:'主旋律だけ',band:'バンド全体',ride:'ライドだけ'}[preview?.stem];
@@ -452,7 +455,7 @@ async function previewScene(stem=null){
     prior.ends=sound.nextBeat+steps*15/MUSIC[0].bpm+(ride?.95:.115);
     sound.setPlaying(true);
   }else{
-    if($('previewPart').value==='boss')sound.trackReady=sound.playCues(['boss']);
+    if(SECTORS[sound.level].boss&&$('previewPart').value==='boss')sound.trackReady=sound.playCues(['boss']);
     sound.setPlaying(true);
   }
   drawSound();

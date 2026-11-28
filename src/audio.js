@@ -1,6 +1,6 @@
-import {MUSIC,OPENING_MUSIC} from './music.js?v=3.6.6';
-import {instrumentBank} from './instruments.js?v=3.6.6';
-import {TRACK_SECONDS,CUES} from './soundtrack.js?v=3.6.6';
+import {MUSIC,OPENING_MUSIC} from './music.js?v=3.6.7';
+import {instrumentBank} from './instruments.js?v=3.6.7';
+import {TRACK_SECONDS,TRACK_TRIM,CUES} from './soundtrack.js?v=3.6.7';
 const CUE_GAP = .30;
 const VIEW_FILTER = { orbit: 12200, dive: 9700, flank: 13400, cockpit: 10800 };
 const hz = midi => 440 * 2 ** ((midi - 69) / 12);
@@ -164,7 +164,7 @@ export class SoundEngine {
 
   loadClip(key) {
     if(!this.clips.has(key)){
-      const url=new URL(key+'.mp3?v=3.6.6',this.soundtrackBase);
+      const url=new URL(key+'.mp3?v=3.6.7',this.soundtrackBase);
       const pending=fetch(url).then(response=>{
         if(!response.ok)throw new Error('Soundtrack HTTP '+response.status);
         return response.arrayBuffer();
@@ -213,13 +213,13 @@ export class SoundEngine {
     this.syncClock();
   }
 
-  playClip(buffer,bus,start,loopEnd=0,offset=0) {
+  playClip(buffer,bus,start,loopEnd=0,offset=0,trim=1) {
     const source=this.ctx.createBufferSource();
     const gain=this.ctx.createGain();
     source.buffer=buffer;
     source.loop=loopEnd>0;
     if(loopEnd)source.loopEnd=loopEnd;
-    gain.gain.value=.83;
+    gain.gain.value=.83*trim;
     source.connect(gain).connect(bus);
     const voice={source,bus,gain};
     if(!loopEnd)this.voices.add(voice);
@@ -254,7 +254,7 @@ export class SoundEngine {
       const length=Math.min(TRACK_SECONDS[index],buffer.duration);
       const start=Math.max(this.ctx.currentTime+.025,after||0);
       const offset=this.trackOffset%length;
-      this.track={...this.playClip(buffer,this.music,start,length,offset),start,offset,length};
+      this.track={...this.playClip(buffer,this.music,start,length,offset,TRACK_TRIM[index]??1),start,offset,length};
     }).catch(async ()=>{
       const after=await ready;
       if(request!==this.trackRequest)return;
@@ -526,6 +526,7 @@ export class SoundEngine {
       case 'aim': tone(330,390,.13,.10); break;
       case 'lock': tone(540,760,.13,.15,'triangle'); break;
       case 'beam': hiss(.34,.36,1750);tone(192,56,.38,.28,'sawtooth',0,0,950); break;
+      case 'phaseAlert':hiss(.11,.27,2400);tone(610,280,.15,.16,'triangle',0,0,1600);break;
       case 'opening': tone(627,950,.14,.12); break;
       case 'graze': tone(1200,880,.045,.063); break;
       case 'break': hiss(.46,.45,970,'lowpass');tone(160,39,.49,.4);phrase([62,69,74],.060,.26,.16);break;

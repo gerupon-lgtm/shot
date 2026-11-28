@@ -145,7 +145,7 @@ function deckFlight(f){
       d.commander=f.spawn('commander',0,.85,{onDeck:true,hp:hull,max:hull,speed:0,shot:Infinity});
       d.departAt=f.t+19/f.difficulty.fireRate;d.escorts=[];
       for(let i=0;i<Math.min(6,d.escaped||0);i++)d.escorts.push(f.spawn('wing',0,.82,{onDeck:true,hp:3,max:3,nextFire:f.t+1+i*.41}));
-      f.popup('指揮機が始動　離陸前に仕留めろ',4);f.event('boss');return;
+      f.popup('指揮機が始動　離陸前に仕留めろ',4);f.event('phaseAlert');return;
     }
     const n=d.wave++,base=[-.47,.22,0,.49,-.26,0][n%6],side=n%2?1:-1;
     const hp=Math.ceil(f.partStrength('node')*.34);

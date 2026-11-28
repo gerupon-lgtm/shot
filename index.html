@@ -2,8 +2,8 @@
 <html lang="ja" data-worker="./sw.js">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#090d14">
-<link rel="manifest" href="./manifest.webmanifest?v=3.6.6">
-<link rel="apple-touch-icon" href="./icons/flight-192.png?v=3.6.6">
+<link rel="manifest" href="./manifest.webmanifest?v=3.6.7">
+<link rel="apple-touch-icon" href="./icons/flight-192.png?v=3.6.7">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>シューティング・プレイテスト</title>
 <meta name="description" content="4つの視点で同じ宙域へ。オリジナル音楽とともに飛ぶアーケードシューティング。">
@@ -400,7 +400,7 @@ body:not(.flying) .standby{border:0;border-radius:14px;background:#112a32d6;lett
 </head>
 <body>
 <header class="top"><div class="top-in">
-  <a class="brand" href="#deck" aria-label="フライトデッキ"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span><b>SIKUMI LAB</b><small class="buildTag">v3.6.6</small></a>
+  <a class="brand" href="#deck" aria-label="フライトデッキ"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span><b>SIKUMI LAB</b><small class="buildTag">v3.6.7</small></a>
   <nav aria-label="メインメニュー">
     <button class="nav on" data-open="deck"><span class="ico" data-icon="deck"></span>フライトデッキ</button>
     <button class="nav" data-open="hangar"><span class="ico" data-icon="gear"></span>格納庫</button>
@@ -463,7 +463,7 @@ body:not(.flying) .standby{border:0;border-radius:14px;background:#112a32d6;lett
       <button id="activate" class="controlFace equipTrigger"><span id="equipIcon" aria-hidden="true"></span><span id="equipFace">装備</span></button>
     </div>
   </section>
-  <footer><span><i class="foot-dot"></i>SIKUMI LAB <b>v3.6.6</b></span><button id="installGame" class="foothelp">ホーム画面に追加</button><button class="foothelp" data-open="guide"><span class="ico" data-icon="keyboard"></span>操作ガイド</button></footer>
+  <footer><span><i class="foot-dot"></i>SIKUMI LAB <b>v3.6.7</b></span><button id="installGame" class="foothelp">ホーム画面に追加</button><button class="foothelp" data-open="guide"><span class="ico" data-icon="keyboard"></span>操作ガイド</button></footer>
 </main>
 <dialog id="dialog"><div class="dialogtop"><div><span class="tag" id="modalTag"></span><h2 id="modalTitle"></h2></div><button id="close" class="close" aria-label="閉じる">×</button></div><div id="modalBody"></div>
 <section id="audioControls" hidden>
@@ -1606,14 +1606,16 @@ return {instrumentBank};
 })();
 const soundtrackModule=(()=>{
 const TRACK_SECONDS = [30, 27.04224, 30.967744, 28.235264, 29.538432, 25.945152, 24.93504, 27.826048, 24.303808];
+// Tidal Pass was rendered about 12 dB louder than the other stage tracks.
+const TRACK_TRIM = Object.freeze({7:.25});
 const CUES = Object.freeze({launch:1, clear:2, withdraw:3, lose:4, all:5, boss:6, next:8});
 
-return {TRACK_SECONDS,CUES};
+return {TRACK_SECONDS,TRACK_TRIM,CUES};
 })();
 const audioModule=(()=>{
 const {MUSIC,OPENING_MUSIC}=musicModule;
 const {instrumentBank}=instrumentsModule;
-const {TRACK_SECONDS,CUES}=soundtrackModule;
+const {TRACK_SECONDS,TRACK_TRIM,CUES}=soundtrackModule;
 const CUE_GAP = .30;
 const VIEW_FILTER = { orbit: 12200, dive: 9700, flank: 13400, cockpit: 10800 };
 const hz = midi => 440 * 2 ** ((midi - 69) / 12);
@@ -1777,7 +1779,7 @@ class SoundEngine {
 
   loadClip(key) {
     if(!this.clips.has(key)){
-      const url=new URL(key+'.mp3?v=3.6.6',this.soundtrackBase);
+      const url=new URL(key+'.mp3?v=3.6.7',this.soundtrackBase);
       const pending=fetch(url).then(response=>{
         if(!response.ok)throw new Error('Soundtrack HTTP '+response.status);
         return response.arrayBuffer();
@@ -1826,13 +1828,13 @@ class SoundEngine {
     this.syncClock();
   }
 
-  playClip(buffer,bus,start,loopEnd=0,offset=0) {
+  playClip(buffer,bus,start,loopEnd=0,offset=0,trim=1) {
     const source=this.ctx.createBufferSource();
     const gain=this.ctx.createGain();
     source.buffer=buffer;
     source.loop=loopEnd>0;
     if(loopEnd)source.loopEnd=loopEnd;
-    gain.gain.value=.83;
+    gain.gain.value=.83*trim;
     source.connect(gain).connect(bus);
     const voice={source,bus,gain};
     if(!loopEnd)this.voices.add(voice);
@@ -1867,7 +1869,7 @@ class SoundEngine {
       const length=Math.min(TRACK_SECONDS[index],buffer.duration);
       const start=Math.max(this.ctx.currentTime+.025,after||0);
       const offset=this.trackOffset%length;
-      this.track={...this.playClip(buffer,this.music,start,length,offset),start,offset,length};
+      this.track={...this.playClip(buffer,this.music,start,length,offset,TRACK_TRIM[index]??1),start,offset,length};
     }).catch(async ()=>{
       const after=await ready;
       if(request!==this.trackRequest)return;
@@ -2139,6 +2141,7 @@ class SoundEngine {
       case 'aim': tone(330,390,.13,.10); break;
       case 'lock': tone(540,760,.13,.15,'triangle'); break;
       case 'beam': hiss(.34,.36,1750);tone(192,56,.38,.28,'sawtooth',0,0,950); break;
+      case 'phaseAlert':hiss(.11,.27,2400);tone(610,280,.15,.16,'triangle',0,0,1600);break;
       case 'opening': tone(627,950,.14,.12); break;
       case 'graze': tone(1200,880,.045,.063); break;
       case 'break': hiss(.46,.45,970,'lowpass');tone(160,39,.49,.4);phrase([62,69,74],.060,.26,.16);break;
@@ -2317,7 +2320,7 @@ function deckFlight(f){
       d.commander=f.spawn('commander',0,.85,{onDeck:true,hp:hull,max:hull,speed:0,shot:Infinity});
       d.departAt=f.t+19/f.difficulty.fireRate;d.escorts=[];
       for(let i=0;i<Math.min(6,d.escaped||0);i++)d.escorts.push(f.spawn('wing',0,.82,{onDeck:true,hp:3,max:3,nextFire:f.t+1+i*.41}));
-      f.popup('指揮機が始動　離陸前に仕留めろ',4);f.event('boss');return;
+      f.popup('指揮機が始動　離陸前に仕留めろ',4);f.event('phaseAlert');return;
     }
     const n=d.wave++,base=[-.47,.22,0,.49,-.26,0][n%6],side=n%2?1:-1;
     const hp=Math.ceil(f.partStrength('node')*.34);
@@ -2520,7 +2523,7 @@ function archiveRun(f,dt){
     if(f.armor?.kind==='gun'){f.armor.dead=true;f.armor=null;}
   }
   if(a.phase==='passage'){
-    if(f.t>=a.until){enterRoom(f,a.room+1);if(a.room===2){f.finalBeat=true;f.event('boss');}}
+    if(f.t>=a.until){enterRoom(f,a.room+1);if(a.room===2){f.finalBeat=true;f.event('phaseAlert');}}
     return;
   }
   if(a.phase!=='cross'){
@@ -2595,7 +2598,7 @@ return {SIGILS,GATE_LANES,CROWN_APPROACH,ARCHIVE_ROOMS,startArchive,archiveStone
 const flightModule=(()=>{
 const {advanceExpedition,startArchive}=expeditionModule;
 const {DECK,newRun,setupOperation,advanceOperation,updateSupport,disruptOperation}=campaignModule;
-const VERSION = '3.6.6';
+const VERSION = '3.6.7';
 const DIFFICULTIES = [
   {id:'easy',name:'Easy',fireRate:1,projectileSpeed:1,lockTime:1,openingTime:1,escapeTime:90,nodeHP:22,plateHP:22},
   {id:'normal',name:'Normal',fireRate:1.26,projectileSpeed:1.15,lockTime:.88,openingTime:.95,escapeTime:82,nodeHP:30,plateHP:28},
@@ -2611,11 +2614,11 @@ const SURFACE_DRIFT=.045;
 const SWEEP_RANGE={x:.75,z:.48};
 const EFFECT_TIME = {form:12, scan:6, alert:8, stars:8, chain:2.35};
 const SECTORS = [
-  {id:'vesper-ring', name:'紫環の外縁', en:'VESPER RING', type:'迎撃', goal:'金色の隊長機を先に落とすと、僚機が連鎖爆発。敵編隊を突破して旗艦ヴェスパーへ。', color:'#9c97ff'},
+  {id:'vesper-ring', boss:true, name:'紫環の外縁', en:'VESPER RING', type:'迎撃', goal:'金色の隊長機を先に落とすと、僚機が連鎖爆発。敵編隊を突破して旗艦ヴェスパーへ。', color:'#9c97ff'},
   {id:'cinder-forge', name:'熔星の鋳造炉', en:'CINDER FORGE', type:'施設攻略', goal:'隔壁の切れ目を抜けて炉心3基を停止。左右の冷却弁を撃てば、装甲をこじ開けられる。', color:'#ffa369'},
   {id:'azure-vault', name:'蒼晶の回廊', en:'AZURE VAULT', type:'護衛', goal:'ミラが約'+ESCORT_TIME+'秒で出口ゲートに到達する。船体を守り、ゲート通過を見届けよう。', color:'#79eee3'},
   {id:'mirror-archive',name:'鏡潮の書庫',en:'MIRROR ARCHIVE',type:'碑文解読',goal:'三つの書庫を突破する。欠けた印、鏡文字、二つの影を読み解き、守備隊をかわして門を選ぼう。',color:'#7ef5d9'},
-  {id:'eclipse-crown',name:'環蝕の天蓋',en:'ECLIPSE CROWN',type:'超大型決戦',goal:'軌道都市を抜け、三重の環をまとう環蝕機アステリオンと決戦。',color:'#ffb56d'},
+  {id:'eclipse-crown',boss:true,name:'環蝕の天蓋',en:'ECLIPSE CROWN',type:'超大型決戦',goal:'軌道都市を抜け、三重の環をまとう環蝕機アステリオンと決戦。',color:'#ffb56d'},
   {id:'vector-slip',name:'黎明の発艦甲板',en:'DAWN SLIPWAY',type:'発艦阻止',goal:'両側の砲座が狙う。砲座を壊して射線を減らすか、先に金色の隊長機を撃つ。最後に指揮機の発艦を止めろ。',color:'#ffc98c'},
   {id:'tidal-pass',name:'潮流回廊',en:'TIDAL PASS',type:'潮流航行',goal:'光る流れに乗って加速。流れを渡り、出口ビーコンまで飛べ。',color:'#83eee7'},
   {id:'iron-meridian',name:'薄明の鉄路',en:'IRON MERIDIAN',type:'装甲列車',goal:'砲車を壊すか、発射直後の機関車を狙う。機関車が単独で逃げ始めたら、斉射をかわして光る放熱口を順に撃て。',color:'#f5ad86'}
@@ -3136,7 +3139,7 @@ class Flight {
     if(this.sector===1&&this.t>=144){this.finish(false,'防護扉が閉鎖　炉心停止 '+this.cores+'/3',true);return;}
     if(this.sector===1 && this.t>=this.nextCore && !this.armor){
       this.deployBattery('core',[-.50,.49,0][this.cores],1.05);this.nextCore=Infinity;this.popup('左右の冷却弁を撃て　炉心の装甲が開く',3);
-      if(this.cores===2&&!this.finalBeat){this.finalBeat=true;this.event('boss');}
+      if(this.cores===2&&!this.finalBeat){this.finalBeat=true;this.event('phaseAlert');}
     }
     if(this.arkLost&&this.t>=ESCORT_TIME){this.finish(false,'ミラ護衛失敗　自機は安全圏へ離脱',true);return;}
     if(this.ark){
@@ -3150,7 +3153,7 @@ class Flight {
       a.z=(.37+Math.sin(this.t*.2)*.035)*(1-lane)+gate.z*lane;
       a.inv=Math.max(0,a.inv-dt);
       if(near(a,p,.24,.14))a.hp=Math.min(a.max,a.hp+dt*.23);
-      if(!this.finalBeat&&this.t>=ESCORT_TIME-28){this.finalBeat=true;this.event('boss');this.popup('輸送船が最終航路へ · 追撃機接近',4);}
+      if(!this.finalBeat&&this.t>=ESCORT_TIME-28){this.finalBeat=true;this.event('phaseAlert');this.popup('輸送船が最終航路へ · 追撃機接近',4);}
       if(this.finalBeat&&this.t<ESCORT_TIME-8 && this.frame%240===0)this.spawn('hunter',this.rng()*1.5-.75,1.07);
       const ambush=[4,17,31,45,60,74,89,102];
       if(this.torpedoWaves<ambush.length&&this.t>=ambush[this.torpedoWaves]){
@@ -5023,7 +5026,7 @@ function installHelp(){
   return '<p>'+(standalone?'ホーム画面から起動しています。':apple?'共有メニューを開き「ホーム画面に追加」を選んでください。':'ブラウザーのメニューから「アプリをインストール」または「ホーム画面に追加」を選べます。対応ブラウザーで利用できます。')+'</p><p id="offlineState">'+(offlineReady?'オフライン起動の準備ができました。':navigator.serviceWorker?'初回のオフライン準備には接続が必要です。':'このブラウザーではオフライン保存を利用できません。')+'</p>';
 }
 if('serviceWorker' in navigator&&['https:','http:'].includes(location.protocol)){
-  navigator.serviceWorker.register(document.documentElement.dataset.worker+'?v=3.6.6',{updateViaCache:'none'}).then(()=>navigator.serviceWorker.ready).then(()=>{
+  navigator.serviceWorker.register(document.documentElement.dataset.worker+'?v=3.6.7',{updateViaCache:'none'}).then(()=>navigator.serviceWorker.ready).then(()=>{
     offlineReady=true;if(dialogPage==='install'&&$('offlineState'))$('offlineState').textContent='オフライン起動の準備ができました。';
   }).catch(()=>{});
 }
@@ -5039,6 +5042,9 @@ function lessonList(){
     '<button data-drill="'+i+'"><span>'+String(i+1).padStart(2,'0')+'</span><b>'+l.title+'</b><small>'+(completed.includes(l.id)?'修了':'練習する')+'</small></button>').join('')+'</div>';
 }
 function drawSound(){
+  const part=$('previewPart'),hasBoss=Boolean(SECTORS[f?.sector??selected].boss);
+  part.options[1].disabled=!hasBoss;
+  if(!hasBoss)part.value='route';
   if(preview?.ends&&sound.ctx.currentTime>=preview.ends)stopPreview();
   for(const btn of document.querySelectorAll('[data-listen]'))btn.setAttribute('aria-pressed',String(btn.dataset.listen===preview?.stem));
   const label={solo:'主旋律だけ',band:'バンド全体',ride:'ライドだけ'}[preview?.stem];
@@ -5076,7 +5082,7 @@ async function previewScene(stem=null){
     prior.ends=sound.nextBeat+steps*15/MUSIC[0].bpm+(ride?.95:.115);
     sound.setPlaying(true);
   }else{
-    if($('previewPart').value==='boss')sound.trackReady=sound.playCues(['boss']);
+    if(SECTORS[sound.level].boss&&$('previewPart').value==='boss')sound.trackReady=sound.playCues(['boss']);
     sound.setPlaying(true);
   }
   drawSound();
