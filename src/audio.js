@@ -1,5 +1,5 @@
-import {MUSIC} from './music.js?v=1.6.0';
-const VIEW_FILTER = { orbit: 6900, dive: 3400, flank: 8600 };
+import {MUSIC} from './music.js?v=1.7.0';
+const VIEW_FILTER = { orbit: 6900, dive: 3400, flank: 8600, cockpit: 5600 };
 const hz = midi => 440 * 2 ** ((midi - 69) / 12);
 function glide(param, target, now, rate = .025) {
   param.cancelScheduledValues(now);
@@ -114,7 +114,7 @@ export class SoundEngine {
     if(this.ctx){this.stopVoices();this.nextBeat=this.ctx.currentTime+.035;}
   }
   setView(value) {
-    this.view = value === 'dive' || value === 'flank' ? value : 'orbit';
+    this.view = Object.hasOwn(VIEW_FILTER, value) ? value : 'orbit';
     if (this.timbre) glide(this.timbre.frequency, VIEW_FILTER[this.view], this.ctx.currentTime, .1);
   }
 

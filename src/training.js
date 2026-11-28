@@ -1,4 +1,4 @@
-import {Flight, UPGRADES, EFFECT_TIME} from './flight.js?v=1.6.0';
+import {Flight, UPGRADES, EFFECT_TIME} from './flight.js?v=1.7.0';
 
 export const LESSONS=[
   {id:'flight',title:'動いて撃つ',success:'正面の敵に連射が命中しました。自動連射は飛行中にも切り替えられます。'},
@@ -7,7 +7,8 @@ export const LESSONS=[
   {id:'equipment',title:'装備を選ぶ',success:'橙のPは装備を選ぶためのカプセル。緑の番号は主砲のチップ。同じ番号を取ると主砲が育ちます。'},
   {id:'burst',title:'敵弾を力にする',success:'弾のすぐ脇を抜けると充填。満タンで放つバーストは、周囲の敵と敵弾をまとめて消せます。'},
   {id:'circuit',title:'電源の先を読む',success:'中継器に通電しました。本編では3灯で、8秒間だけ敵弾が回収できる星片に変わります。'},
-  {id:'radar',title:'レーダーを止めて変形',success:'送信を阻止して遊撃形態に変形。左右・後方にも届く近距離ビームで、両側の敵を仕留めました。'}
+  {id:'radar',title:'レーダーを止めて変形',success:'送信を阻止して遊撃形態に変形。左右・後方にも届く近距離ビームで、両側の敵を仕留めました。'},
+  {id:'flagship',title:'巨大旗艦の弱点を狙う',success:'①・②の副砲、③の発電器、中央の装甲3枚を時間内に破壊しました。'}
 ];
 export class TrainingFlight extends Flight{
   constructor(index,view){
@@ -24,9 +25,15 @@ export class TrainingFlight extends Flight{
       case 'burst':this.energy=91;this.phase='graze';this.spawnAt=1.0;break;
       case 'circuit':this.runeGate();break;
       case 'radar':this.p.z=.37;this.practiceRadar();break;
+      case 'flagship':this.boss=this.deployBattery('boss',0,1.08);this.bossEntered=this.t;break;
     }
   }
+  finish(win,reason){
+    if(this.lesson?.id==='flagship'&&win){this.complete();return;}
+    super.finish(win,reason);
+  }
   practiceRadar(){
+    this.marker=null;this.wingTargets=[];
     this.phase='scan';this.enemies=[];this.ground=[];this.alertEnd=0;this.formEnd=0;this.retry='';
     this.ground.push({kind:'radar',x:0,z:Math.min(.88,this.p.z+.43),hp:2,flash:0,sent:false,sendAt:this.t+EFFECT_TIME.scan});
   }
@@ -62,7 +69,7 @@ export class TrainingFlight extends Flight{
   accepts(control){
     if(this.done)return false;
     if(control==='view')return true;
-    if(control==='charge')return ['charge','counter'].includes(this.lesson.id);
+    if(control==='charge')return ['charge','counter','flagship'].includes(this.lesson.id);
     if(control==='burst')return this.lesson.id==='burst'&&this.phase==='ready';
     return control==='equip'&&this.lesson.id==='equipment'&&this.phase==='equip';
   }
@@ -107,7 +114,10 @@ export class TrainingFlight extends Flight{
       if(this.burstsUsed>0)this.complete();
     }else if(id==='radar'){
       if(this.phase==='scan'&&this.transformed){
-        this.phase='sweep';this.retry='';
+        this.phase='approach';this.marker={x:this.p.x<0?.26:-.26,z:.52,label:'ここへ'};
+      }else if(this.phase==='approach'&&!this.transformed)this.practiceRadar();
+      else if(this.phase==='approach'&&Math.hypot(this.p.x-this.marker.x,(this.p.z-this.marker.z)*1.6)<.12){
+        this.phase='sweep';this.marker=null;this.retry='';
         const z=Math.max(.06,this.p.z-.12);
         this.wingTargets=[this.stationary('wing',Math.max(-.92,this.p.x-.35),z),this.stationary('wing',Math.min(.92,this.p.x+.35),z)];
       }else if(this.phase==='scan'&&this.ground.some(g=>g.sent)){
@@ -139,13 +149,15 @@ export class TrainingFlight extends Flight{
       }
       case 'equipment':
         if(this.phase==='chip')return '装備を取り付けました。次は緑の「1」に触れて、主砲のレベルを上げよう。';
-        if(this.phase==='equip')return '今は「'+(UPGRADES[this.slot]||'加速')+'」。'+(touch?'「装備」を押す':'Cキーを押す')+'と決定。次のPを取ると選択が一つ進みます。';
+        if(this.phase==='equip')return '今は「'+(UPGRADES[this.slot]||'加速')+'」。'+(touch?'右の装備ボタンを押すか、移動しながら戦場を別の指で軽くタップする':'Cキーを押す')+'と決定。次のPを取ると選択が一つ進みます。';
         return '橙色の「P」に近づいて回収しよう。装備ボタンのゲージが一つ進みます。';
       case 'burst':
         if(this.phase==='ready')return '100%になりました。'+(touch?'「バースト発動」をタップ':'Xキーを押す')+'して、3機をまとめて撃破しよう。';
         return this.retry||'練習用に91%充填済み。水色の目印に移動し、橙の弾を機体のすぐ脇に通そう。';
+      case 'flagship':return this.boss.nodeIndex<3?'照準枠で示す部位を①→②→③の順に撃とう。枠は次の弱点へ移ります。':'中央の装甲が開いたら攻撃。閉じたら射線をかわそう。';
       case 'radar':
-        if(this.phase==='sweep')return '翼が開いた！　左右・後方の敵に近づき、'+(this.autoFire?'自動連射を続けよう。':touch?'押し続けてビームを撃とう。':'Zを押し続けてビームを撃とう。');
+        if(this.phase==='approach')return '両翼ビーム起動。水色の点線が射程です。「ここへ」に移動して両側の敵を迎えよう。';
+        if(this.phase==='sweep')return '後ろの2機を捕捉！　機首はそのまま、'+(this.autoFire?'自動連射を続けよう。':touch?'押し続けてビームを撃とう。':'Zを押し続けてビームを撃とう。');
         return this.retry||'自機の少し先にある爆撃照準をレーダー基地に重ね、'+(this.autoFire?'送信前に爆撃しよう。':touch?'画面か移動パッドを押し続けよう。':'Zを押し続けよう。');
       case 'circuit':return this.retry||'金色の「電源」から光が流れる線をたどり、つながった門に機体を通そう。本編では任意です。';
     }

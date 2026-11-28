@@ -1,7 +1,7 @@
 import {readFileSync, writeFileSync} from 'node:fs';
 
 const read = name => readFileSync(new URL('../src/' + name, import.meta.url), 'utf8').replace(/\r\n/g, '\n');
-const modules = ['art', 'music', 'audio', 'flight', 'training', 'render', 'app'];
+const modules = ['art', 'music', 'audio', 'flight', 'training', 'avionics', 'render', 'app'];
 // Keep each module's private names local when building the offline HTML.
 const bundle = modules.map(name => {
   const source = read(name + '.js');
