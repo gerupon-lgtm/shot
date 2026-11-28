@@ -1,6 +1,6 @@
-import {MUSIC,OPENING_MUSIC} from './music.js?v=3.6.0';
-import {instrumentBank} from './instruments.js?v=3.6.0';
-import {TRACK_SECONDS,CUES} from './soundtrack.js?v=3.6.0';
+import {MUSIC,OPENING_MUSIC} from './music.js?v=3.6.1';
+import {instrumentBank} from './instruments.js?v=3.6.1';
+import {TRACK_SECONDS,CUES} from './soundtrack.js?v=3.6.1';
 const VIEW_FILTER = { orbit: 12200, dive: 9700, flank: 13400, cockpit: 10800 };
 const hz = midi => 440 * 2 ** ((midi - 69) / 12);
 function glide(param, target, now, rate = .025) {
@@ -163,7 +163,7 @@ export class SoundEngine {
 
   loadClip(key) {
     if(!this.clips.has(key)){
-      const url=new URL(key+'.mp3?v=3.6.0',this.soundtrackBase);
+      const url=new URL(key+'.mp3?v=3.6.1',this.soundtrackBase);
       const pending=fetch(url).then(response=>{
         if(!response.ok)throw new Error('Soundtrack HTTP '+response.status);
         return response.arrayBuffer();
@@ -504,6 +504,7 @@ export class SoundEngine {
       case 'chargeFull': hiss(.10,.48,2170);tone(171,43,.42,.48,'sine');hiss(.32,.25,1100,'bandpass',.035);tone(360,90,.17,.14,'triangle',.08,.22);break;
       case 'hit': hiss(.053, .195, 3300); tone(224, 105, .049, .14); break;
       case 'down': hiss(.23, .38, 1030, 'lowpass'); tone(155, 36, .27, .34); break;
+      case 'equip':
       case 'pickup': tone(hz(74),0,.17,.22,'guitar',0,-.16);tone(hz(81),0,.21,.13,'guitar',.047,.20);break;
       case 'shift':
         if (this.view === 'flank') phrase([76, 83, 79], .045, .19, .24, 'sine');

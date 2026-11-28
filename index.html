@@ -2,8 +2,8 @@
 <html lang="ja" data-worker="./sw.js">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#090d14">
-<link rel="manifest" href="./manifest.webmanifest?v=3.6.0">
-<link rel="apple-touch-icon" href="./icons/flight-192.png?v=3.6.0">
+<link rel="manifest" href="./manifest.webmanifest?v=3.6.1">
+<link rel="apple-touch-icon" href="./icons/flight-192.png?v=3.6.1">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>シューティング・プレイテスト</title>
 <meta name="description" content="4つの視点で同じ宙域へ。オリジナル音楽とともに飛ぶアーケードシューティング。">
@@ -340,7 +340,7 @@ body:not(.flying) .standby{border:0;border-radius:14px;background:#112a32d6;lett
 </head>
 <body>
 <header class="top"><div class="top-in">
-  <a class="brand" href="#deck" aria-label="フライトデッキ"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span><b>SIKUMI LAB</b><small class="buildTag">v3.6.0</small></a>
+  <a class="brand" href="#deck" aria-label="フライトデッキ"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span><b>SIKUMI LAB</b><small class="buildTag">v3.6.1</small></a>
   <nav aria-label="メインメニュー">
     <button class="nav on" data-open="deck"><span class="ico" data-icon="deck"></span>フライトデッキ</button>
     <button class="nav" data-open="hangar"><span class="ico" data-icon="gear"></span>格納庫</button>
@@ -399,7 +399,7 @@ body:not(.flying) .standby{border:0;border-radius:14px;background:#112a32d6;lett
       <button id="activate" class="controlFace equipTrigger"><span id="equipIcon" aria-hidden="true"></span><span id="equipFace">装備</span></button>
     </div>
   </section>
-  <footer><span><i class="foot-dot"></i>SIKUMI LAB <b>v3.6.0</b></span><button id="installGame" class="foothelp">ホーム画面に追加</button><button class="foothelp" data-open="guide"><span class="ico" data-icon="keyboard"></span>操作ガイド</button></footer>
+  <footer><span><i class="foot-dot"></i>SIKUMI LAB <b>v3.6.1</b></span><button id="installGame" class="foothelp">ホーム画面に追加</button><button class="foothelp" data-open="guide"><span class="ico" data-icon="keyboard"></span>操作ガイド</button></footer>
 </main>
 <dialog id="dialog"><div class="dialogtop"><div><span class="tag" id="modalTag"></span><h2 id="modalTitle"></h2></div><button id="close" class="close" aria-label="閉じる">×</button></div><div id="modalBody"></div>
 <section id="audioControls" hidden>
@@ -1712,7 +1712,7 @@ class SoundEngine {
 
   loadClip(key) {
     if(!this.clips.has(key)){
-      const url=new URL(key+'.mp3?v=3.6.0',this.soundtrackBase);
+      const url=new URL(key+'.mp3?v=3.6.1',this.soundtrackBase);
       const pending=fetch(url).then(response=>{
         if(!response.ok)throw new Error('Soundtrack HTTP '+response.status);
         return response.arrayBuffer();
@@ -2053,6 +2053,7 @@ class SoundEngine {
       case 'chargeFull': hiss(.10,.48,2170);tone(171,43,.42,.48,'sine');hiss(.32,.25,1100,'bandpass',.035);tone(360,90,.17,.14,'triangle',.08,.22);break;
       case 'hit': hiss(.053, .195, 3300); tone(224, 105, .049, .14); break;
       case 'down': hiss(.23, .38, 1030, 'lowpass'); tone(155, 36, .27, .34); break;
+      case 'equip':
       case 'pickup': tone(hz(74),0,.17,.22,'guitar',0,-.16);tone(hz(81),0,.21,.13,'guitar',.047,.20);break;
       case 'shift':
         if (this.view === 'flank') phrase([76, 83, 79], .045, .19, .24, 'sine');
@@ -2518,7 +2519,7 @@ return {SIGILS,GATE_LANES,CROWN_APPROACH,ARCHIVE_ROOMS,startArchive,archiveStone
 const flightModule=(()=>{
 const {advanceExpedition,startArchive}=expeditionModule;
 const {DECK,newRun,setupOperation,advanceOperation,updateSupport,disruptOperation}=campaignModule;
-const VERSION = '3.6.0';
+const VERSION = '3.6.1';
 const DIFFICULTIES = [
   {id:'easy',name:'Easy',fireRate:1,projectileSpeed:1,lockTime:1,openingTime:1,escapeTime:90,nodeHP:22,plateHP:22},
   {id:'normal',name:'Normal',fireRate:1.26,projectileSpeed:1.15,lockTime:.88,openingTime:.95,escapeTime:82,nodeHP:30,plateHP:28},
@@ -2643,7 +2644,7 @@ class Flight {
     const field=GEAR_FIELDS[this.slot];
     if(this.equipmentFull()){this.popup('装備上限 · 次のカプセルで選択を進めよう',2);return false;}
     if(field)this.gear[field]++;else this.p.shield=2;
-    this.lastEquip={slot:this.slot,at:this.t};this.popup(UPGRADES[this.slot]+' 装備',2);this.slot=-1;this.event('pickup');return true;
+    this.lastEquip={slot:this.slot,at:this.t};this.popup(UPGRADES[this.slot]+' 装備',2);this.slot=-1;this.event('equip');return true;
   }
   burst(){
     if(this.energy<100||this.cool>0||this.state!=='flying')return false;
@@ -4943,7 +4944,7 @@ function installHelp(){
   return '<p>'+(standalone?'ホーム画面から起動しています。':apple?'共有メニューを開き「ホーム画面に追加」を選んでください。':'ブラウザーのメニューから「アプリをインストール」または「ホーム画面に追加」を選べます。対応ブラウザーで利用できます。')+'</p><p id="offlineState">'+(offlineReady?'オフライン起動の準備ができました。':navigator.serviceWorker?'初回のオフライン準備には接続が必要です。':'このブラウザーではオフライン保存を利用できません。')+'</p>';
 }
 if('serviceWorker' in navigator&&['https:','http:'].includes(location.protocol)){
-  navigator.serviceWorker.register(document.documentElement.dataset.worker+'?v=3.6.0',{updateViaCache:'none'}).then(()=>navigator.serviceWorker.ready).then(()=>{
+  navigator.serviceWorker.register(document.documentElement.dataset.worker+'?v=3.6.1',{updateViaCache:'none'}).then(()=>navigator.serviceWorker.ready).then(()=>{
     offlineReady=true;if(dialogPage==='install'&&$('offlineState'))$('offlineState').textContent='オフライン起動の準備ができました。';
   }).catch(()=>{});
 }
@@ -5334,7 +5335,7 @@ function tick(now){
         else sound.setLevel(f.sector,true);
       }else{
         sound.effect(event==='discovery'?'gate':event);
-        if(event==='pickup'&&!isPractice())sound.playCues(['power']);
+        if(event==='equip'&&!isPractice())sound.playCues(['power']);
       }}
     if(tracked&&f.state==='lost'&&!document.hidden&&lossTime<1.8){lossTime+=dt;failureScene($('game'),f,lossTime);}
     if(departure&&!document.hidden&&!$('dialog').open){

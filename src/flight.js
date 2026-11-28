@@ -1,6 +1,6 @@
-import {advanceExpedition,startArchive} from './expedition.js?v=3.6.0';
-import {DECK,newRun,setupOperation,advanceOperation,updateSupport,disruptOperation} from './campaign.js?v=3.6.0';
-export const VERSION = '3.6.0';
+import {advanceExpedition,startArchive} from './expedition.js?v=3.6.1';
+import {DECK,newRun,setupOperation,advanceOperation,updateSupport,disruptOperation} from './campaign.js?v=3.6.1';
+export const VERSION = '3.6.1';
 export const DIFFICULTIES = [
   {id:'easy',name:'Easy',fireRate:1,projectileSpeed:1,lockTime:1,openingTime:1,escapeTime:90,nodeHP:22,plateHP:22},
   {id:'normal',name:'Normal',fireRate:1.26,projectileSpeed:1.15,lockTime:.88,openingTime:.95,escapeTime:82,nodeHP:30,plateHP:28},
@@ -125,7 +125,7 @@ export class Flight {
     const field=GEAR_FIELDS[this.slot];
     if(this.equipmentFull()){this.popup('装備上限 · 次のカプセルで選択を進めよう',2);return false;}
     if(field)this.gear[field]++;else this.p.shield=2;
-    this.lastEquip={slot:this.slot,at:this.t};this.popup(UPGRADES[this.slot]+' 装備',2);this.slot=-1;this.event('pickup');return true;
+    this.lastEquip={slot:this.slot,at:this.t};this.popup(UPGRADES[this.slot]+' 装備',2);this.slot=-1;this.event('equip');return true;
   }
   burst(){
     if(this.energy<100||this.cool>0||this.state!=='flying')return false;
