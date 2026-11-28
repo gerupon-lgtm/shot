@@ -1,15 +1,15 @@
-import {Flight, VERSION, SECTORS, ARMS, VIEWS, UPGRADES, FLAGSHIP_APPROACH, ESCORT_TIME, EFFECT_TIME, DIFFICULTIES, difficultyFor} from './flight.js?v=3.9.1';
-import {scene,extraction,failureScene,project} from './render.js?v=3.9.1';
-import {dragTarget} from './geometry.js?v=3.9.1';
-import {SoundEngine} from './audio.js?v=3.9.1';
-import {TrainingFlight,LESSONS} from './training.js?v=3.9.1';
-import {makeDemo,flyDemo} from './attract.js?v=3.9.1';
-import {drawArchiveRibbon} from './spectacle.js?v=3.9.1';
-import {SIGILS, ARCHIVE_ROOMS, CROWN_APPROACH, archiveStoneIndex} from './expedition.js?v=3.9.1';
-import {OPERATIONS,TIDE_LENGTH,AID_SECONDS,DECK,TIDE,RAIL,nextLeg,phaseOf,operationOf} from './campaign.js?v=3.9.1';
-import {flightSnapshot,restoreFlight,putEntry} from './logbook.js?v=3.9.1';
-import {MUSIC} from './music.js?v=3.9.1';
-import {connectPwa} from './pwa.js?v=3.9.1';
+import {Flight, VERSION, SECTORS, ARMS, VIEWS, UPGRADES, FLAGSHIP_APPROACH, ESCORT_TIME, EFFECT_TIME, DIFFICULTIES, difficultyFor} from './flight.js?v=3.10.0';
+import {scene,extraction,failureScene,project} from './render.js?v=3.10.0';
+import {dragTarget} from './geometry.js?v=3.10.0';
+import {SoundEngine} from './audio.js?v=3.10.0';
+import {TrainingFlight,LESSONS} from './training.js?v=3.10.0';
+import {makeDemo,flyDemo} from './attract.js?v=3.10.0';
+import {drawArchiveRibbon} from './spectacle.js?v=3.10.0';
+import {SIGILS, ARCHIVE_ROOMS, CROWN_APPROACH, archiveStoneIndex} from './expedition.js?v=3.10.0';
+import {OPERATIONS,TIDE_LENGTH,AID_SECONDS,DECK,TIDE,RAIL,nextLeg,phaseOf,operationOf} from './campaign.js?v=3.10.0';
+import {flightSnapshot,restoreFlight,putEntry} from './logbook.js?v=3.10.0';
+import {MUSIC} from './music.js?v=3.10.0';
+import {connectPwa} from './pwa.js?v=3.10.0';
 const $=q=>document.getElementById(q);
 const RADIO_REVEAL_DELAY=.24;
 function setText(id,value){const el=$(id);if(el.textContent!==value)el.textContent=value;}
@@ -145,7 +145,17 @@ function syncDeck(){
   for(const el of document.querySelectorAll('#setup .choice')){
     el.setAttribute('aria-pressed',String(el.dataset.view===view||el.dataset.arm===arm));
   }
-  $('audioLabel').textContent='音の確認';$('audio').querySelector('.ico').innerHTML=icon(muted?'mute':'audio');sound.setMuted(muted);
+  sound.setMuted(muted);syncSoundSwitch();
+}
+function syncSoundSwitch(){
+  const symbol=icon(muted?'mute':'audio'), button=$('soundToggle');
+  button.setAttribute('aria-pressed',String(!muted));
+  setText('soundState',muted?'OFF':'ON');
+  button.querySelector('.ico').innerHTML=symbol;
+  $('audio').querySelector('.ico').innerHTML=symbol;
+}
+function changeMute(value){
+  muted=value;book.muted=value;remember();sound.setMuted(value);syncSoundSwitch();
 }
 function openingLabel(){
   $('standby').setAttribute('aria-pressed',String(openingWanted));
@@ -158,7 +168,7 @@ function playOpening(){
 $('standby').onclick=async()=>{
   openingWanted=!openingWanted;openingLabel();
   if(!openingWanted){sound.setPlaying(false);sound.silenceCue();return;}
-  if(muted){muted=false;book.muted=false;remember();sound.setMuted(false);}
+  if(muted)changeMute(false);
   if(await sound.unlock())playOpening();else{openingWanted=false;openingLabel();setText('openingLabel','♪ 音の再生を試す');}
 };
 function hull(){return Array.from({length:5},(_,i)=>'<i class="'+(i<f.p.hp?'':'off')+'"></i>').join('');}
@@ -456,8 +466,8 @@ function stopPreview(returnToOpening=true){
 async function previewScene(stem=null){
   stopPreview(false);
   const prior=preview={level:sound.level,step:sound.step,boss:sound.boss,pending:sound.pendingClimax,view:sound.view,scene:sound.sceneTone,stem};
-  if(muted){muted=false;book.muted=false;remember();}
-  sound.setMuted(false);sound.setPlaying(false);
+  if(muted)changeMute(false);
+  sound.setPlaying(false);
   const ok=await sound.unlock();
   if(preview!==prior)return;
   if(!ok){stopPreview(false);drawSound();return;}
@@ -478,9 +488,13 @@ async function previewScene(stem=null){
 for(const btn of document.querySelectorAll('[data-listen]'))btn.onclick=()=>previewScene(btn.dataset.listen);
 $('previewPart').onchange=()=>{if(preview)previewScene();};
 $('previewBgm').onclick=()=>{if(preview){stopPreview();drawSound();}else previewScene();};
-$('muteAll').onclick=()=>{
-  if(preview)stopPreview();muted=!muted;book.muted=muted;remember();syncDeck();drawSound();
-};
+function toggleSound(){
+  if(preview)stopPreview();
+  changeMute(!muted);
+  if(!muted&&f)sound.unlock();
+  drawSound();
+}
+$('muteAll').onclick=$('soundToggle').onclick=toggleSound;
 for(const id of ['musicMix','effectMix'])$(id).addEventListener('input',()=>{
   musicVol=Number($('musicMix').value)/100;fxVol=Number($('effectMix').value)/100;
   sound.setMix(musicVol,fxVol);book.musicVol=musicVol;book.fxVol=fxVol;remember();drawSound();
@@ -679,16 +693,28 @@ const live=()=>f&&f.state==='flying'&&!paused&&!$('dialog').open;
 const can=control=>live()&&(!isPractice()||f.accepts(control));
 function shift(){if(!can('view'))return;drag=null;resetStick();f.cycleView();sound.setView(f.view);syncHud();}
 const viewButton=$('swap'), viewHome=viewButton.parentElement;
+const portraitControls=matchMedia('(orientation:portrait) and (max-width:620px), (orientation:portrait) and (pointer:coarse)');
 const landscapeControls=matchMedia('(orientation:landscape) and (any-pointer:coarse), (orientation:landscape) and (max-width:1050px) and (max-height:620px)');
-function placeViewButton(){
-  const parent=landscapeControls.matches?$('pilotRail'):viewHome;
-  if(viewButton.parentElement===parent)return;
-  const focused=document.activeElement===viewButton;
-  parent.prepend(viewButton);
-  if(focused)viewButton.focus({preventScroll:true});
+let controlLayout;
+function placeFlightControls(){
+  const layout=portraitControls.matches?'portrait':landscapeControls.matches?'landscape':'desktop';
+  if(layout===controlLayout)return;
+  controlLayout=layout;
+  const focused=document.activeElement, pilot=$('pilotRail');
+  const pause=$('pause'), audio=$('soundToggle');
+  if(layout==='portrait'){
+    pilot.prepend(pause,viewButton);
+    pilot.append(audio);
+  }else{
+    (layout==='landscape'?pilot:viewHome).prepend(viewButton);
+    pilot.append(pause);
+    $('battlebar').prepend(audio);
+  }
+  if(document.activeElement!==focused)focused?.focus({preventScroll:true});
 }
-landscapeControls.addEventListener('change',placeViewButton);
-placeViewButton();
+portraitControls.addEventListener('change',placeFlightControls);
+landscapeControls.addEventListener('change',placeFlightControls);
+placeFlightControls();
 viewButton.onclick=shift;
 $('burstBtn').onclick=()=>{if(can('burst')){f.burst();syncHud();}};
 function installGear(){if(can('equip')&&f.upgrade())syncHud();}
