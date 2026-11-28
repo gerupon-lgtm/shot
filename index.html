@@ -2,8 +2,8 @@
 <html lang="ja" data-worker="./sw.js">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#090d14">
-<link rel="manifest" href="./manifest.webmanifest?v=3.6.3">
-<link rel="apple-touch-icon" href="./icons/flight-192.png?v=3.6.3">
+<link rel="manifest" href="./manifest.webmanifest?v=3.6.4">
+<link rel="apple-touch-icon" href="./icons/flight-192.png?v=3.6.4">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>シューティング・プレイテスト</title>
 <meta name="description" content="4つの視点で同じ宙域へ。オリジナル音楽とともに飛ぶアーケードシューティング。">
@@ -340,7 +340,7 @@ body:not(.flying) .standby{border:0;border-radius:14px;background:#112a32d6;lett
 </head>
 <body>
 <header class="top"><div class="top-in">
-  <a class="brand" href="#deck" aria-label="フライトデッキ"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span><b>SIKUMI LAB</b><small class="buildTag">v3.6.3</small></a>
+  <a class="brand" href="#deck" aria-label="フライトデッキ"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span><b>SIKUMI LAB</b><small class="buildTag">v3.6.4</small></a>
   <nav aria-label="メインメニュー">
     <button class="nav on" data-open="deck"><span class="ico" data-icon="deck"></span>フライトデッキ</button>
     <button class="nav" data-open="hangar"><span class="ico" data-icon="gear"></span>格納庫</button>
@@ -399,7 +399,7 @@ body:not(.flying) .standby{border:0;border-radius:14px;background:#112a32d6;lett
       <button id="activate" class="controlFace equipTrigger"><span id="equipIcon" aria-hidden="true"></span><span id="equipFace">装備</span></button>
     </div>
   </section>
-  <footer><span><i class="foot-dot"></i>SIKUMI LAB <b>v3.6.3</b></span><button id="installGame" class="foothelp">ホーム画面に追加</button><button class="foothelp" data-open="guide"><span class="ico" data-icon="keyboard"></span>操作ガイド</button></footer>
+  <footer><span><i class="foot-dot"></i>SIKUMI LAB <b>v3.6.4</b></span><button id="installGame" class="foothelp">ホーム画面に追加</button><button class="foothelp" data-open="guide"><span class="ico" data-icon="keyboard"></span>操作ガイド</button></footer>
 </main>
 <dialog id="dialog"><div class="dialogtop"><div><span class="tag" id="modalTag"></span><h2 id="modalTitle"></h2></div><button id="close" class="close" aria-label="閉じる">×</button></div><div id="modalBody"></div>
 <section id="audioControls" hidden>
@@ -1713,7 +1713,7 @@ class SoundEngine {
 
   loadClip(key) {
     if(!this.clips.has(key)){
-      const url=new URL(key+'.mp3?v=3.6.3',this.soundtrackBase);
+      const url=new URL(key+'.mp3?v=3.6.4',this.soundtrackBase);
       const pending=fetch(url).then(response=>{
         if(!response.ok)throw new Error('Soundtrack HTTP '+response.status);
         return response.arrayBuffer();
@@ -1748,7 +1748,18 @@ class SoundEngine {
       this.cueEnd=Math.max(this.cueEnd||0,finish);
       return finish;
     });
-    return this.cueQueue.then(end=>end?end+.08:0);
+    return this.cueQueue.then(end=>end?end+CUE_GAP:0);
+  }
+
+  playBossCue() {
+    if(!this.ctx||this.ctx.state!=='running'||this.muted)return;
+    if(this.trackFallback){
+      this.setLevel(this.level,true);
+      return;
+    }
+    this.stopTrack();
+    this.trackReady=this.playCues(['boss']);
+    this.syncClock();
   }
 
   playClip(buffer,bus,start,loopEnd=0,offset=0) {
@@ -1793,8 +1804,10 @@ class SoundEngine {
       const start=Math.max(this.ctx.currentTime+.025,after||0);
       const offset=this.trackOffset%length;
       this.track={...this.playClip(buffer,this.music,start,length,offset),start,offset,length};
-    }).catch(()=>{
+    }).catch(async ()=>{
+      const after=await ready;
       if(request!==this.trackRequest)return;
+      this.musicEntry=after||this.musicEntry;
       this.trackFallback=true;
       this.syncClock();
     }).finally(()=>{
@@ -1956,12 +1969,16 @@ class SoundEngine {
   silenceCue(){
     this.cueRequest++;
     this.cueQueue=Promise.resolve(0);
-    if(this.ctx&&this.cues)this.stopVoices(this.cues);
+    if(this.ctx&&this.cues){
+      if([...this.voices].some(voice=>voice.bus===this.cues))
+        this.cueFadeUntil=this.ctx.currentTime+CUE_GAP;
+      this.stopVoices(this.cues);
+    }
     this.cueEnd=0;
   }
   startOpening(withIdent){
     this.setPlaying(false);this.setLevel(0);this.opening=true;this.setView('orbit');
-    const at=this.ctx.currentTime+.025;
+    const at=Math.max(this.ctx.currentTime+.025,this.cueFadeUntil||0);
     if(withIdent){
       const stamp=[[0,50,1.1,-.18],[.042,57,.97,.28],[.087,60,1.03,-.10],[.52,65,.68,.27]];
       for(const [offset,note,length,pan] of stamp){
@@ -1969,7 +1986,7 @@ class SoundEngine {
       }
       this.cueEnd=at+1.39;
     }
-    this.musicEntry=withIdent?this.cueEnd:at;
+    this.musicEntry=withIdent?this.cueEnd+CUE_GAP:at;
     this.setPlaying(true);
   }
   jingle(kind,delay=0){
@@ -2514,7 +2531,7 @@ return {SIGILS,GATE_LANES,CROWN_APPROACH,ARCHIVE_ROOMS,startArchive,archiveStone
 const flightModule=(()=>{
 const {advanceExpedition,startArchive}=expeditionModule;
 const {DECK,newRun,setupOperation,advanceOperation,updateSupport,disruptOperation}=campaignModule;
-const VERSION = '3.6.3';
+const VERSION = '3.6.4';
 const DIFFICULTIES = [
   {id:'easy',name:'Easy',fireRate:1,projectileSpeed:1,lockTime:1,openingTime:1,escapeTime:90,nodeHP:22,plateHP:22},
   {id:'normal',name:'Normal',fireRate:1.26,projectileSpeed:1.15,lockTime:.88,openingTime:.95,escapeTime:82,nodeHP:30,plateHP:28},
@@ -4939,7 +4956,7 @@ function installHelp(){
   return '<p>'+(standalone?'ホーム画面から起動しています。':apple?'共有メニューを開き「ホーム画面に追加」を選んでください。':'ブラウザーのメニューから「アプリをインストール」または「ホーム画面に追加」を選べます。対応ブラウザーで利用できます。')+'</p><p id="offlineState">'+(offlineReady?'オフライン起動の準備ができました。':navigator.serviceWorker?'初回のオフライン準備には接続が必要です。':'このブラウザーではオフライン保存を利用できません。')+'</p>';
 }
 if('serviceWorker' in navigator&&['https:','http:'].includes(location.protocol)){
-  navigator.serviceWorker.register(document.documentElement.dataset.worker+'?v=3.6.3',{updateViaCache:'none'}).then(()=>navigator.serviceWorker.ready).then(()=>{
+  navigator.serviceWorker.register(document.documentElement.dataset.worker+'?v=3.6.4',{updateViaCache:'none'}).then(()=>navigator.serviceWorker.ready).then(()=>{
     offlineReady=true;if(dialogPage==='install'&&$('offlineState'))$('offlineState').textContent='オフライン起動の準備ができました。';
   }).catch(()=>{});
 }
@@ -5326,7 +5343,7 @@ function tick(now){
     }
     if(!tracked&&f.state!=='flying')end();
     for(const event of events){if(flown!==f)continue;if(tracked&&f.state!=='flying'&&!['clear','lose','withdraw'].includes(event))continue;if(event==='boss'){
-        if(soundtrackBase){if(!isPractice())sound.playCues(['boss']);}
+        if(soundtrackBase){if(!isPractice())sound.playBossCue();}
         else sound.setLevel(f.sector,true);
       }else{
         sound.effect(event==='discovery'?'gate':event);
