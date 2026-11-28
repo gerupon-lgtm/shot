@@ -1,15 +1,15 @@
-import {Flight, VERSION, SECTORS, ARMS, VIEWS, UPGRADES, FLAGSHIP_APPROACH, ESCORT_TIME, EFFECT_TIME, DIFFICULTIES, difficultyFor} from './flight.js?v=3.9.0';
-import {scene,extraction,failureScene,project} from './render.js?v=3.9.0';
-import {dragTarget} from './geometry.js?v=3.9.0';
-import {SoundEngine} from './audio.js?v=3.9.0';
-import {TrainingFlight,LESSONS} from './training.js?v=3.9.0';
-import {makeDemo,flyDemo} from './attract.js?v=3.9.0';
-import {drawArchiveRibbon} from './spectacle.js?v=3.9.0';
-import {SIGILS, ARCHIVE_ROOMS, CROWN_APPROACH, archiveStoneIndex} from './expedition.js?v=3.9.0';
-import {OPERATIONS,TIDE_LENGTH,AID_SECONDS,DECK,TIDE,RAIL,nextLeg,phaseOf,operationOf} from './campaign.js?v=3.9.0';
-import {flightSnapshot,restoreFlight,putEntry} from './logbook.js?v=3.9.0';
-import {MUSIC} from './music.js?v=3.9.0';
-import {connectPwa} from './pwa.js?v=3.9.0';
+import {Flight, VERSION, SECTORS, ARMS, VIEWS, UPGRADES, FLAGSHIP_APPROACH, ESCORT_TIME, EFFECT_TIME, DIFFICULTIES, difficultyFor} from './flight.js?v=3.9.1';
+import {scene,extraction,failureScene,project} from './render.js?v=3.9.1';
+import {dragTarget} from './geometry.js?v=3.9.1';
+import {SoundEngine} from './audio.js?v=3.9.1';
+import {TrainingFlight,LESSONS} from './training.js?v=3.9.1';
+import {makeDemo,flyDemo} from './attract.js?v=3.9.1';
+import {drawArchiveRibbon} from './spectacle.js?v=3.9.1';
+import {SIGILS, ARCHIVE_ROOMS, CROWN_APPROACH, archiveStoneIndex} from './expedition.js?v=3.9.1';
+import {OPERATIONS,TIDE_LENGTH,AID_SECONDS,DECK,TIDE,RAIL,nextLeg,phaseOf,operationOf} from './campaign.js?v=3.9.1';
+import {flightSnapshot,restoreFlight,putEntry} from './logbook.js?v=3.9.1';
+import {MUSIC} from './music.js?v=3.9.1';
+import {connectPwa} from './pwa.js?v=3.9.1';
 const $=q=>document.getElementById(q);
 const RADIO_REVEAL_DELAY=.24;
 function setText(id,value){const el=$(id);if(el.textContent!==value)el.textContent=value;}
@@ -678,7 +678,19 @@ function toDeck(){sortie=null;lap=1;sound.silenceCue();if(sound.ctx)sound.stopVo
 const live=()=>f&&f.state==='flying'&&!paused&&!$('dialog').open;
 const can=control=>live()&&(!isPractice()||f.accepts(control));
 function shift(){if(!can('view'))return;drag=null;resetStick();f.cycleView();sound.setView(f.view);syncHud();}
-$('swap').onclick=shift;$('burstBtn').onclick=()=>{if(can('burst')){f.burst();syncHud();}};
+const viewButton=$('swap'), viewHome=viewButton.parentElement;
+const landscapeControls=matchMedia('(orientation:landscape) and (any-pointer:coarse), (orientation:landscape) and (max-width:1050px) and (max-height:620px)');
+function placeViewButton(){
+  const parent=landscapeControls.matches?$('pilotRail'):viewHome;
+  if(viewButton.parentElement===parent)return;
+  const focused=document.activeElement===viewButton;
+  parent.prepend(viewButton);
+  if(focused)viewButton.focus({preventScroll:true});
+}
+landscapeControls.addEventListener('change',placeViewButton);
+placeViewButton();
+viewButton.onclick=shift;
+$('burstBtn').onclick=()=>{if(can('burst')){f.burst();syncHud();}};
 function installGear(){if(can('equip')&&f.upgrade())syncHud();}
 function toggleFire(){
   if(!live())return;

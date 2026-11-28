@@ -2,8 +2,8 @@
 <html lang="ja" data-worker="./sw.js">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#090d14">
-<link rel="manifest" href="./manifest.webmanifest?v=3.9.0">
-<link rel="apple-touch-icon" href="./icons/flight-192.png?v=3.9.0">
+<link rel="manifest" href="./manifest.webmanifest?v=3.9.1">
+<link rel="apple-touch-icon" href="./icons/flight-192.png?v=3.9.1">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>弾幕駆動｜SIKUMI LAB</title>
 <meta name="description" content="4つの視点で同じ宙域へ。オリジナル音楽とともに飛ぶアーケードシューティング。">
@@ -94,7 +94,9 @@ footer .foothelp{color:var(--muted);background:none;border:0;min-height:32px}
 #activate .powergauge{width:100%;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:3px;flex:none}#activate .powergauge span{min-width:0;padding:2px 0;line-height:1.15}#equipFace{display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:2px 6px}
 .flying .battlebar #activate.ready{background:#513b23;color:#ffe5ac;border:2px solid #f6c47a;box-shadow:inset 0 -2px 0 #977343}
 @media (orientation:landscape) and (any-pointer:coarse),(orientation:landscape) and (max-width:1050px) and (max-height:620px){
-  .flying #pilotRail{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:44px minmax(0,.29fr) 44px minmax(94px,1fr);grid-template-areas:"fire" "." "hold" "pad";gap:6px;padding:6px}
+  .flying #pilotRail{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto 44px minmax(58px,1fr) 44px;grid-template-areas:"view" "fire" "pad" "hold";gap:6px;padding:6px}
+  .flying #pilotRail #swap{grid-area:view;flex-direction:column;gap:1px;margin-bottom:6px;line-height:1.1}
+  #pilotRail #swap kbd{display:none}#pilotRail #swap:disabled{opacity:.6}
   #autoFire{grid-area:fire}#pilotRail #pause{grid-area:hold;width:90%;justify-self:center;border:1px dashed #698386;background:#1e292f}
   #movePad{grid-area:pad;position:relative;overflow:hidden;min-width:0;margin-top:2px;border:1px solid #36504e;border-radius:8px}
   #movePad.touching .stickRing{position:absolute;transform:translate(-50%,-50%);margin:0}#movePad.touching b,#movePad.touching small{visibility:hidden}
@@ -160,8 +162,8 @@ footer .foothelp{color:var(--muted);background:none;border:0;min-height:32px}
   .flying #autoFire{min-height:44px;flex-direction:row;gap:5px;justify-self:end;min-width:92px}
 }
 @media (orientation:landscape) and (any-pointer:coarse),(orientation:landscape) and (max-width:1050px) and (max-height:620px){
-  .flying .battlebar{display:grid;grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr) auto auto auto auto minmax(0,.62fr);grid-template-areas:"status" "." "view" "equip" "charge" "burst" ".";gap:4px}
-  .flying .battlehead{grid-area:status;margin:0}.flying .battlekeys{display:contents}.flying #swap{grid-area:view}.flying #chargeBtn{grid-area:charge}.flying #burstBtn{grid-area:burst}
+  .flying .battlebar{display:grid;grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr) auto auto auto;grid-template-areas:"status" "." "charge" "burst" "equip";gap:4px}
+  .flying .battlehead{grid-area:status;margin:0}.flying .battlekeys{display:contents}.flying #chargeBtn{grid-area:charge}.flying #burstBtn{grid-area:burst}
   .flying .battlebar #activate{grid-area:equip;position:static;transform:none;width:100%;min-height:54px;display:flex;flex-direction:row;justify-content:center;align-items:center;gap:7px}
   .flying .battlebar #activate:disabled{visibility:visible;opacity:.7}.flying .battlebar #equipFace{width:auto}
   .gearStrip{gap:2px;margin-top:2px}.gearStrip span{width:19px;height:17px}.gearStrip svg{width:14px;height:14px}
@@ -419,7 +421,7 @@ body:not(.flying) .standby{border:0;border-radius:14px;background:#112a32d6;lett
 </head>
 <body>
 <header class="top"><div class="top-in">
-  <a class="brand" href="#deck" aria-label="弾幕駆動 フライトデッキ"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span><b>弾幕駆動</b><small class="buildTag">v3.9.0</small></a>
+  <a class="brand" href="#deck" aria-label="弾幕駆動 フライトデッキ"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span><b>弾幕駆動</b><small class="buildTag">v3.9.1</small></a>
   <nav aria-label="メインメニュー">
     <button class="nav on" data-open="deck"><span class="ico" data-icon="deck"></span>フライトデッキ</button>
     <button class="nav" data-open="hangar"><span class="ico" data-icon="gear"></span>格納庫</button>
@@ -483,7 +485,7 @@ body:not(.flying) .standby{border:0;border-radius:14px;background:#112a32d6;lett
       <button id="activate" class="controlFace equipTrigger"><span id="equipIcon" aria-hidden="true"></span><span id="equipFace">装備</span></button>
     </div>
   </section>
-  <footer><span><i class="foot-dot"></i>SIKUMI LAB <b>v3.9.0</b></span><button id="installGame" class="foothelp">ホーム画面に追加</button><button class="foothelp" data-open="guide"><span class="ico" data-icon="keyboard"></span>操作ガイド</button></footer>
+  <footer><span><i class="foot-dot"></i>SIKUMI LAB <b>v3.9.1</b></span><button id="installGame" class="foothelp">ホーム画面に追加</button><button class="foothelp" data-open="guide"><span class="ico" data-icon="keyboard"></span>操作ガイド</button></footer>
 </main>
 <dialog id="dialog"><div class="dialogtop"><div><span class="tag" id="modalTag"></span><h2 id="modalTitle"></h2></div><button id="close" class="close" aria-label="閉じる">×</button></div><div id="modalBody"></div>
 <section id="audioControls" hidden>
@@ -2650,7 +2652,7 @@ return {SIGILS,GATE_LANES,CROWN_APPROACH,ARCHIVE_ROOMS,startArchive,archiveStone
 const flightModule=(()=>{
 const {advanceExpedition,startArchive}=expeditionModule;
 const {DECK,newRun,setupOperation,advanceOperation,updateSupport,disruptOperation}=campaignModule;
-const VERSION = '3.9.0';
+const VERSION = '3.9.1';
 const DIFFICULTIES = [
   {id:'easy',name:'Easy',fireRate:1,projectileSpeed:1,lockTime:1,openingTime:1,escapeTime:90,nodeHP:22,plateHP:22},
   {id:'normal',name:'Normal',fireRate:1.26,projectileSpeed:1.15,lockTime:.88,openingTime:.95,escapeTime:82,nodeHP:30,plateHP:28},
@@ -5501,7 +5503,19 @@ function toDeck(){sortie=null;lap=1;sound.silenceCue();if(sound.ctx)sound.stopVo
 const live=()=>f&&f.state==='flying'&&!paused&&!$('dialog').open;
 const can=control=>live()&&(!isPractice()||f.accepts(control));
 function shift(){if(!can('view'))return;drag=null;resetStick();f.cycleView();sound.setView(f.view);syncHud();}
-$('swap').onclick=shift;$('burstBtn').onclick=()=>{if(can('burst')){f.burst();syncHud();}};
+const viewButton=$('swap'), viewHome=viewButton.parentElement;
+const landscapeControls=matchMedia('(orientation:landscape) and (any-pointer:coarse), (orientation:landscape) and (max-width:1050px) and (max-height:620px)');
+function placeViewButton(){
+  const parent=landscapeControls.matches?$('pilotRail'):viewHome;
+  if(viewButton.parentElement===parent)return;
+  const focused=document.activeElement===viewButton;
+  parent.prepend(viewButton);
+  if(focused)viewButton.focus({preventScroll:true});
+}
+landscapeControls.addEventListener('change',placeViewButton);
+placeViewButton();
+viewButton.onclick=shift;
+$('burstBtn').onclick=()=>{if(can('burst')){f.burst();syncHud();}};
 function installGear(){if(can('equip')&&f.upgrade())syncHud();}
 function toggleFire(){
   if(!live())return;
