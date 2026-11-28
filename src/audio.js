@@ -1,6 +1,7 @@
-import {MUSIC,OPENING_MUSIC} from './music.js?v=3.6.2';
-import {instrumentBank} from './instruments.js?v=3.6.2';
-import {TRACK_SECONDS,CUES} from './soundtrack.js?v=3.6.2';
+import {MUSIC,OPENING_MUSIC} from './music.js?v=3.6.3';
+import {instrumentBank} from './instruments.js?v=3.6.3';
+import {TRACK_SECONDS,CUES} from './soundtrack.js?v=3.6.3';
+const CUE_GAP = .30;
 const VIEW_FILTER = { orbit: 12200, dive: 9700, flank: 13400, cockpit: 10800 };
 const hz = midi => 440 * 2 ** ((midi - 69) / 12);
 function glide(param, target, now, rate = .025) {
@@ -163,7 +164,7 @@ export class SoundEngine {
 
   loadClip(key) {
     if(!this.clips.has(key)){
-      const url=new URL(key+'.mp3?v=3.6.2',this.soundtrackBase);
+      const url=new URL(key+'.mp3?v=3.6.3',this.soundtrackBase);
       const pending=fetch(url).then(response=>{
         if(!response.ok)throw new Error('Soundtrack HTTP '+response.status);
         return response.arrayBuffer();
@@ -184,19 +185,21 @@ export class SoundEngine {
     if(!this.soundtrackBase||!this.ctx||this.ctx.state!=='running'||this.muted||!names.length)
       return Promise.resolve(after);
     const request=this.cueRequest;
+    const notBefore=Math.max(after,this.ctx.currentTime+CUE_GAP);
     const ready=Promise.all(names.map(name=>this.loadClip(this.cueKey(name)).catch(()=>null)));
     this.cueQueue=Promise.all([this.cueQueue,ready]).then(([end,buffers])=>{
       if(request!==this.cueRequest)return 0;
-      let start=Math.max(this.ctx.currentTime+.015,end+.08,after);
+      let finish=end;
       for(const buffer of buffers){
         if(!buffer)continue;
+        const start=Math.max(this.ctx.currentTime+.015,finish+CUE_GAP,notBefore);
         this.playClip(buffer,this.cues,start);
-        start+=buffer.duration+.08;
+        finish=start+buffer.duration;
       }
-      this.cueEnd=Math.max(this.cueEnd||0,start);
-      return start;
+      this.cueEnd=Math.max(this.cueEnd||0,finish);
+      return finish;
     });
-    return this.cueQueue;
+    return this.cueQueue.then(end=>end?end+.08:0);
   }
 
   playClip(buffer,bus,start,loopEnd=0,offset=0) {
