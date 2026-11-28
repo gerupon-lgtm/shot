@@ -1,4 +1,4 @@
-import {SWEEP_RANGE} from './flight.js?v=1.9.1';
+import {SWEEP_RANGE} from './flight.js?v=2.0.0';
 
 const TAU=Math.PI*2;
 const clamp=(n,lo,hi)=>Math.min(hi,Math.max(lo,n));
@@ -13,49 +13,6 @@ function panel(c,points,fill,edge){
 function circle(c,p,r,color,outline){
   c.beginPath();c.arc(p.x,p.y,r,0,TAU);if(color){c.fillStyle=color;c.fill();}
   if(outline){c.strokeStyle=outline;c.lineWidth=1.4;c.stroke();}
-}
-export function flagshipHull(c,P,b,age,escape=0){
-  const dz=escape*escape*.57, origin=(x,z)=>P(b.x+x,b.z+z+dz);
-  const orbit=Math.sin(age*4)*.008, lit=b.nodeIndex===3;
-  c.save();
-  for(const sign of [-1,1]){
-    const at=(x,z)=>origin(x*sign,z), plate=(pts,fill,edge)=>panel(c,pts.map(p=>at(...p)),fill,edge);
-    const shot=b.nodes[sign<0?0:1],burnt=shot.dead;
-    plate([[.02,.23],[.45,.24],[.57,.17],[1.04,.14],[1.19,.025],[1.30,-.075],[1.15,-.14],[.70,-.11],[.42,-.16],[.12,-.12]],'#21293d','#7887a2');
-    plate([[.07,.15],[.47,.21],[.58,.13],[1.06,.105],[1.20,-.043],[.87,-.025],[.61,.008],[.27,-.065],[.08,-.07]],burnt?'#46414c':'#596781','#9aa8b6');
-    plate([[.21,.128],[.46,.154],[.55,.081],[.73,.06],[.61,.016],[.27,-.025]],'#343d55','#78889d');
-    plate([[.75,.005],[1.16,-.04],[1.24,-.085],[1.12,-.113],[.82,-.076]],'#382f45','#796775');
-    plate([[.18,-.035],[.40,-.07],[.53,-.145],[.45,-.168],[.24,-.108]],'#606b7c','#899baa');
-    for(let i=0;i<7;i++){
-      const x=.72+i*.053;stroke(c,[at(x,.067),at(x+.017,.022)],'#222d41',2);
-      stroke(c,[at(.27+i*.085,-.074),at(.29+i*.085,-.076)],burnt?'#634b50':'#f6bb79',1.8);
-    }
-    for(const x of [.33,.73,.88]){
-      plate([[x-.038,.11],[x+.047,.111],[x+.04,.165],[x-.027,.17]],'#212a37','#869bad');
-      plate([[x-.025,.16],[x+.035,.157],[x+.015,.215+orbit],[x-.01,.23+orbit]],'#72ccdf');
-    }
-    if(burnt)for(let k=0;k<3;k++)stroke(c,[at(.52+k*.04,-.105),at(.54+k*.05,-.05),at(.52+k*.065,-.01)],'#b4694f',1.3);
-  }
-  const body=(pts,fill,edge)=>panel(c,pts.map(p=>origin(...p)),fill,edge);
-  body([[-.23,.17],[-.11,.30],[.10,.30],[.24,.17],[.18,-.13],[.08,-.24],[-.08,-.24],[-.18,-.13]],'#354059','#9ea7af');
-  body([[-.16,.12],[-.09,.25],[.08,.25],[.16,.12],[.12,.02],[-.12,.02]],'#727e91','#b9c4cd');
-  body([[-.099,.16],[-.06,.218],[.062,.218],[.1,.16]],'#192e40','#8dc9cf');
-  for(let i=-2;i<=2;i++)stroke(c,[origin(i*.025,.177),origin(i*.025+.01,.197)],'#91f3e9',1.4);
-  for(const sign of [-1,1]){
-    body([[sign*.055,-.075],[sign*.14,-.045],[sign*.103,-.167],[sign*.042,-.189]],lit?'#926956':'#586074','#a4a8b0');
-  }
-  c.restore();
-}
-export function flagshipNode(c,P,e,unit,open){
-  const p=P(e.x,e.z),r=clamp(unit*p.s,7,17),active=open?'#ffda86':'#8594a2';
-  c.save();c.translate(p.x,p.y);c.strokeStyle='#7a859a';c.lineWidth=1.4;
-  c.fillStyle=e.flash?'#fff2c2':'#243145';c.fillRect(-r,-r*.73,r*2,r*1.46);c.strokeRect(-r,-r*.73,r*2,r*1.46);
-  if(e.order<2){for(const side of [-1,1]){const q=P(e.x+side*.034,e.z-.075);stroke(c,[{x:side*r*.4,y:0},{x:q.x-p.x,y:q.y-p.y}],active,3);}}
-  circle(c,{x:0,y:0},r*.66,'#192432',active);
-  if(open){circle(c,{x:0,y:0},r*.26,e.flash?'#fff':'#ffe3a7');}
-  else{c.strokeStyle='#9aabba';c.beginPath();c.arc(0,0,3,Math.PI,TAU);c.stroke();c.fillStyle='#a1adb9';c.fillRect(-3.5,0,7,4.5);}
-  if(e.shot<.6&&e.parent.mode!=='arrive')circle(c,{x:0,y:r*.77},2.6,'#ff9272');
-  c.restore();
 }
 export function targetCallout(c,P,f,w,h){
   const b=f.boss;if(!b||b.dead||f.state!=='flying'||b.mode==='arrive')return;

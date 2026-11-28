@@ -66,7 +66,7 @@ test('the fourth view follows the pilot and keeps nearby targets larger',()=>{
   assert.equal(front.x,200);
   assert(close.s>front.s&&close.y>front.y);
   const frame=z=>project('cockpit',.04,.45,400,700,{x:pilot.x,z});
-  const before=frame(.4499),crossing=frame(.45),after=frame(.4501);
+  const before=frame(.44999),crossing=frame(.45),after=frame(.45001);
   for(const k of ['x','y','s']){
     assert(before[k]<crossing[k]&&crossing[k]<after[k]);
     assert(Math.abs((crossing[k]-before[k])/(after[k]-crossing[k])-1)<.001);

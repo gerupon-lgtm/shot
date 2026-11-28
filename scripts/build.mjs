@@ -3,7 +3,7 @@ import {readFileSync, writeFileSync} from 'node:fs';
 import {writeIcons} from './icons.mjs';
 writeIcons();
 const read = name => readFileSync(new URL('../src/' + name, import.meta.url), 'utf8').replace(/\r\n/g, '\n');
-const modules = ['art', 'landscape', 'music', 'audio', 'expedition', 'flight', 'training', 'avionics', 'spectacle', 'render', 'attract', 'app'];
+const modules = ['art', 'geometry', 'landscape', 'music', 'audio', 'expedition', 'flight', 'training', 'avionics', 'spectacle', 'models', 'render', 'attract', 'app'];
 // Keep each module's private names local when building the offline HTML.
 const bundle = modules.map(name => {
   const source = read(name + '.js');

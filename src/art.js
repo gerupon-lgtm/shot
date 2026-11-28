@@ -255,12 +255,9 @@ export function drawVista(ctx, w, h, t = 0, sector = 0) {
       }
     }
   }else if(sector===4){
-    ctx.translate(w*.48,h*.40);ctx.rotate(-.24)
-    for(let band=0;band<3;band++){
-      const r=(.47-band*.115)*Math.min(w,h)
-      ctx.lineWidth=Math.max(2,r*.17);ctx.strokeStyle=['#be9666','#738998','#d7aa70'][band]
-      ctx.beginPath();ctx.ellipse(0,0,r,r*.46,0,0,Math.PI*2);ctx.stroke()
-    }
+    const halo=ctx.createRadialGradient(w*.84,h*.10,0,w*.84,h*.10,w*.44)
+    halo.addColorStop(0,'#ecc6a526');halo.addColorStop(1,'#9b817000')
+    ctx.fillStyle=halo;ctx.fillRect(0,0,w,h)
   }
   ctx.restore()
 }

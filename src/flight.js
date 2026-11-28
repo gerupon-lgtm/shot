@@ -1,5 +1,5 @@
-import {advanceExpedition,startArchive} from './expedition.js?v=1.9.1';
-export const VERSION = '1.9.1';
+import {advanceExpedition,startArchive} from './expedition.js?v=2.0.0';
+export const VERSION = '2.0.0';
 export const DIFFICULTIES = [
   {id:'easy',name:'Easy',fireRate:.72,projectileSpeed:.80,lockTime:1.40,openingTime:1.30,escapeTime:95},
   {id:'normal',name:'Normal',fireRate:1,projectileSpeed:1,lockTime:1,openingTime:1,escapeTime:75},
@@ -26,9 +26,9 @@ export const VIEWS = [
   {id:'cockpit',name:'Cockpit',detail:'機首から敵を捉え、後方はレーダーで読む'}
 ];
 export const ARMS = [
-  {id:'fan', name:'ワイド', en:'WIDE', detail:'扇状の3連射。横に広がった編隊に強い。'},
-  {id:'lance', name:'ランス', en:'LANCE', detail:'一直線の貫通光線。敵が重なる瞬間を狙う。'},
-  {id:'seek', name:'シーカー', en:'SEEKER', detail:'敵を追う双発弾。回避や護衛に集中できる。'}
+  {id:'fan', name:'Wide', detail:'扇状の3連射。横に広がった編隊に強い。'},
+  {id:'lance', name:'Lance', detail:'一直線の貫通光線。敵が重なる瞬間を狙う。'},
+  {id:'seek', name:'Seeker', detail:'敵を追う双発弾。回避や護衛に集中できる。'}
 ];
 export const UPGRADES = ['加速','ミサイル','主砲強化','分身機','シールド'];
 const GEAR_FIELDS=['speed','missile','power','option'];

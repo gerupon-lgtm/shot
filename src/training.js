@@ -1,11 +1,11 @@
-import {Flight, UPGRADES, EFFECT_TIME} from './flight.js?v=1.9.1';
+import {Flight, UPGRADES, EFFECT_TIME} from './flight.js?v=2.0.0';
 
 export const LESSONS=[
   {id:'flight',title:'動いて撃つ',success:'正面の敵に連射が命中しました。自動連射は飛行中にも切り替えられます。'},
   {id:'charge',title:'一発で貫く',success:'一発が列を貫きました。溜めている間は通常弾が止まり、離した瞬間に発射します。'},
-  {id:'counter',title:'かわして反撃',success:'無傷でかわして放熱口を破壊。これが反撃成功です。周囲の弾が消え、バーストも溜まります。'},
+  {id:'counter',title:'かわして反撃',success:'無傷でかわして放熱口を破壊。これが反撃成功です。周囲の弾が消え、Burstも溜まります。'},
   {id:'equipment',title:'装備を選ぶ',success:'橙のPは装備を選ぶためのカプセル。緑の番号は主砲のチップ。同じ番号を取ると主砲が育ちます。'},
-  {id:'burst',title:'敵弾を力にする',success:'弾のすぐ脇を抜けると充填。満タンで放つバーストは、周囲の敵と敵弾をまとめて消せます。'},
+  {id:'burst',title:'敵弾を力にする',success:'弾のすぐ脇を抜けると充填。満タンで放つBurstは、周囲の敵と敵弾をまとめて消せます。'},
   {id:'circuit',title:'電源の先を読む',success:'中継器に通電しました。本編では3灯で、8秒間だけ敵弾が回収できる星片に変わります。'},
   {id:'radar',title:'レーダーを止めて変形',success:'送信を阻止して遊撃形態に変形。左右・後方にも届く近距離ビームで、両側の敵を仕留めました。'},
   {id:'flagship',title:'巨大旗艦の弱点を狙う',success:'①・②の副砲、③の発電器、中央の装甲3枚を時間内に破壊しました。'}
@@ -136,7 +136,7 @@ export class TrainingFlight extends Flight{
   }
   instruction(touch){
     if(this.done)return this.lesson.success;
-    const move=touch?'画面をドラッグ':'矢印キーかWASD',charge=touch?'「チャージ砲」を押し続け':'Spaceを押し続け';
+    const move=touch?'画面をドラッグ':'矢印キーかWASD',charge=touch?'「Charge Shot」を押し続け':'Spaceを押し続け';
     const cross=this.view==='flank'?'上下':'左右';
     switch(this.lesson.id){
       case 'flight':return this.marker?move+'で、水色の「ここへ」に機体を重ねよう。手を離すと止まります。':(this.autoFire?'敵を正面に捉えよう。自動連射中です。':touch?'敵を正面に捉え、戦場または移動パッドを押し続けて連射しよう。':'敵を正面に捉え、Zを押し続けて連射しよう。');
@@ -153,11 +153,11 @@ export class TrainingFlight extends Flight{
         if(this.phase==='equip')return '今は「'+(UPGRADES[this.slot]||'加速')+'」。'+(touch?'右の装備ボタンを押すか、移動しながら戦場を別の指で軽くタップする':'Cキーを押す')+'と決定。次のPを取ると選択が一つ進みます。';
         return '橙色の「P」に近づいて回収しよう。装備ボタンのゲージが一つ進みます。';
       case 'burst':
-        if(this.phase==='ready')return '100%になりました。'+(touch?'「バースト発動」をタップ':'Xキーを押す')+'して、3機をまとめて撃破しよう。';
+        if(this.phase==='ready')return '100%になりました。'+(touch?'「Burst」をタップ':'Xキーを押す')+'して、3機をまとめて撃破しよう。';
         return this.retry||'練習用に91%充填済み。水色の目印に移動し、橙の弾を機体のすぐ脇に通そう。';
       case 'flagship':return this.boss.nodeIndex<3?'照準枠で示す部位を①→②→③の順に撃とう。枠は次の弱点へ移ります。':'中央の装甲が開いたら攻撃。閉じたら射線をかわそう。';
       case 'radar':
-        if(this.phase==='approach')return '両翼ビーム起動。水色の点線が射程です。「ここへ」に移動して両側の敵を迎えよう。';
+        if(this.phase==='approach')return 'Wing Beam起動。水色の点線が射程です。「ここへ」に移動して両側の敵を迎えよう。';
         if(this.phase==='sweep')return '後ろの2機を捕捉！　機首はそのまま、'+(this.autoFire?'自動連射を続けよう。':touch?'押し続けてビームを撃とう。':'Zを押し続けてビームを撃とう。');
         return this.retry||'自機の少し先にある爆撃照準をレーダー基地に重ね、'+(this.autoFire?'送信前に爆撃しよう。':touch?'画面か移動パッドを押し続けよう。':'Zを押し続けよう。');
       case 'circuit':return this.retry||'金色の「電源」から光が流れる線をたどり、つながった門に機体を通そう。本編では任意です。';

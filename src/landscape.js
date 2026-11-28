@@ -1,13 +1,5 @@
-import {drawVista} from './art.js?v=1.9.1';
-
-const horizon=.225,contact=.805,depth=1.9;
-const focalWidth=(w,h)=>Math.min(w*.9,h*1.20);
-export function cockpitPoint(x,z,w,h,pilot){
-  // A single perspective plane supplies position and apparent size, even while a gate passes the nose.
-  const scale=1/Math.max(.36,1+depth*(z-pilot.z));
-  return {x:w*.5+(x-pilot.x)*focalWidth(w,h)*scale,
-    y:h*(horizon+(contact-horizon)*scale),s:1.42*scale};
-}
+import {drawVista} from './art.js?v=2.0.0';
+import {AIR,SKYLINE,DROP,EYE_OFFSET,focalLength} from './geometry.js?v=2.0.0';
 
 // Dark bedrock, sunlit ridges, mineral veins, distant haze.
 const worlds=[
@@ -67,14 +59,16 @@ export function landscape(c,f,w,h){
   const {view,t,sector,p}=f,fog=worlds[sector][3];
   if(view==='flank'){
     sky(c,f,w,h);
-    const veil=c.createLinearGradient(0,0,0,h);veil.addColorStop(0,'#0d172529');veil.addColorStop(.64,'#1420311a');veil.addColorStop(1,'#0613209e');
-    c.fillStyle=veil;c.fillRect(0,0,w,h);
-    // Two slow banks of foreground vapour make lateral travel visible.
-    for(let i=0;i<5;i++){
-      const x=w*((i*.31+2-(t*(.008+i*.001))%1)%1.4-.2),y=h*(.62+.10*Math.sin(i*2.2)),r=Math.min(w,h)*.38;
-      c.save();c.translate(x,y);c.scale(2.7,.42);const vapour=c.createRadialGradient(0,0,0,0,0,r);
-      vapour.addColorStop(0,fog+'35');vapour.addColorStop(1,fog+'00');c.fillStyle=vapour;c.fillRect(-r,-r,2*r,2*r);c.restore();
-    }
+    const pattern=reliefMap(c,sector),k=period/tileSize,travel=(t*.067)%period;
+    const ridge=w*.05,groundY=x=>h*(.267+.018*Math.sin(x/w*6+t*.09)+.010*Math.cos(x/w*17+t*.20));
+    c.save();c.beginPath();c.moveTo(0,h);
+    for(let x=0;x<w+ridge;x+=ridge)c.lineTo(x,groundY(x));
+    c.lineTo(w,h);c.closePath();c.clip();
+    c.save();c.transform(0,-h*.363*k,-w*.85*k,h*.034*k,w*(.075-.85*travel),h*(.49+.52*AIR+.034*travel));
+    c.fillStyle=pattern;c.fillRect(-tileSize*2,-tileSize*3,tileSize*4,tileSize*5);c.restore();
+    const haze=c.createLinearGradient(0,h*.24,0,h*.86);
+    haze.addColorStop(0,fog+'db');haze.addColorStop(.32,fog+'77');haze.addColorStop(.7,fog+'24');haze.addColorStop(1,fog+'00');
+    c.fillStyle=haze;c.fillRect(0,0,w,h);c.restore();
     return;
   }
   const pattern=reliefMap(c,sector),travel=t*.067;
@@ -85,12 +79,13 @@ export function landscape(c,f,w,h){
     const ox=w*.5,oy=h*(.915+.815*(travel%period));
     c.save();c.translate(ox,oy);c.scale(kx,ky);c.fillRect(-ox/kx,-oy/ky,w/kx,h/ky);c.restore();
   }else{
-    const cockpit=view==='cockpit',level=cockpit?horizon:.19;
+    const cockpit=view==='cockpit',level=cockpit?SKYLINE:.19;
+    const focal=focalLength(w,h),groundDrop=h*DROP+AIR*focal;
     const start=Math.ceil(h*(level+.034));
     c.fillStyle=fog;c.fillRect(0,0,w,h);sky(c,f,w,start);
     const maxBand=Math.max(2,Math.ceil(h/160));
     function distance(y){
-      if(cockpit){const k=Math.max(.03,(y/h-horizon)/(contact-horizon));return p.z+(1/k-1)/depth;}
+      if(cockpit)return p.z-EYE_OFFSET+groundDrop/(y-h*SKYLINE);
       const near=(Math.sqrt(.43*.43+4*.57*Math.max(0,y/h-.19)/.73)-.43)/1.14;
       return 1-near;
     }
@@ -98,10 +93,10 @@ export function landscape(c,f,w,h){
     for(let y=start;y<h;){
       const band=Math.max(1,Math.min(maxBand,Math.ceil((y-start)/24),h-y));
       const z=distance(y),end=distance(y+band),mid=(y+band*.5)/h;
-      const sx=cockpit?focalWidth(w,h)*(mid-horizon)/(contact-horizon):w*.47*(.24+.84*(1-(z+end)*.5));
+      const sx=cockpit?focal*h*(mid-SKYLINE)/groundDrop:w*.47*(.24+.84*(1-(z+end)*.5));
       const kx=sx*period/tileSize,ky=band*period/((z-end)*tileSize);
       const u=(cockpit?p.x:0)/period*tileSize-w/(2*kx),v=(-(travel+z)/period%1)*tileSize;
-      c.save();c.translate(-u*kx,y-v*ky);c.scale(kx,ky);c.fillRect(u,v,w/kx,band/ky+.015);c.restore();
+      c.save();c.translate(-u*kx,y-v*ky);c.scale(kx,ky);c.fillRect(u,v,w/kx,(band+1)/ky);c.restore();
       y+=band;
     }
     const mistTop=start-h*.115,mistBottom=h*.70,crest=(start-mistTop)/(mistBottom-mistTop);
