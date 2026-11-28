@@ -1,5 +1,6 @@
-import {MUSIC,OPENING_MUSIC} from './music.js?v=3.5.0';
-import {instrumentBank} from './instruments.js?v=3.5.0';
+import {MUSIC,OPENING_MUSIC} from './music.js?v=3.6.0';
+import {instrumentBank} from './instruments.js?v=3.6.0';
+import {TRACK_SECONDS,CUES} from './soundtrack.js?v=3.6.0';
 const VIEW_FILTER = { orbit: 12200, dive: 9700, flank: 13400, cockpit: 10800 };
 const hz = midi => 440 * 2 ** ((midi - 69) / 12);
 function glide(param, target, now, rate = .025) {
@@ -8,7 +9,14 @@ function glide(param, target, now, rate = .025) {
 }
 
 export class SoundEngine {
-  constructor() {
+  constructor(soundtrackBase = null) {
+    this.soundtrackBase = soundtrackBase;
+    this.clips = new Map();
+    this.trackOffset = 0;
+    this.trackRequest = 0;
+    this.cueRequest = 0;
+    this.cueQueue = Promise.resolve(0);
+
     this.ctx = null;
     this.muted = false;
     this.playing = false;
@@ -78,6 +86,11 @@ export class SoundEngine {
         ctx.onstatechange = () => this.syncClock();
       }
       if (this.ctx.state !== 'running') await this.ctx.resume();
+      if(this.soundtrackBase&&!this.warmed){
+        this.warmed=true;
+        this.loadClip('00').catch(()=>{});
+        for(const name of Object.keys(CUES))this.loadClip(this.cueKey(name)).catch(()=>{});
+      }
       this.syncClock();
       this.failed=false;return this.ctx.state === 'running';
     } catch {
@@ -119,6 +132,7 @@ export class SoundEngine {
     value = !!value;
     if (this.playing === value) return;
     this.playing = value;
+    if (!value) this.stopTrack();
     if (this.music) {
       glide(this.music.gain, value ? this.bgmVolume : 0, this.ctx.currentTime, .012);
       if (!value) this.stopVoices();
@@ -126,9 +140,9 @@ export class SoundEngine {
     this.syncClock();
   }
 
-  setLevel(index, boss=false) {
+  setLevel(index, boss=false, preserveCue=false) {
     if (boss) { this.pendingClimax=true; return; }
-    this.silenceCue();this.musicEntry=0;this.previewSolo=false;this.previewRide=false;this.previewStopStep=null;
+    this.stopTrack();this.trackOffset=0;this.trackReady=null;this.trackFallback=false;this.useRecordedTrack=true;if(!preserveCue)this.silenceCue();this.musicEntry=0;this.previewSolo=false;this.previewRide=false;this.previewStopStep=null;
     this.level=index;this.opening=false;this.sceneTone='';this.liftBeat=null; this.step=0; this.boss=false; this.pendingClimax=false;this.lastSignal=-Infinity;
     if(this.ctx){this.stopVoices();this.nextBeat=this.ctx.currentTime+.035;}
   }
@@ -147,10 +161,114 @@ export class SoundEngine {
     }
   }
 
+  loadClip(key) {
+    if(!this.clips.has(key)){
+      const url=new URL(key+'.mp3?v=3.6.0',this.soundtrackBase);
+      const pending=fetch(url).then(response=>{
+        if(!response.ok)throw new Error('Soundtrack HTTP '+response.status);
+        return response.arrayBuffer();
+      }).then(bytes=>this.ctx.decodeAudioData(bytes)).catch(error=>{
+        this.clips.delete(key);
+        throw error;
+      });
+      this.clips.set(key,pending);
+    }
+    return this.clips.get(key);
+  }
+
+  cueKey(name) {
+    return 'jingle-'+String(CUES[name]).padStart(2,'0');
+  }
+
+  playCues(names, after = 0) {
+    if(!this.soundtrackBase||!this.ctx||this.ctx.state!=='running'||this.muted||!names.length)
+      return Promise.resolve(after);
+    const request=this.cueRequest;
+    const powerOnly=names.length===1&&names[0]==='power';
+    if(powerOnly&&this.powerQueued)return this.cueQueue;
+    if(powerOnly)this.powerQueued=true;
+    const ready=Promise.all(names.map(name=>this.loadClip(this.cueKey(name)).catch(()=>null)));
+    this.cueQueue=Promise.all([this.cueQueue,ready]).then(([end,buffers])=>{
+      if(request!==this.cueRequest)return 0;
+      let start=Math.max(this.ctx.currentTime+.015,end+.08,after);
+      for(const buffer of buffers){
+        if(!buffer)continue;
+        const clip=this.playClip(buffer,this.cues,start);
+        if(powerOnly)clip.source.addEventListener('ended',()=>{
+          if(request===this.cueRequest)this.powerQueued=false;
+        },{once:true});
+        start+=buffer.duration+.08;
+      }
+      if(powerOnly&&!buffers.some(Boolean))this.powerQueued=false;
+      this.cueEnd=Math.max(this.cueEnd||0,start);
+      return start;
+    });
+    return this.cueQueue;
+  }
+
+  playClip(buffer,bus,start,loopEnd=0,offset=0) {
+    const source=this.ctx.createBufferSource();
+    const gain=this.ctx.createGain();
+    source.buffer=buffer;
+    source.loop=loopEnd>0;
+    if(loopEnd)source.loopEnd=loopEnd;
+    gain.gain.value=.83;
+    source.connect(gain).connect(bus);
+    const voice={source,bus,gain};
+    if(!loopEnd)this.voices.add(voice);
+    source.onended=()=>{
+      this.voices.delete(voice);
+      source.disconnect();
+      gain.disconnect();
+    };
+    source.start(start,offset);
+    return voice;
+  }
+
+  stopTrack() {
+    this.trackRequest++;
+    if(!this.track)return;
+    const {source,gain,start,offset,length}=this.track;
+    const time=this.ctx.currentTime;
+    this.trackOffset=(offset+Math.max(0,time-start))%length;
+    gain.gain.setTargetAtTime(0,time,.008);
+    source.stop(time+.035);
+    this.track=null;
+  }
+
+  startTrack() {
+    if(this.track||this.trackPending)return;
+    const index=this.opening?0:this.level+1;
+    const request=++this.trackRequest;
+    this.trackPending=request;
+    const ready=this.trackReady||Promise.resolve(this.musicEntry);
+    Promise.all([this.loadClip(String(index).padStart(2,'0')),ready]).then(([buffer,after])=>{
+      if(request!==this.trackRequest||!this.playing||this.muted)return;
+      const length=Math.min(TRACK_SECONDS[index],buffer.duration);
+      const start=Math.max(this.ctx.currentTime+.025,after||0);
+      const offset=this.trackOffset%length;
+      this.track={...this.playClip(buffer,this.music,start,length,offset),start,offset,length};
+    }).catch(()=>{
+      if(request!==this.trackRequest)return;
+      this.trackFallback=true;
+      this.syncClock();
+    }).finally(()=>{
+      if(this.trackPending===request){
+        this.trackPending=0;
+        if(request!==this.trackRequest)this.syncClock();
+      }
+    });
+  }
+
   syncClock() {
     if (!this.ctx || this.ctx.state !== 'running' || !this.playing || this.muted) {
       if (this.timer !== null) clearInterval(this.timer);
       this.timer = null;
+      this.stopTrack();
+      return;
+    }
+    if(this.soundtrackBase&&!this.trackFallback&&this.useRecordedTrack!==false){
+      this.startTrack();
       return;
     }
     if (this.timer !== null) return;
@@ -291,6 +409,9 @@ export class SoundEngine {
   }
 
   silenceCue(){
+    this.cueRequest++;
+    this.powerQueued=false;
+    this.cueQueue=Promise.resolve(0);
     if(this.ctx&&this.cues)this.stopVoices(this.cues);
     this.cueEnd=0;
   }
@@ -334,9 +455,13 @@ export class SoundEngine {
     this.cueEnd=at+(last[0]+last[2]+1)*u;
     return this.cueEnd;
   }
-  startRoute(){
+  startRoute(cues=['launch']){
     if(this.ctx&&this.ctx.state==='running'){
-      this.musicEntry=this.jingle('launch')||this.ctx.currentTime+.035;
+      if(this.soundtrackBase){
+        this.trackReady=this.playCues(cues);
+      }else{
+        this.musicEntry=cues.includes('launch')?this.jingle('launch')||0:0;
+      }
       this.nextBeat=this.musicEntry;
     }
     this.setPlaying(true);
@@ -408,9 +533,9 @@ export class SoundEngine {
         if(this.level!==2){
           for(let i=0;i<3;i++){hiss(.28+i*.12,.49,1720-i*375,'lowpass',i*.21);tone(140-i*22,35,.39,.43,'sine',i*.21,(i-1)*.46);}
         }
-        this.jingle('clear',this.level===2?.06:.74);break;
+        if(!this.soundtrackBase)this.jingle('clear',this.level===2?.06:.74);break;
       case 'lose':
-        hiss(.48,.53,1460,'lowpass');tone(153,32,.65,.48);this.jingle('lose',.37);break;
+        hiss(.48,.53,1460,'lowpass');tone(153,32,.65,.48);if(!this.soundtrackBase)this.jingle('lose',.37);break;
     }
   }
 }

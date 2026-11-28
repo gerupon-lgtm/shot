@@ -1,14 +1,14 @@
-import {Flight, SECTORS, ARMS, VIEWS, UPGRADES, FLAGSHIP_APPROACH, ESCORT_TIME, EFFECT_TIME, DIFFICULTIES, difficultyFor} from './flight.js?v=3.5.0';
-import {scene,extraction,failureScene,project} from './render.js?v=3.5.0';
-import {dragTarget} from './geometry.js?v=3.5.0';
-import {SoundEngine} from './audio.js?v=3.5.0';
-import {TrainingFlight,LESSONS} from './training.js?v=3.5.0';
-import {makeDemo,flyDemo} from './attract.js?v=3.5.0';
-import {drawArchiveRibbon} from './spectacle.js?v=3.5.0';
-import {SIGILS, ARCHIVE_ROOMS, CROWN_APPROACH, archiveStoneIndex} from './expedition.js?v=3.5.0';
-import {OPERATIONS,TIDE_LENGTH,AID_SECONDS,DECK,TIDE,RAIL,nextLeg,phaseOf,operationOf} from './campaign.js?v=3.5.0';
-import {flightSnapshot,restoreFlight,putEntry} from './logbook.js?v=3.5.0';
-import {MUSIC} from './music.js?v=3.5.0';
+import {Flight, SECTORS, ARMS, VIEWS, UPGRADES, FLAGSHIP_APPROACH, ESCORT_TIME, EFFECT_TIME, DIFFICULTIES, difficultyFor} from './flight.js?v=3.6.0';
+import {scene,extraction,failureScene,project} from './render.js?v=3.6.0';
+import {dragTarget} from './geometry.js?v=3.6.0';
+import {SoundEngine} from './audio.js?v=3.6.0';
+import {TrainingFlight,LESSONS} from './training.js?v=3.6.0';
+import {makeDemo,flyDemo} from './attract.js?v=3.6.0';
+import {drawArchiveRibbon} from './spectacle.js?v=3.6.0';
+import {SIGILS, ARCHIVE_ROOMS, CROWN_APPROACH, archiveStoneIndex} from './expedition.js?v=3.6.0';
+import {OPERATIONS,TIDE_LENGTH,AID_SECONDS,DECK,TIDE,RAIL,nextLeg,phaseOf,operationOf} from './campaign.js?v=3.6.0';
+import {flightSnapshot,restoreFlight,putEntry} from './logbook.js?v=3.6.0';
+import {MUSIC} from './music.js?v=3.6.0';
 const $=q=>document.getElementById(q);
 function setText(id,value){const el=$(id);if(el.textContent!==value)el.textContent=value;}
 const drawings={
@@ -35,7 +35,8 @@ drawings.wings='<path d="m12 5-2 7-7-3 3 6 5 2 1 4 1-4 5-2 3-6-7 3z"/><path d="M
 drawings.capsule='<path d="m6 3-3 4v10l3 4h12l3-4V7l-3-4zM9 16V8h4a2.5 2.5 0 0 1 0 5H9"/>';
 function icon(key){return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+drawings[key]+'</svg>';}
 document.querySelectorAll('[data-icon]').forEach(el=>el.innerHTML=icon(el.dataset.icon));
-const sound=new SoundEngine(),storeKey='arcade-flight-progress';
+const soundtrackBase=location.protocol==='file:'?null:new URL('soundtrack/',new URL(document.documentElement.dataset.worker,location.href));
+const sound=new SoundEngine(soundtrackBase),storeKey='arcade-flight-progress';
 let book={},savedOK=true;
 try{book=JSON.parse(localStorage.getItem(storeKey)||'{}')||{};if(typeof book!=='object'||Array.isArray(book))book={};}catch{book={};savedOK=false;}
 const recordMap=value=>value&&typeof value==='object'&&!Array.isArray(value)?value:{};
@@ -395,7 +396,7 @@ function installHelp(){
   return '<p>'+(standalone?'ホーム画面から起動しています。':apple?'共有メニューを開き「ホーム画面に追加」を選んでください。':'ブラウザーのメニューから「アプリをインストール」または「ホーム画面に追加」を選べます。対応ブラウザーで利用できます。')+'</p><p id="offlineState">'+(offlineReady?'オフライン起動の準備ができました。':navigator.serviceWorker?'初回のオフライン準備には接続が必要です。':'このブラウザーではオフライン保存を利用できません。')+'</p>';
 }
 if('serviceWorker' in navigator&&['https:','http:'].includes(location.protocol)){
-  navigator.serviceWorker.register(document.documentElement.dataset.worker+'?v=3.5.0',{updateViaCache:'none'}).then(()=>navigator.serviceWorker.ready).then(()=>{
+  navigator.serviceWorker.register(document.documentElement.dataset.worker+'?v=3.6.0',{updateViaCache:'none'}).then(()=>navigator.serviceWorker.ready).then(()=>{
     offlineReady=true;if(dialogPage==='install'&&$('offlineState'))$('offlineState').textContent='オフライン起動の準備ができました。';
   }).catch(()=>{});
 }
@@ -441,13 +442,15 @@ async function previewScene(stem=null){
   if(!ok){stopPreview(false);drawSound();return;}
   sound.stopVoices(sound.fx);sound.setLevel(stem?0:f?.sector??selected);
   if(stem){
+    sound.useRecordedTrack=false;
     const ride=stem==='ride',steps=(ride?2:8)*16;
     sound.setView('orbit');sound.previewSolo=stem==='solo';sound.previewRide=ride;
     sound.step=(ride?6:4)*16;sound.previewStopStep=sound.step+steps;
     prior.ends=sound.nextBeat+steps*15/MUSIC[0].bpm+(ride?.95:.115);
     sound.setPlaying(true);
   }else{
-    sound.boss=$('previewPart').value==='boss';sound.step=sound.boss?0:64;sound.setPlaying(true);
+    if($('previewPart').value==='boss')sound.trackReady=sound.playCues(['boss']);
+    sound.setPlaying(true);
   }
   drawSound();
 }
@@ -478,7 +481,7 @@ function activeUI(on){
   $('archiveHud').hidden=true;
   if(!on){$('gearCue').hidden=true;$('combo').hidden=true;$('notice').hidden=true;$('radioCall').hidden=true;}
 }
-function start(i=selected,carry=null,seed=null){
+function start(i=selected,carry=null,seed=null,cues=['launch']){
   stopPreview();sound.setPlaying(false);const unlocked=sound.unlock();keys.clear();drag=null;tracked=false;paused=false;acc=0;last=performance.now();
   const routeSeed=seed??Math.floor(Math.random()*0x100000000);
   entry={i,carry,seed:routeSeed,lap,arm:carry?.arm||arm,view:carry?.view||view};
@@ -487,8 +490,8 @@ function start(i=selected,carry=null,seed=null){
   $('entrySector').textContent='SECTOR 0'+(i+1)+' / '+SECTORS[i].en+' · '+f.difficulty.name;$('entryName').textContent=SECTORS[i].name;
   $('entrySector').textContent='PHASE '+phaseOf(f)+' / '+SECTORS[i].en;
   $('entryGoal').textContent=SECTORS[i].goal;
-  if(sound.ctx)sound.stopVoices(sound.fx);sound.setLevel(i,false);sound.setView(f.view);
-  const sortie=f,begin=()=>{if(f===sortie&&live())sound.startRoute();};
+  if(sound.ctx)sound.stopVoices(sound.fx);sound.setLevel(i,false,cues.length===1&&cues[0]==='next');sound.setView(f.view);
+  const sortie=f,begin=()=>{if(f===sortie&&live())sound.startRoute(cues);};
   if(sound.ctx?.state==='running')begin();else unlocked.then(begin);
   syncHud();scene($('game'),f);checkpointAt=f.t+5;window.scrollTo(0,0);
   document.activeElement?.blur();
@@ -513,7 +516,7 @@ function saveCheckpoint(){
 function resumeSaved(saved,restart){
   difficulty=difficultyFor(saved.sortie.level);sortie=saved.sortie;
   const s=saved.entry;lap=s.lap;arm=s.arm;view=s.view;
-  start(s.i,s.carry,s.seed);
+  start(s.i,s.carry,s.seed,restart?['launch']:[]);
   if(!restart&&saved.flight)restoreFlight(f,saved.flight);
   f.autoFire=autoFire;clearInput();f.events=[];checkpointAt=f.t+5;
   scene($('game'),f);syncHud();saveCheckpoint();
@@ -590,10 +593,12 @@ function end(){
   if(mode==='normal'&&!training){
     writeStore(resumeKey,stop?null:{entry:nextEntry,sortie,stamp:Date.now(),chooseArm:Boolean(leg.summary)});
   }
-  const go=()=>{lap=nextLap;start(nextEntry.i,carry,nextEntry.seed);saveCheckpoint();};
+  const fullClear=!lost&&mode==='normal'&&leg.summary?.successes===8;
+  const resultCue=lost?'lose':fullClear?'all':won?'clear':'withdraw';
+  const go=(cues=['next'])=>{lap=nextLap;start(nextEntry.i,carry,nextEntry.seed,cues);saveCheckpoint();};
   if(!stop&&!boundary){
     const report=f.reason+(won?'　耐久＋1':'');
-    go();sound.effect('handover');
+    go([resultCue,'next']);
     const result=f.rail?(f.run.chart?'書庫の星図で補給駅に先回り。連結前の砲車を狙え。':'書庫を退避。出発した装甲列車を追う。'):report;
     $('entryGoal').textContent=result;f.popup(result,3);return;
   }
@@ -608,11 +613,11 @@ function end(){
   $('resultActions').replaceChildren();
   if(!stop){
     if(leg.summary){
-      sound.effect('lapComplete');
+      if(!soundtrackBase)sound.effect('lapComplete');
       lapWeapons($('resultActions'),nextEntry,go);
     }else{
-      departure={time:0,next:OPERATIONS[operationOf(leg.next)].name,go,delay:8};
-      action('次の作戦へ',go,true);
+      departure={time:0,next:OPERATIONS[operationOf(leg.next)].name,go:()=>go(),delay:8};
+      action('次の作戦へ',()=>go(),true);
     }
     action('ここで帰還・記録確定',()=>{writeFlight('帰還');writeStore(resumeKey,null);toDeck();sound.effect('recall');});
   }else{
@@ -624,6 +629,7 @@ function end(){
   }
   if(!lost)extraction($('game'),f,1.55);
   syncHud();sound.setPlaying(false);
+  if(!training){sound.silenceCue();sound.playCues([resultCue]);}
 }
 function toDeck(){sortie=null;lap=1;sound.silenceCue();if(sound.ctx)sound.stopVoices(sound.fx);clearInput();f=null;paused=false;tracked=false;sound.setPlaying(false);activeUI(false);syncDeck();previewLoadout();drawDemo(0);playOpening();window.scrollTo(0,0);}
 const live=()=>f&&f.state==='flying'&&!paused&&!$('dialog').open;
@@ -776,7 +782,13 @@ function tick(now){
       syncHud();
     }
     if(!tracked&&f.state!=='flying')end();
-    for(const event of events){if(flown!==f)continue;if(tracked&&f.state!=='flying'&&!['clear','lose','withdraw'].includes(event))continue;if(event==='boss')sound.setLevel(f.sector,true);else sound.effect(event==='discovery'?'gate':event);}
+    for(const event of events){if(flown!==f)continue;if(tracked&&f.state!=='flying'&&!['clear','lose','withdraw'].includes(event))continue;if(event==='boss'){
+        if(soundtrackBase){if(!isPractice())sound.playCues(['boss']);}
+        else sound.setLevel(f.sector,true);
+      }else{
+        sound.effect(event==='discovery'?'gate':event);
+        if(event==='pickup'&&!isPractice())sound.playCues(['power']);
+      }}
     if(tracked&&f.state==='lost'&&!document.hidden&&lossTime<1.8){lossTime+=dt;failureScene($('game'),f,lossTime);}
     if(departure&&!document.hidden&&!$('dialog').open){
       departure.time+=dt;

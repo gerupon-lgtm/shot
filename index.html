@@ -2,8 +2,8 @@
 <html lang="ja" data-worker="./sw.js">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#090d14">
-<link rel="manifest" href="./manifest.webmanifest?v=3.5.0">
-<link rel="apple-touch-icon" href="./icons/flight-192.png?v=3.5.0">
+<link rel="manifest" href="./manifest.webmanifest?v=3.6.0">
+<link rel="apple-touch-icon" href="./icons/flight-192.png?v=3.6.0">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>シューティング・プレイテスト</title>
 <meta name="description" content="4つの視点で同じ宙域へ。オリジナル音楽とともに飛ぶアーケードシューティング。">
@@ -340,7 +340,7 @@ body:not(.flying) .standby{border:0;border-radius:14px;background:#112a32d6;lett
 </head>
 <body>
 <header class="top"><div class="top-in">
-  <a class="brand" href="#deck" aria-label="フライトデッキ"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span><b>SIKUMI LAB</b><small class="buildTag">v3.5.0</small></a>
+  <a class="brand" href="#deck" aria-label="フライトデッキ"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span><b>SIKUMI LAB</b><small class="buildTag">v3.6.0</small></a>
   <nav aria-label="メインメニュー">
     <button class="nav on" data-open="deck"><span class="ico" data-icon="deck"></span>フライトデッキ</button>
     <button class="nav" data-open="hangar"><span class="ico" data-icon="gear"></span>格納庫</button>
@@ -399,15 +399,16 @@ body:not(.flying) .standby{border:0;border-radius:14px;background:#112a32d6;lett
       <button id="activate" class="controlFace equipTrigger"><span id="equipIcon" aria-hidden="true"></span><span id="equipFace">装備</span></button>
     </div>
   </section>
-  <footer><span><i class="foot-dot"></i>SIKUMI LAB <b>v3.5.0</b></span><button id="installGame" class="foothelp">ホーム画面に追加</button><button class="foothelp" data-open="guide"><span class="ico" data-icon="keyboard"></span>操作ガイド</button></footer>
+  <footer><span><i class="foot-dot"></i>SIKUMI LAB <b>v3.6.0</b></span><button id="installGame" class="foothelp">ホーム画面に追加</button><button class="foothelp" data-open="guide"><span class="ico" data-icon="keyboard"></span>操作ガイド</button></footer>
 </main>
 <dialog id="dialog"><div class="dialogtop"><div><span class="tag" id="modalTag"></span><h2 id="modalTitle"></h2></div><button id="close" class="close" aria-label="閉じる">×</button></div><div id="modalBody"></div>
 <section id="audioControls" hidden>
   <h3>紫環突破のテーマ</h3>
   <p>主旋律とバンドは同じ8小節、ライドはその中の2小節を再生します。</p>
-  <div class="auditionChoices" role="group" aria-label="紫環突破のテーマを試聴"><button data-listen="solo" type="button">▶ 主旋律だけ</button><button data-listen="band" type="button">▶ バンド全体</button><button data-listen="ride" type="button">▶ ライドだけ</button></div>
+  <p>旧版の音色サンプル</p>
+  <div class="auditionChoices" role="group" aria-label="旧版の紫環突破テーマを試聴"><button data-listen="solo" type="button">▶ 主旋律だけ</button><button data-listen="band" type="button">▶ バンド全体</button><button data-listen="ride" type="button">▶ ライドだけ</button></div>
   <p class="auditionState" id="auditionState" role="status"></p>
-  <label for="previewPart">試聴する場面</label><select id="previewPart"><option value="route">航行中</option><option value="boss">決戦</option></select>
+  <label for="previewPart">試聴する場面</label><select id="previewPart"><option value="route">航行中</option><option value="boss">ボス警告から</option></select>
   <button class="primary" id="previewBgm">BGMだけ試聴</button>
   <div class="soundReading"><meter id="audioMeter" min="0" max="1" value="0" aria-label="BGM信号の大きさ"></meter><b id="signalState"></b></div>
   <label class="mixRow">BGM音量 <input id="musicMix" type="range" min="0" max="100"><output id="musicValue" for="musicMix"></output></label>
@@ -1539,9 +1540,16 @@ function instrumentBank(ctx){
 
 return {instrumentBank};
 })();
+const soundtrackModule=(()=>{
+const TRACK_SECONDS = [30, 27.04224, 30.967744, 28.235264, 29.538432, 25.945152, 24.93504, 27.826048, 24.303808];
+const CUES = Object.freeze({launch:1, clear:2, withdraw:3, lose:4, all:5, boss:6, power:7, next:8});
+
+return {TRACK_SECONDS,CUES};
+})();
 const audioModule=(()=>{
 const {MUSIC,OPENING_MUSIC}=musicModule;
 const {instrumentBank}=instrumentsModule;
+const {TRACK_SECONDS,CUES}=soundtrackModule;
 const VIEW_FILTER = { orbit: 12200, dive: 9700, flank: 13400, cockpit: 10800 };
 const hz = midi => 440 * 2 ** ((midi - 69) / 12);
 function glide(param, target, now, rate = .025) {
@@ -1550,7 +1558,14 @@ function glide(param, target, now, rate = .025) {
 }
 
 class SoundEngine {
-  constructor() {
+  constructor(soundtrackBase = null) {
+    this.soundtrackBase = soundtrackBase;
+    this.clips = new Map();
+    this.trackOffset = 0;
+    this.trackRequest = 0;
+    this.cueRequest = 0;
+    this.cueQueue = Promise.resolve(0);
+
     this.ctx = null;
     this.muted = false;
     this.playing = false;
@@ -1620,6 +1635,11 @@ class SoundEngine {
         ctx.onstatechange = () => this.syncClock();
       }
       if (this.ctx.state !== 'running') await this.ctx.resume();
+      if(this.soundtrackBase&&!this.warmed){
+        this.warmed=true;
+        this.loadClip('00').catch(()=>{});
+        for(const name of Object.keys(CUES))this.loadClip(this.cueKey(name)).catch(()=>{});
+      }
       this.syncClock();
       this.failed=false;return this.ctx.state === 'running';
     } catch {
@@ -1661,6 +1681,7 @@ class SoundEngine {
     value = !!value;
     if (this.playing === value) return;
     this.playing = value;
+    if (!value) this.stopTrack();
     if (this.music) {
       glide(this.music.gain, value ? this.bgmVolume : 0, this.ctx.currentTime, .012);
       if (!value) this.stopVoices();
@@ -1668,9 +1689,9 @@ class SoundEngine {
     this.syncClock();
   }
 
-  setLevel(index, boss=false) {
+  setLevel(index, boss=false, preserveCue=false) {
     if (boss) { this.pendingClimax=true; return; }
-    this.silenceCue();this.musicEntry=0;this.previewSolo=false;this.previewRide=false;this.previewStopStep=null;
+    this.stopTrack();this.trackOffset=0;this.trackReady=null;this.trackFallback=false;this.useRecordedTrack=true;if(!preserveCue)this.silenceCue();this.musicEntry=0;this.previewSolo=false;this.previewRide=false;this.previewStopStep=null;
     this.level=index;this.opening=false;this.sceneTone='';this.liftBeat=null; this.step=0; this.boss=false; this.pendingClimax=false;this.lastSignal=-Infinity;
     if(this.ctx){this.stopVoices();this.nextBeat=this.ctx.currentTime+.035;}
   }
@@ -1689,10 +1710,114 @@ class SoundEngine {
     }
   }
 
+  loadClip(key) {
+    if(!this.clips.has(key)){
+      const url=new URL(key+'.mp3?v=3.6.0',this.soundtrackBase);
+      const pending=fetch(url).then(response=>{
+        if(!response.ok)throw new Error('Soundtrack HTTP '+response.status);
+        return response.arrayBuffer();
+      }).then(bytes=>this.ctx.decodeAudioData(bytes)).catch(error=>{
+        this.clips.delete(key);
+        throw error;
+      });
+      this.clips.set(key,pending);
+    }
+    return this.clips.get(key);
+  }
+
+  cueKey(name) {
+    return 'jingle-'+String(CUES[name]).padStart(2,'0');
+  }
+
+  playCues(names, after = 0) {
+    if(!this.soundtrackBase||!this.ctx||this.ctx.state!=='running'||this.muted||!names.length)
+      return Promise.resolve(after);
+    const request=this.cueRequest;
+    const powerOnly=names.length===1&&names[0]==='power';
+    if(powerOnly&&this.powerQueued)return this.cueQueue;
+    if(powerOnly)this.powerQueued=true;
+    const ready=Promise.all(names.map(name=>this.loadClip(this.cueKey(name)).catch(()=>null)));
+    this.cueQueue=Promise.all([this.cueQueue,ready]).then(([end,buffers])=>{
+      if(request!==this.cueRequest)return 0;
+      let start=Math.max(this.ctx.currentTime+.015,end+.08,after);
+      for(const buffer of buffers){
+        if(!buffer)continue;
+        const clip=this.playClip(buffer,this.cues,start);
+        if(powerOnly)clip.source.addEventListener('ended',()=>{
+          if(request===this.cueRequest)this.powerQueued=false;
+        },{once:true});
+        start+=buffer.duration+.08;
+      }
+      if(powerOnly&&!buffers.some(Boolean))this.powerQueued=false;
+      this.cueEnd=Math.max(this.cueEnd||0,start);
+      return start;
+    });
+    return this.cueQueue;
+  }
+
+  playClip(buffer,bus,start,loopEnd=0,offset=0) {
+    const source=this.ctx.createBufferSource();
+    const gain=this.ctx.createGain();
+    source.buffer=buffer;
+    source.loop=loopEnd>0;
+    if(loopEnd)source.loopEnd=loopEnd;
+    gain.gain.value=.83;
+    source.connect(gain).connect(bus);
+    const voice={source,bus,gain};
+    if(!loopEnd)this.voices.add(voice);
+    source.onended=()=>{
+      this.voices.delete(voice);
+      source.disconnect();
+      gain.disconnect();
+    };
+    source.start(start,offset);
+    return voice;
+  }
+
+  stopTrack() {
+    this.trackRequest++;
+    if(!this.track)return;
+    const {source,gain,start,offset,length}=this.track;
+    const time=this.ctx.currentTime;
+    this.trackOffset=(offset+Math.max(0,time-start))%length;
+    gain.gain.setTargetAtTime(0,time,.008);
+    source.stop(time+.035);
+    this.track=null;
+  }
+
+  startTrack() {
+    if(this.track||this.trackPending)return;
+    const index=this.opening?0:this.level+1;
+    const request=++this.trackRequest;
+    this.trackPending=request;
+    const ready=this.trackReady||Promise.resolve(this.musicEntry);
+    Promise.all([this.loadClip(String(index).padStart(2,'0')),ready]).then(([buffer,after])=>{
+      if(request!==this.trackRequest||!this.playing||this.muted)return;
+      const length=Math.min(TRACK_SECONDS[index],buffer.duration);
+      const start=Math.max(this.ctx.currentTime+.025,after||0);
+      const offset=this.trackOffset%length;
+      this.track={...this.playClip(buffer,this.music,start,length,offset),start,offset,length};
+    }).catch(()=>{
+      if(request!==this.trackRequest)return;
+      this.trackFallback=true;
+      this.syncClock();
+    }).finally(()=>{
+      if(this.trackPending===request){
+        this.trackPending=0;
+        if(request!==this.trackRequest)this.syncClock();
+      }
+    });
+  }
+
   syncClock() {
     if (!this.ctx || this.ctx.state !== 'running' || !this.playing || this.muted) {
       if (this.timer !== null) clearInterval(this.timer);
       this.timer = null;
+      this.stopTrack();
+      return;
+    }
+    if(this.soundtrackBase&&!this.trackFallback&&this.useRecordedTrack!==false){
+      this.startTrack();
       return;
     }
     if (this.timer !== null) return;
@@ -1833,6 +1958,9 @@ class SoundEngine {
   }
 
   silenceCue(){
+    this.cueRequest++;
+    this.powerQueued=false;
+    this.cueQueue=Promise.resolve(0);
     if(this.ctx&&this.cues)this.stopVoices(this.cues);
     this.cueEnd=0;
   }
@@ -1876,9 +2004,13 @@ class SoundEngine {
     this.cueEnd=at+(last[0]+last[2]+1)*u;
     return this.cueEnd;
   }
-  startRoute(){
+  startRoute(cues=['launch']){
     if(this.ctx&&this.ctx.state==='running'){
-      this.musicEntry=this.jingle('launch')||this.ctx.currentTime+.035;
+      if(this.soundtrackBase){
+        this.trackReady=this.playCues(cues);
+      }else{
+        this.musicEntry=cues.includes('launch')?this.jingle('launch')||0:0;
+      }
       this.nextBeat=this.musicEntry;
     }
     this.setPlaying(true);
@@ -1950,9 +2082,9 @@ class SoundEngine {
         if(this.level!==2){
           for(let i=0;i<3;i++){hiss(.28+i*.12,.49,1720-i*375,'lowpass',i*.21);tone(140-i*22,35,.39,.43,'sine',i*.21,(i-1)*.46);}
         }
-        this.jingle('clear',this.level===2?.06:.74);break;
+        if(!this.soundtrackBase)this.jingle('clear',this.level===2?.06:.74);break;
       case 'lose':
-        hiss(.48,.53,1460,'lowpass');tone(153,32,.65,.48);this.jingle('lose',.37);break;
+        hiss(.48,.53,1460,'lowpass');tone(153,32,.65,.48);if(!this.soundtrackBase)this.jingle('lose',.37);break;
     }
   }
 }
@@ -2386,7 +2518,7 @@ return {SIGILS,GATE_LANES,CROWN_APPROACH,ARCHIVE_ROOMS,startArchive,archiveStone
 const flightModule=(()=>{
 const {advanceExpedition,startArchive}=expeditionModule;
 const {DECK,newRun,setupOperation,advanceOperation,updateSupport,disruptOperation}=campaignModule;
-const VERSION = '3.5.0';
+const VERSION = '3.6.0';
 const DIFFICULTIES = [
   {id:'easy',name:'Easy',fireRate:1,projectileSpeed:1,lockTime:1,openingTime:1,escapeTime:90,nodeHP:22,plateHP:22},
   {id:'normal',name:'Normal',fireRate:1.26,projectileSpeed:1.15,lockTime:.88,openingTime:.95,escapeTime:82,nodeHP:30,plateHP:28},
@@ -4450,7 +4582,8 @@ drawings.wings='<path d="m12 5-2 7-7-3 3 6 5 2 1 4 1-4 5-2 3-6-7 3z"/><path d="M
 drawings.capsule='<path d="m6 3-3 4v10l3 4h12l3-4V7l-3-4zM9 16V8h4a2.5 2.5 0 0 1 0 5H9"/>';
 function icon(key){return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+drawings[key]+'</svg>';}
 document.querySelectorAll('[data-icon]').forEach(el=>el.innerHTML=icon(el.dataset.icon));
-const sound=new SoundEngine(),storeKey='arcade-flight-progress';
+const soundtrackBase=location.protocol==='file:'?null:new URL('soundtrack/',new URL(document.documentElement.dataset.worker,location.href));
+const sound=new SoundEngine(soundtrackBase),storeKey='arcade-flight-progress';
 let book={},savedOK=true;
 try{book=JSON.parse(localStorage.getItem(storeKey)||'{}')||{};if(typeof book!=='object'||Array.isArray(book))book={};}catch{book={};savedOK=false;}
 const recordMap=value=>value&&typeof value==='object'&&!Array.isArray(value)?value:{};
@@ -4810,7 +4943,7 @@ function installHelp(){
   return '<p>'+(standalone?'ホーム画面から起動しています。':apple?'共有メニューを開き「ホーム画面に追加」を選んでください。':'ブラウザーのメニューから「アプリをインストール」または「ホーム画面に追加」を選べます。対応ブラウザーで利用できます。')+'</p><p id="offlineState">'+(offlineReady?'オフライン起動の準備ができました。':navigator.serviceWorker?'初回のオフライン準備には接続が必要です。':'このブラウザーではオフライン保存を利用できません。')+'</p>';
 }
 if('serviceWorker' in navigator&&['https:','http:'].includes(location.protocol)){
-  navigator.serviceWorker.register(document.documentElement.dataset.worker+'?v=3.5.0',{updateViaCache:'none'}).then(()=>navigator.serviceWorker.ready).then(()=>{
+  navigator.serviceWorker.register(document.documentElement.dataset.worker+'?v=3.6.0',{updateViaCache:'none'}).then(()=>navigator.serviceWorker.ready).then(()=>{
     offlineReady=true;if(dialogPage==='install'&&$('offlineState'))$('offlineState').textContent='オフライン起動の準備ができました。';
   }).catch(()=>{});
 }
@@ -4856,13 +4989,15 @@ async function previewScene(stem=null){
   if(!ok){stopPreview(false);drawSound();return;}
   sound.stopVoices(sound.fx);sound.setLevel(stem?0:f?.sector??selected);
   if(stem){
+    sound.useRecordedTrack=false;
     const ride=stem==='ride',steps=(ride?2:8)*16;
     sound.setView('orbit');sound.previewSolo=stem==='solo';sound.previewRide=ride;
     sound.step=(ride?6:4)*16;sound.previewStopStep=sound.step+steps;
     prior.ends=sound.nextBeat+steps*15/MUSIC[0].bpm+(ride?.95:.115);
     sound.setPlaying(true);
   }else{
-    sound.boss=$('previewPart').value==='boss';sound.step=sound.boss?0:64;sound.setPlaying(true);
+    if($('previewPart').value==='boss')sound.trackReady=sound.playCues(['boss']);
+    sound.setPlaying(true);
   }
   drawSound();
 }
@@ -4893,7 +5028,7 @@ function activeUI(on){
   $('archiveHud').hidden=true;
   if(!on){$('gearCue').hidden=true;$('combo').hidden=true;$('notice').hidden=true;$('radioCall').hidden=true;}
 }
-function start(i=selected,carry=null,seed=null){
+function start(i=selected,carry=null,seed=null,cues=['launch']){
   stopPreview();sound.setPlaying(false);const unlocked=sound.unlock();keys.clear();drag=null;tracked=false;paused=false;acc=0;last=performance.now();
   const routeSeed=seed??Math.floor(Math.random()*0x100000000);
   entry={i,carry,seed:routeSeed,lap,arm:carry?.arm||arm,view:carry?.view||view};
@@ -4902,8 +5037,8 @@ function start(i=selected,carry=null,seed=null){
   $('entrySector').textContent='SECTOR 0'+(i+1)+' / '+SECTORS[i].en+' · '+f.difficulty.name;$('entryName').textContent=SECTORS[i].name;
   $('entrySector').textContent='PHASE '+phaseOf(f)+' / '+SECTORS[i].en;
   $('entryGoal').textContent=SECTORS[i].goal;
-  if(sound.ctx)sound.stopVoices(sound.fx);sound.setLevel(i,false);sound.setView(f.view);
-  const sortie=f,begin=()=>{if(f===sortie&&live())sound.startRoute();};
+  if(sound.ctx)sound.stopVoices(sound.fx);sound.setLevel(i,false,cues.length===1&&cues[0]==='next');sound.setView(f.view);
+  const sortie=f,begin=()=>{if(f===sortie&&live())sound.startRoute(cues);};
   if(sound.ctx?.state==='running')begin();else unlocked.then(begin);
   syncHud();scene($('game'),f);checkpointAt=f.t+5;window.scrollTo(0,0);
   document.activeElement?.blur();
@@ -4928,7 +5063,7 @@ function saveCheckpoint(){
 function resumeSaved(saved,restart){
   difficulty=difficultyFor(saved.sortie.level);sortie=saved.sortie;
   const s=saved.entry;lap=s.lap;arm=s.arm;view=s.view;
-  start(s.i,s.carry,s.seed);
+  start(s.i,s.carry,s.seed,restart?['launch']:[]);
   if(!restart&&saved.flight)restoreFlight(f,saved.flight);
   f.autoFire=autoFire;clearInput();f.events=[];checkpointAt=f.t+5;
   scene($('game'),f);syncHud();saveCheckpoint();
@@ -5005,10 +5140,12 @@ function end(){
   if(mode==='normal'&&!training){
     writeStore(resumeKey,stop?null:{entry:nextEntry,sortie,stamp:Date.now(),chooseArm:Boolean(leg.summary)});
   }
-  const go=()=>{lap=nextLap;start(nextEntry.i,carry,nextEntry.seed);saveCheckpoint();};
+  const fullClear=!lost&&mode==='normal'&&leg.summary?.successes===8;
+  const resultCue=lost?'lose':fullClear?'all':won?'clear':'withdraw';
+  const go=(cues=['next'])=>{lap=nextLap;start(nextEntry.i,carry,nextEntry.seed,cues);saveCheckpoint();};
   if(!stop&&!boundary){
     const report=f.reason+(won?'　耐久＋1':'');
-    go();sound.effect('handover');
+    go([resultCue,'next']);
     const result=f.rail?(f.run.chart?'書庫の星図で補給駅に先回り。連結前の砲車を狙え。':'書庫を退避。出発した装甲列車を追う。'):report;
     $('entryGoal').textContent=result;f.popup(result,3);return;
   }
@@ -5023,11 +5160,11 @@ function end(){
   $('resultActions').replaceChildren();
   if(!stop){
     if(leg.summary){
-      sound.effect('lapComplete');
+      if(!soundtrackBase)sound.effect('lapComplete');
       lapWeapons($('resultActions'),nextEntry,go);
     }else{
-      departure={time:0,next:OPERATIONS[operationOf(leg.next)].name,go,delay:8};
-      action('次の作戦へ',go,true);
+      departure={time:0,next:OPERATIONS[operationOf(leg.next)].name,go:()=>go(),delay:8};
+      action('次の作戦へ',()=>go(),true);
     }
     action('ここで帰還・記録確定',()=>{writeFlight('帰還');writeStore(resumeKey,null);toDeck();sound.effect('recall');});
   }else{
@@ -5039,6 +5176,7 @@ function end(){
   }
   if(!lost)extraction($('game'),f,1.55);
   syncHud();sound.setPlaying(false);
+  if(!training){sound.silenceCue();sound.playCues([resultCue]);}
 }
 function toDeck(){sortie=null;lap=1;sound.silenceCue();if(sound.ctx)sound.stopVoices(sound.fx);clearInput();f=null;paused=false;tracked=false;sound.setPlaying(false);activeUI(false);syncDeck();previewLoadout();drawDemo(0);playOpening();window.scrollTo(0,0);}
 const live=()=>f&&f.state==='flying'&&!paused&&!$('dialog').open;
@@ -5191,7 +5329,13 @@ function tick(now){
       syncHud();
     }
     if(!tracked&&f.state!=='flying')end();
-    for(const event of events){if(flown!==f)continue;if(tracked&&f.state!=='flying'&&!['clear','lose','withdraw'].includes(event))continue;if(event==='boss')sound.setLevel(f.sector,true);else sound.effect(event==='discovery'?'gate':event);}
+    for(const event of events){if(flown!==f)continue;if(tracked&&f.state!=='flying'&&!['clear','lose','withdraw'].includes(event))continue;if(event==='boss'){
+        if(soundtrackBase){if(!isPractice())sound.playCues(['boss']);}
+        else sound.setLevel(f.sector,true);
+      }else{
+        sound.effect(event==='discovery'?'gate':event);
+        if(event==='pickup'&&!isPractice())sound.playCues(['power']);
+      }}
     if(tracked&&f.state==='lost'&&!document.hidden&&lossTime<1.8){lossTime+=dt;failureScene($('game'),f,lossTime);}
     if(departure&&!document.hidden&&!$('dialog').open){
       departure.time+=dt;
