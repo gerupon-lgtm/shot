@@ -1,4 +1,4 @@
-import {Flight, UPGRADES, EFFECT_TIME} from './flight.js?v=3.7.3';
+import {Flight, UPGRADES, EFFECT_TIME} from './flight.js?v=3.8.0';
 
 export const LESSONS=[
   {id:'flight',title:'動いて撃つ',success:'正面の敵に連射が命中しました。自動連射は飛行中にも切り替えられます。'},
@@ -56,10 +56,10 @@ export class TrainingFlight extends Flight{
       if(e.mode==='aim')this.retry='';
     }
   }
-  hit(e,amount,chain=false,charged=false){
+  hit(e,amount,chain=false,charged=false,impactX=null,group){
     if(this.lesson.id==='charge'&&!charged)return;
     if(this.lesson.id==='counter'&&e.battery&&e.open&&!e.clean)return;
-    super.hit(e,amount,chain,charged);
+    super.hit(e,amount,chain,charged,impactX,group);
   }
   shoot(){if(!this.done)super.shoot();}
   releaseCharge(){

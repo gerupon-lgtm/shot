@@ -1,6 +1,6 @@
-import {advanceExpedition,startArchive} from './expedition.js?v=3.7.3';
-import {DECK,newRun,setupOperation,advanceOperation,updateSupport,disruptOperation} from './campaign.js?v=3.7.3';
-export const VERSION = '3.7.3';
+import {advanceExpedition,startArchive} from './expedition.js?v=3.8.0';
+import {DECK,newRun,setupOperation,advanceOperation,updateSupport,disruptOperation} from './campaign.js?v=3.8.0';
+export const VERSION = '3.8.0';
 export const DIFFICULTIES = [
   {id:'easy',name:'Easy',fireRate:1,projectileSpeed:1,lockTime:1,openingTime:1,escapeTime:90,nodeHP:22,plateHP:22},
   {id:'normal',name:'Normal',fireRate:1.26,projectileSpeed:1.15,lockTime:.88,openingTime:.95,escapeTime:82,nodeHP:30,plateHP:28},
@@ -14,7 +14,7 @@ const CORE_APPROACH=[10,42,76];
 const SURFACE_TIMES=[[3,22,40,55,71],[1,16,34,54,69],[8,30,52,74,92],[],[3,24]];
 const SURFACE_DRIFT=.045;
 export const SWEEP_RANGE={x:.75,z:.48};
-export const EFFECT_TIME = {form:12, scan:6, alert:8, stars:8, chain:2.35};
+export const EFFECT_TIME = {form:12, scan:5, alert:8, stars:8, chain:2.35};
 export const SECTORS = [
   {id:'vesper-ring', boss:true, name:'紫環の外縁', en:'VESPER RING', type:'迎撃', goal:'金色の隊長機を先に落とすと、僚機が連鎖爆発。敵編隊を突破して旗艦ヴェスパーへ。', color:'#9c97ff'},
   {id:'cinder-forge', name:'熔星の鋳造炉', en:'CINDER FORGE', type:'施設攻略', goal:'隔壁の切れ目を抜けて炉心3基を停止。左右の冷却弁を撃てば、装甲をこじ開けられる。', color:'#ffa369'},
@@ -107,7 +107,7 @@ export class Flight {
     const amount=this.charge;this.cancelCharge();if(amount<.22||this.state!=='flying')return;
     const grade=amount>=1.65?3:amount>=.85?2:1;
     this.shots.push({x:this.p.x,z:this.p.z+.045,vx:0,vz:1.85,kind:'charge',grade,damage:[0,4,9,18][grade],
-      seen:new Set(),life:1.2});
+      group:{kills:0},seen:new Set(),life:1.2});
     this.chargeGlow=grade*.085;this.event(grade===3?'chargeFull':'chargeFire');
   }
   chip(id){
@@ -143,7 +143,8 @@ export class Flight {
       }
       this.event('jam');
     }
-    for(const e of [...this.enemies])if(!e.dead&&!e.battery)this.hit(e,6);
+    const group={kills:0};
+    for(const e of [...this.enemies])if(!e.dead&&!e.battery)this.hit(e,6,false,false,null,group);
     this.energy=0;if(this.p.inv<.7){this.p.inv=this.p.invSpan=.7;}return true;
   }
   chargeBurst(amount){
@@ -224,7 +225,7 @@ export class Flight {
         break;
     }
   }
-  destroyPlate(e,amount,charged){
+  destroyPlate(e,amount,charged,group){
     if((e.nodes&&e.nodeIndex<e.nodes.length)||!e.open||e.focus<.5&&!charged){
       if(this.t>(e.lastDeflect??-1)+.23){this.emit(e.x,e.z-.03,'#a6c5df',3);e.lastDeflect=this.t;this.event('deflect');}
       return false;
@@ -243,7 +244,7 @@ export class Flight {
       for(const b of this.hostile)this.emit(b.x,b.z,'#ffdd92',2);
       this.hostile=[];
       for(const other of this.enemies)if(!other.dead&&!other.battery&&Math.abs(other.z-e.z)<.58)
-        this.pendingHits.push({target:other,when:this.t+.06+Math.abs(other.x-e.x)*.20,damage:5});
+        this.pendingHits.push({target:other,when:this.t+.06+Math.abs(other.x-e.x)*.20,damage:5,group});
     }
     this.emit(e.x,e.z,'#ffe09b',24);this.blasts.push({x:e.x,z:e.z,age:0,large:true});
     if(e.plates>0){
@@ -313,10 +314,10 @@ export class Flight {
     return targets.filter(Boolean);
   }
   shootSweep(){
-    const targets=this.sweepTargets();
+    const targets=this.sweepTargets(),group={kills:0};
     for(const e of targets){
       this.links.push({x:this.p.x,z:this.p.z,toX:this.targetX(e),toZ:e.z,at:this.t});
-      this.hit(e,1.55+.22*this.gear.power+.11*(this.ranks[this.arm]-1));
+      this.hit(e,1.55+.22*this.gear.power+.11*(this.ranks[this.arm]-1),false,false,null,group);
     }
     if(targets.length)this.lastSweep={at:this.t,count:targets.length,rear:targets.some(e=>e.z<this.p.z)};
     this.fire=targets.length?.36:.10;
@@ -324,10 +325,10 @@ export class Flight {
   }
   shoot(){
     if(this.transformed){this.shootSweep();return;}
-    const volley=new Set();
+    const volley=new Set(),group={kills:0};
     const {x,z}=this.p,g=this.gear,rank=this.ranks[this.arm],damage=1+g.power*.27+(rank-1)*.11;
     const add=(ox,angle,kind,power=damage)=>this.shots.push({x:x+ox,z:z+.036,vx:angle,vz:kind==='lance'?1.65:1.17,
-      kind,damage:power,volley,seen:new Set(),life:1.55});
+      kind,damage:power,volley,group,seen:new Set(),life:1.55});
     if(this.arm==='fan'){const n=2+rank;for(let i=0;i<n;i++)add(0,(i/(n-1)-.5)*(.55+.13*rank),'fan');this.fire=.285;}
     else if(this.arm==='lance'){(rank>=3?[-.05,.05]:[0]).forEach(a=>add(a,0,'lance',damage*1.20));this.fire=.275-(rank-1)*.009;}
     else{const n=2+Math.floor(rank/2);for(let i=0;i<n;i++){let a=(i/(n-1)-.5)*.12;add(a,a*3,'seek',damage*.78);}this.fire=.32;}
@@ -349,11 +350,12 @@ export class Flight {
     this.ground.push(...this.surfaceLayout());
     this.surfaceWave++;
   }
-  bombHit(g){
+  bombHit(g,group={kills:0}){
     if(g.hp<=0)return;
     g.hp--;g.flash=.20;this.emit(g.x,g.z,'#ffc97e',5);
     if(g.hp){this.event('hit');return;}
     this.blasts.push({x:g.x,z:g.z,age:0,large:true});this.event('down');this.score+=g.kind==='fuel'?170:260;
+    this.creditGroup(group);
     if(g.kind==='radar'){
       if(!g.sent){
         this.formEnd=this.t+EFFECT_TIME.form;this.event('transform');
@@ -364,7 +366,7 @@ export class Flight {
     }
     if(g.kind==='fuel'){
       this.popup('燃料庫に命中　周囲に誘爆',1.8);
-      for(const other of this.ground)if(other.hp>0&&near(g,other,.34,.17)){other.hp=1;this.bombHit(other);}
+      for(const other of this.ground)if(other.hp>0&&near(g,other,.34,.17)){other.hp=1;this.bombHit(other,group);}
       this.hostile=this.hostile.filter(b=>!near(g,b,.35,.20));
     }
   }
@@ -439,7 +441,14 @@ export class Flight {
     a.hp=Math.max(0,a.hp-damage);this.emit(a.x,a.z,'#ffae82',14);this.event('arkDamage');
     if(a.hp<=0){this.ark=null;this.arkLost=true;this.blasts.push({x:a.x,z:a.z,age:0,large:true});this.event('break');this.transmit('作戦管制','ミラの信号消失。自機は出口まで離脱せよ。',5);}
   }
-  hit(e,amount,chain=false,charged=false,impactX=null){
+  creditGroup(group){
+    const count=++group.kills;
+    if(count<2)return;
+    this.score+=200;
+    this.multiKill={count,points:200*(count-1),until:this.t+1.7};
+    if(count===2)this.event('multiKill');
+  }
+  hit(e,amount,chain=false,charged=false,impactX=null,group={kills:0}){
     if(e.dead||this.state!=='flying')return;
     if(e.kind==='bossNode'&&!this.nodeOpen(e))return;
     const train=e.kind==='engine'?this.rail:null;
@@ -463,9 +472,9 @@ export class Flight {
       this.popup('第1放熱口破壊　次の斉射後、反対側を狙え',3);
     }
     if(e.kind==='commander'&&this.deck?.escorts.some(w=>!w.dead))amount*=charged?.85:.42;
-    if(e.battery){if(!this.destroyPlate(e,amount,charged))return;}
+    if(e.battery){if(!this.destroyPlate(e,amount,charged,group))return;}
     else{e.hp-=amount;e.flash=.1;if(e.hp>0)return;}
-    e.dead=true;this.kills++;this.streak++;this.bestCombo=Math.max(this.bestCombo,this.streak);this.comboTime=EFFECT_TIME.chain;
+    e.dead=true;this.creditGroup(group);this.kills++;this.streak++;this.bestCombo=Math.max(this.bestCombo,this.streak);this.comboTime=EFFECT_TIME.chain;
     this.score+=Math.round(({boss:3000,core:1200,mine:150,gun:240,hunter:180}[e.kind]||100)*(1+.15*Math.min(15,this.streak-1)));
     this.emit(e.x,e.z,e.kind==='mine'?'#ffc86e':'#ff987e',e.kind==='boss'?50:12);
     if(e.kind==='engine'&&this.rail?.phase==='coupling')this.event('railBreak');
@@ -474,7 +483,7 @@ export class Flight {
     if(e.kind==='deckFlak'||e.kind==='tideFlak'){this.popup((e.x<0?'左':'右')+'砲座停止　この方向からの斉射を解除',2);this.chargeBurst(10);}
     if(e.leader){
       const wing=this.enemies.filter(other=>other.command===e&&!other.dead);
-      for(const [i,other] of wing.entries())this.pendingHits.push({target:other,when:this.t+.10+i*.13,damage:12});
+      for(const [i,other] of wing.entries())this.pendingHits.push({target:other,when:this.t+.10+i*.13,damage:12,group});
       if(wing.length){this.chargeBurst(wing.length*4);this.popup('指揮機撃破　'+wing.length+'機が連鎖爆発',2);this.event('commandBreak');}
     }
     if(e.kind==='bossNode'){
@@ -507,7 +516,7 @@ export class Flight {
     }else if(this.kills%5===1||e.kind==='gun')this.capsule(e.x,e.z);
     if(e.kind==='mine'){
       for(const other of this.enemies)if(!other.dead && other!==e && near(e,other,.42,.20))
-        this.pendingHits.push({target:other,when:this.t+.072,damage:other.kind==='boss'?2:4});
+        this.pendingHits.push({target:other,when:this.t+.072,damage:other.kind==='boss'?2:4,group});
       this.hostile=this.hostile.filter(b=>!near(e,b,.41,.20));
       if(!chain){this.chargeBurst(6);this.popup('機雷誘爆',1.3);}
     }
@@ -572,7 +581,7 @@ export class Flight {
     if(wasTransformed&&!this.transformed){this.popup('通常形態に復帰',1.5);this.event('revert');}
     if(this.links.length)this.links=this.links.filter(link=>this.t-link.at<.18);
     const due=this.pendingHits.filter(h=>h.when<=this.t);this.pendingHits=this.pendingHits.filter(h=>h.when>this.t);
-    for(const h of due)this.hit(h.target,h.damage,true);
+    for(const h of due)this.hit(h.target,h.damage,true,false,null,h.group);
     for(const b of this.blasts)b.age+=dt;this.blasts=this.blasts.filter(b=>b.age<.38);
     this.noticeTime-=dt;this.cool=Math.max(0,this.cool-dt);this.burstFx=Math.max(0,this.burstFx-dt);this.counterFx=Math.max(0,this.counterFx-dt);
     this.fire-=dt;this.missile-=dt;this.chargeGlow=Math.max(0,this.chargeGlow-dt);
@@ -634,7 +643,7 @@ export class Flight {
           const main=b.kind==='fan'||b.kind==='lance'||b.kind==='seek';
           const overlap=main&&b.volley?.has(e.id);
           if(main)b.volley?.add(e.id);
-          this.hit(e,b.damage*(overlap?.4:1),false,(b.grade||0)>=2,b.x);
+          this.hit(e,b.damage*(overlap?.4:1),false,(b.grade||0)>=2,b.x,b.group??={kills:0});
           if(b.kind==='lance'?b.seen.size>=2+Math.floor(this.ranks.lance/2):b.kind!=='charge'){b.life=0;break;}
         }
       }

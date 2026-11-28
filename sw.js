@@ -1,4 +1,4 @@
-const BUILD='3.7.3';
+const BUILD='3.8.0';
 const base=new URL('./',self.registration.scope);
 const prefix='sikumi-flight:'+base.pathname+':';
 const cacheName=prefix+BUILD;

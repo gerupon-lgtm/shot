@@ -1,6 +1,6 @@
-import {MUSIC,OPENING_MUSIC} from './music.js?v=3.7.3';
-import {instrumentBank} from './instruments.js?v=3.7.3';
-import {TRACK_FRAMES,TRACK_GAIN,CUE_GAIN,CUES} from './soundtrack.js?v=3.7.3';
+import {MUSIC,OPENING_MUSIC} from './music.js?v=3.8.0';
+import {instrumentBank} from './instruments.js?v=3.8.0';
+import {TRACK_FRAMES,TRACK_GAIN,CUE_GAIN,CUES} from './soundtrack.js?v=3.8.0';
 const CUE_GAP = .30;
 const VIEW_FILTER = { orbit: 12200, dive: 9700, flank: 13400, cockpit: 10800 };
 const hz = midi => 440 * 2 ** ((midi - 69) / 12);
@@ -164,7 +164,7 @@ export class SoundEngine {
 
   loadClip(key) {
     if(!this.clips.has(key)){
-      const url=new URL(key+'.mp3?v=3.7.3',this.soundtrackBase);
+      const url=new URL(key+'.mp3?v=3.8.0',this.soundtrackBase);
       const pending=fetch(url).then(response=>{
         if(!response.ok)throw new Error('Soundtrack HTTP '+response.status);
         return response.arrayBuffer();
@@ -537,6 +537,7 @@ export class SoundEngine {
       case 'burstReady': phrase([69,76,81],.06,.21,.16);break;
       case 'gate': phrase([63, 70, 77, 82], .082, .29, .19, 'sine'); break;
       case 'burst': hiss(.48, .57, 1800, 'lowpass'); tone(320, 32, .51, .42); tone(1550, 180, .31, .16, 'triangle'); break;
+      case 'multiKill':hiss(.095,.30,3350);tone(960,510,.10,.24,'triangle',.012);break;
       case 'commandBreak': tone(370,72,.28,.35,'sawtooth',0,-.28,1400);hiss(.16,.32,2100);break;
       case 'guard': tone(380,760,.22,.24,'triangle');tone(1140,1520,.19,.13,'sine',.10,.3);break;
       case 'arkDamage': tone(520,275,.20,.24,'square',0,.20,1050);break;

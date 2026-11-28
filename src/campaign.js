@@ -59,7 +59,8 @@ export function updateSupport(f,dt){
       a.shot=f.t+(a.joined?.22:.45);
       const sideTarget=f.enemies.filter(e=>!e.dead&&e.z>a.z).sort((x,y)=>Math.abs(y.x-f.p.x)-Math.abs(x.x-f.p.x))[0];
       const vx=a.joined?0:sideTarget?clamp((sideTarget.x-a.x)*1.35/Math.max(.15,sideTarget.z-a.z),-1.2,1.2):-.38*Math.sign(a.x);
-      for(const offset of [-.038,.038])f.shots.push({x:a.x+offset,z:a.z+.05,vx,vz:1.35,kind:'support',damage:a.joined?2.7:1,life:1.3,seen:new Set()});
+      const group={kills:0};
+      for(const offset of [-.038,.038])f.shots.push({x:a.x+offset,z:a.z+.05,vx,vz:1.35,kind:'support',damage:a.joined?2.7:1,life:1.3,group,seen:new Set()});
     }
   }else if(a&&a.arrived&&!a.departed){a.departed=true;f.transmit('援護機・ミラの操縦士','援護終了。ここで離れます。',3);}
   const p=f.pursuit;

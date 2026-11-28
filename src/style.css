@@ -393,3 +393,15 @@ body:not(.flying) .standby{border:0;border-radius:14px;background:#112a32d6;lett
   .flightInfo .entryCard b{font-size:14px}
   .flightInfo .entryCard span,.flightInfo .notice,.flightInfo #radioCall div>span{font-size:12px}
 }
+
+.brand b{font-style:normal;letter-spacing:.04em}
+.lh #combo.multiKill{
+  width:max-content;display:flex;align-items:baseline;gap:6px;padding:4px 7px;
+  color:#ffe3a4;background:#322a1fe8;border:1px solid #b98c4d;
+  border-left:3px solid #f9c477;border-radius:3px;font-size:12px;line-height:1.2
+}
+#comboPoints{color:#fff2cd;font:800 16px/1 var(--mono)}
+@media(prefers-reduced-motion:no-preference){
+  .combo.multiKill{animation:multiKillFlash .35s ease-out}
+}
+@keyframes multiKillFlash{0%{background:#624d29;transform:translateY(3px)}100%{transform:translateY(0)}}
