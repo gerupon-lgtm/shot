@@ -1,15 +1,15 @@
-import {Flight, VERSION, SECTORS, ARMS, VIEWS, UPGRADES, FLAGSHIP_APPROACH, ESCORT_TIME, EFFECT_TIME, DIFFICULTIES, difficultyFor} from './flight.js?v=3.11.2';
-import {scene,extraction,failureScene,project} from './render.js?v=3.11.2';
-import {dragTarget} from './geometry.js?v=3.11.2';
-import {SoundEngine} from './audio.js?v=3.11.2';
-import {TrainingFlight,LESSONS} from './training.js?v=3.11.2';
-import {makeDemo,flyDemo} from './attract.js?v=3.11.2';
-import {drawArchiveRibbon} from './spectacle.js?v=3.11.2';
-import {SIGILS, ARCHIVE_ROOMS, CROWN_APPROACH, archiveStoneIndex} from './expedition.js?v=3.11.2';
-import {OPERATIONS,TIDE_LENGTH,AID_SECONDS,DECK,TIDE,RAIL,nextLeg,phaseOf,operationOf} from './campaign.js?v=3.11.2';
-import {flightSnapshot,restoreFlight,putEntry} from './logbook.js?v=3.11.2';
-import {MUSIC} from './music.js?v=3.11.2';
-import {connectPwa} from './pwa.js?v=3.11.2';
+import {Flight, VERSION, SECTORS, ARMS, VIEWS, UPGRADES, FLAGSHIP_APPROACH, ESCORT_TIME, EFFECT_TIME, DIFFICULTIES, difficultyFor} from './flight.js?v=3.11.3';
+import {scene,extraction,failureScene,project} from './render.js?v=3.11.3';
+import {dragTarget} from './geometry.js?v=3.11.3';
+import {SoundEngine} from './audio.js?v=3.11.3';
+import {TrainingFlight,LESSONS} from './training.js?v=3.11.3';
+import {makeDemo,flyDemo} from './attract.js?v=3.11.3';
+import {drawArchiveRibbon} from './spectacle.js?v=3.11.3';
+import {SIGILS, ARCHIVE_ROOMS, CROWN_APPROACH, archiveStoneIndex} from './expedition.js?v=3.11.3';
+import {OPERATIONS,TIDE_LENGTH,AID_SECONDS,DECK,TIDE,RAIL,nextLeg,phaseOf,operationOf} from './campaign.js?v=3.11.3';
+import {flightSnapshot,restoreFlight,putEntry} from './logbook.js?v=3.11.3';
+import {MUSIC} from './music.js?v=3.11.3';
+import {connectPwa} from './pwa.js?v=3.11.3';
 const $=q=>document.getElementById(q);
 const RADIO_REVEAL_DELAY=.24;
 function setText(id,value){const el=$(id);if(el.textContent!==value)el.textContent=value;}
@@ -155,7 +155,6 @@ function syncSoundSwitch(){
   button.setAttribute('aria-pressed',String(!muted));
   setText('soundState',muted?'OFF':'ON');
   button.querySelector('.ico').innerHTML=symbol;
-  $('audio').querySelector('.ico').innerHTML=symbol;
 }
 function changeMute(value){
   muted=value;book.muted=value;remember();sound.setMuted(value);syncSoundSwitch();
@@ -500,7 +499,6 @@ for(const id of ['musicMix','effectMix'])$(id).addEventListener('input',()=>{
   musicVol=Number($('musicMix').value)/100;fxVol=Number($('effectMix').value)/100;
   sound.setMix(musicVol,fxVol);book.musicVol=musicVol;book.fxVol=fxVol;remember();drawSound();
 });
-$('audio').onclick=()=>showDialog('sound');
 $('dialog').addEventListener('close',()=>{if(!$('dialog').open){stopPreview();dialogPage='';applyPwaUpdate();}});
 $('practice').onclick=()=>showDialog('school');
 $('lessonMenu').onclick=()=>showDialog('school');
