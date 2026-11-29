@@ -1,4 +1,4 @@
-import {SWEEP_RANGE} from './flight.js?v=3.11.1';
+import {SWEEP_RANGE} from './flight.js?v=3.11.2';
 
 const TAU=Math.PI*2;
 const clamp=(n,lo,hi)=>Math.min(hi,Math.max(lo,n));
@@ -14,7 +14,63 @@ function circle(c,p,r,color,outline){
   c.beginPath();c.arc(p.x,p.y,r,0,TAU);if(color){c.fillStyle=color;c.fill();}
   if(outline){c.strokeStyle=outline;c.lineWidth=1.4;c.stroke();}
 }
-export function targetCallout(c,P,f,w,h){
+function overlap(x,y,width,height,box){
+  if(!box)return 0;
+  return Math.max(0,Math.min(x+width,box.right+5)-Math.max(x,box.left-5))*
+    Math.max(0,Math.min(y+height,box.bottom+5)-Math.max(y,box.top-5));
+}
+function calloutPosition(p,width,height,w,h,r,pilot,object,above=false,top=4){
+  const edge=4, minY=Math.min(top,h-height-edge);
+  const preferredX=p.x-width/2, preferredY=above?p.y-r-height:p.y+r;
+  const place=(x,y)=>({x:clamp(x,edge,w-width-edge),y:clamp(y,minY,h-height-edge)});
+  const first=place(preferredX,preferredY);
+  const anchor={left:p.x-r+2,right:p.x+r-2,top:p.y-r+2,bottom:p.y+r-2};
+  const obstruction=({x,y})=>overlap(x,y,width,height,pilot)*32+
+    overlap(x,y,width,height,anchor)*12+overlap(x,y,width,height,object)*3;
+  if(!obstruction(first))return first;
+  const xs=[preferredX,p.x-r-width-4,p.x+r+4,edge,w-width-edge];
+  const ys=[preferredY,p.y-r-height-4,p.y+r+4,minY,h-height-edge];
+  for(const box of [object,pilot]){
+    if(!box)continue;
+    xs.push(box.left-width-6,box.right+6);
+    ys.push(box.top-height-6,box.bottom+6);
+  }
+  let best=first,bestCost=Infinity;
+  for(const x of xs)for(const y of ys){
+    const candidate=place(x,y);
+    const distance=Math.hypot(candidate.x-first.x,candidate.y-first.y);
+    const cost=obstruction(candidate)+distance*.5;
+    if(cost<bestCost){best=candidate;bestCost=cost;}
+  }
+  return best;
+}
+function outlinedText(c,text,x,y,width){
+  c.strokeStyle='#07111af2';c.lineWidth=2.6;c.lineJoin='round';
+  c.strokeText(text,x,y,width);c.fillText(text,x,y,width);
+}
+function guideLine(c,p,x,y,width,height,radius,tone){
+  const join={x:clamp(p.x,x,x+width),y:clamp(p.y,y,y+height)};
+  const dx=join.x-p.x,dy=join.y-p.y,reach=Math.max(Math.abs(dx),Math.abs(dy));
+  if(reach>radius)stroke(c,[{x:p.x+dx*radius/reach,y:p.y+dy*radius/reach},join],tone+'a6',1);
+}
+export function fieldTag(c,p,w,h,text,tone,pilot,{object,width=74,radius=12,above=false,progress}={}){
+  if(w<24||h<29||p.x<-radius||p.x>w+radius||p.y<-radius||p.y>h+radius)return;
+  c.save();
+  c.font='bold 11px sans-serif';
+  width=Math.min(width,w-8,Math.max(progress==null?0:44,Math.ceil(c.measureText(text).width)+12));
+  const height=progress==null?17:21;
+  const {x,y}=calloutPosition(p,width,height,w,h,radius,pilot,object,above);
+  guideLine(c,p,x,y,width,height,Math.max(5,radius-4),tone);
+  c.fillStyle='#101c264d';c.fillRect(x,y,width,height);
+  c.fillStyle=tone;c.textAlign='center';c.textBaseline='alphabetic';
+  outlinedText(c,text,x+width/2,y+12,width-6);
+  if(progress!=null){
+    c.fillStyle='#35465192';c.fillRect(x+7,y+16,width-14,2);
+    c.fillStyle=tone;c.fillRect(x+7,y+16,(width-14)*clamp(progress,0,1),2);
+  }
+  c.restore();
+}
+export function targetCallout(c,P,f,w,h,pilot,hull){
   const b=f.boss;if(!b||b.dead||f.state!=='flying'||b.mode==='arrive')return;
   const e=b.nodes[b.nodeIndex]||b,opened=e===b?b.open:f.nodeOpen(e),q=P(e.x,e.z);
   const gutter=9,tx=clamp(q.x,gutter,w-gutter),ty=clamp(q.y,gutter,h-gutter);
@@ -23,20 +79,22 @@ export function targetCallout(c,P,f,w,h){
     !opened?'次の標的':(b.ringed?['① 外環を撃て','② 中環を撃て','③ 内環を撃て']:['① 副砲を撃て','② 副砲を撃て','③ 発電器を撃て'])[e.order];
   const breached=f.t<e.breachUntil,jammed=f.t<b.jammedUntil;
   const tone=breached||jammed?'#93ffe2':opened?'#ffda88':'#a9c4d3', rad=clamp(Math.min(w,h)*.042,12,22);
-  const boxW=105,boxH=34,x=clamp(tx<w*.5?tx+rad+12:tx-rad-12-boxW,4,w-boxW-4);
-  const y=clamp(ty+rad+10,Math.min(56,h*.19),h-boxH-6),join=x>tx?x:x+boxW;
+  const boxW=Math.min(105,w-8),boxH=34;
   c.save();c.lineWidth=1.8;c.strokeStyle=tone;
   for(const sx of [-1,1])for(const sy of [-1,1]){
     c.beginPath();c.moveTo(tx+sx*(rad-6),ty+sy*rad);c.lineTo(tx+sx*rad,ty+sy*rad);c.lineTo(tx+sx*rad,ty+sy*(rad-6));c.stroke();
   }
-  stroke(c,[{x:tx+(join>tx?rad:-rad),y:ty},{x:(tx+join)/2,y:ty},{x:join,y:y+7}],tone,1);
-  panel(c,[{x,y},{x:x+boxW-6,y},{x:x+boxW,y:y+6},{x:x+boxW,y:y+boxH},{x,y:y+boxH}],'#101c26ec',tone);
+  if(boxW<24||h<boxH+8){c.restore();return;}
+  const anchor={x:tx,y:ty};
+  const {x,y}=calloutPosition(anchor,boxW,boxH,w,h,rad+9,pilot,hull,false,Math.min(74,h*.27));
+  guideLine(c,anchor,x,y,boxW,boxH,rad,tone);
+  panel(c,[{x,y},{x:x+boxW-6,y},{x:x+boxW,y:y+6},{x:x+boxW,y:y+boxH},{x,y:y+boxH}],'#101c264d',tone+'a6');
   c.textAlign='left';c.textBaseline='alphabetic';c.fillStyle=tone;c.font='8px monospace';
-  c.fillText(e===b?'CORE  /  '+b.plates+' PLATES':'TARGET  0'+(e.order+1)+' / 03',x+6,y+10);
+  outlinedText(c,e===b?'CORE  /  '+b.plates+' PLATES':'TARGET  0'+(e.order+1)+' / 03',x+6,y+10,boxW-12);
   const salvo=b.salvoAt>f.t&&b.salvoAt-f.t<1.5&&(b.ringed||b.mode==='shield');
-  c.font='bold 11px sans-serif';c.fillText(jammed?'砲撃停止':salvo?(f.energy>=100?'斉射前　Burst':'斉射接近'):breached?'装甲破断・追撃':title,x+6,y+24);
+  c.font='bold 11px sans-serif';outlinedText(c,jammed?'砲撃停止':salvo?(f.energy>=100?'斉射前　Burst':'斉射接近'):breached?'装甲破断・追撃':title,x+6,y+24,boxW-12);
   const hp=e===b?(b.hp-(b.plates-1)*b.plateHP)/b.plateHP:e.hp/e.max;
-  c.fillStyle='#354651';c.fillRect(x+6,y+28,boxW-12,3);c.fillStyle=tone;c.fillRect(x+6,y+28,(boxW-12)*clamp(hp,0,1),3);c.restore();
+  c.fillStyle='#35465192';c.fillRect(x+6,y+28,boxW-12,3);c.fillStyle=tone;c.fillRect(x+6,y+28,(boxW-12)*clamp(hp,0,1),3);c.restore();
 }
 export function sweepDisplay(c,P,f,unit){
   const {x,z}=f.p,targets=f.sweepTargets();c.save();

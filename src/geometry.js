@@ -93,7 +93,7 @@ export class World {
   }
   model(x,z,y=AIR,measure=false){
     const model=Object.create(this);
-    if(measure)model.bounds={bottom:-Infinity};
+    if(measure)model.bounds={left:Infinity,right:-Infinity,top:Infinity,bottom:-Infinity};
     if(this.view==='cockpit'&&(!this.old||this.blend>=1))return model;
     const frame=v=>modelFrame(v,x,z,y,this.w,this.h,this.pilot);
     const to=frame(this.view);
@@ -179,7 +179,11 @@ export class World {
         for(const p of screen){area+=prev.x*p.y-prev.y*p.x;prev=p;}
         if(this.view==='flank'?area>=0:area<=0)continue;
       }
-      if(this.bounds)this.bounds.bottom=Math.max(this.bounds.bottom,maxY);
+      if(this.bounds){
+        const box=this.bounds;
+        box.left=Math.min(box.left,minX);box.right=Math.max(box.right,maxX);
+        box.top=Math.min(box.top,minY);box.bottom=Math.max(box.bottom,maxY);
+      }
       let paint=fill;
       if(lit&&(maxX-minX)*(maxY-minY)>120){
         const c=this.c,gradient=c.createLinearGradient(minX,minY,maxX,minY+(maxY-minY)*.84);

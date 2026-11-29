@@ -1,5 +1,5 @@
-import {drawVista} from './art.js?v=3.11.1';
-import {AIR,SKYLINE,DROP,EYE_OFFSET,focalLength,modelUnit,chaseZoom,projectPoint} from './geometry.js?v=3.11.1';
+import {drawVista} from './art.js?v=3.11.2';
+import {AIR,SKYLINE,DROP,EYE_OFFSET,focalLength,modelUnit,chaseZoom,projectPoint} from './geometry.js?v=3.11.2';
 
 // Dark bedrock, sunlit ridges, mineral veins, distant haze.
 const worlds=[

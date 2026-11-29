@@ -2,8 +2,8 @@
 <html lang="ja" data-worker="./sw.js">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#090d14">
-<link rel="manifest" href="./manifest.webmanifest?v=3.11.1">
-<link rel="apple-touch-icon" href="./icons/flight-192.png?v=3.11.1">
+<link rel="manifest" href="./manifest.webmanifest?v=3.11.2">
+<link rel="apple-touch-icon" href="./icons/flight-192.png?v=3.11.2">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>弾幕駆動｜SIKUMI LAB</title>
 <meta name="description" content="4つの視点で同じ宙域へ。オリジナル音楽とともに飛ぶアーケードシューティング。">
@@ -33,7 +33,7 @@ footer .foothelp{color:var(--muted);background:none;border:0;min-height:32px}
 .entryCard,.hitLabel{pointer-events:none;position:absolute;z-index:3;left:50%;transform:translateX(-50%);text-align:center}
 .entryCard{top:23%;width:max-content;max-width:94%;padding:8px 18px;background:linear-gradient(90deg,transparent,#0a1929ef 12%,#0a1929ef 88%,transparent);color:#f2fbff}
 .entryCard small,.entryCard b,.entryCard span{display:block}.entryCard small{font:700 10px monospace;letter-spacing:.17em;color:#88eddf}.entryCard b{font-size:clamp(21px,3vw,36px);letter-spacing:.12em}.entryCard span{font-size:12px;color:#c8dfe5}
-.hitLabel{top:18%;background:#49242c;color:#ffe2d1;border-left:3px solid #ff977d;padding:5px 12px;font-size:13px;font-weight:700;white-space:nowrap}
+.hitLabel{top:18%;background:#49242c73;text-shadow:0 1px 3px #07111a;color:#ffe2d1;border-left:3px solid #ff977d;padding:5px 12px;font-size:13px;font-weight:700;white-space:nowrap}
 .battlebar .controlFace{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;line-height:1.18;min-height:42px;padding:3px 5px;touch-action:none}
 .controlFace small{font-size:10px;white-space:nowrap}.controlFace b{font-size:13px;white-space:nowrap}.battlebar .controlFace kbd{font-size:9px;padding:0 3px}.battlebar .controlFace:disabled{color:#a7b9c1;border-color:#34414d;background:#17212a;opacity:.78}
 .battlebar #activate{min-width:104px}.battlebar #activate.ready{color:#352213;background:#f5c77d;border:1px solid #ffe5a4}
@@ -126,8 +126,8 @@ footer .foothelp{color:var(--muted);background:none;border:0;min-height:32px}
 .gearStrip .capped::after{content:"";position:absolute;right:-1px;bottom:-1px;width:8px;height:9px;background:#31373c url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 11'%3E%3Cpath d='M3 5V3a2 2 0 0 1 4 0v2' fill='none' stroke='%23dde1e4' stroke-width='1.3'/%3E%3Crect x='1' y='5' width='8' height='5' rx='1' fill='%23dde1e4'/%3E%3C/svg%3E") center/contain no-repeat}
 .gearStrip svg,.gearCue svg,.gearLegend svg,#equipIcon svg,#formDetail svg{display:block;width:100%;height:100%;stroke-linejoin:round;stroke-linecap:round}
 .gearStrip svg{width:16px;height:16px}.gearLegend{display:flex;gap:10px;flex-wrap:wrap}.gearLegend span{display:flex;align-items:center;gap:3px}.gearLegend svg{width:23px;height:23px;color:#ffd590}
-.gearCue{position:absolute;z-index:2;pointer-events:none;white-space:nowrap;display:flex;align-items:center;gap:4px;transform:translate(19px,-115%);background:#181e22eb;color:#ffdc90;border-left:2px solid currentColor;border-radius:2px;padding:2px 5px;font:650 11px/1.1 var(--body)}
-.gearCue.left{transform:translate(calc(-100% - 19px),-115%)}.gearCue.installed{color:#adffe1}.gearCue.capped{color:#d1c8ad}#cueIcon{width:20px;height:20px}
+.gearCue{position:absolute;z-index:2;pointer-events:none;white-space:nowrap;display:flex;align-items:center;gap:4px;transform:translate(var(--gear-gap,24px),-115%);background:#181e2266;text-shadow:0 1px 3px #07111a;color:#ffdc90;border-left:2px solid currentColor;border-radius:2px;padding:2px 5px;font:650 11px/1.1 var(--body)}
+.gearCue.left{transform:translate(calc(-100% - var(--gear-gap,24px)),-115%)}.gearCue.installed{color:#adffe1}.gearCue.capped{color:#d1c8ad}#cueIcon{width:20px;height:20px}
 #formDetail{display:flex;align-items:center;gap:4px;width:max-content;max-width:150px;background:#102526e8;color:#adf9dd;padding:1px 5px;border-left:2px solid #8beacb;font:600 10px var(--body);letter-spacing:0}#formDetail span{width:21px;height:19px}
 .flying .battlebar #activate{position:absolute;z-index:3;top:54%;right:8px;transform:translateY(-50%);margin:0;display:grid;justify-items:center;align-content:center;align-items:center;width:78px;min-height:68px;border-radius:11px 3px 11px 3px;gap:2px;padding:5px;touch-action:none}
 .flying .battlebar #activate:disabled{visibility:hidden;pointer-events:none}.flying .battlebar #activate.ready{color:#ffe2a2;border:1.5px solid #efbb67;background:#3a2d20f0;box-shadow:0 2px 7px #0007,inset -3px 0 #eaba70}
@@ -223,7 +223,7 @@ body:not(.flying) .archiveHeading{justify-content:center}
   .flying #inscription{width:130px;margin:0 auto}
 }
 .flying #archiveHud:not([hidden])~.hitLabel{top:38%}
-.flying .gearCue.capped,.flying #activate.capped{color:#abb2b7;background:#282e33;border-color:#727b82}
+.flying .gearCue.capped{color:#c6d2d6;background:#282e3366;border-color:#727b82}.flying #activate.capped{color:#abb2b7;background:#282e33;border-color:#727b82}
 #setup .deckRoute .lap{flex:none;white-space:nowrap;padding:4px 8px;min-height:36px}
 @media(max-width:760px), (orientation:portrait) and (max-width:1024px){
   body:not(.flying) main{padding:5px 7px 2px;gap:5px}
@@ -482,7 +482,7 @@ body:not(.flying) .archiveHeading{justify-content:center}
 </head>
 <body>
 <header class="top"><div class="top-in">
-  <a class="brand" href="#deck" aria-label="弾幕駆動 フライトデッキ"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span><b>弾幕駆動</b><small class="buildTag">v3.11.1</small></a>
+  <a class="brand" href="#deck" aria-label="弾幕駆動 フライトデッキ"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span><b>弾幕駆動</b><small class="buildTag">v3.11.2</small></a>
   <nav aria-label="メインメニュー">
     <button class="nav on" data-open="deck"><span class="ico" data-icon="deck"></span>フライトデッキ</button>
     <button class="nav" data-open="hangar"><span class="ico" data-icon="gear"></span>格納庫</button>
@@ -552,7 +552,7 @@ body:not(.flying) .archiveHeading{justify-content:center}
       <button id="activate" class="controlFace equipTrigger"><span class="attackFrame" aria-hidden="true"></span><span id="equipIcon" class="attackIcon" aria-hidden="true"></span><span id="equipFace" class="attackCopy">装備</span></button>
     </div>
   </section>
-  <footer><span><i class="foot-dot"></i>SIKUMI LAB <b>v3.11.1</b></span><button id="installGame" class="foothelp">ホーム画面に追加</button><button class="foothelp" data-open="guide"><span class="ico" data-icon="keyboard"></span>操作ガイド</button></footer>
+  <footer><span><i class="foot-dot"></i>SIKUMI LAB <b>v3.11.2</b></span><button id="installGame" class="foothelp">ホーム画面に追加</button><button class="foothelp" data-open="guide"><span class="ico" data-icon="keyboard"></span>操作ガイド</button></footer>
 </main>
 <dialog id="dialog"><div class="dialogtop"><div><span class="tag" id="modalTag"></span><h2 id="modalTitle"></h2></div><button id="close" class="close" aria-label="閉じる">×</button></div><div id="modalBody"></div>
 <section id="audioControls" hidden>
@@ -1017,7 +1017,7 @@ class World {
   }
   model(x,z,y=AIR,measure=false){
     const model=Object.create(this);
-    if(measure)model.bounds={bottom:-Infinity};
+    if(measure)model.bounds={left:Infinity,right:-Infinity,top:Infinity,bottom:-Infinity};
     if(this.view==='cockpit'&&(!this.old||this.blend>=1))return model;
     const frame=v=>modelFrame(v,x,z,y,this.w,this.h,this.pilot);
     const to=frame(this.view);
@@ -1103,7 +1103,11 @@ class World {
         for(const p of screen){area+=prev.x*p.y-prev.y*p.x;prev=p;}
         if(this.view==='flank'?area>=0:area<=0)continue;
       }
-      if(this.bounds)this.bounds.bottom=Math.max(this.bounds.bottom,maxY);
+      if(this.bounds){
+        const box=this.bounds;
+        box.left=Math.min(box.left,minX);box.right=Math.max(box.right,maxX);
+        box.top=Math.min(box.top,minY);box.bottom=Math.max(box.bottom,maxY);
+      }
       let paint=fill;
       if(lit&&(maxX-minX)*(maxY-minY)>120){
         const c=this.c,gradient=c.createLinearGradient(minX,minY,maxX,minY+(maxY-minY)*.84);
@@ -2719,7 +2723,7 @@ return {SIGILS,GATE_LANES,CROWN_APPROACH,ARCHIVE_ROOMS,startArchive,archiveStone
 const flightModule=(()=>{
 const {advanceExpedition,startArchive}=expeditionModule;
 const {DECK,newRun,setupOperation,advanceOperation,updateSupport,disruptOperation}=campaignModule;
-const VERSION = '3.11.1';
+const VERSION = '3.11.2';
 const DIFFICULTIES = [
   {id:'easy',name:'Easy',fireRate:1,projectileSpeed:1,lockTime:1,openingTime:1,escapeTime:90,nodeHP:22,plateHP:22},
   {id:'normal',name:'Normal',fireRate:1.26,projectileSpeed:1.15,lockTime:.88,openingTime:.95,escapeTime:82,nodeHP:30,plateHP:28},
@@ -3595,7 +3599,63 @@ function circle(c,p,r,color,outline){
   c.beginPath();c.arc(p.x,p.y,r,0,TAU);if(color){c.fillStyle=color;c.fill();}
   if(outline){c.strokeStyle=outline;c.lineWidth=1.4;c.stroke();}
 }
-function targetCallout(c,P,f,w,h){
+function overlap(x,y,width,height,box){
+  if(!box)return 0;
+  return Math.max(0,Math.min(x+width,box.right+5)-Math.max(x,box.left-5))*
+    Math.max(0,Math.min(y+height,box.bottom+5)-Math.max(y,box.top-5));
+}
+function calloutPosition(p,width,height,w,h,r,pilot,object,above=false,top=4){
+  const edge=4, minY=Math.min(top,h-height-edge);
+  const preferredX=p.x-width/2, preferredY=above?p.y-r-height:p.y+r;
+  const place=(x,y)=>({x:clamp(x,edge,w-width-edge),y:clamp(y,minY,h-height-edge)});
+  const first=place(preferredX,preferredY);
+  const anchor={left:p.x-r+2,right:p.x+r-2,top:p.y-r+2,bottom:p.y+r-2};
+  const obstruction=({x,y})=>overlap(x,y,width,height,pilot)*32+
+    overlap(x,y,width,height,anchor)*12+overlap(x,y,width,height,object)*3;
+  if(!obstruction(first))return first;
+  const xs=[preferredX,p.x-r-width-4,p.x+r+4,edge,w-width-edge];
+  const ys=[preferredY,p.y-r-height-4,p.y+r+4,minY,h-height-edge];
+  for(const box of [object,pilot]){
+    if(!box)continue;
+    xs.push(box.left-width-6,box.right+6);
+    ys.push(box.top-height-6,box.bottom+6);
+  }
+  let best=first,bestCost=Infinity;
+  for(const x of xs)for(const y of ys){
+    const candidate=place(x,y);
+    const distance=Math.hypot(candidate.x-first.x,candidate.y-first.y);
+    const cost=obstruction(candidate)+distance*.5;
+    if(cost<bestCost){best=candidate;bestCost=cost;}
+  }
+  return best;
+}
+function outlinedText(c,text,x,y,width){
+  c.strokeStyle='#07111af2';c.lineWidth=2.6;c.lineJoin='round';
+  c.strokeText(text,x,y,width);c.fillText(text,x,y,width);
+}
+function guideLine(c,p,x,y,width,height,radius,tone){
+  const join={x:clamp(p.x,x,x+width),y:clamp(p.y,y,y+height)};
+  const dx=join.x-p.x,dy=join.y-p.y,reach=Math.max(Math.abs(dx),Math.abs(dy));
+  if(reach>radius)stroke(c,[{x:p.x+dx*radius/reach,y:p.y+dy*radius/reach},join],tone+'a6',1);
+}
+function fieldTag(c,p,w,h,text,tone,pilot,{object,width=74,radius=12,above=false,progress}={}){
+  if(w<24||h<29||p.x<-radius||p.x>w+radius||p.y<-radius||p.y>h+radius)return;
+  c.save();
+  c.font='bold 11px sans-serif';
+  width=Math.min(width,w-8,Math.max(progress==null?0:44,Math.ceil(c.measureText(text).width)+12));
+  const height=progress==null?17:21;
+  const {x,y}=calloutPosition(p,width,height,w,h,radius,pilot,object,above);
+  guideLine(c,p,x,y,width,height,Math.max(5,radius-4),tone);
+  c.fillStyle='#101c264d';c.fillRect(x,y,width,height);
+  c.fillStyle=tone;c.textAlign='center';c.textBaseline='alphabetic';
+  outlinedText(c,text,x+width/2,y+12,width-6);
+  if(progress!=null){
+    c.fillStyle='#35465192';c.fillRect(x+7,y+16,width-14,2);
+    c.fillStyle=tone;c.fillRect(x+7,y+16,(width-14)*clamp(progress,0,1),2);
+  }
+  c.restore();
+}
+function targetCallout(c,P,f,w,h,pilot,hull){
   const b=f.boss;if(!b||b.dead||f.state!=='flying'||b.mode==='arrive')return;
   const e=b.nodes[b.nodeIndex]||b,opened=e===b?b.open:f.nodeOpen(e),q=P(e.x,e.z);
   const gutter=9,tx=clamp(q.x,gutter,w-gutter),ty=clamp(q.y,gutter,h-gutter);
@@ -3604,20 +3664,22 @@ function targetCallout(c,P,f,w,h){
     !opened?'次の標的':(b.ringed?['① 外環を撃て','② 中環を撃て','③ 内環を撃て']:['① 副砲を撃て','② 副砲を撃て','③ 発電器を撃て'])[e.order];
   const breached=f.t<e.breachUntil,jammed=f.t<b.jammedUntil;
   const tone=breached||jammed?'#93ffe2':opened?'#ffda88':'#a9c4d3', rad=clamp(Math.min(w,h)*.042,12,22);
-  const boxW=105,boxH=34,x=clamp(tx<w*.5?tx+rad+12:tx-rad-12-boxW,4,w-boxW-4);
-  const y=clamp(ty+rad+10,Math.min(56,h*.19),h-boxH-6),join=x>tx?x:x+boxW;
+  const boxW=Math.min(105,w-8),boxH=34;
   c.save();c.lineWidth=1.8;c.strokeStyle=tone;
   for(const sx of [-1,1])for(const sy of [-1,1]){
     c.beginPath();c.moveTo(tx+sx*(rad-6),ty+sy*rad);c.lineTo(tx+sx*rad,ty+sy*rad);c.lineTo(tx+sx*rad,ty+sy*(rad-6));c.stroke();
   }
-  stroke(c,[{x:tx+(join>tx?rad:-rad),y:ty},{x:(tx+join)/2,y:ty},{x:join,y:y+7}],tone,1);
-  panel(c,[{x,y},{x:x+boxW-6,y},{x:x+boxW,y:y+6},{x:x+boxW,y:y+boxH},{x,y:y+boxH}],'#101c26ec',tone);
+  if(boxW<24||h<boxH+8){c.restore();return;}
+  const anchor={x:tx,y:ty};
+  const {x,y}=calloutPosition(anchor,boxW,boxH,w,h,rad+9,pilot,hull,false,Math.min(74,h*.27));
+  guideLine(c,anchor,x,y,boxW,boxH,rad,tone);
+  panel(c,[{x,y},{x:x+boxW-6,y},{x:x+boxW,y:y+6},{x:x+boxW,y:y+boxH},{x,y:y+boxH}],'#101c264d',tone+'a6');
   c.textAlign='left';c.textBaseline='alphabetic';c.fillStyle=tone;c.font='8px monospace';
-  c.fillText(e===b?'CORE  /  '+b.plates+' PLATES':'TARGET  0'+(e.order+1)+' / 03',x+6,y+10);
+  outlinedText(c,e===b?'CORE  /  '+b.plates+' PLATES':'TARGET  0'+(e.order+1)+' / 03',x+6,y+10,boxW-12);
   const salvo=b.salvoAt>f.t&&b.salvoAt-f.t<1.5&&(b.ringed||b.mode==='shield');
-  c.font='bold 11px sans-serif';c.fillText(jammed?'砲撃停止':salvo?(f.energy>=100?'斉射前　Burst':'斉射接近'):breached?'装甲破断・追撃':title,x+6,y+24);
+  c.font='bold 11px sans-serif';outlinedText(c,jammed?'砲撃停止':salvo?(f.energy>=100?'斉射前　Burst':'斉射接近'):breached?'装甲破断・追撃':title,x+6,y+24,boxW-12);
   const hp=e===b?(b.hp-(b.plates-1)*b.plateHP)/b.plateHP:e.hp/e.max;
-  c.fillStyle='#354651';c.fillRect(x+6,y+28,boxW-12,3);c.fillStyle=tone;c.fillRect(x+6,y+28,(boxW-12)*clamp(hp,0,1),3);c.restore();
+  c.fillStyle='#35465192';c.fillRect(x+6,y+28,boxW-12,3);c.fillStyle=tone;c.fillRect(x+6,y+28,(boxW-12)*clamp(hp,0,1),3);c.restore();
 }
 function sweepDisplay(c,P,f,unit){
   const {x,z}=f.p,targets=f.sweepTargets();c.save();
@@ -3690,7 +3752,7 @@ function cockpitGlass(c,w,h,f){
   c.restore();
 }
 
-return {targetCallout,sweepDisplay,cockpitGlass};
+return {fieldTag,targetCallout,sweepDisplay,cockpitGlass};
 })();
 const spectacleModule=(()=>{
 const {GATE_LANES,SIGILS,ARCHIVE_ROOMS,archiveStoneIndex}=expeditionModule;
@@ -3734,7 +3796,7 @@ function archiveScene(c,P,f,w,h){
       for(const sign of [-1,1]){
         face(c,[pt(sign*.24,-.024),pt(sign*.24,.056),pt(sign*.196,.095),pt(sign*.177,.05),pt(sign*.196,-.03)],'#27434f',color);
       }
-      c.beginPath();c.arc(p.x,p.y,r,0,tau);c.fillStyle='#111b2be8';c.fill();c.strokeStyle=color;c.lineWidth=1.6;c.stroke();
+      c.beginPath();c.arc(p.x,p.y,r,0,tau);c.fillStyle='#111b2b66';c.fill();c.strokeStyle=color;c.lineWidth=1.6;c.stroke();
       sigil(c,mark,p.x,p.y,r*.80,color);
       c.font='bold 10px sans-serif';c.textAlign='center';c.fillStyle=color;c.fillText(SIGILS[mark],p.x,p.y+r+11);
     }
@@ -4256,10 +4318,10 @@ return {bulkhead,installation,mothership,batteryModel,weakPoint,aircraft,sweepWi
 const renderModule=(()=>{
 const {drawVista, drawHero}=artModule;
 const {ARMS,SECTORS,EFFECT_TIME,ESCORT_TIME,WALL_HALF_DEPTH}=flightModule;
-const {targetCallout,sweepDisplay,cockpitGlass}=avionicsModule;
+const {targetCallout,fieldTag,sweepDisplay,cockpitGlass}=avionicsModule;
 const {archiveScene}=spectacleModule;
 const {landscape}=landscapeModule;
-const {AIR,World,projectPoint}=geometryModule;
+const {AIR,World,projectPoint,modelUnit}=geometryModule;
 const {bulkhead,installation,mothership,batteryModel,weakPoint,aircraft,sweepWings,ordnance,ruins,gatePosts,relayModel,railwayCar,deckBattery,operationLandscape}=modelsModule;
 const TAU=Math.PI*2;
 function path(c,pts,col,stroke){
@@ -4361,7 +4423,7 @@ function sprite(c,x,y,size,angle,kind,t,flash=false,open=false){
   }
   c.restore();
 }
-function surface(c,f,P,unit,world,labels){
+function surface(c,f,P,unit,world,labels,pilot){
   const ahead=f.nextSurfaceTime-f.t;
   if(!f.lesson&&Number.isFinite(ahead)&&ahead>0){
     for(const site of f.surfaceLayout(ahead))installation(world,f,site);
@@ -4373,14 +4435,9 @@ function surface(c,f,P,unit,world,labels){
     if(g.kind==='radar'&&g.hp>0){
       const label=()=>{
         const q=base.project(g.x,g.z-.083,.027),alert=f.radarAlert&&f.alertSource===g;
-        if(f.view!=='cockpit'){
-          if(!Number.isFinite(base.bounds.bottom))return;
-          const foot=base.project(g.x,g.z,0),side=foot.x<world.w*.5?-1:1;
-          q.y=base.bounds.bottom+1;q.x=Math.min(world.w-27,Math.max(27,foot.x+side*31));
-          line(c,foot,{x:q.x,y:q.y+5},'#9baea8b3',1);
-        }
-        c.textAlign='center';c.font='bold 10px sans-serif';c.fillStyle='#13212ce8';c.fillRect(q.x-25,q.y+2,50,13);
-        c.fillStyle=alert?'#ff977f':'#ffe4a0';c.fillText(alert?'通信中':g.sent?'送信済':'レーダー',q.x,q.y+12);
+        if(!Number.isFinite(base.bounds.bottom))return;
+        fieldTag(c,q,world.w,world.h,alert?'通信中':g.sent?'送信済':'レーダー',
+          alert?'#ff977f':'#ffe4a0',pilot,{object:base.bounds,width:58,radius:12});
       };
       if(f.view==='cockpit')world.at(g.x,g.z-.083,.13,label,-.012);
       else labels.push(label);
@@ -4397,7 +4454,7 @@ function surface(c,f,P,unit,world,labels){
     world.at(b.x,z,y,()=>{const q=P(b.x,z,y);oval(c,q.x,q.y,3.6,3.1,'#ffda91','#654937');});
   }
 }
-function exitBeacon(c,f,P,unit){
+function exitBeacon(c,f,P,unit,w,h,pilot){
   if(!f.ark||f.t<ESCORT_TIME-14)return;
   const gate=f.exitGate,q=P(gate.x,gate.z),s=unit*q.s;
   const l=P(gate.x-.24,gate.z),r=P(gate.x+.24,gate.z);
@@ -4409,8 +4466,7 @@ function exitBeacon(c,f,P,unit){
     line(c,{x:ex-2,y:-s*.68},{x:ex-2,y:s*.58},'#dcffe9',3);c.restore();
   }
   c.setLineDash([3,6]);line(c,{x:-spread/2+4,y:0},{x:spread/2-4,y:0},'#acffdfb8',2);c.setLineDash([]);c.restore();
-  c.textAlign='center';c.font='bold 12px sans-serif';const labelY=q.y+(f.view==='flank'?spread*.5+s*2:s*2.05);
-  c.fillStyle='#122c32';c.fillRect(q.x-37,labelY-12,74,16);c.fillStyle='#bcffdf';c.fillText('出口ゲート',q.x,labelY);
+  fieldTag(c,q,w,h,'出口ゲート','#bcffdf',pilot,{radius:f.view==='flank'?spread*.5+s:s*1.4});
 }
 function scene(canvas,f,departure=0){
   const {c,w,h}=fit(canvas), t=f.t,v=f.view;
@@ -4420,19 +4476,33 @@ function scene(canvas,f,departure=0){
   landscape(c,f,w,h);
   const world=new World(c,v,f.p,w,h,P,f.walls,WALL_HALF_DEPTH,f.oldView,blend);
   const inAir=(e,draw,bias=0)=>world.at(e.x,e.z,AIR,draw,bias);
-  const labels=[];
-  operationLandscape(world,f);ruins(world,f);surface(c,f,P,unit,world,labels);
+  const labels=[],pl=P(f.p.x,f.p.z);
+  const wideCraft=f.transformed||f.gear.option>0;
+  const clearance=modelUnit(w,h)*(wideCraft?.18:.13)+6;
+  const pilot=v==='cockpit'?{left:w*.36,right:w*.64,top:h*.47-9,bottom:h*.47+9}:
+    {left:pl.x-clearance,right:pl.x+clearance,top:pl.y-clearance,bottom:pl.y+clearance};
+  operationLandscape(world,f);ruins(world,f);surface(c,f,P,unit,world,labels,pilot);
   if(f.archive?.row)for(const [i,x] of [-.64,0,.64].entries())gatePosts(world,x,f.archive.row.z,.235,['#f4c887','#8eddd8','#baa8ef'][f.archive.row.signs[i]]);
   if(f.sector===2&&f.t>=ESCORT_TIME-14)gatePosts(world,f.exitGate.x,f.exitGate.z,.24,'#b1ffde');
-  if(f.ark)world.at(f.exitGate.x,f.exitGate.z,AIR,()=>exitBeacon(c,f,P,unit));
+  if(f.ark)world.at(f.exitGate.x,f.exitGate.z,AIR,()=>exitBeacon(c,f,P,unit,w,h,pilot));
   if(f.archive)world.at(0,f.archive.row?.z??f.p.z,AIR,()=>archiveScene(c,P,f,w,h));
-  if(f.boss&&!f.boss.dead)mothership(world,f.boss,t,f.escaped?departure:0);
+  let bossBounds=null;
+  if(f.boss&&!f.boss.dead){
+    const start=world.layers.length;
+    mothership(world,f.boss,t,f.escaped?departure:0);
+    if(world.layers.length>start){
+      bossBounds={left:Infinity,right:-Infinity,top:Infinity,bottom:-Infinity};
+      for(let i=start;i<world.layers.length;i++)for(const p of world.layers[i].screen??[]){
+        bossBounds.left=Math.min(bossBounds.left,p.x);bossBounds.right=Math.max(bossBounds.right,p.x);
+        bossBounds.top=Math.min(bossBounds.top,p.y);bossBounds.bottom=Math.max(bossBounds.bottom,p.y);
+      }
+    }
+  }
   if(f.transformed)sweepDisplay(c,P,f,unit);
   if(f.marker){
     const q=P(f.marker.x,f.marker.z),radius=Math.max(12,unit*.90);
     c.lineWidth=2;c.setLineDash([5,4]);oval(c,q.x,q.y,radius,radius,null,'#83ffe1');c.setLineDash([]);
-    const ax=Math.max(35,Math.min(w-35,q.x)),ay=q.y+radius+14;
-    c.fillStyle='#0b2429e6';c.fillRect(ax-27,ay-12,54,17);c.textAlign='center';c.font='bold 12px sans-serif';c.fillStyle='#a5ffe4';c.fillText(f.marker.label,ax,ay);
+    fieldTag(c,q,w,h,f.marker.label,'#a5ffe4',pilot,{width:60,radius:radius+4});
   }
   const battery=f.armor;
   for(const e of f.enemies){
@@ -4485,8 +4555,8 @@ function scene(canvas,f,departure=0){
       const q=P(wall.gap,z),arrow=P(wall.gap,z+.035);
       c.save();c.translate(q.x,q.y);c.rotate(Math.atan2(arrow.y-q.y,arrow.x-q.x));c.strokeStyle='#a2ffdb';c.lineWidth=2;
       for(const offset of [-3,3]){c.beginPath();c.moveTo(offset-2,-4);c.lineTo(offset+2,0);c.lineTo(offset-2,4);c.stroke();}
-      c.restore();c.textAlign='center';c.font='bold 10px sans-serif';c.fillStyle='#102a29ed';c.fillRect(q.x-19,q.y+11,38,14);
-      c.fillStyle='#b6ffe0';c.fillText('通過口',q.x,q.y+22);
+      c.restore();
+      fieldTag(c,q,w,h,'通過口','#b6ffe0',pilot,{width:48,radius:12});
     });
   }
   for(const it of f.items)if(it.type!=='rune')inAir(it,()=>{const p=P(it.x,it.z),r=Math.max(8,unit*p.s*.87);
@@ -4518,7 +4588,8 @@ function scene(canvas,f,departure=0){
           c.lineWidth=1.6;oval(c,q.x,q.y,Math.max(8,s*.46),Math.max(8,s*.46),null,'#a5ffe7');
         }
         const name={engine:open?'放熱口 OPEN':'機関車・装甲',railgun:f.rail?.phase==='sprint'?'切離済':'列車砲',observer:'観測機',commander:'指揮機',deckFlak:'砲座',tideFlak:'潮流砲台'}[e.kind];
-        c.textAlign='center';c.font='bold 11px sans-serif';c.fillStyle=open?'#93ffe4':'#ffe5ae';c.fillText(name,p.x,p.y-17);c.fillStyle='#473e46';c.fillRect(p.x-19,p.y+17,38,3);c.fillStyle=open?'#89fadc':'#ffcc88';c.fillRect(p.x-19,p.y+17,38*Math.max(0,e.hp/e.max),3);return;
+        fieldTag(c,p,w,h,name,open?'#93ffe4':'#ffe5ae',pilot,{width:84,radius:Math.max(13,s),above:true,progress:e.hp/e.max});
+        return;
       }
       if(e.kind==='bossNode'){
         if(f.nodeOpen(e)){c.lineWidth=1.5;oval(c,p.x,p.y,9,9,null,'#ffcf78');}
@@ -4537,12 +4608,10 @@ function scene(canvas,f,departure=0){
       if(e.battery){const r=s*.85,closed=!e.open;
         if(closed){c.lineWidth=2.0;oval(c,p.x,p.y,r*1.13,r,'#acc3ed18','#a2bad5');}
         else{c.lineWidth=2;oval(c,p.x,p.y,r*.72,r*.72,'#ffac6233','#ffcb7d');oval(c,p.x,p.y,r*.26,r*.26,'#fff1b5');}
-        c.font='bold 12px sans-serif';c.textAlign='center';c.fillStyle=closed?'#c4d3de':'#ffe1a3';
         const caption=e.open?(e.focus>=.5?'照準一致':'放熱口　狙え'):e.mode==='fire'?'発射':e.mode==='lock'?'射線固定':e.kind==='core'?'炉心':e.kind==='boss'?'旗艦ヴェスパー':'重装砲';
         if(e.kind==='boss')return;
-        const labelY=v==='cockpit'?p.y+s*1.61:Math.max(p.y+s*1.61,batteryBody.bounds.bottom+14);
-        c.fillStyle='#09151ee0';c.fillRect(p.x-37,labelY-12,74,16);c.fillStyle=closed?'#c4d3de':'#ffe1a3';c.fillText(caption,p.x,labelY);
-        if(e.open){c.fillStyle='#526369';c.fillRect(p.x-29,labelY+3,58,3);c.fillStyle='#8affc6';c.fillRect(p.x-29,labelY+3,58*Math.min(1,e.focus/.5),3);}}
+        fieldTag(c,p,w,h,caption,closed?'#c4d3de':'#ffe1a3',pilot,
+          {object:batteryBody.bounds,width:87,radius:s*1.24,progress:e.open?e.focus/.5:undefined});}
       if(e.kind==='torpedo'&&f.ark){const dest=P(f.ark.x,f.ark.z);c.setLineDash([2,7]);line(c,p,dest,'#ec978357',1);c.setLineDash([]);}
       if(big){const bw=s*2.3;c.fillStyle='#243040';c.fillRect(p.x-bw/2,p.y-s*1.22,bw,3);c.fillStyle=e.kind==='core'&&!e.open?'#8aa2b6':'#f4b295';c.fillRect(p.x-bw/2,p.y-s*1.22,bw*e.hp/e.max,3);}
     },-.038);
@@ -4567,7 +4636,7 @@ function scene(canvas,f,departure=0){
     if(Math.abs(a.x-f.p.x)<.24&&Math.abs(a.z-f.p.z)<.14&&a.hp<a.max){const q=P(f.p.x,f.p.z);line(c,p,q,'#8cf8cd',1.5);}
     },-.05);
   }
-  const pl=P(f.p.x,f.p.z),s=unit*(v==='dive'?1.35:1.04);
+  const s=unit*(v==='dive'?1.35:1.04);
   if(v!=='cockpit'&&f.p.hp>0&&!(f.p.inv>0&&Math.floor(t*15)%3===1)){
     aircraft(world,{x:f.p.x,z:f.p.z,kind:'player'},t,true);
     if(f.transformed)sweepWings(world,f);
@@ -4596,13 +4665,11 @@ function scene(canvas,f,departure=0){
       const opening=P(wall.gap,wall.z);
       if(opening.x<12||opening.x>w-12){
         const right=opening.x>w/2,x=right?w-39:39,y=h*.66;
-        c.fillStyle='#16342ff0';c.fillRect(x-30,y-11,60,20);
-        c.textAlign='center';c.font='bold 11px sans-serif';c.fillStyle='#b1ffe0';
-        c.fillText(right?'通過口 →':'← 通過口',x,y+3);
+        fieldTag(c,{x,y},w,h,right?'通過口 →':'← 通過口','#b1ffe0',pilot,{width:63,radius:7});
       }
     }
   }
-  targetCallout(c,P,f,w,h);
+  targetCallout(c,P,f,w,h,pilot,bossBounds);
   if(f.charging){const q=P(f.p.x,f.p.z+.052),r=3+f.charge*unit*.51;oval(c,q.x,q.y,r*1.5,r*1.5,'#a8ebff44');oval(c,q.x,q.y,r,r,f.charge>=1.65?'#fff3ae':'#95f8fa');}
   if(f.state==='flying'&&f.impact&&t-f.impact.at<.62){
     const a=(t-f.impact.at)/.62,q=P(f.impact.x,f.impact.z),r=unit*(1.1+a*3.2);
@@ -4615,7 +4682,7 @@ function scene(canvas,f,departure=0){
   if(f.burstFx>0){const r=(.66-f.burstFx)*Math.max(w,h)*2;c.lineWidth=3+f.burstFx*5;oval(c,pl.x,pl.y,r,r,null,'#9bfff5');}
   if(f.chargeGlow>0){c.fillStyle='rgba(126,241,223,'+f.chargeGlow*.46+')';c.fillRect(0,0,w,h);}
   if(f.state==='flying'&&f.counterFx>0){const r=(.71-f.counterFx)*Math.max(w,h)*1.7;c.lineWidth=2+f.counterFx*3;oval(c,P(0,.80).x,P(0,.80).y,r,r*.66,null,'#ffd998');}
-  return {x:pl.x/w,y:pl.y/h};
+  return {x:pl.x/w,y:pl.y/h,clearance};
 }
 
 function wreck(c,q,size,elapsed,kind,angle,reduced){
@@ -5755,6 +5822,7 @@ function tick(now){
         const point=scene($('game'),f),cue=$('gearCue');
         if(!cue.hidden){
           cue.style.left=(point.x*100)+'%';cue.style.top=(point.y*100)+'%';
+          cue.style.setProperty('--gear-gap',point.clearance+'px');
           cue.classList.toggle('left',point.x>.50);
         }
       }

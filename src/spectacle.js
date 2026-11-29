@@ -1,4 +1,4 @@
-import {GATE_LANES,SIGILS,ARCHIVE_ROOMS,archiveStoneIndex} from './expedition.js?v=3.11.1';
+import {GATE_LANES,SIGILS,ARCHIVE_ROOMS,archiveStoneIndex} from './expedition.js?v=3.11.2';
 const tau=Math.PI*2;
 function face(c,pts,fill,edge){
   c.beginPath();pts.forEach((p,i)=>i?c.lineTo(p.x,p.y):c.moveTo(p.x,p.y));c.closePath();
@@ -39,7 +39,7 @@ export function archiveScene(c,P,f,w,h){
       for(const sign of [-1,1]){
         face(c,[pt(sign*.24,-.024),pt(sign*.24,.056),pt(sign*.196,.095),pt(sign*.177,.05),pt(sign*.196,-.03)],'#27434f',color);
       }
-      c.beginPath();c.arc(p.x,p.y,r,0,tau);c.fillStyle='#111b2be8';c.fill();c.strokeStyle=color;c.lineWidth=1.6;c.stroke();
+      c.beginPath();c.arc(p.x,p.y,r,0,tau);c.fillStyle='#111b2b66';c.fill();c.strokeStyle=color;c.lineWidth=1.6;c.stroke();
       sigil(c,mark,p.x,p.y,r*.80,color);
       c.font='bold 10px sans-serif';c.textAlign='center';c.fillStyle=color;c.fillText(SIGILS[mark],p.x,p.y+r+11);
     }

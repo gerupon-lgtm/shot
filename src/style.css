@@ -23,7 +23,7 @@ footer .foothelp{color:var(--muted);background:none;border:0;min-height:32px}
 .entryCard,.hitLabel{pointer-events:none;position:absolute;z-index:3;left:50%;transform:translateX(-50%);text-align:center}
 .entryCard{top:23%;width:max-content;max-width:94%;padding:8px 18px;background:linear-gradient(90deg,transparent,#0a1929ef 12%,#0a1929ef 88%,transparent);color:#f2fbff}
 .entryCard small,.entryCard b,.entryCard span{display:block}.entryCard small{font:700 10px monospace;letter-spacing:.17em;color:#88eddf}.entryCard b{font-size:clamp(21px,3vw,36px);letter-spacing:.12em}.entryCard span{font-size:12px;color:#c8dfe5}
-.hitLabel{top:18%;background:#49242c;color:#ffe2d1;border-left:3px solid #ff977d;padding:5px 12px;font-size:13px;font-weight:700;white-space:nowrap}
+.hitLabel{top:18%;background:#49242c73;text-shadow:0 1px 3px #07111a;color:#ffe2d1;border-left:3px solid #ff977d;padding:5px 12px;font-size:13px;font-weight:700;white-space:nowrap}
 .battlebar .controlFace{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;line-height:1.18;min-height:42px;padding:3px 5px;touch-action:none}
 .controlFace small{font-size:10px;white-space:nowrap}.controlFace b{font-size:13px;white-space:nowrap}.battlebar .controlFace kbd{font-size:9px;padding:0 3px}.battlebar .controlFace:disabled{color:#a7b9c1;border-color:#34414d;background:#17212a;opacity:.78}
 .battlebar #activate{min-width:104px}.battlebar #activate.ready{color:#352213;background:#f5c77d;border:1px solid #ffe5a4}
@@ -116,8 +116,8 @@ footer .foothelp{color:var(--muted);background:none;border:0;min-height:32px}
 .gearStrip .capped::after{content:"";position:absolute;right:-1px;bottom:-1px;width:8px;height:9px;background:#31373c url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 11'%3E%3Cpath d='M3 5V3a2 2 0 0 1 4 0v2' fill='none' stroke='%23dde1e4' stroke-width='1.3'/%3E%3Crect x='1' y='5' width='8' height='5' rx='1' fill='%23dde1e4'/%3E%3C/svg%3E") center/contain no-repeat}
 .gearStrip svg,.gearCue svg,.gearLegend svg,#equipIcon svg,#formDetail svg{display:block;width:100%;height:100%;stroke-linejoin:round;stroke-linecap:round}
 .gearStrip svg{width:16px;height:16px}.gearLegend{display:flex;gap:10px;flex-wrap:wrap}.gearLegend span{display:flex;align-items:center;gap:3px}.gearLegend svg{width:23px;height:23px;color:#ffd590}
-.gearCue{position:absolute;z-index:2;pointer-events:none;white-space:nowrap;display:flex;align-items:center;gap:4px;transform:translate(19px,-115%);background:#181e22eb;color:#ffdc90;border-left:2px solid currentColor;border-radius:2px;padding:2px 5px;font:650 11px/1.1 var(--body)}
-.gearCue.left{transform:translate(calc(-100% - 19px),-115%)}.gearCue.installed{color:#adffe1}.gearCue.capped{color:#d1c8ad}#cueIcon{width:20px;height:20px}
+.gearCue{position:absolute;z-index:2;pointer-events:none;white-space:nowrap;display:flex;align-items:center;gap:4px;transform:translate(var(--gear-gap,24px),-115%);background:#181e2266;text-shadow:0 1px 3px #07111a;color:#ffdc90;border-left:2px solid currentColor;border-radius:2px;padding:2px 5px;font:650 11px/1.1 var(--body)}
+.gearCue.left{transform:translate(calc(-100% - var(--gear-gap,24px)),-115%)}.gearCue.installed{color:#adffe1}.gearCue.capped{color:#d1c8ad}#cueIcon{width:20px;height:20px}
 #formDetail{display:flex;align-items:center;gap:4px;width:max-content;max-width:150px;background:#102526e8;color:#adf9dd;padding:1px 5px;border-left:2px solid #8beacb;font:600 10px var(--body);letter-spacing:0}#formDetail span{width:21px;height:19px}
 .flying .battlebar #activate{position:absolute;z-index:3;top:54%;right:8px;transform:translateY(-50%);margin:0;display:grid;justify-items:center;align-content:center;align-items:center;width:78px;min-height:68px;border-radius:11px 3px 11px 3px;gap:2px;padding:5px;touch-action:none}
 .flying .battlebar #activate:disabled{visibility:hidden;pointer-events:none}.flying .battlebar #activate.ready{color:#ffe2a2;border:1.5px solid #efbb67;background:#3a2d20f0;box-shadow:0 2px 7px #0007,inset -3px 0 #eaba70}
@@ -213,7 +213,7 @@ body:not(.flying) .archiveHeading{justify-content:center}
   .flying #inscription{width:130px;margin:0 auto}
 }
 .flying #archiveHud:not([hidden])~.hitLabel{top:38%}
-.flying .gearCue.capped,.flying #activate.capped{color:#abb2b7;background:#282e33;border-color:#727b82}
+.flying .gearCue.capped{color:#c6d2d6;background:#282e3366;border-color:#727b82}.flying #activate.capped{color:#abb2b7;background:#282e33;border-color:#727b82}
 #setup .deckRoute .lap{flex:none;white-space:nowrap;padding:4px 8px;min-height:36px}
 @media(max-width:760px), (orientation:portrait) and (max-width:1024px){
   body:not(.flying) main{padding:5px 7px 2px;gap:5px}
