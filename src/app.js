@@ -1,15 +1,15 @@
-import {Flight, VERSION, SECTORS, ARMS, VIEWS, UPGRADES, FLAGSHIP_APPROACH, ESCORT_TIME, EFFECT_TIME, DIFFICULTIES, difficultyFor} from './flight.js?v=3.11.0';
-import {scene,extraction,failureScene,project} from './render.js?v=3.11.0';
-import {dragTarget} from './geometry.js?v=3.11.0';
-import {SoundEngine} from './audio.js?v=3.11.0';
-import {TrainingFlight,LESSONS} from './training.js?v=3.11.0';
-import {makeDemo,flyDemo} from './attract.js?v=3.11.0';
-import {drawArchiveRibbon} from './spectacle.js?v=3.11.0';
-import {SIGILS, ARCHIVE_ROOMS, CROWN_APPROACH, archiveStoneIndex} from './expedition.js?v=3.11.0';
-import {OPERATIONS,TIDE_LENGTH,AID_SECONDS,DECK,TIDE,RAIL,nextLeg,phaseOf,operationOf} from './campaign.js?v=3.11.0';
-import {flightSnapshot,restoreFlight,putEntry} from './logbook.js?v=3.11.0';
-import {MUSIC} from './music.js?v=3.11.0';
-import {connectPwa} from './pwa.js?v=3.11.0';
+import {Flight, VERSION, SECTORS, ARMS, VIEWS, UPGRADES, FLAGSHIP_APPROACH, ESCORT_TIME, EFFECT_TIME, DIFFICULTIES, difficultyFor} from './flight.js?v=3.11.1';
+import {scene,extraction,failureScene,project} from './render.js?v=3.11.1';
+import {dragTarget} from './geometry.js?v=3.11.1';
+import {SoundEngine} from './audio.js?v=3.11.1';
+import {TrainingFlight,LESSONS} from './training.js?v=3.11.1';
+import {makeDemo,flyDemo} from './attract.js?v=3.11.1';
+import {drawArchiveRibbon} from './spectacle.js?v=3.11.1';
+import {SIGILS, ARCHIVE_ROOMS, CROWN_APPROACH, archiveStoneIndex} from './expedition.js?v=3.11.1';
+import {OPERATIONS,TIDE_LENGTH,AID_SECONDS,DECK,TIDE,RAIL,nextLeg,phaseOf,operationOf} from './campaign.js?v=3.11.1';
+import {flightSnapshot,restoreFlight,putEntry} from './logbook.js?v=3.11.1';
+import {MUSIC} from './music.js?v=3.11.1';
+import {connectPwa} from './pwa.js?v=3.11.1';
 const $=q=>document.getElementById(q);
 const RADIO_REVEAL_DELAY=.24;
 function setText(id,value){const el=$(id);if(el.textContent!==value)el.textContent=value;}
@@ -452,8 +452,6 @@ function drawSound(){
   setText('auditionState',sound.failed?'音声を開始できません。もう一度再生してください。':preview?.stem?'試聴中　'+label:'');
   const s=sound.musicSignal();
   $('signalState').textContent=s.label;$('audioMeter').value=s.level;
-  $('flightSoundLabel').textContent=s.label;
-  $('flightMeter').setAttribute('style','--level:'+Math.round(s.level*100)+'%');
   $('previewBgm').textContent=preview?(s.label==='BGM 再生待ち'||sound.failed?'再生をやり直す':'試聴を止める'):(muted?'消音を解除してBGMを試聴':'BGMだけ試聴');
   $('muteAll').textContent=muted?'消音を解除':'全体を消音';
   $('musicMix').value=Math.round(musicVol*100);$('effectMix').value=Math.round(fxVol*100);
@@ -495,14 +493,14 @@ function toggleSound(){
   if(preview)stopPreview();
   changeMute(!muted);
   if(!muted&&f)sound.unlock();
-  drawSound();
+  if(dialogPage==='sound')drawSound();
 }
 $('muteAll').onclick=$('soundToggle').onclick=toggleSound;
 for(const id of ['musicMix','effectMix'])$(id).addEventListener('input',()=>{
   musicVol=Number($('musicMix').value)/100;fxVol=Number($('effectMix').value)/100;
   sound.setMix(musicVol,fxVol);book.musicVol=musicVol;book.fxVol=fxVol;remember();drawSound();
 });
-$('audio').onclick=$('flightAudio').onclick=()=>showDialog('sound');
+$('audio').onclick=()=>showDialog('sound');
 $('dialog').addEventListener('close',()=>{if(!$('dialog').open){stopPreview();dialogPage='';applyPwaUpdate();}});
 $('practice').onclick=()=>showDialog('school');
 $('lessonMenu').onclick=()=>showDialog('school');
@@ -845,7 +843,7 @@ window.addEventListener('resize',()=>{
 const has=(a,b)=>keys.has(a)||keys.has(b)?1:0,clip=n=>Math.max(-1,Math.min(1,n));
 function tick(now){
   requestAnimationFrame(tick);
-  if(now>=signalAfter&&(f||dialogPage==='sound')){drawSound();signalAfter=now+110;}
+  if(now>=signalAfter&&dialogPage==='sound'){drawSound();signalAfter=now+110;}
   const dt=Math.min(.08,Math.max(0,(now-last)/1000));last=now;
   if(f){
     if(live()){

@@ -2,8 +2,8 @@
 <html lang="ja" data-worker="./sw.js">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#090d14">
-<link rel="manifest" href="./manifest.webmanifest?v=3.11.0">
-<link rel="apple-touch-icon" href="./icons/flight-192.png?v=3.11.0">
+<link rel="manifest" href="./manifest.webmanifest?v=3.11.1">
+<link rel="apple-touch-icon" href="./icons/flight-192.png?v=3.11.1">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>弾幕駆動｜SIKUMI LAB</title>
 <meta name="description" content="4つの視点で同じ宙域へ。オリジナル音楽とともに飛ぶアーケードシューティング。">
@@ -27,8 +27,8 @@ dialog{width:min(520px,calc(100% - 28px));max-height:min(86dvh,760px);padding:24
 @media(max-width:620px){.mask.departing{padding:8px}.departing .resultbox{padding:9px;width:100%}.notice{white-space:normal;line-height:1.4}}
 .trainer{padding:8px 12px;border:1px solid #335b5a;border-left:3px solid var(--mint);border-radius:4px;background:#142729;color:#e4f2ee}.trainerTop,.soundReading,.mixRow,.lessonList button,#lessonResult{display:flex;align-items:center;gap:10px}.trainerTop{justify-content:space-between}.trainerTop b{color:var(--mint);font-size:15px}.trainerTop button{min-height:30px;padding:3px 10px}.trainer p{margin:4px 0 2px;font-size:14px;line-height:1.55}.trainer #lessonResult{margin-top:6px}.trainer #nextLesson{background:var(--mint);color:#102622;border-color:var(--mint);font-weight:bold}.training #screen{height:clamp(230px,calc(100dvh - 382px),675px)}.training .battlekeys button:disabled{opacity:.38}.lessonList{display:grid;gap:6px}.lessonList button{width:100%;padding:10px;border:1px solid #365052;background:#142e30;text-align:left;border-radius:4px}.lessonList button span{font-family:var(--mono);color:var(--mint)}.lessonList small{margin-left:auto;color:#b6ccc7}
 footer .foothelp{color:var(--muted);background:none;border:0;min-height:32px}
-.battlehead #flightAudio{display:flex;gap:5px;align-items:center;font-size:11px;padding:3px 7px;min-height:30px}.battlehead #flightMeter{width:5px;height:15px;background:linear-gradient(to top,var(--mint) var(--level,0%),#36454d var(--level,0%))}.soundReading{margin:15px 0}.soundReading meter{width:45%;height:16px;accent-color:var(--mint)}.soundReading b{font-size:13px}.mixRow{margin:11px 0;font-size:14px}.mixRow input{flex:1;min-width:70px;accent-color:var(--mint)}.mixRow output{width:3em;text-align:right;font:14px var(--mono)}#audioControls .secondary{margin:8px 0}
-@media(max-width:620px){.audio #audioLabel{display:inline;font:600 11px var(--body);letter-spacing:0}.audio{gap:4px;padding:7px}.top-in{gap:9px}.top nav{gap:8px}.training .trainer{padding:4px 8px}.trainer p{font-size:13px;line-height:1.4}.training #screen{height:calc(100dvh - 295px - env(safe-area-inset-bottom));min-height:200px}.trainerTop button,.trainer #lessonResult button{min-height:36px}.training .battlehead #missionRead{display:none}.battlehead{gap:4px}.battlehead #flightAudio{margin-left:auto;min-height:36px}.training .battlebar{gap:3px}}
+.soundReading{margin:15px 0}.soundReading meter{width:45%;height:16px;accent-color:var(--mint)}.soundReading b{font-size:13px}.mixRow{margin:11px 0;font-size:14px}.mixRow input{flex:1;min-width:70px;accent-color:var(--mint)}.mixRow output{width:3em;text-align:right;font:14px var(--mono)}#audioControls .secondary{margin:8px 0}
+@media(max-width:620px){.audio #audioLabel{display:inline;font:600 11px var(--body);letter-spacing:0}.audio{gap:4px;padding:7px}.top-in{gap:9px}.top nav{gap:8px}.training .trainer{padding:4px 8px}.trainer p{font-size:13px;line-height:1.4}.training #screen{height:calc(100dvh - 295px - env(safe-area-inset-bottom));min-height:200px}.trainerTop button,.trainer #lessonResult button{min-height:36px}.training .battlehead #missionRead{display:none}.battlehead{gap:4px}.training .battlebar{gap:3px}}
 @media(pointer:coarse) and (orientation:landscape) and (max-height:620px){.training .cabinet{grid-template-columns:minmax(0,1fr) clamp(185px,29vw,270px)}.training #screen{height:100%;min-height:0}.training .battlebar{overflow-y:auto;align-content:start}.training .trainerTop{gap:4px}.training .trainer p{font-size:12px}.training .trainerTop button{padding:2px 4px}.training .battlehead{gap:4px}.training #missionRead{display:none}}
 .entryCard,.hitLabel{pointer-events:none;position:absolute;z-index:3;left:50%;transform:translateX(-50%);text-align:center}
 .entryCard{top:23%;width:max-content;max-width:94%;padding:8px 18px;background:linear-gradient(90deg,transparent,#0a1929ef 12%,#0a1929ef 88%,transparent);color:#f2fbff}
@@ -71,7 +71,7 @@ footer .foothelp{color:var(--muted);background:none;border:0;min-height:32px}
   .stickRing{display:grid;place-items:center;width:min(84%,84px,24dvh);aspect-ratio:1;margin:3px 0 5px;border-radius:50%;border:1px solid #55857d;box-shadow:inset 0 0 0 5px #18282f,inset 0 0 0 6px #395954;background:linear-gradient(transparent 49%,#4e786f66 49% 51%,transparent 51%),linear-gradient(90deg,transparent 49%,#4e786f66 49% 51%,transparent 51%),#172830}
   #padKnob{display:block;width:34%;aspect-ratio:1;border-radius:50%;background:#83c8ba;border:2px solid #b7e7d9;box-shadow:0 2px 5px #0009;pointer-events:none}
   .flying .battlebar{display:flex;flex-direction:column;justify-content:center;align-items:stretch;gap:7px;padding:5px;border-left:1px solid #35444c;overflow-y:auto}
-  .battlehead{gap:2px 4px;flex-wrap:wrap;font-size:10px}.battlehead #missionRead,.battlehead #flightView{display:none}.battlehead #flightAudio{font-size:9px;min-height:26px;padding:2px 4px;margin-left:auto}
+  .battlehead{gap:2px 4px;flex-wrap:wrap;font-size:10px}.battlehead #missionRead,.battlehead #flightView{display:none}
   .powerrow{display:grid;gap:4px}.powergauge{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px}.powergauge span{min-width:0;font-size:10px;line-height:1.3;padding:2px 0}
   .battlekeys{display:grid;grid-template-columns:minmax(0,1fr);gap:4px}.flying .battlebar .controlFace{min-height:44px;min-width:0;padding:2px;line-height:1.1}.battlebar kbd{display:none}
   .training .trainer{position:absolute;left:calc(var(--leftRail) + 5px);right:calc(var(--rightRail) + 5px);bottom:4px;padding:4px 7px;background:#102428ed;z-index:4}.training .trainer p{font-size:11px;line-height:1.35}.training .trainerTop b{font-size:12px}.training .trainerTop button{min-height:27px}
@@ -282,7 +282,7 @@ body:not(.flying) .archiveHeading{justify-content:center}
 @media(pointer:coarse){.launchRow kbd{display:none}}
 .top .nav,.best,.best b,.sectorhud,.standby,.battlehead,.inHud,.combo,.foothelp{font-family:var(--body);font-variant-numeric:tabular-nums}
 .flying .battlebar,.flying .pilotRail{background:linear-gradient(145deg,#14232f,#0b1723);border-color:#405664}
-.flying :is(.battlekeys button,#pause,#autoFire,#flightAudio){border-radius:9px}
+.flying :is(.battlekeys button,#pause,#autoFire){border-radius:9px}
 .flying .inHud .rh{background:linear-gradient(100deg,#0a18213d,#10212ec2);border-radius:8px}
 .flying .lh strong{letter-spacing:.035em}
 .flying #archiveHud{border-radius:8px;background:#102733f0}
@@ -475,8 +475,6 @@ body:not(.flying) .archiveHeading{justify-content:center}
   .flying .cabinet{--attack-height:48px}
   .flying .battlebar{padding-block:3px}
   .flying .battlehead{flex-wrap:nowrap}
-  .flying #flightAudio{min-width:0}
-  .flying #flightSoundLabel{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .flying .battlebar .attackCopy b,.flying #activate #equipFace b{font-size:12px}
   .flying .battlebar #burstBtn{margin-block:2px}
 }
@@ -484,7 +482,7 @@ body:not(.flying) .archiveHeading{justify-content:center}
 </head>
 <body>
 <header class="top"><div class="top-in">
-  <a class="brand" href="#deck" aria-label="弾幕駆動 フライトデッキ"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span><b>弾幕駆動</b><small class="buildTag">v3.11.0</small></a>
+  <a class="brand" href="#deck" aria-label="弾幕駆動 フライトデッキ"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span><b>弾幕駆動</b><small class="buildTag">v3.11.1</small></a>
   <nav aria-label="メインメニュー">
     <button class="nav on" data-open="deck"><span class="ico" data-icon="deck"></span>フライトデッキ</button>
     <button class="nav" data-open="hangar"><span class="ico" data-icon="gear"></span>格納庫</button>
@@ -549,12 +547,12 @@ body:not(.flying) .archiveHeading{justify-content:center}
         <div class="trainerTop"><b id="lessonName"></b><button id="lessonMenu">練習一覧</button></div>
         <p id="lessonHint" aria-live="polite"></p><div id="lessonResult" hidden><button id="nextLesson"></button><button id="repeatLesson">もう一度</button></div>
       </div>
-      <div class="battlehead"><b id="weaponRead"></b><span id="flightView"></span><span id="missionRead"></span><button id="flightAudio" aria-label="BGMの状態と音量"><span id="flightMeter" aria-hidden="true"></span><span id="flightSoundLabel">BGM</span></button></div>
+      <div class="battlehead"><b id="weaponRead"></b><span id="flightView"></span><span id="missionRead"></span></div>
       <div class="battlekeys"><button id="swap" class="controlFace">視点切替</button><button id="chargeBtn" class="controlFace"><span class="attackFrame" aria-hidden="true"></span><span class="attackIcon" data-icon="charge" aria-hidden="true"></span><span class="attackCopy">Charge Shot</span></button><button id="burstBtn" class="controlFace"><span class="attackFrame" aria-hidden="true"></span><span class="attackIcon" data-icon="burst" aria-hidden="true"></span><span class="attackCopy">Burst</span></button></div>
       <button id="activate" class="controlFace equipTrigger"><span class="attackFrame" aria-hidden="true"></span><span id="equipIcon" class="attackIcon" aria-hidden="true"></span><span id="equipFace" class="attackCopy">装備</span></button>
     </div>
   </section>
-  <footer><span><i class="foot-dot"></i>SIKUMI LAB <b>v3.11.0</b></span><button id="installGame" class="foothelp">ホーム画面に追加</button><button class="foothelp" data-open="guide"><span class="ico" data-icon="keyboard"></span>操作ガイド</button></footer>
+  <footer><span><i class="foot-dot"></i>SIKUMI LAB <b>v3.11.1</b></span><button id="installGame" class="foothelp">ホーム画面に追加</button><button class="foothelp" data-open="guide"><span class="ico" data-icon="keyboard"></span>操作ガイド</button></footer>
 </main>
 <dialog id="dialog"><div class="dialogtop"><div><span class="tag" id="modalTag"></span><h2 id="modalTitle"></h2></div><button id="close" class="close" aria-label="閉じる">×</button></div><div id="modalBody"></div>
 <section id="audioControls" hidden>
@@ -2721,7 +2719,7 @@ return {SIGILS,GATE_LANES,CROWN_APPROACH,ARCHIVE_ROOMS,startArchive,archiveStone
 const flightModule=(()=>{
 const {advanceExpedition,startArchive}=expeditionModule;
 const {DECK,newRun,setupOperation,advanceOperation,updateSupport,disruptOperation}=campaignModule;
-const VERSION = '3.11.0';
+const VERSION = '3.11.1';
 const DIFFICULTIES = [
   {id:'easy',name:'Easy',fireRate:1,projectileSpeed:1,lockTime:1,openingTime:1,escapeTime:90,nodeHP:22,plateHP:22},
   {id:'normal',name:'Normal',fireRate:1.26,projectileSpeed:1.15,lockTime:.88,openingTime:.95,escapeTime:82,nodeHP:30,plateHP:28},
@@ -5346,8 +5344,6 @@ function drawSound(){
   setText('auditionState',sound.failed?'音声を開始できません。もう一度再生してください。':preview?.stem?'試聴中　'+label:'');
   const s=sound.musicSignal();
   $('signalState').textContent=s.label;$('audioMeter').value=s.level;
-  $('flightSoundLabel').textContent=s.label;
-  $('flightMeter').setAttribute('style','--level:'+Math.round(s.level*100)+'%');
   $('previewBgm').textContent=preview?(s.label==='BGM 再生待ち'||sound.failed?'再生をやり直す':'試聴を止める'):(muted?'消音を解除してBGMを試聴':'BGMだけ試聴');
   $('muteAll').textContent=muted?'消音を解除':'全体を消音';
   $('musicMix').value=Math.round(musicVol*100);$('effectMix').value=Math.round(fxVol*100);
@@ -5389,14 +5385,14 @@ function toggleSound(){
   if(preview)stopPreview();
   changeMute(!muted);
   if(!muted&&f)sound.unlock();
-  drawSound();
+  if(dialogPage==='sound')drawSound();
 }
 $('muteAll').onclick=$('soundToggle').onclick=toggleSound;
 for(const id of ['musicMix','effectMix'])$(id).addEventListener('input',()=>{
   musicVol=Number($('musicMix').value)/100;fxVol=Number($('effectMix').value)/100;
   sound.setMix(musicVol,fxVol);book.musicVol=musicVol;book.fxVol=fxVol;remember();drawSound();
 });
-$('audio').onclick=$('flightAudio').onclick=()=>showDialog('sound');
+$('audio').onclick=()=>showDialog('sound');
 $('dialog').addEventListener('close',()=>{if(!$('dialog').open){stopPreview();dialogPage='';applyPwaUpdate();}});
 $('practice').onclick=()=>showDialog('school');
 $('lessonMenu').onclick=()=>showDialog('school');
@@ -5739,7 +5735,7 @@ window.addEventListener('resize',()=>{
 const has=(a,b)=>keys.has(a)||keys.has(b)?1:0,clip=n=>Math.max(-1,Math.min(1,n));
 function tick(now){
   requestAnimationFrame(tick);
-  if(now>=signalAfter&&(f||dialogPage==='sound')){drawSound();signalAfter=now+110;}
+  if(now>=signalAfter&&dialogPage==='sound'){drawSound();signalAfter=now+110;}
   const dt=Math.min(.08,Math.max(0,(now-last)/1000));last=now;
   if(f){
     if(live()){
