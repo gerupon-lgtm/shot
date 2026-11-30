@@ -1,8 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {AIR,EYE_OFFSET,NEAR,World,projectPoint,dragTarget,equipmentButtonPosition} from '../src/geometry.js';
-import {aircraft,installation} from '../src/models.js';
-import {VIEWS,WALL_HALF_DEPTH} from '../src/flight.js';
+import {aircraft,installation,railLandmarks} from '../src/models.js';
+import {RAIL} from '../src/campaign.js';
+import {flightSnapshot} from '../src/logbook.js';
+import {Flight,VIEWS,WALL_HALF_DEPTH} from '../src/flight.js';
 
 test('all cameras separate a roof from the floor at the same ground position',()=>{
   for(const {id} of VIEWS){
@@ -93,4 +95,24 @@ test('faces crossing the eye plane are clipped and a rear label stays behind the
   assert(faces.length>=3);
   assert(faces.every(f=>f.screen.every(v=>Number.isFinite(v.x)&&Number.isFinite(v.y))));
   assert(faces.some(f=>f.depth>back)&&faces.some(f=>f.depth<wall.z-WALL_HALF_DEPTH));
+});
+
+test('trackside posts pass a stationary pilot in all views without changing the rail encounter',()=>{
+  const fly=()=>new Flight(RAIL,'orbit','fan',1,97311,{energy:160},'normal');
+  const original=fly(),marked=fly();
+  const visible=new Map();
+  for(let frame=0;frame<=900;frame++){
+    original.step(1/60);marked.step(1/60);
+    if(frame%60)continue;
+    for(const [w,h] of [[390,560],[580,290]])for(const {id} of VIEWS){
+      const key=[w,h,id].join('/'),world=geometryWorld(id,w,h);
+      railLandmarks(world,marked);
+      assert(world.layers.length>0,key);
+      const vertices=world.layers.flatMap(row=>row.screen.map(p=>[p.x,p.y]));
+      assert(vertices.flat().every(Number.isFinite),key);
+      if(visible.has(key))assert.notDeepEqual(vertices,visible.get(key),key);
+      visible.set(key,vertices);
+    }
+  }
+  assert.deepEqual(flightSnapshot(marked),flightSnapshot(original));
 });

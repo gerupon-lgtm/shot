@@ -4,6 +4,7 @@ import {createHash} from 'node:crypto';
 import {readFileSync,readdirSync} from 'node:fs';
 import vm from 'node:vm';
 import {VERSION} from '../src/flight.js';
+import {DECK,TIDE,RAIL} from '../src/campaign.js';
 
 const read = path => readFileSync(new URL('../'+path,import.meta.url));
 const release = JSON.parse(read('release.json'));
@@ -30,6 +31,14 @@ test('each release lists the exact served bytes and uses one version for worker 
   assert.ok(read('sw.js').toString().startsWith("const BUILD='"+VERSION+"';"));
   const manifest = JSON.parse(read('manifest.webmanifest'));
   assert.ok(manifest.icons.every(icon=>icon.src.endsWith('?v='+VERSION)));
+});
+
+test('direct starts resolve to the correct sectors in the offline HTML',()=>{
+  const html=read('index.html').toString();
+  const block=html.match(/const campaignModule=\(\(\)=>\{[\s\S]+?\n\}\)\(\);/);
+  assert.ok(block,'campaign module in the published build');
+  const campaign=vm.runInNewContext(block[0]+'\ncampaignModule');
+  assert.deepEqual([campaign.DECK,campaign.TIDE,campaign.RAIL],[DECK,TIDE,RAIL]);
 });
 
 function worker(scope,version=VERSION){

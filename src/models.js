@@ -1,5 +1,5 @@
-import {AIR,box,drum,loft} from './geometry.js?v=3.12.5';
-import {WALL_HALF_DEPTH,EFFECT_TIME} from './flight.js?v=3.12.5';
+import {AIR,box,drum,loft} from './geometry.js?v=3.12.6';
+import {WALL_HALF_DEPTH,EFFECT_TIME} from './flight.js?v=3.12.6';
 
 const turn=2*Math.PI;
 function front(g,x0,x1,lo,hi,z,ink,bias=-.0002){
@@ -441,6 +441,29 @@ export function railwayCar(world,e,t,recoil,ventSide){
     }
   }
   for(const side of [-1,1])capPlate(g,x+side*.100,z-.104,.008,.016,AIR+.024,engine?'#a1ffdd':'#ffd18d');
+}
+// Trackside distance posts pass the pilot at fixed intervals. Their locations stay
+// fixed on the ground even as the train changes lateral position on a bend.
+export function railLandmarks(world,f){
+  const spacing=.46;
+  const distance=.24*f.t+.24*Math.max(0,f.t-(f.rail.sprintAt??f.t));
+  const first=Math.floor((distance-.55)/spacing);
+  for(let i=first;i<first+7;i++){
+    const z=.30+i*spacing-distance;
+    if(z<-.23||z>2.55)continue;
+    const side=i%2===0?-1:1;
+    const x=side*(.66+.12*Math.sin(i*1.84));
+    const g=world.model(x,z,0),height=.17;
+    // A single low sun casts all shadows in the same direction.
+    g.face([[x-.05,.002,z+.024],[x+.05,.002,z+.024],
+      [x+.27,.002,z-.105],[x+.19,.002,z-.112]],'#11182b83',false,.08);
+    box(g,x,z,.066,.046,.003,.024,'#575d65','#797c7b');
+    box(g,x,z,.014,.013,.024,height,'#59616a','#859095');
+    box(g,x,z,.058,.020,.102,height,'#5e6a72','#abb3b1');
+    front(g,x-.045,x+.045,.133,.148,z-.021,'#c4c4b4');
+    // The pale lip is visible from directly above as well as from the cockpit.
+    capPlate(g,x,z,.043,.008,height+.002,'#c4c4b4');
+  }
 }
 export function operationLandscape(world,f){
   const volley=f.deck?.volley||f.rail?.volley||f.tide?.volley;

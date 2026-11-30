@@ -12,13 +12,13 @@
   "theme_color": "#0b1822",
   "icons": [
     {
-      "src": "./icons/flight-192.png?v=3.12.5",
+      "src": "./icons/flight-192.png?v=3.12.6",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "any maskable"
     },
     {
-      "src": "./icons/flight-512.png?v=3.12.5",
+      "src": "./icons/flight-512.png?v=3.12.6",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any maskable"

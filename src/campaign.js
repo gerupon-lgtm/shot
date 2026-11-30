@@ -1,5 +1,7 @@
 // Sector ids remain stable so earlier difficulty records and direct starts still work.
-export const DECK=5, TIDE=6, RAIL=7;
+export const DECK=5;
+export const TIDE=6;
+export const RAIL=7;
 export const AID_SECONDS=12;
 const ARCHIVE_REPAIR_CHANCE=.05, FINAL_REPAIR_CHANCE=.25;
 const MIRA_PILOT='援護機・ミラの操縦士';
