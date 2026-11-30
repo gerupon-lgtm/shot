@@ -241,7 +241,7 @@ body:not(.flying) .archiveHeading{justify-content:center}
 @media (orientation:portrait) and (max-width:1024px){
   html:has(> body:not(.flying)){height:100dvh;overflow:clip;overscroll-behavior-y:none}
   body:not(.flying){
-    position:fixed;inset:0 0 auto;min-height:0;height:min(100dvh,var(--deck-visible-height,100dvh));
+    position:fixed;inset:0 0 auto;min-height:0;height:min(100dvh,var(--game-visible-height,100dvh));
     container:portrait-deck / size;grid-template-rows:auto minmax(0,1fr);
   }
   body:not(.flying) main{grid-template-rows:auto minmax(0,1fr) auto}
@@ -284,7 +284,7 @@ body:not(.flying) .archiveHeading{justify-content:center}
   body:not(.flying) .top-in{gap:6px}
   body:not(.flying) .top nav{gap:6px}
 }
-@media(orientation:landscape) and (min-width:460px){
+@media(orientation:landscape){
   body:not(.flying) .top{height:clamp(46px,10dvh,64px)}
   body:not(.flying) main{padding:5px clamp(7px,1.5vw,24px) 3px;gap:4px}
   body:not(.flying) .deckheading h1{font-size:15px}
@@ -317,6 +317,49 @@ body:not(.flying) .archiveHeading{justify-content:center}
 }
 @media(orientation:landscape) and (min-width:460px) and (max-height:440px){
   #setup .selectGroup p{display:none}
+}
+/* Fit the three deck columns and the flight controls inside the visible landscape viewport. */
+@media (orientation:landscape) and (any-pointer:coarse),(orientation:landscape) and (max-width:1050px) and (max-height:620px){
+  html{height:100dvh;overflow:clip;overscroll-behavior-y:none}
+  body:not(.flying),body.flying{
+    position:fixed;inset:0 0 auto;min-height:0;height:min(100dvh,var(--game-visible-height,100dvh));
+  }
+  body:not(.flying){container:landscape-deck / size;grid-template-rows:auto minmax(0,1fr)}
+  body:not(.flying) main{grid-template-rows:auto minmax(0,1fr) auto}
+  body:not(.flying) .cabinet{grid-template-rows:minmax(0,1fr) auto}
+  body:not(.flying) #screen{min-height:0;container:deck-monitor / size}
+  body.flying main,body.flying .cabinet{height:100%}
+}
+@container landscape-deck (max-height:380px){
+  body:not(.flying) main{padding-block:2px;gap:2px}
+  body:not(.flying) .cabinet{padding:4px;column-gap:6px}
+  .deckDispatch,.deckLoadout{padding:5px;gap:4px}
+  .launchRow{padding:0 5px 5px;gap:4px}
+  #setup .selectGroup p{display:none}
+}
+@container landscape-deck (max-height:330px){
+  body:not(.flying) .top{height:38px}
+  body:not(.flying) .top .nav{min-height:36px}
+  body:not(.flying) .deckheading{line-height:1.15}
+  body:not(.flying) .deckheading h1{margin:0;font-size:14px}
+  body:not(.flying) footer .foothelp{min-height:26px}
+  #setup .selectGroup h2,#setup #difficultyLabel,.deckRoute label{font-size:11px;line-height:1.1}
+  #setup .selectGroup h2{margin-bottom:2px}
+  #setup .difficultySet,.deckRoute{gap:2px}
+  .routeBrief{display:none}
+}
+@container landscape-deck (max-height:285px){
+  body:not(.flying) main{gap:1px;padding-block:1px}
+  body:not(.flying) .cabinet{padding:2px}
+  .deckDispatch,.deckLoadout{padding:3px;gap:2px}
+  .launchRow{padding:0 3px 3px;gap:3px}
+  .deckLoadout{container-type:size}
+  #setup .choice,#setup .levelChoices label span{
+    min-height:clamp(30px,calc((100cqh - 48px) / 3),44px);padding-block:1px;
+  }
+  #setup .choice{gap:1px}
+  #setup .choice svg{height:13px}
+  #setup .launchRow button,.deckRoute select{min-height:clamp(32px,16cqh,44px);padding-block:1px}
 }
 @media(max-width:359px){
   #setup .choice b{font-size:10px}
@@ -505,6 +548,9 @@ body:not(.flying) .archiveHeading{justify-content:center}
     font:500 10px/1.15 var(--body);white-space:normal;text-align:left;
   }
   .flying #pilotRail #swap:disabled{opacity:.6}
+}
+@media (orientation:landscape) and (max-width:620px){
+  .flying .battlebar :is(#chargeBtn,#burstBtn){padding-inline:3px;gap:4px}
 }
 @media (orientation:landscape) and (max-height:285px){
   .flying .battlebar #soundToggle{min-height:38px}

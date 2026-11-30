@@ -1,15 +1,15 @@
-import {Flight, VERSION, SECTORS, ARMS, VIEWS, UPGRADES, FLAGSHIP_APPROACH, ESCORT_TIME, EFFECT_TIME, DIFFICULTIES, HULL_MAX, BURST_MAX, difficultyFor} from './flight.js?v=3.12.11';
-import {scene,extraction,failureScene,project} from './render.js?v=3.12.11';
-import {dragTarget,equipmentButtonPosition} from './geometry.js?v=3.12.11';
-import {SoundEngine} from './audio.js?v=3.12.11';
-import {TrainingFlight,LESSONS} from './training.js?v=3.12.11';
-import {makeDemo,flyDemo} from './attract.js?v=3.12.11';
-import {drawArchiveRibbon} from './spectacle.js?v=3.12.11';
-import {SIGILS, ARCHIVE_ROOMS, CROWN_APPROACH, archiveStoneIndex} from './expedition.js?v=3.12.11';
-import {OPERATIONS,TIDE_LENGTH,AID_SECONDS,DECK,TIDE,nextLeg,phaseOf,operationOf,operationBurstWindow} from './campaign.js?v=3.12.11';
-import {flightSnapshot,restoreFlight,putEntry} from './logbook.js?v=3.12.11';
-import {MUSIC} from './music.js?v=3.12.11';
-import {connectPwa} from './pwa.js?v=3.12.11';
+import {Flight, VERSION, SECTORS, ARMS, VIEWS, UPGRADES, FLAGSHIP_APPROACH, ESCORT_TIME, EFFECT_TIME, DIFFICULTIES, HULL_MAX, BURST_MAX, difficultyFor} from './flight.js?v=3.12.12';
+import {scene,extraction,failureScene,project} from './render.js?v=3.12.12';
+import {dragTarget,equipmentButtonPosition} from './geometry.js?v=3.12.12';
+import {SoundEngine} from './audio.js?v=3.12.12';
+import {TrainingFlight,LESSONS} from './training.js?v=3.12.12';
+import {makeDemo,flyDemo} from './attract.js?v=3.12.12';
+import {drawArchiveRibbon} from './spectacle.js?v=3.12.12';
+import {SIGILS, ARCHIVE_ROOMS, CROWN_APPROACH, archiveStoneIndex} from './expedition.js?v=3.12.12';
+import {OPERATIONS,TIDE_LENGTH,AID_SECONDS,DECK,TIDE,nextLeg,phaseOf,operationOf,operationBurstWindow} from './campaign.js?v=3.12.12';
+import {flightSnapshot,restoreFlight,putEntry} from './logbook.js?v=3.12.12';
+import {MUSIC} from './music.js?v=3.12.12';
+import {connectPwa} from './pwa.js?v=3.12.12';
 const $=q=>document.getElementById(q);
 const RADIO_REVEAL_DELAY=.24;
 function setText(id,value){const el=$(id);if(el.textContent!==value)el.textContent=value;}
@@ -535,7 +535,7 @@ $('nextLesson').onclick=()=>{if(!isPractice()||!f.done)return;if(f.index+1<LESSO
 function activeUI(on){
   lastShownRadio=null;
   document.body.classList.toggle('flying',on);
-  if(!on)syncDeckHeight();
+  syncVisibleHeight();
   $('mask').classList.toggle('departing',false);$('mask').classList.toggle('lost',false);$('mask').classList.toggle('aboveWreck',false);departure=null;lossTime=0;
   $('hitLabel').hidden=true;$('entryCard').hidden=true;
   ['titleblock','standby','sectorhud','setup','shade','demoCaption'].forEach(id=>$(id).hidden=on);
@@ -897,21 +897,21 @@ window.addEventListener('pagehide',saveCheckpoint);
 window.addEventListener('blur',()=>{if(live())pauseGame();});
 // Browser chrome and standalone status bars can leave less space than the layout viewport.
 const portraitDeck=matchMedia('(orientation:portrait) and (max-width:1024px)');
-function syncDeckHeight(){
-  if(f||!portraitDeck.matches)return;
+function syncVisibleHeight(){
   const root=document.documentElement,viewport=window.visualViewport;
+  if(!landscapeControls.matches&&(f||!portraitDeck.matches)){
+    root.style.removeProperty('--game-visible-height');return;
+  }
   if(viewport&&viewport.scale!==1)return;
   const height=Math.floor(viewport?.height??window.innerHeight);
-  if(height<=0)return;
-  if(height<root.getBoundingClientRect().height-0.5)root.style.setProperty('--deck-visible-height',height+'px');
-  else root.style.removeProperty('--deck-visible-height');
+  if(height>0)root.style.setProperty('--game-visible-height',height+'px');
 }
-syncDeckHeight();
-new ResizeObserver(syncDeckHeight).observe(document.documentElement);
-window.visualViewport?.addEventListener('resize',syncDeckHeight);
-window.addEventListener('pageshow',syncDeckHeight);
+syncVisibleHeight();
+new ResizeObserver(syncVisibleHeight).observe(document.documentElement);
+window.visualViewport?.addEventListener('resize',syncVisibleHeight);
+window.addEventListener('pageshow',syncVisibleHeight);
 window.addEventListener('resize',()=>{
-  syncDeckHeight();
+  syncVisibleHeight();
   if(!f){drawDemo(0);return;}
   clearInput();
   if(departure&&!departure.lost)extraction($('game'),f,departure.time);
