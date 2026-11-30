@@ -1,5 +1,5 @@
-import {drawVista} from './art.js?v=3.12.6';
-import {AIR,SKYLINE,DROP,EYE_OFFSET,focalLength,modelUnit,chaseZoom,projectPoint} from './geometry.js?v=3.12.6';
+import {drawVista} from './art.js?v=3.12.7';
+import {AIR,SKYLINE,DROP,EYE_OFFSET,focalLength,modelUnit,chaseZoom,projectPoint} from './geometry.js?v=3.12.7';
 
 // Dark bedrock, sunlit ridges, mineral veins, distant haze.
 const worlds=[
@@ -25,9 +25,15 @@ function noise(u,v,frequency,offset){
   const b=table[by+ax]+(table[by+bx]-table[by+ax])*fx;
   return a+(b-a)*fy;
 }
-function reliefMap(c,sector){
+// Scenery and distance posts share a ground speed, including during the train's sprint.
+export function railGroundDistance(f){
+  const sprintTime=Math.max(0,f.t-(f.rail.sprintAt??f.t));
+  return .24*(f.t+sprintTime);
+}
+function reliefMap(c,sector,railBed){
   let tiles=patterns.get(c);if(!tiles){tiles=new Map();patterns.set(c,tiles);}
-  if(tiles.has(sector))return tiles.get(sector);
+  const key=railBed?'rail-bed':sector;
+  if(tiles.has(key))return tiles.get(key);
   const n=tileSize,layer=typeof OffscreenCanvas==='function'?new OffscreenCanvas(n,n):document.createElement('canvas');
   layer.width=n;layer.height=n;
   const ctx=layer.getContext('2d'),pixels=ctx.createImageData(n,n),out=pixels.data;
@@ -39,19 +45,27 @@ function reliefMap(c,sector){
     const ridge=1-Math.abs(2*noise(a,b,8,offset+5)-1);
     const grain=noise(a,b,32,offset),small=noise(a,b,64,offset+7);
     altitude[k]=.48*bend+.34*ridge*ridge+.12*grain+.06*small;
+    if(railBed){
+      // Broad rock shelves cross the flight path. All waves wrap at the tile edges.
+      const turn=2*Math.PI;
+      const strata=3*v+.42*Math.sin(turn*u)+.22*Math.sin(turn*(u+v))+.85*(bend-.5);
+      const shelf=.5+.5*Math.sin(turn*strata);
+      altitude[k]=.51*altitude[k]+.49*shelf*shelf*(3-2*shelf);
+    }
     veins[k]=Math.abs(noise(a,b,4,offset+4)-.50);
   }
   const [base,sun,vein]=worlds[sector];
+  const litRock=railBed?[150,115,97]:sun;
   for(let y=0;y<n;y++)for(let x=0;x<n;x++){
     const k=y*n+x,height=altitude[k],slope=altitude[((y+n-1)%n)*n+(x+n-1)%n]-height;
-    const light=Math.max(0,Math.min(1,height*.73+slope*8-.15));
+    const light=Math.max(0,Math.min(1,railBed?height*1.32+slope*5-.23:height*.73+slope*8-.15));
     const line=Math.max(0,1-veins[k]*(sector===1?74:122));
     const mineral=line*line*(sector===1?.76:sector===2?.45:.25);
-    for(let j=0;j<3;j++){const rock=base[j]+(sun[j]-base[j])*light;out[k*4+j]=rock+(vein[j]-rock)*mineral;}
+    for(let j=0;j<3;j++){const rock=base[j]+(litRock[j]-base[j])*light;out[k*4+j]=rock+(vein[j]-rock)*mineral;}
     out[k*4+3]=255;
   }
   ctx.putImageData(pixels,0,0);
-  const pattern=c.createPattern(layer,'repeat');tiles.set(sector,pattern);return pattern;
+  const pattern=c.createPattern(layer,'repeat');tiles.set(key,pattern);return pattern;
 }
 function sky(c,f,w,height){
   // Distant ridges are effectively at infinity during a short thrust manoeuvre.
@@ -60,11 +74,12 @@ function sky(c,f,w,height){
 }
 export function landscape(c,f,w,h){
   const {view,t,sector,p}=f,fog=worlds[sector][3];
-  const unit=modelUnit(w,h),travel=t*.045;
+  const railBed=view==='orbit'&&Boolean(f.rail&&f.railScenery);
+  const unit=modelUnit(w,h),travel=railBed?railGroundDistance(f):t*.045;
   if(view==='flank'){
     const farGround=Math.min(h*.265,projectPoint(view,1.40,0,w,h,p,0).y-h*.015);
     sky(c,f,w,farGround*1.25);
-    const pattern=reliefMap(c,sector),k=unit*period/tileSize;
+    const pattern=reliefMap(c,sector,false),k=unit*period/tileSize;
     const ridge=w*.025,groundY=x=>farGround+h*(.008*Math.sin(x/unit*3+t*.09)+.006*Math.cos(x/unit*8+t*.20));
     c.save();c.beginPath();c.moveTo(0,h);
     for(let x=0;x<w+ridge;x+=ridge)c.lineTo(x,groundY(x));
@@ -77,7 +92,7 @@ export function landscape(c,f,w,h){
     c.fillStyle=haze;c.fillRect(0,0,w,h);c.restore();
     return;
   }
-  const pattern=reliefMap(c,sector);
+  const pattern=reliefMap(c,sector,railBed);
   c.save();c.fillStyle=pattern;
   if(view==='orbit'){
     const kx=unit*period/tileSize,ky=kx*.94;

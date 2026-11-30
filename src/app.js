@@ -1,15 +1,15 @@
-import {Flight, VERSION, SECTORS, ARMS, VIEWS, UPGRADES, FLAGSHIP_APPROACH, ESCORT_TIME, EFFECT_TIME, DIFFICULTIES, HULL_MAX, BURST_MAX, difficultyFor} from './flight.js?v=3.12.6';
-import {scene,extraction,failureScene,project} from './render.js?v=3.12.6';
-import {dragTarget,equipmentButtonPosition} from './geometry.js?v=3.12.6';
-import {SoundEngine} from './audio.js?v=3.12.6';
-import {TrainingFlight,LESSONS} from './training.js?v=3.12.6';
-import {makeDemo,flyDemo} from './attract.js?v=3.12.6';
-import {drawArchiveRibbon} from './spectacle.js?v=3.12.6';
-import {SIGILS, ARCHIVE_ROOMS, CROWN_APPROACH, archiveStoneIndex} from './expedition.js?v=3.12.6';
-import {OPERATIONS,TIDE_LENGTH,AID_SECONDS,DECK,TIDE,RAIL,nextLeg,phaseOf,operationOf,operationBurstWindow} from './campaign.js?v=3.12.6';
-import {flightSnapshot,restoreFlight,putEntry} from './logbook.js?v=3.12.6';
-import {MUSIC} from './music.js?v=3.12.6';
-import {connectPwa} from './pwa.js?v=3.12.6';
+import {Flight, VERSION, SECTORS, ARMS, VIEWS, UPGRADES, FLAGSHIP_APPROACH, ESCORT_TIME, EFFECT_TIME, DIFFICULTIES, HULL_MAX, BURST_MAX, difficultyFor} from './flight.js?v=3.12.7';
+import {scene,extraction,failureScene,project} from './render.js?v=3.12.7';
+import {dragTarget,equipmentButtonPosition} from './geometry.js?v=3.12.7';
+import {SoundEngine} from './audio.js?v=3.12.7';
+import {TrainingFlight,LESSONS} from './training.js?v=3.12.7';
+import {makeDemo,flyDemo} from './attract.js?v=3.12.7';
+import {drawArchiveRibbon} from './spectacle.js?v=3.12.7';
+import {SIGILS, ARCHIVE_ROOMS, CROWN_APPROACH, archiveStoneIndex} from './expedition.js?v=3.12.7';
+import {OPERATIONS,TIDE_LENGTH,AID_SECONDS,DECK,TIDE,RAIL,nextLeg,phaseOf,operationOf,operationBurstWindow} from './campaign.js?v=3.12.7';
+import {flightSnapshot,restoreFlight,putEntry} from './logbook.js?v=3.12.7';
+import {MUSIC} from './music.js?v=3.12.7';
+import {connectPwa} from './pwa.js?v=3.12.7';
 const $=q=>document.getElementById(q);
 const RADIO_REVEAL_DELAY=.24;
 function setText(id,value){const el=$(id);if(el.textContent!==value)el.textContent=value;}
@@ -68,7 +68,7 @@ const keys=new Set(),numeric=n=>String(Math.max(0,Math.floor(n||0))).padStart(6,
 const rec=(i,level=difficulty)=>records[level.id][SECTORS[i].id]||{};
 const journalPrefix='sikumi-sortie-v3:',resumeKey='sikumi-resume-v3';
 const railTrial='rail-scenery';
-let railMarkers=true;
+let newRailScenery=true;
 let launchMode=new URLSearchParams(location.search).get('trial')===railTrial?railTrial:'normal';
 if(launchMode===railTrial)selected=RAIL;
 let sortie=null,entry=null,recordTab='normal',checkpointAt=0;
@@ -96,7 +96,7 @@ $('routeSelect').add(new Option('薄明の鉄路　景色を試す',railTrial));
 const freeGroup=document.createElement('optgroup');freeGroup.label='自由出撃　作戦を選ぶ';
 OPERATIONS.forEach(op=>freeGroup.append(new Option(op.name,String(op.start))));
 $('routeSelect').append(freeGroup);
-const reel=[RAIL,4,3,0],demoViews=['cockpit','orbit','dive','flank'];
+const reel=[RAIL,4,3,0],demoViews=['orbit','orbit','dive','flank'];
 let reelIndex=0,demo=makeDemo(RAIL,view,arm),previewChoice=false,demoClock=0;
 function previewLoadout(){
   demo=makeDemo(selected,view,arm);demo.f.autoFire=true;
@@ -105,14 +105,15 @@ function previewLoadout(){
   previewChoice=true;demoClock=0;
 }
 function drawDemo(dt){
-  if(demo.f.rail)demo.f.railScenery=railMarkers;
+  if(demo.f.rail)demo.f.railScenery=newRailScenery;
   demo.acc+=dt;while(demo.acc>=1/60){flyDemo(demo,1/60);demo.acc-=1/60;}
   const f=demo.f,s=SECTORS[f.sector];demoClock+=dt;
   if(f.state==='clear'||f.state==='withdrawn')extraction($('game'),f,demo.outro);else if(f.state==='lost')failureScene($('game'),f,demo.outro);else scene($('game'),f);
   setText('skyLabel',OPERATIONS[operationOf(f.sector)].name+' / '+s.en);
   setText('demoName',f.state==='clear'?'作戦完了':f.boss?(f.boss.ringed?'環蝕機アステリオン':'旗艦ヴェスパー'):s.name);
   setText('demoLaunch',f.rail?'景色を試す':'この作戦に出撃 ›');
-  setText('demoMode',f.rail?(railMarkers?'景色 B　線路脇の標識と影':'景色 A　従来の景色'):previewChoice?'装備プレビュー　'+VIEWS.find(v=>v.id===f.view).name+' × '+ARMS.find(a=>a.id===f.arm).name:'自動デモ　'+s.type);
+  const railCaption=f.view==='orbit'?'景色 B　足元を流れる岩肌':'景色 B　線路脇の標識と影';
+  setText('demoMode',f.rail?(newRailScenery?railCaption:'景色 A　従来の景色'):previewChoice?'装備プレビュー　'+VIEWS.find(v=>v.id===f.view).name+' × '+ARMS.find(a=>a.id===f.arm).name:'自動デモ　'+s.type);
   if(f.archive)archiveHud(f);else $('archiveHud').hidden=true;
   if(demo.outro>2.6||demoClock>(previewChoice?9:65)){
     demoClock=0;
@@ -577,7 +578,7 @@ function start(i=selected,carry=null,seed=null,cues=['launch']){
   const routeSeed=seed??Math.floor(Math.random()*0x100000000);
   entry={i,carry,seed:routeSeed,lap,arm:carry?.arm||arm,view:carry?.view||view};
   f=new Flight(i,carry?.view||view,carry?.arm||arm,lap,routeSeed,carry,difficulty.id);
-  if(carry?.sceneryTrial&&f.rail)f.railScenery=railMarkers;
+  if(carry?.sceneryTrial&&f.rail)f.railScenery=newRailScenery;
   f.autoFire=autoFire;resetStick();activeUI(true);
   f.popup(f.tide&&touch()?'潮に逆らう方向へ指をずらして舵を当てる':autoFire?'自動連射 ON':touch()?'押して連射、そのままドラッグで移動':'Z長押しで連射 · Fで自動連射',3.4);
   $('entrySector').textContent='SECTOR 0'+(i+1)+' / '+SECTORS[i].en+' · '+f.difficulty.name;$('entryName').textContent=SECTORS[i].name;
@@ -664,9 +665,9 @@ function pauseGame(){
   $('resultTag').textContent='PAUSED';$('resultTitle').textContent='一時停止';$('resultInfo').textContent=isPractice()?'練習飛行':SECTORS[f.sector].name+' · '+f.difficulty.name;
   $('resultActions').replaceChildren();$('resultStats').replaceChildren();action('飛行を再開',resume,true);
   if(f.railScenery!==undefined){
-    $('resultInfo').textContent+=railMarkers?' · 景色 B':' · 景色 A';
-    action(railMarkers?'景色 A に切り替えて再開':'景色 B に切り替えて再開',()=>{
-      railMarkers=!railMarkers;f.railScenery=railMarkers;resume();
+    $('resultInfo').textContent+=newRailScenery?' · 景色 B':' · 景色 A';
+    action(newRailScenery?'景色 A に切り替えて再開':'景色 B に切り替えて再開',()=>{
+      newRailScenery=!newRailScenery;f.railScenery=newRailScenery;resume();
     });
   }
   action('遊び方',()=>showDialog('guide'));

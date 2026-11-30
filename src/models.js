@@ -1,5 +1,6 @@
-import {AIR,box,drum,loft} from './geometry.js?v=3.12.6';
-import {WALL_HALF_DEPTH,EFFECT_TIME} from './flight.js?v=3.12.6';
+import {AIR,box,drum,loft} from './geometry.js?v=3.12.7';
+import {WALL_HALF_DEPTH,EFFECT_TIME} from './flight.js?v=3.12.7';
+import {railGroundDistance} from './landscape.js?v=3.12.7';
 
 const turn=2*Math.PI;
 function front(g,x0,x1,lo,hi,z,ink,bias=-.0002){
@@ -446,7 +447,7 @@ export function railwayCar(world,e,t,recoil,ventSide){
 // fixed on the ground even as the train changes lateral position on a bend.
 export function railLandmarks(world,f){
   const spacing=.46;
-  const distance=.24*f.t+.24*Math.max(0,f.t-(f.rail.sprintAt??f.t));
+  const distance=railGroundDistance(f);
   const first=Math.floor((distance-.55)/spacing);
   for(let i=first;i<first+7;i++){
     const z=.30+i*spacing-distance;

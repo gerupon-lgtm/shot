@@ -2,8 +2,8 @@
 <html lang="ja" data-worker="./sw.js">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#090d14">
-<link rel="manifest" href="./manifest.webmanifest?v=3.12.6">
-<link rel="apple-touch-icon" href="./icons/flight-192.png?v=3.12.6">
+<link rel="manifest" href="./manifest.webmanifest?v=3.12.7">
+<link rel="apple-touch-icon" href="./icons/flight-192.png?v=3.12.7">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>弾幕駆動｜SIKUMI LAB</title>
 <meta name="description" content="4つの視点で同じ宙域へ。オリジナル音楽とともに飛ぶアーケードシューティング。">
@@ -539,7 +539,7 @@ body:not(.flying) .archiveHeading{justify-content:center}
 </head>
 <body>
 <header class="top"><div class="top-in">
-  <a class="brand" href="#deck" aria-label="弾幕駆動 フライトデッキ"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span><b>弾幕駆動</b><small class="buildTag">v3.12.6</small></a>
+  <a class="brand" href="#deck" aria-label="弾幕駆動 フライトデッキ"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span><b>弾幕駆動</b><small class="buildTag">v3.12.7</small></a>
   <nav aria-label="メインメニュー">
     <button class="nav on" data-open="deck"><span class="ico" data-icon="deck"></span>フライトデッキ</button>
     <button class="nav" data-open="hangar"><span class="ico" data-icon="gear"></span>格納庫</button>
@@ -570,7 +570,7 @@ body:not(.flying) .archiveHeading{justify-content:center}
       <div class="br tl"></div><div class="br tr"></div><div class="br bl"></div><div class="br brt"></div>
       <button type="button" class="standby" id="standby" aria-pressed="false"><span class="led"></span><span id="openingLabel">♪ オープニング再生</span></button>
       <div class="sectorhud" id="sectorhud"><span class="crosshair"></span><span id="skyLabel">S05 / ECLIPSE CROWN</span></div>
-      <div id="demoCaption"><small id="demoMode">景色 B　線路脇の標識と影</small><b id="demoName">薄明の鉄路</b><button id="demoLaunch" type="button">景色を試す</button></div>
+      <div id="demoCaption"><small id="demoMode">景色 B　足元を流れる岩肌</small><b id="demoName">薄明の鉄路</b><button id="demoLaunch" type="button">景色を試す</button></div>
       <div id="archiveHud" hidden><div class="archiveHeading"><b id="archiveRead"></b><strong id="archiveFocus"></strong></div><canvas id="inscription" role="img"></canvas><span id="archiveRule"></span></div>
       <div class="inHud" id="inHud" hidden>
         <div class="lh"><small>SCORE</small><strong id="score">000000</strong><div class="hullMeter" id="hp" role="meter" aria-label="耐久" aria-valuemin="0" aria-valuemax="5"><span id="hullRead" aria-hidden="true">耐久 5/5</span><span class="hullSegments" id="hullSegments" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span></div><span id="hullRecovery" role="status" hidden></span><div id="combo" class="combo" hidden><span id="comboLabel"></span><span id="comboPoints" hidden></span></div><div id="effectTimes" hidden></div><div id="formDetail" hidden><span data-icon="wings"></span><b id="beamHint"></b></div></div>
@@ -608,7 +608,7 @@ body:not(.flying) .archiveHeading{justify-content:center}
       <button id="activate" class="controlFace equipTrigger" type="button" hidden><span class="attackFrame" aria-hidden="true"></span><span id="equipIcon" class="attackIcon" aria-hidden="true"></span><span id="equipFace" class="attackCopy">装備</span></button>
     </div>
   </section>
-  <footer><span><i class="foot-dot"></i>SIKUMI LAB <b>v3.12.6</b></span><button id="installGame" class="foothelp">ホーム画面に追加</button><button class="foothelp" data-open="guide"><span class="ico" data-icon="keyboard"></span>操作ガイド</button></footer>
+  <footer><span><i class="foot-dot"></i>SIKUMI LAB <b>v3.12.7</b></span><button id="installGame" class="foothelp">ホーム画面に追加</button><button class="foothelp" data-open="guide"><span class="ico" data-icon="keyboard"></span>操作ガイド</button></footer>
 </main>
 <dialog id="dialog"><div class="dialogtop"><div><span class="tag" id="modalTag"></span><h2 id="modalTitle"></h2></div><button id="close" class="close" aria-label="閉じる">×</button></div><div id="modalBody"></div>
 <section id="audioControls" hidden>
@@ -984,7 +984,8 @@ const EYE_OFFSET=.13;
 const NEAR=.045;
 const SKYLINE=.35;
 const DROP=(.805-SKYLINE)*EYE_OFFSET;
-const focalLength=(w,h)=>Math.min(w*.56,h*.96);
+// A shorter lens includes more of the route beside the pilot, with the gun line centred.
+const focalLength=(w,h)=>Math.min(w*.56,h*.96)/1.5;
 // The route fills the playable rectangle. A rigid object uses a single pixel scale on all axes.
 const modelUnit=(w,h)=>Math.min(w*.52,h*.69,355);
 const chaseZoom=z=>Math.max(.38,.56+.50*(1-z));
@@ -1260,9 +1261,15 @@ function noise(u,v,frequency,offset){
   const b=table[by+ax]+(table[by+bx]-table[by+ax])*fx;
   return a+(b-a)*fy;
 }
-function reliefMap(c,sector){
+// Scenery and distance posts share a ground speed, including during the train's sprint.
+function railGroundDistance(f){
+  const sprintTime=Math.max(0,f.t-(f.rail.sprintAt??f.t));
+  return .24*(f.t+sprintTime);
+}
+function reliefMap(c,sector,railBed){
   let tiles=patterns.get(c);if(!tiles){tiles=new Map();patterns.set(c,tiles);}
-  if(tiles.has(sector))return tiles.get(sector);
+  const key=railBed?'rail-bed':sector;
+  if(tiles.has(key))return tiles.get(key);
   const n=tileSize,layer=typeof OffscreenCanvas==='function'?new OffscreenCanvas(n,n):document.createElement('canvas');
   layer.width=n;layer.height=n;
   const ctx=layer.getContext('2d'),pixels=ctx.createImageData(n,n),out=pixels.data;
@@ -1274,19 +1281,27 @@ function reliefMap(c,sector){
     const ridge=1-Math.abs(2*noise(a,b,8,offset+5)-1);
     const grain=noise(a,b,32,offset),small=noise(a,b,64,offset+7);
     altitude[k]=.48*bend+.34*ridge*ridge+.12*grain+.06*small;
+    if(railBed){
+      // Broad rock shelves cross the flight path. All waves wrap at the tile edges.
+      const turn=2*Math.PI;
+      const strata=3*v+.42*Math.sin(turn*u)+.22*Math.sin(turn*(u+v))+.85*(bend-.5);
+      const shelf=.5+.5*Math.sin(turn*strata);
+      altitude[k]=.51*altitude[k]+.49*shelf*shelf*(3-2*shelf);
+    }
     veins[k]=Math.abs(noise(a,b,4,offset+4)-.50);
   }
   const [base,sun,vein]=worlds[sector];
+  const litRock=railBed?[150,115,97]:sun;
   for(let y=0;y<n;y++)for(let x=0;x<n;x++){
     const k=y*n+x,height=altitude[k],slope=altitude[((y+n-1)%n)*n+(x+n-1)%n]-height;
-    const light=Math.max(0,Math.min(1,height*.73+slope*8-.15));
+    const light=Math.max(0,Math.min(1,railBed?height*1.32+slope*5-.23:height*.73+slope*8-.15));
     const line=Math.max(0,1-veins[k]*(sector===1?74:122));
     const mineral=line*line*(sector===1?.76:sector===2?.45:.25);
-    for(let j=0;j<3;j++){const rock=base[j]+(sun[j]-base[j])*light;out[k*4+j]=rock+(vein[j]-rock)*mineral;}
+    for(let j=0;j<3;j++){const rock=base[j]+(litRock[j]-base[j])*light;out[k*4+j]=rock+(vein[j]-rock)*mineral;}
     out[k*4+3]=255;
   }
   ctx.putImageData(pixels,0,0);
-  const pattern=c.createPattern(layer,'repeat');tiles.set(sector,pattern);return pattern;
+  const pattern=c.createPattern(layer,'repeat');tiles.set(key,pattern);return pattern;
 }
 function sky(c,f,w,height){
   // Distant ridges are effectively at infinity during a short thrust manoeuvre.
@@ -1295,11 +1310,12 @@ function sky(c,f,w,height){
 }
 function landscape(c,f,w,h){
   const {view,t,sector,p}=f,fog=worlds[sector][3];
-  const unit=modelUnit(w,h),travel=t*.045;
+  const railBed=view==='orbit'&&Boolean(f.rail&&f.railScenery);
+  const unit=modelUnit(w,h),travel=railBed?railGroundDistance(f):t*.045;
   if(view==='flank'){
     const farGround=Math.min(h*.265,projectPoint(view,1.40,0,w,h,p,0).y-h*.015);
     sky(c,f,w,farGround*1.25);
-    const pattern=reliefMap(c,sector),k=unit*period/tileSize;
+    const pattern=reliefMap(c,sector,false),k=unit*period/tileSize;
     const ridge=w*.025,groundY=x=>farGround+h*(.008*Math.sin(x/unit*3+t*.09)+.006*Math.cos(x/unit*8+t*.20));
     c.save();c.beginPath();c.moveTo(0,h);
     for(let x=0;x<w+ridge;x+=ridge)c.lineTo(x,groundY(x));
@@ -1312,7 +1328,7 @@ function landscape(c,f,w,h){
     c.fillStyle=haze;c.fillRect(0,0,w,h);c.restore();
     return;
   }
-  const pattern=reliefMap(c,sector);
+  const pattern=reliefMap(c,sector,railBed);
   c.save();c.fillStyle=pattern;
   if(view==='orbit'){
     const kx=unit*period/tileSize,ky=kx*.94;
@@ -1355,7 +1371,7 @@ function landscape(c,f,w,h){
   c.fillStyle=light;c.fillRect(0,0,w,h);c.restore();
 }
 
-return {landscape};
+return {railGroundDistance,landscape};
 })();
 const musicModule=(()=>{
 // One bar per line. Durations use sixteenth notes.
@@ -2865,7 +2881,7 @@ return {SIGILS,GATE_LANES,CROWN_APPROACH,ARCHIVE_ROOMS,startArchive,archiveStone
 const flightModule=(()=>{
 const {advanceExpedition,startArchive}=expeditionModule;
 const {DECK,newRun,setupOperation,advanceOperation,updateSupport,disruptOperation}=campaignModule;
-const VERSION = '3.12.6';
+const VERSION = '3.12.7';
 const DIFFICULTIES = [
   {id:'easy',name:'Easy',fireRate:1,projectileSpeed:1,lockTime:1,openingTime:1,escapeTime:90,nodeHP:22,plateHP:22,
     fireGain:.50,projectileGain:.24,fanPairsAt:[.46],volleyRest:2.6},
@@ -4119,6 +4135,7 @@ return {sigil,archiveScene,drawArchiveRibbon};
 const modelsModule=(()=>{
 const {AIR,box,drum,loft}=geometryModule;
 const {WALL_HALF_DEPTH,EFFECT_TIME}=flightModule;
+const {railGroundDistance}=landscapeModule;
 
 const turn=2*Math.PI;
 function front(g,x0,x1,lo,hi,z,ink,bias=-.0002){
@@ -4565,7 +4582,7 @@ function railwayCar(world,e,t,recoil,ventSide){
 // fixed on the ground even as the train changes lateral position on a bend.
 function railLandmarks(world,f){
   const spacing=.46;
-  const distance=.24*f.t+.24*Math.max(0,f.t-(f.rail.sprintAt??f.t));
+  const distance=railGroundDistance(f);
   const first=Math.floor((distance-.55)/spacing);
   for(let i=first;i<first+7;i++){
     const z=.30+i*spacing-distance;
@@ -5398,7 +5415,7 @@ const keys=new Set(),numeric=n=>String(Math.max(0,Math.floor(n||0))).padStart(6,
 const rec=(i,level=difficulty)=>records[level.id][SECTORS[i].id]||{};
 const journalPrefix='sikumi-sortie-v3:',resumeKey='sikumi-resume-v3';
 const railTrial='rail-scenery';
-let railMarkers=true;
+let newRailScenery=true;
 let launchMode=new URLSearchParams(location.search).get('trial')===railTrial?railTrial:'normal';
 if(launchMode===railTrial)selected=RAIL;
 let sortie=null,entry=null,recordTab='normal',checkpointAt=0;
@@ -5426,7 +5443,7 @@ $('routeSelect').add(new Option('薄明の鉄路　景色を試す',railTrial));
 const freeGroup=document.createElement('optgroup');freeGroup.label='自由出撃　作戦を選ぶ';
 OPERATIONS.forEach(op=>freeGroup.append(new Option(op.name,String(op.start))));
 $('routeSelect').append(freeGroup);
-const reel=[RAIL,4,3,0],demoViews=['cockpit','orbit','dive','flank'];
+const reel=[RAIL,4,3,0],demoViews=['orbit','orbit','dive','flank'];
 let reelIndex=0,demo=makeDemo(RAIL,view,arm),previewChoice=false,demoClock=0;
 function previewLoadout(){
   demo=makeDemo(selected,view,arm);demo.f.autoFire=true;
@@ -5435,14 +5452,15 @@ function previewLoadout(){
   previewChoice=true;demoClock=0;
 }
 function drawDemo(dt){
-  if(demo.f.rail)demo.f.railScenery=railMarkers;
+  if(demo.f.rail)demo.f.railScenery=newRailScenery;
   demo.acc+=dt;while(demo.acc>=1/60){flyDemo(demo,1/60);demo.acc-=1/60;}
   const f=demo.f,s=SECTORS[f.sector];demoClock+=dt;
   if(f.state==='clear'||f.state==='withdrawn')extraction($('game'),f,demo.outro);else if(f.state==='lost')failureScene($('game'),f,demo.outro);else scene($('game'),f);
   setText('skyLabel',OPERATIONS[operationOf(f.sector)].name+' / '+s.en);
   setText('demoName',f.state==='clear'?'作戦完了':f.boss?(f.boss.ringed?'環蝕機アステリオン':'旗艦ヴェスパー'):s.name);
   setText('demoLaunch',f.rail?'景色を試す':'この作戦に出撃 ›');
-  setText('demoMode',f.rail?(railMarkers?'景色 B　線路脇の標識と影':'景色 A　従来の景色'):previewChoice?'装備プレビュー　'+VIEWS.find(v=>v.id===f.view).name+' × '+ARMS.find(a=>a.id===f.arm).name:'自動デモ　'+s.type);
+  const railCaption=f.view==='orbit'?'景色 B　足元を流れる岩肌':'景色 B　線路脇の標識と影';
+  setText('demoMode',f.rail?(newRailScenery?railCaption:'景色 A　従来の景色'):previewChoice?'装備プレビュー　'+VIEWS.find(v=>v.id===f.view).name+' × '+ARMS.find(a=>a.id===f.arm).name:'自動デモ　'+s.type);
   if(f.archive)archiveHud(f);else $('archiveHud').hidden=true;
   if(demo.outro>2.6||demoClock>(previewChoice?9:65)){
     demoClock=0;
@@ -5907,7 +5925,7 @@ function start(i=selected,carry=null,seed=null,cues=['launch']){
   const routeSeed=seed??Math.floor(Math.random()*0x100000000);
   entry={i,carry,seed:routeSeed,lap,arm:carry?.arm||arm,view:carry?.view||view};
   f=new Flight(i,carry?.view||view,carry?.arm||arm,lap,routeSeed,carry,difficulty.id);
-  if(carry?.sceneryTrial&&f.rail)f.railScenery=railMarkers;
+  if(carry?.sceneryTrial&&f.rail)f.railScenery=newRailScenery;
   f.autoFire=autoFire;resetStick();activeUI(true);
   f.popup(f.tide&&touch()?'潮に逆らう方向へ指をずらして舵を当てる':autoFire?'自動連射 ON':touch()?'押して連射、そのままドラッグで移動':'Z長押しで連射 · Fで自動連射',3.4);
   $('entrySector').textContent='SECTOR 0'+(i+1)+' / '+SECTORS[i].en+' · '+f.difficulty.name;$('entryName').textContent=SECTORS[i].name;
@@ -5994,9 +6012,9 @@ function pauseGame(){
   $('resultTag').textContent='PAUSED';$('resultTitle').textContent='一時停止';$('resultInfo').textContent=isPractice()?'練習飛行':SECTORS[f.sector].name+' · '+f.difficulty.name;
   $('resultActions').replaceChildren();$('resultStats').replaceChildren();action('飛行を再開',resume,true);
   if(f.railScenery!==undefined){
-    $('resultInfo').textContent+=railMarkers?' · 景色 B':' · 景色 A';
-    action(railMarkers?'景色 A に切り替えて再開':'景色 B に切り替えて再開',()=>{
-      railMarkers=!railMarkers;f.railScenery=railMarkers;resume();
+    $('resultInfo').textContent+=newRailScenery?' · 景色 B':' · 景色 A';
+    action(newRailScenery?'景色 A に切り替えて再開':'景色 B に切り替えて再開',()=>{
+      newRailScenery=!newRailScenery;f.railScenery=newRailScenery;resume();
     });
   }
   action('遊び方',()=>showDialog('guide'));

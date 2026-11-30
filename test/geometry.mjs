@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {AIR,EYE_OFFSET,NEAR,World,projectPoint,dragTarget,equipmentButtonPosition} from '../src/geometry.js';
+import {AIR,EYE_OFFSET,NEAR,focalLength,World,projectPoint,dragTarget,equipmentButtonPosition} from '../src/geometry.js';
 import {aircraft,installation,railLandmarks} from '../src/models.js';
 import {RAIL} from '../src/campaign.js';
 import {flightSnapshot} from '../src/logbook.js';
@@ -39,6 +39,17 @@ function silhouette(world){
   const x=points.map(p=>p.x),y=points.map(p=>p.y);
   return (Math.max(...x)-Math.min(...x))/(Math.max(...y)-Math.min(...y));
 }
+
+test('cockpit shows the centre lane from either edge while the gun line stays centred',()=>{
+  for(const [w,h] of [[348,510],[536,276],[1080,650]]){
+    for(const x of [-.94,.94]){
+      const pilot={x,z:.18},ahead=.85;
+      const centre=projectPoint('cockpit',0,ahead,w,h,pilot);
+      assert(centre.x>w*.05&&centre.x<w*.95,'route centre clears the cockpit frame');
+      assert.equal(projectPoint('cockpit',x,ahead,w,h,pilot).x,w/2);
+    }
+  }
+});
 
 test('exterior drag follows the same screen displacement as the rendered flight plane',()=>{
   for(const view of ['orbit','dive','flank']){
@@ -89,7 +100,7 @@ test('faces crossing the eye plane are clipped and a rear label stays behind the
   assert.equal(world.layers.length,0);
   world.at(0,back+.002,AIR,paint,-.04);
   assert(world.layers[0].depth>back);
-  const high=.24+650*(.805-.35)*EYE_OFFSET/(390*.56);
+  const high=.24+650*(.805-.35)*EYE_OFFSET/focalLength(390,650);
   world.face([[-.012,high,near-.10],[.03,high,near+.06],[0,high+.02,.72]],'#fff',false);
   const faces=world.layers.slice(1);
   assert(faces.length>=3);

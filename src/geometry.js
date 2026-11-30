@@ -4,7 +4,8 @@ export const EYE_OFFSET=.13;
 export const NEAR=.045;
 export const SKYLINE=.35;
 export const DROP=(.805-SKYLINE)*EYE_OFFSET;
-export const focalLength=(w,h)=>Math.min(w*.56,h*.96);
+// A shorter lens includes more of the route beside the pilot, with the gun line centred.
+export const focalLength=(w,h)=>Math.min(w*.56,h*.96)/1.5;
 // The route fills the playable rectangle. A rigid object uses a single pixel scale on all axes.
 export const modelUnit=(w,h)=>Math.min(w*.52,h*.69,355);
 export const chaseZoom=z=>Math.max(.38,.56+.50*(1-z));
