@@ -1,5 +1,5 @@
-import {drawVista} from './art.js?v=3.12.9';
-import {AIR,SKYLINE,DROP,EYE_OFFSET,focalLength,modelUnit,chaseZoom,projectPoint} from './geometry.js?v=3.12.9';
+import {drawVista} from './art.js?v=3.12.10';
+import {AIR,SKYLINE,DROP,EYE_OFFSET,focalLength,modelUnit,chaseZoom,projectPoint} from './geometry.js?v=3.12.10';
 
 // Dark bedrock, sunlit ridges, mineral veins, distant haze.
 const worlds=[
@@ -74,7 +74,7 @@ function sky(c,f,w,height){
 }
 export function landscape(c,f,w,h){
   const {view,t,sector,p}=f,fog=worlds[sector][3];
-  const railBed=view==='orbit'&&Boolean(f.rail&&f.railScenery);
+  const railBed=view==='orbit'&&Boolean(f.rail);
   const unit=modelUnit(w,h),travel=railBed?railGroundDistance(f):t*.045;
   if(view==='flank'){
     const farGround=Math.min(h*.265,projectPoint(view,1.40,0,w,h,p,0).y-h*.015);

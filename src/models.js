@@ -1,6 +1,6 @@
-import {AIR,box,drum,loft} from './geometry.js?v=3.12.9';
-import {WALL_HALF_DEPTH,EFFECT_TIME} from './flight.js?v=3.12.9';
-import {railGroundDistance} from './landscape.js?v=3.12.9';
+import {AIR,box,drum,loft} from './geometry.js?v=3.12.10';
+import {WALL_HALF_DEPTH,EFFECT_TIME} from './flight.js?v=3.12.10';
+import {railGroundDistance} from './landscape.js?v=3.12.10';
 
 const turn=2*Math.PI;
 function front(g,x0,x1,lo,hi,z,ink,bias=-.0002){
