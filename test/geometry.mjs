@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {AIR,EYE_OFFSET,NEAR,World,projectPoint,dragTarget} from '../src/geometry.js';
+import {AIR,EYE_OFFSET,NEAR,World,projectPoint,dragTarget,equipmentButtonPosition} from '../src/geometry.js';
 import {aircraft,installation} from '../src/models.js';
 import {VIEWS,WALL_HALF_DEPTH} from '../src/flight.js';
 
@@ -8,6 +8,22 @@ test('all cameras separate a roof from the floor at the same ground position',()
   for(const {id} of VIEWS){
     const p={x:.14,z:.3},at=y=>projectPoint(id,.05,.65,390,650,p,y);
     assert(at(.22).y<at(0).y,id);
+  }
+});
+
+test('the equipment button follows every view and fits the field near the flight limits',()=>{
+  const width=94,height=44,clearance=30;
+  for(const [w,h] of [[400,690],[528,286],[324,185]]){
+    for(const {id} of VIEWS){
+      for(const x of [-.94,0,.94])for(const z of [.065,.20,.65]){
+        const pilot={x,z},p=projectPoint(id,x,z,w,h,pilot);
+        const button=equipmentButtonPosition(id,{x:p.x/w,y:p.y/h,clearance},w,h,width,height);
+        assert(button.x>=8&&button.x+width<=w-8,id);
+        assert(button.y>=8&&button.y+height<=h-8,id);
+        assert(button.x>=p.x+clearance*.6||button.x+width<=p.x-clearance*.6,id);
+        if(id==='flank'&&p.x>=8+width+clearance*.65)assert(button.x+width<p.x);
+      }
+    }
   }
 });
 

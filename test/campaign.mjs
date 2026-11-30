@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {Flight} from '../src/flight.js';
-import {newRun,nextLeg,phaseOf,operationOf,TIDE,RAIL,DECK} from '../src/campaign.js';
+import {newRun,nextLeg,phaseOf,operationOf,operationBurstWindow,updateSupport,TIDE,RAIL,DECK} from '../src/campaign.js';
 import {flightSnapshot,restoreFlight} from '../src/logbook.js';
 function frames(f,n){for(let i=0;i<n;i++)f.step(1/60);}
 test('both archive routes visit eight distinct phases, and start a fresh chart on lap two',()=>{
@@ -12,10 +12,11 @@ test('both archive routes visit eight distinct phases, and start a fresh chart o
       assert.equal(s,sector);
       const f=new Flight(s,'orbit','fan',1,10,{run});
       if(s===3)assert(f.aid);
+      if(s===4)assert.equal(f.run.mira,true);
       assert.equal(phaseOf(f).split('-')[0],String(operationOf(s)+1));
       f.finish(s!==3||solved,'result',true);if(s===4){f.escaped=true;f.state='withdrawn';}
       const leg=nextLeg(f);s=leg.next;run=leg.run;
-      if(k===7){assert.equal(s,0);assert(leg.summary);assert.equal(run.chart,false);assert.equal(run.pursuit,true);}
+      if(k===7){assert.equal(s,0);assert(leg.summary);assert.equal(run.chart,false);assert.equal(run.mira,false);assert.equal(run.pursuit,true);}
     }
   }
 });
@@ -24,6 +25,12 @@ test('only a successful mission repairs hull, and failure cannot strand a surviv
   f.t=112;f.advanceMission(1/60);assert.equal(f.state,'withdrawn');assert.equal(f.nextSortie().hp,2);
   const g=new Flight(1);g.p.hp=2;g.t=144;g.advanceMission(1/60);assert.equal(g.nextSortie().hp,2);
   const h=new Flight(1);h.p.hp=2;h.finish(true,'ok');assert.equal(h.nextSortie().hp,3);
+  const next=new Flight(2,'orbit','fan',1,1,h.nextSortie());
+  assert.deepEqual(next.hullRepair,{at:0,amount:1});
+  next.t=5;next.p.hp=4;
+  assert.equal(next.repairHull(2),1);
+  assert.equal(next.repairHull(2),0);
+  assert.deepEqual(next.hullRepair,{at:5,amount:1});
 });
 test('a checkpoint restores shared enemy objects, volley sets and random streams',()=>{
   const f=new Flight(0);f.t=86;frames(f,4);f.shots=[];f.shoot();
@@ -69,9 +76,108 @@ test('deck batteries fire on the marked position, and knocking out a mount cance
   const copy=restoreFlight(new Flight(DECK),JSON.parse(JSON.stringify(flightSnapshot(f))));
   assert.equal(copy.deck.volley.mounts[1].body,copy.deck.batteries[1]);
   f.t=volley.fireAt;f.advanceMission(0);
-  assert.equal(f.hostile.length,3);assert(f.hostile.every(b=>b.x===right.x&&b.vx<0));
+  assert.equal(f.hostile.length,0);
+  f.t=volley.fireAt;f.advanceMission(0);
+  assert.equal(f.hostile.length,5);assert(f.hostile.every(b=>b.x===right.x&&b.vx<0));
+  assert(operationBurstWindow(f));
   f.energy=100;assert(f.burst());assert.equal(d.volley,null);assert.equal(f.hostile.length,0);
+  assert.equal(operationBurstWindow(f),false);
   f.t+=2.8;f.advanceMission(0);assert.equal(d.volley,null);
+});
+
+test('the rail side guns fire in staggered rounds and Burst opens the counterattack window',()=>{
+  const f=new Flight(RAIL);f.t=3;f.advanceMission(0);
+  f.rail.engine.hp=f.rail.engine.max*.5;f.advanceMission(0);
+  assert.equal(f.rail.phase,'sprint');
+  f.t=f.rail.volleyAt;f.advanceMission(0);
+  f.t=f.rail.volley.fireAt;f.advanceMission(0);
+  assert.equal(f.hostile.length,5);
+  assert(f.hostile.every(b=>b.x<f.rail.engine.x));
+  f.t=f.rail.volley.fireAt;f.advanceMission(0);
+  assert.equal(f.hostile.length,10);
+  assert(f.hostile.slice(5).every(b=>b.x>f.rail.engine.x));
+  f.energy=170;assert(f.burst());assert.equal(f.energy,70);assert.equal(f.hostile.length,0);
+  assert(f.rail.recoilUntil>=f.t+3);
+});
+
+test('thicker equipment adds projectiles to both operations without cutting the warning or Burst pause',()=>{
+  const loadouts=[null,{ranks:{fan:3},gear:{missile:1,power:1,option:1}},
+    {ranks:{fan:4},gear:{speed:2,missile:2,power:2,option:2},shield:2}];
+  for(const [difficulty,counts] of [['easy',[3,5,5]],['normal',[5,7,7]],['hard',[5,7,9]]])
+  for(const sector of [DECK,RAIL]){
+    let previousDelay=Infinity;
+    for(const [tier,carry] of loadouts.entries()){
+      const f=new Flight(sector,'orbit','fan',1,29,carry,difficulty);
+      f.t=2;f.advanceMission(0);
+      const station=f.deck||f.rail;
+      if(f.rail){f.rail.engine.hp=f.rail.engine.max*.5;f.advanceMission(0);}
+      f.t=station.volleyAt;f.advanceMission(0);
+      const volley=station.volley;
+      assert(Math.abs(volley.fireAt-f.t-1.45*f.difficulty.lockTime)<1e-8);
+      f.t=volley.fireAt;f.advanceMission(0);
+      assert.equal(f.hostile.length,counts[tier]);
+      f.t=volley.fireAt;f.advanceMission(0);
+      assert.equal(f.hostile.length,2*counts[tier]);
+      const delay=station.volleyAt-f.t;
+      assert(delay<=previousDelay);
+      previousDelay=delay;
+      f.energy=200;assert(f.burst());assert.equal(f.energy,100);
+      assert.equal(f.hostile.length,0);
+      f.t+=2.95;f.advanceMission(0);assert.equal(station.volley,null);
+    }
+  }
+});
+
+test('a fully equipped Normal pilot can dodge the deck salvo and release a full charge before the next lock',()=>{
+  const loadout={ranks:{fan:4},gear:{speed:2,missile:2,power:2,option:2},shield:2};
+  const f=new Flight(DECK,'orbit','fan',1,29,loadout);
+  f.autoFire=false;f.t=2;f.advanceMission(0);
+  f.t=f.deck.volleyAt;f.advanceMission(0);
+  f.t=f.deck.volley.fireAt;f.advanceMission(0);
+  f.t=f.deck.volley.fireAt;f.advanceMission(0);
+  f.p.inv=0;
+  f.beginCharge();
+  for(let tick=0;tick<102;tick++)f.step(1/60,tick<28?-1:0);
+  assert.equal(f.hitsTaken,0);
+  assert.equal(f.deck.volley,null);
+  f.releaseCharge();
+  assert(f.shots.some(shot=>shot.kind==='charge'&&shot.grade===3));
+});
+
+test('Mira drops once after aid when damaged; final rescue is independent and waits for quiet',()=>{
+  const escorted={...newRun(0),mira:true};
+  const archive=new Flight(3,'orbit','fan',1,708,{run:escorted,hp:3});
+  archive.t=3;updateSupport(archive,1/60);
+  archive.t=archive.aid.end;updateSupport(archive,1/60);updateSupport(archive,1/60);
+  assert.equal(archive.items.filter(i=>i.type==='repair').length,1);
+  const finale=new Flight(4,'orbit','fan',1,1792,{run:escorted,hp:2});
+  updateSupport(finale,1/60);assert.equal(finale.miraRescueChecked,undefined);
+  finale.p.hp=1;finale.boss={mode:'fire'};updateSupport(finale,1/60);
+  assert.equal(finale.miraRescueChecked,true);assert.equal(finale.miraFlyby.at,undefined);
+  finale.boss.mode='vent';updateSupport(finale,1/60);finale.t+=.6;updateSupport(finale,1/60);
+  const restored=restoreFlight(new Flight(4),JSON.parse(JSON.stringify(flightSnapshot(finale))));
+  restored.t+=1;updateSupport(restored,1/60);
+  const kits=restored.items.filter(i=>i.type==='repair');assert.equal(kits.length,1);
+  restored.boss=null;restored.advanceMission=()=>{};
+  Object.assign(kits[0],{x:restored.p.x,z:restored.p.z});
+  restored.step(1/60);
+  assert.equal(restored.p.hp,2);assert.equal(restored.hullRepair.amount,1);
+  assert(!restored.items.some(i=>i.type==='repair'));
+  for(const run of [newRun(0),escorted]){
+    const f=new Flight(4,'orbit','fan',1,1792,{run,hp:1});
+    f.miraRepairRoll=.9;updateSupport(f,1/60);f.miraRepairRoll=0;
+    if(run.mira)updateSupport(f,1/60);
+    assert.equal(f.miraFlyby,undefined);
+  }
+});
+
+test('two Burst charges carry over, spend separately, and preserve partial charge',()=>{
+  const f=new Flight(0);f.chargeBurst(140);assert.equal(f.burstStock,1);
+  assert.equal(f.burstPercent,40);assert(f.burst());assert.equal(f.energy,40);
+  assert(!f.burst());f.chargeBurst(200);assert.equal(f.burstStock,2);assert.equal(f.energy,200);
+  const n=new Flight(1,'orbit','fan',1,10,f.nextSortie());
+  assert(n.burst());assert.equal(n.burstStock,1);
+  assert(!n.burst());n.cool=0;assert(n.burst());assert.equal(n.burstStock,0);
 });
 test('the station allows the gun to be disabled before coupling and the tunnel clock follows the engine',()=>{
   const f=new Flight(RAIL,'orbit','fan',1,13,{run:{...newRun(0),chart:true}});

@@ -1,6 +1,6 @@
-import {MUSIC,OPENING_MUSIC} from './music.js?v=3.11.3';
-import {instrumentBank} from './instruments.js?v=3.11.3';
-import {TRACK_FRAMES,TRACK_GAIN,CUE_GAIN,CUES} from './soundtrack.js?v=3.11.3';
+import {MUSIC,OPENING_MUSIC} from './music.js?v=3.12.4';
+import {instrumentBank} from './instruments.js?v=3.12.4';
+import {TRACK_FRAMES,TRACK_GAIN,CUE_GAIN,CUES} from './soundtrack.js?v=3.12.4';
 const CUE_GAP = .30;
 const VIEW_FILTER = { orbit: 12200, dive: 9700, flank: 13400, cockpit: 10800 };
 const hz = midi => 440 * 2 ** ((midi - 69) / 12);
@@ -10,9 +10,10 @@ function glide(param, target, now, rate = .025) {
 }
 
 export class SoundEngine {
-  constructor(soundtrackBase = null, soundtrackVersion = null) {
+  constructor(soundtrackBase = null, soundtrackVersion = null, recordedClips = null) {
     this.soundtrackBase = soundtrackBase;
     this.soundtrackVersion = soundtrackVersion;
+    this.recordedClips = recordedClips;
     this.clips = new Map();
     this.trackOffset = 0;
     this.trackRequest = 0;
@@ -165,18 +166,23 @@ export class SoundEngine {
 
   loadClip(key) {
     if(!this.clips.has(key)){
-      const url=new URL(key+'.mp3',this.soundtrackBase);
-      if(this.soundtrackVersion)url.searchParams.set('v',this.soundtrackVersion);
-      const pending=fetch(url).then(response=>{
-        if(!response.ok)throw new Error('Soundtrack HTTP '+response.status);
-        return response.arrayBuffer();
-      }).then(bytes=>this.ctx.decodeAudioData(bytes)).catch(error=>{
+      const pending=this.clipBytes(key).then(bytes=>this.ctx.decodeAudioData(bytes)).catch(error=>{
         this.clips.delete(key);
         throw error;
       });
       this.clips.set(key,pending);
     }
     return this.clips.get(key);
+  }
+
+  async clipBytes(key){
+    const encoded=this.recordedClips?.[key];
+    if(encoded)return Uint8Array.from(atob(encoded),byte=>byte.charCodeAt(0)).buffer;
+    const url=new URL(key+'.mp3',this.soundtrackBase);
+    if(this.soundtrackVersion)url.searchParams.set('v',this.soundtrackVersion);
+    const response=await fetch(url);
+    if(!response.ok)throw new Error('Soundtrack HTTP '+response.status);
+    return response.arrayBuffer();
   }
 
   cueKey(name) {

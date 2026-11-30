@@ -15,7 +15,8 @@ function enterRoom(f,room){
   const order=shuffle(f),blank=Math.floor(f.runeRng()*3);
   // In the last vault both engravings are evidence. Each missing sign is unique per stone.
   const stones=order.map((sign,i)=>room===2?shuffle(f).filter(mark=>mark!==sign):i===blank?[]:[sign]);
-  Object.assign(f.archive,{room,order,stones,step:0,bestStep:0,missesAtEntry:f.archive.misses,row:null,phase:'read',until:f.t+(room===0?6.2:8)});
+  Object.assign(f.archive,{room,order,stones,step:0,bestStep:0,missesAtEntry:f.archive.misses,
+    row:null,reinforcementAt:null,passageLeader:null,phase:'read',until:f.t+(room===0?6.2:8)});
 }
 
 export function startArchive(f){
@@ -36,19 +37,38 @@ function sendGates(f){
   const hard=f.difficulty.id==='hard',easy=f.difficulty.id==='easy';
   const pattern=['v','cross','curve'][(a.step+a.room)%3];
   const count=easy?2:hard?4:3;
+  if(a.room===1){
+    for(const flank of [-1,1])f.spawn('wing',flank*.83,.99,{pattern:'cross',speed:.155,shot:.6});
+    a.reinforcementAt=f.t+1.6;
+    return;
+  }
+  if(a.room===2){
+    for(const flank of [-1,1])f.spawn('gun',flank*.70,1.05,{speed:.13,shot:flank===side?.52:1.06});
+    a.reinforcementAt=f.t+1.3;
+    return;
+  }
   for(let i=0;i<count;i++){
     const x=side*(i%2?-.78:.80-i*.13);
-    f.spawn(i===0&&a.room>0?'gun':'wing',x,.94+i*.055,
-      {pattern,speed:.105+(i%2)*.018,shot:.85+i*.38});
+    f.spawn('wing',x,.94+i*.055,{pattern,speed:.105+(i%2)*.018,shot:.85+i*.38});
   }
+}
+function archiveReinforcement(f,a){
+  const side=a.serial%2?-1:1;
+  const count=f.difficulty.id==='easy'?2:3;
+  for(let i=0;i<count;i++){
+    if(a.room===1)f.spawn(i===0?'gun':'wing',side*(.80-i*.23),1.01+i*.06,
+      {speed:.15,shot:.48+i*.24});
+    else f.spawn('wing',side*(.80-i*.25),.98+i*.07,
+      {pattern:'curve',phase:i*.5,speed:.20,shot:.28+i*.28});
+  }
+  a.reinforcementAt=null;
 }
 function passage(f){
   const a=f.archive,side=a.room===0?-1:1;
   const leader=f.spawn('wing',side*.42,.91,{leader:true,hp:3,pattern:'cross'});
   for(const dx of [-.22,.22])f.spawn('scout',leader.x+dx,1.01,{command:leader,pattern:'cross'});
-  a.phase='passage';a.until=f.t+7;
-  const repaired=a.misses===a.missesAtEntry&&f.p.hp<5;
-  if(repaired)f.p.hp++;
+  a.phase='passage';a.until=f.t+7;a.passageLeader=leader;a.passageAt=f.t;
+  const repaired=a.misses===a.missesAtEntry&&f.repairHull(1)>0;
   signal(f,(repaired?'完全解読・耐久＋1':'書庫開放！')+'　金色の隊長機を狙え',5.5);
   f.chargeBurst(25);f.event('break');
 }
@@ -63,14 +83,17 @@ function archiveRun(f,dt){
     if(f.armor?.kind==='gun'){f.armor.dead=true;f.armor=null;}
   }
   if(a.phase==='passage'){
-    if(f.t>=a.until){enterRoom(f,a.room+1);if(a.room===2){f.finalBeat=true;f.event('phaseAlert');}}
+    if(f.t>=a.until||(a.passageLeader?.dead&&f.t>=a.passageAt+1.6)){
+      enterRoom(f,a.room+1);if(a.room===2){f.finalBeat=true;f.event('phaseAlert');}
+    }
     return;
   }
   if(a.phase!=='cross'){
     if(f.t>=a.until)sendGates(f);
     return;
   }
-  a.row.z-=dt*.123;
+  if(a.reinforcementAt!=null&&f.t>=a.reinforcementAt)archiveReinforcement(f,a);
+  a.row.z-=dt*[.123,.133,.149][a.room];
   if(a.row.z>f.p.z+.025)return;
   const slot=GATE_LANES.findIndex(x=>Math.abs(x-f.p.x)<.25);
   if(a.misses-a.missesAtEntry>=2&&f.p.x>.89){f.finish(false,'書庫は未解読　退避路から離脱',true);return;}
@@ -121,12 +144,14 @@ function ringRun(f){
   if(f.t>=b.salvoAt){
     // Each ring releases a fan with a moving opening, in world coordinates in every view.
     const gap=b.salvo++%7;
-    for(let k=0;k<9;k++){
-      if(k===gap+1||k===gap+2)continue;
-      const angle=(k-4)*.205;
-      f.hostile.push({x:b.x,z:b.z-.09,vx:Math.sin(angle)*.35*f.difficulty.projectileSpeed,vz:-Math.cos(angle)*.26*f.difficulty.projectileSpeed,life:4});
+    const count=9+f.extraFanShots*2,speed=f.enemyProjectileSpeed;
+    for(let k=0;k<count;k++){
+      const lane=k*8/(count-1);
+      if(lane>gap+.5&&lane<gap+2.5)continue;
+      const angle=(lane-4)*.205;
+      f.hostile.push({x:b.x,z:b.z-.09,vx:Math.sin(angle)*.35*speed,vz:-Math.cos(angle)*.26*speed,life:4});
     }
-    b.salvoAt=f.t+(4.2+.42*b.nodeIndex)/f.difficulty.fireRate;
+    b.salvoAt=f.t+(4.2+.42*b.nodeIndex)/f.enemyFireRate;
   }
 }
 export function advanceExpedition(f,dt){

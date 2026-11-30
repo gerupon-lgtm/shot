@@ -18,7 +18,7 @@ export function projectPoint(view,x,z,w,h,pilot,y=AIR){
   const lift=y-AIR;
   if(view==='cockpit')return cockpitPoint(x,z,w,h,pilot,y);
   const unit=modelUnit(w,h);
-  if(view==='flank')return {x:w*(.075+.85*z),y:h*(.54-.30*x)-lift*unit*sideLift,s:.87-x*.07};
+  if(view==='flank')return {x:w*(.075+.85*z),y:h*(.54+.30*x)-lift*unit*sideLift,s:.87+x*.07};
   if(view==='dive'){
     const near=1-z,k=chaseZoom(z);
     return {x:w*(.5+x*k*.47),y:h*(.19+.73*near*(.43+.57*near))-
@@ -26,9 +26,18 @@ export function projectPoint(view,x,z,w,h,pilot,y=AIR){
   }
   return {x:w*(.5+.445*x),y:h*(.915-.815*z)-lift*unit*topLift,s:.83};
 }
+export function equipmentButtonPosition(view,point,w,h,width,height){
+  const margin=8,gap=point.clearance+7,pilotX=point.x*w;
+  const left=pilotX-gap-width,right=pilotX+gap;
+  const maxX=Math.max(margin,w-width-margin),maxY=Math.max(margin,h-height-margin);
+  // The side view flies to the right. Put the button behind the ship whenever there is room.
+  const roomBehind=pilotX-margin-width>=point.clearance*.65;
+  const x=roomBehind&&(view==='flank'||right>maxX)?left:right;
+  return {x:Math.max(margin,Math.min(maxX,x)),y:Math.max(margin,Math.min(maxY,point.y*h+2))};
+}
 // Touch displacements are fractions of the field. Cockpit uses a relative control stick.
 export function dragTarget(view,x,z,dx,dy){
-  if(view==='flank')return {x:x-dy/.30,z:z+dx/.85};
+  if(view==='flank')return {x:x+dy/.30,z:z+dx/.85};
   if(view!=='dive')return {x:x+dx/.445,z:z-dy/.815};
   const origin=projectPoint(view,x,z,1,1);
   const near=(Math.sqrt(Math.max(0,.43**2+4*.57*(origin.y+dy-.19)/.73))-.43)/1.14;
@@ -38,7 +47,7 @@ export function dragTarget(view,x,z,dx,dy){
 function order(view,x,y,z,w,h){
   if(view==='cockpit')return z;
   const unit=modelUnit(w,h);
-  if(view==='flank')return h*.30*x/unit*sideLift/sidePitch-y*sidePitch;
+  if(view==='flank')return -h*.30*x/unit*sideLift/sidePitch-y*sidePitch;
   if(view==='orbit')return h*.815*z/unit*topLift/topPitch-y*topPitch;
   return -h*.73*(1-z)*(.43+.57*(1-z))/unit*.80/.60-y*.60*chaseZoom(z);
 }
@@ -52,10 +61,10 @@ function modelFrame(view,cx,cz,cy,w,h,pilot){
   const originDepth=order(view,cx,cy,cz,w,h);
   return {
     project(x,z,y){
-      const across=side?z-cz:x-cx,along=side?x-cx:z-cz;
+      const across=side?z-cz:x-cx,along=side?cx-x:z-cz;
       return {x:centre.x+across*scale,y:centre.y-scale*(along*pitch+(y-cy)*lift),s:centre.s};
     },
-    depth(x,y,z){return originDepth+((side?x-cx:z-cz)*lift-(y-cy)*pitch)*(view==='dive'?chaseZoom(cz):1);}
+    depth(x,y,z){return originDepth+((side?cx-x:z-cz)*lift-(y-cy)*pitch)*(view==='dive'?chaseZoom(cz):1);}
   };
 }
 function clipped(points,z,above){
@@ -85,7 +94,10 @@ export class World {
   constructor(c,view,pilot,w,h,project,walls=[],half=0,old=null,blend=1){
     this.c=c;this.view=view;this.w=w;this.h=h;this.project=project;this.layers=[];
     this.old=old;this.blend=blend;this.pilot=pilot;this.cameraZ=pilot.z-EYE_OFFSET;
-    this.planes=view==='cockpit'?walls.flatMap(b=>[b.z-half,b.z+half]):[];
+    this.planes=view==='cockpit'?walls.flatMap(b=>{
+      const depth=b.halfDepth??half;
+      return [b.z-depth,b.z+depth];
+    }):[];
   }
   depth(x,y,z){
     const d=order(this.view,x,y,z,this.w,this.h);
@@ -177,7 +189,7 @@ export class World {
       if(solid&&this.blend>=1){
         let area=0,prev=screen.at(-1);
         for(const p of screen){area+=prev.x*p.y-prev.y*p.x;prev=p;}
-        if(this.view==='flank'?area>=0:area<=0)continue;
+        if(area<=0)continue;
       }
       if(this.bounds){
         const box=this.bounds;

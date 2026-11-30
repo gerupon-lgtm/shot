@@ -1,4 +1,4 @@
-import {Flight, UPGRADES, EFFECT_TIME} from './flight.js?v=3.11.3';
+import {Flight, UPGRADES, EFFECT_TIME, WALL_SCROLL_SPEED, HULL_MAX} from './flight.js?v=3.12.4';
 
 export const LESSONS=[
   {id:'flight',title:'動いて撃つ',success:'正面の敵に連射が命中しました。自動連射は飛行中にも切り替えられます。'},
@@ -8,11 +8,22 @@ export const LESSONS=[
   {id:'burst',title:'敵弾を力にする',success:'弾のすぐ脇を抜けると充填。満タンで放つBurstは、周囲の敵と敵弾をまとめて消せます。'},
   {id:'circuit',title:'電源の先を読む',success:'中継器に通電しました。本編では3灯で、8秒間だけ敵弾が回収できる星片に変わります。'},
   {id:'radar',title:'レーダーを止めて変形',success:'送信を阻止して遊撃形態に変形。左右・後方にも届く近距離ビームで、両側の敵を仕留めました。'},
-  {id:'flagship',title:'巨大旗艦の弱点を狙う',success:'①・②の副砲、③の発電器、中央の装甲3枚を時間内に破壊しました。'}
+  {id:'flagship',title:'巨大旗艦の弱点を狙う',success:'①・②の副砲、③の発電器、中央の装甲3枚を時間内に破壊しました。'},
+  {id:'bulkhead',title:'鋳造炉の隔壁を抜ける',success:'隔壁区画を通過しました。'}
 ];
+const bulkheadEntrance={gap:-.49,z:.73,width:.64,label:'入口'};
+const bulkheadDivider={x:0,z:.91,halfWidth:.053,halfDepth:.19};
+const bulkheadExit={gap:.49,z:1.46,width:.64,label:'出口'};
+const dividerEnd=bulkheadDivider.z+bulkheadDivider.halfDepth;
+// Connecting staggered openings, with room to turn after the divider clears.
+const bulkheadRoute=[
+  [bulkheadEntrance.gap,.53],[bulkheadEntrance.gap,dividerEnd+.025],
+  [bulkheadExit.gap,bulkheadExit.z-.075],[bulkheadExit.gap,bulkheadExit.z+.07]
+];
+
 export class TrainingFlight extends Flight{
   constructor(index,view){
-    super(0,view,'fan',1,29347+index);
+    super(LESSONS[index].id==='bulkhead'?1:0,view,'fan',1,29347+index);
     this.lesson=LESSONS[index];this.index=index;this.done=false;this.phase='';this.marker=null;this.retry='';this.spawnAt=0;
     this.p.inv=0;this.noticeTime=0;
     switch(this.lesson.id){
@@ -26,6 +37,10 @@ export class TrainingFlight extends Flight{
       case 'circuit':this.runeGate();break;
       case 'radar':this.p.z=.37;this.practiceRadar();break;
       case 'flagship':this.boss=this.deployBattery('boss',0,1.08);this.bossEntered=this.t;this.energy=100;break;
+      case 'bulkhead':
+        this.walls=[bulkheadEntrance,bulkheadDivider,bulkheadExit].map(wall=>({...wall,touching:false}));
+        this.bulkheadRoute=bulkheadRoute;
+        break;
     }
   }
   finish(win,reason){
@@ -42,10 +57,11 @@ export class TrainingFlight extends Flight{
   // Only the encounters and the cost of a failed attempt are different.
   advanceMission(){}
   damageEquipment(){return '';}
-  hurt(){
+  hurt(amount){
     if(this.p.inv>0)return;
-    super.hurt();this.p.hp=5;
-    this.retry=this.lesson.id==='counter'?'帯の中で被弾。次は、点線が実線に変わったら帯の外へ。':'弾の中心に触れました。次の弾は少し横へずれて見送ろう。';
+    super.hurt(amount);this.p.hp=HULL_MAX;
+    this.retry=this.lesson.id==='bulkhead'?'隔壁に接触。青緑の誘導灯をたどろう。':
+      this.lesson.id==='counter'?'帯の中で被弾。次は、点線が実線に変わったら帯の外へ。':'弾の中心に触れました。次の弾は少し横へずれて見送ろう。';
   }
   updateBattery(e,dt){
     const before=e.mode;
@@ -82,7 +98,9 @@ export class TrainingFlight extends Flight{
     }
     super.step(dt,dx,dz);
     const {id}=this.lesson;
-    if(id==='flight'){
+    if(id==='bulkhead'){
+      if(this.p.z+this.t*WALL_SCROLL_SPEED>bulkheadExit.z+.045)this.complete();
+    }else if(id==='flight'){
       if(this.marker&&Math.hypot(this.p.x-this.marker.x,(this.p.z-this.marker.z)*1.7)<.15){
         this.stationary('scout',this.marker.x,.76);this.marker=null;this.phase='aim';
       }
@@ -135,6 +153,16 @@ export class TrainingFlight extends Flight{
     }
   }
   instruction(touch){
+    if(this.lesson.id==='bulkhead'){
+      if(this.done)return this.lesson.success+' 接触 '+(this.hitsTaken+this.wallContacts)+'回。';
+      if(this.t-(this.wallContactAt??-Infinity)<.85)return '隔壁に接触。壁の端を回ろう。';
+      if(this.impact&&this.t-this.impact.at<.85)return this.retry;
+      const distance=this.p.z+this.t*WALL_SCROLL_SPEED;
+      const sideView=this.view==='flank';
+      if(distance<bulkheadEntrance.z+.03)return '青緑の灯に沿って、'+(sideView?'上':'左')+'の入口へ。';
+      if(distance<dividerEnd+.015)return '壁の端まで、入口と同じ側を進もう。';
+      return '壁を回り込んで、'+(sideView?'下':'右')+'の出口へ。';
+    }
     if(this.done)return this.lesson.success;
     const move=touch?'画面をドラッグ':'矢印キーかWASD',charge=touch?'「Charge Shot」を押し続け':'Spaceを押し続け';
     const cross=this.view==='flank'?'上下':'左右';
@@ -150,8 +178,8 @@ export class TrainingFlight extends Flight{
       }
       case 'equipment':
         if(this.phase==='chip')return '装備を取り付けました。次は緑の「1」に触れて、主砲のレベルを上げよう。';
-        if(this.phase==='equip')return '今は「'+(UPGRADES[this.slot]||'加速')+'」。'+(touch?'右の装備ボタンを押すか、移動しながら戦場を別の指で軽くタップする':'Cキーを押す')+'と決定。次のPを取ると選択が一つ進みます。';
-        return '橙色の「P」に近づいて回収しよう。装備ボタンのゲージが一つ進みます。';
+        if(this.phase==='equip')return '今は「'+(UPGRADES[this.slot]||'加速')+'」。'+(touch?'自機のそばの装備名をタップする':'Cキーを押す')+'と装着。次のPを取ると候補が一つ進みます。';
+        return '橙色の「P」に近づいて回収しよう。装備候補が一つ進みます。';
       case 'burst':
         if(this.phase==='ready')return '100%になりました。'+(touch?'「Burst」をタップ':'Xキーを押す')+'して、3機をまとめて撃破しよう。';
         return this.retry||'練習用に91%充填済み。水色の目印に移動し、橙の弾を機体のすぐ脇に通そう。';

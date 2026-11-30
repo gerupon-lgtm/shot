@@ -12,8 +12,17 @@ test('each release lists the exact served bytes and uses one version for worker 
   assert.equal(release.version,VERSION);
   const audio=readdirSync(new URL('../soundtrack/',import.meta.url))
     .filter(name=>name.endsWith('.mp3')).sort().map(name=>'soundtrack/'+name);
+  const html=read('index.html').toString();
+  const embedded=html.match(/<script id="recordedSoundtrack" type="application\/json">([^<]+)<\/script>/);
+  if(embedded){
+    const clips=JSON.parse(embedded[1]);
+    assert.deepEqual(Object.keys(clips).map(key=>'soundtrack/'+key+'.mp3'),audio);
+    for(const [key,encoded] of Object.entries(clips)){
+      assert.deepEqual(Buffer.from(encoded,'base64'),read('soundtrack/'+key+'.mp3'),key);
+    }
+  }
   assert.deepEqual(Object.keys(release.assets),['index.html','manifest.webmanifest',
-    'icons/flight-192.png','icons/flight-512.png',...audio]);
+    'icons/flight-192.png','icons/flight-512.png',...(embedded?[]:audio)]);
   for(const [path,integrity] of Object.entries(release.assets)){
     assert.equal(integrity,'sha256-'+createHash('sha256').update(read(path)).digest('base64'),path);
   }

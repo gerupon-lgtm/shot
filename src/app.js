@@ -1,15 +1,15 @@
-import {Flight, VERSION, SECTORS, ARMS, VIEWS, UPGRADES, FLAGSHIP_APPROACH, ESCORT_TIME, EFFECT_TIME, DIFFICULTIES, difficultyFor} from './flight.js?v=3.11.3';
-import {scene,extraction,failureScene,project} from './render.js?v=3.11.3';
-import {dragTarget} from './geometry.js?v=3.11.3';
-import {SoundEngine} from './audio.js?v=3.11.3';
-import {TrainingFlight,LESSONS} from './training.js?v=3.11.3';
-import {makeDemo,flyDemo} from './attract.js?v=3.11.3';
-import {drawArchiveRibbon} from './spectacle.js?v=3.11.3';
-import {SIGILS, ARCHIVE_ROOMS, CROWN_APPROACH, archiveStoneIndex} from './expedition.js?v=3.11.3';
-import {OPERATIONS,TIDE_LENGTH,AID_SECONDS,DECK,TIDE,RAIL,nextLeg,phaseOf,operationOf} from './campaign.js?v=3.11.3';
-import {flightSnapshot,restoreFlight,putEntry} from './logbook.js?v=3.11.3';
-import {MUSIC} from './music.js?v=3.11.3';
-import {connectPwa} from './pwa.js?v=3.11.3';
+import {Flight, VERSION, SECTORS, ARMS, VIEWS, UPGRADES, FLAGSHIP_APPROACH, ESCORT_TIME, EFFECT_TIME, DIFFICULTIES, HULL_MAX, BURST_MAX, difficultyFor} from './flight.js?v=3.12.4';
+import {scene,extraction,failureScene,project} from './render.js?v=3.12.4';
+import {dragTarget,equipmentButtonPosition} from './geometry.js?v=3.12.4';
+import {SoundEngine} from './audio.js?v=3.12.4';
+import {TrainingFlight,LESSONS} from './training.js?v=3.12.4';
+import {makeDemo,flyDemo} from './attract.js?v=3.12.4';
+import {drawArchiveRibbon} from './spectacle.js?v=3.12.4';
+import {SIGILS, ARCHIVE_ROOMS, CROWN_APPROACH, archiveStoneIndex} from './expedition.js?v=3.12.4';
+import {OPERATIONS,TIDE_LENGTH,AID_SECONDS,DECK,TIDE,RAIL,nextLeg,phaseOf,operationOf,operationBurstWindow} from './campaign.js?v=3.12.4';
+import {flightSnapshot,restoreFlight,putEntry} from './logbook.js?v=3.12.4';
+import {MUSIC} from './music.js?v=3.12.4';
+import {connectPwa} from './pwa.js?v=3.12.4';
 const $=q=>document.getElementById(q);
 const RADIO_REVEAL_DELAY=.24;
 function setText(id,value){const el=$(id);if(el.textContent!==value)el.textContent=value;}
@@ -39,8 +39,9 @@ drawings.wings='<path d="m12 5-2 7-7-3 3 6 5 2 1 4 1-4 5-2 3-6-7 3z"/><path d="M
 drawings.capsule='<path d="m6 3-3 4v10l3 4h12l3-4V7l-3-4zM9 16V8h4a2.5 2.5 0 0 1 0 5H9"/>';
 function icon(key){return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+drawings[key]+'</svg>';}
 document.querySelectorAll('[data-icon]').forEach(el=>el.innerHTML=icon(el.dataset.icon));
-const soundtrackBase=location.protocol==='file:'?null:new URL('soundtrack/',new URL(document.documentElement.dataset.worker,location.href));
-const sound=new SoundEngine(soundtrackBase,VERSION),storeKey='arcade-flight-progress';
+const recordedClips=$('recordedSoundtrack')?JSON.parse($('recordedSoundtrack').textContent):null;
+const soundtrackBase=location.protocol==='file:'&&!recordedClips?null:new URL('soundtrack/',new URL(document.documentElement.dataset.worker,location.href));
+const sound=new SoundEngine(soundtrackBase,VERSION,recordedClips),storeKey='arcade-flight-progress';
 let book={},savedOK=true;
 try{book=JSON.parse(localStorage.getItem(storeKey)||'{}')||{};if(typeof book!=='object'||Array.isArray(book))book={};}catch{book={};savedOK=false;}
 const recordMap=value=>value&&typeof value==='object'&&!Array.isArray(value)?value:{};
@@ -173,7 +174,17 @@ $('standby').onclick=async()=>{
   if(muted)changeMute(false);
   if(await sound.unlock())playOpening();else{openingWanted=false;openingLabel();setText('openingLabel','♪ 音の再生を試す');}
 };
-function hull(){return Array.from({length:5},(_,i)=>'<i class="'+(i<f.p.hp?'':'off')+'"></i>').join('');}
+const hullSegments=Array.from($('hullSegments').children);
+function syncHull(){
+  const hp=f.p.hp,repair=f.hullRepair,meter=$('hp');
+  setText('hullRead','耐久 '+hp+'/'+HULL_MAX);
+  meter.setAttribute('aria-valuenow',String(hp));
+  meter.classList.toggle('critical',hp<=1);
+  hullSegments.forEach((segment,i)=>segment.classList.toggle('off',i>=hp));
+  const recovering=Boolean(repair&&f.t-repair.at<1.8);
+  if(recovering)setText('hullRecovery','耐久＋'+repair.amount);
+  $('hullRecovery').hidden=!recovering;
+}
 function controlFace(id,title,detail,key,ready,disabled){
   const btn=$(id),face='<b>'+title+'</b><small>'+detail+(key?' <kbd>'+key+'</kbd>':'')+'</small>';
   const content=btn.querySelector('.attackCopy')??btn;
@@ -185,25 +196,37 @@ function syncControls(){
   const available=f.state==='flying'&&!paused;
   const allowed=name=>available&&(!isPractice()||f.accepts(name));
   const equip=f.slot>=0,full=equip&&f.equipmentFull();
+  const nearPilot=controlLayout!=='desktop',canEquip=allowed('equip')&&equip&&!full;
   const symbol=equip?gearKeys[f.slot]:'capsule';
   if($('equipIcon').dataset.symbol!==symbol){$('equipIcon').dataset.symbol=symbol;$('equipIcon').innerHTML=icon(symbol);}
   const installed=f.lastEquip&&f.t-f.lastEquip.at<1.4,slot=installed?f.lastEquip.slot:f.slot,cue=$('gearCue');
-  cue.hidden=!available||slot<0||isPractice()&&f.lesson.id!=='equipment';
+  cue.hidden=!available||slot<0||(nearPilot&&!installed)||(isPractice()&&f.lesson.id!=='equipment');
   if(!cue.hidden){
     if(cue.dataset.slot!==String(slot)){cue.dataset.slot=String(slot);$('cueIcon').innerHTML=icon(gearKeys[slot]);}
     $('cueName').textContent=UPGRADES[slot]+(installed?' 装着':full?' 上限':'');
     cue.classList.toggle('installed',Boolean(installed));cue.classList.toggle('capped',!installed&&full);
   }
-  controlFace('activate',equip?(full?'装備上限':'装備'):'P待ち',equip?UPGRADES[f.slot]:'Pを取って選択','C',equip,!allowed('equip')||!equip||full);
+  gearButton.hidden=nearPilot&&!canEquip;
+  if(nearPilot){
+    const name=equip?UPGRADES[f.slot]:'';
+    setText('equipFace',name);
+    gearButton.setAttribute('aria-label',name?name+'を装備':'装備');
+    gearButton.disabled=!canEquip;
+    gearButton.classList.toggle('ready',canEquip);
+  }else{
+    controlFace('activate',equip?(full?'装備上限':'装備'):'P待ち',equip?UPGRADES[f.slot]:'Pを取って選択','C',equip,!canEquip);
+  }
   const grade=f.charge>=1.65?'Ⅲ 最大':f.charge>=.85?'Ⅱ 貫通':'Ⅰ 充填';
   const charged=f.charging&&f.charge>=.22;
   const b=f.boss,target=b?.nodes?.[b.nodeIndex]||b;
   const armorTarget=target&&!b.dead&&b.mode!=='arrive'&&(target!==b||b.open);
   controlFace('chargeBtn',f.charging?grade:'Charge Shot',charged?'離して発射':f.charging?'押し続ける':armorTarget?'Ⅱ以上で装甲破断':'長押しで充填','Space',charged,!allowed('charge'));
   $('chargeBtn').setAttribute('style','--charge:'+Math.min(100,f.charge/1.65*100)+'%');
-  const burst=f.energy>=100&&f.cool<=0;
-  const barrage=b&&!b.dead&&(b.mode==='lock'||b.mode==='fire'||(b.salvoAt>f.t&&b.salvoAt-f.t<1.5&&(b.ringed||b.mode==='shield')));
-  controlFace('burstBtn',burst?'Burst':'Burst '+Math.floor(f.energy)+'%',burst?(barrage?'今なら砲撃を中断':b&&!b.dead?'敵弾消去・砲撃停止':'敵弾を一掃'):'かすめて充填','X',burst,!allowed('burst')||!burst);
+  const stock=f.burstStock,burst=stock>0&&f.cool<=0;
+  const barrage=operationBurstWindow(f)||b&&!b.dead&&(b.mode==='lock'||b.mode==='fire'||(b.salvoAt>f.t&&b.salvoAt-f.t<1.5&&(b.ringed||b.mode==='shield')));
+  const reserve=stock<BURST_MAX&&stock>0&&f.burstPercent>0?f.burstPercent+'% · ':'';
+  const burstHint=f.cool>0?'冷却中':barrage?'砲撃を止める':'敵弾を一掃';
+  controlFace('burstBtn',stock?'Burst '+stock+'/'+BURST_MAX:'Burst '+f.burstPercent+'%',stock?reserve+burstHint:'かすめて充填','X',burst,!allowed('burst')||!burst);
   controlFace('swap','視点切替',VIEWS.find(v=>v.id===f.view).name,'V',false,!allowed('view'));
   $('pause').disabled=f.state!=='flying';
   $('autoFire').setAttribute('aria-pressed',String(autoFire));$('autoFire').disabled=!available;
@@ -260,7 +283,7 @@ function syncEffectTimes(){
 }
 function syncHud(){
   if(!f)return;
-  $('score').textContent=numeric(f.previousScore+f.score);$('hp').innerHTML=hull();$('hp').setAttribute('aria-label','耐久 '+f.p.hp+'/5');
+  $('score').textContent=numeric(f.previousScore+f.score);syncHull();
   const bossFight=Boolean(f.boss),escort=f.sector===2;
   archiveHud(f);
   const track=$('missionTrack');track.hidden=(isPractice()&&f.lesson.id!=='flagship')||(!escort&&!bossFight&&f.sector!==0);
@@ -293,9 +316,9 @@ function syncHud(){
   const battery=f.armor,phase=battery?.mode;
   const double=battery&&(battery.kind==='boss'&&battery.plates===1||battery.kind==='core'&&f.cores===2);
   const salvo=double?(battery.followUp?'2射目　':'1射目　'):'';
-  const wall=f.walls.find(w=>w.z>=f.p.z-.06&&w.z-f.p.z<.4);
+  const wall=f.walls.find(w=>w.halfWidth===undefined&&w.z>=f.p.z-.06&&w.z-f.p.z<.4);
   const nearbyTorpedo=f.ark&&f.enemies.some(e=>!e.dead&&e.kind==='torpedo');
-  const tactical=wall?'斜線の壁は被弾　矢印の通過口へ':battery?.valves?.some(v=>!v.dead)&&!battery.open?'左右の冷却弁を撃って装甲を開く':battery?.kind==='core'&&battery.open&&battery.valves?.every(v=>v.dead)?'冷却停止！　中央の炉心に集中砲火':
+  const tactical=f.t-(f.wallContactAt??-Infinity)<.85?'隔壁の端を回って通過':wall?'斜線の壁は被弾　矢印の通過口へ':battery?.valves?.some(v=>!v.dead)&&!battery.open?'左右の冷却弁を撃って装甲を開く':battery?.kind==='core'&&battery.open&&battery.valves?.every(v=>v.dead)?'冷却停止！　中央の炉心に集中砲火':
     f.ark&&f.t>=ESCORT_TIME-14?'出口が見えた　ミラが通過するまで護衛':f.ark&&f.ark.hp<5?'ミラのそばで船体を修復':nearbyTorpedo?'赤い魚雷をミラから遠いうちに撃墜':'';
   const prompt=phase==='aim'?salvo+'砲台が追尾中　射線が止まるまで引きつける':phase==='lock'?salvo+'射線固定！　帯の外へ回避':phase==='fire'?salvo+'砲撃中　帯の外を維持':phase==='vent'?'反撃！　放熱口を正面に捉えるか、溜め撃ち':'';
   $('weaponRead').textContent=(f.transformed?'Wing Beam':ARMS.find(a=>a.id===f.arm).name+' Lv.'+f.ranks[f.arm])+(f.p.shield?'　◆'+f.p.shield:'');
@@ -355,6 +378,10 @@ function syncHud(){
     const instruction=f.instruction(touch());if($('lessonHint').textContent!==instruction)$('lessonHint').textContent=instruction;
     $('lessonResult').hidden=!f.done;
     $('nextLesson').textContent=f.index+1===LESSONS.length?SECTORS[selected].name+'へ出撃':'次の練習へ';
+    if(f.lesson.id==='bulkhead'){
+      setText('task','隔壁の通過');
+      setText('cipher','接触 '+(f.hitsTaken+f.wallContacts)+'回');
+    }
   }
 }
 const graphic=[
@@ -369,9 +396,9 @@ function guideBody(){
   return '<h3>出撃と航行記録</h3><p>通常出撃は第1面から4作戦8面を巡ります。自由出撃は選んだ作戦の冒頭から。成績は難易度・出撃方法別です。任務に失敗しても生還すれば次へ進み、達成時だけ耐久が1回復します。作戦の区切りで帰還して通しの記録を確定できます。</p><h3>まずは飛んでみる</h3><p>戦場を押し続けて連射、そのままドラッグで移動します。横置きでは左のパッドでも操縦できます。PCはZ長押しで射撃。「自動連射」（F）をONにすると、指を離しても連射します。機雷は撃つと周囲を巻き込んで連鎖します。橙の敵弾と隔壁を避け、宙域ごとの任務を達成してください。</p>'+
     '<div class="helpRow"><span>移動</span><span>WASD / 矢印<br>スマホは画面をドラッグ</span></div><div class="helpRow"><span>Charge Shot</span><span>Space長押し → 離して発射</span></div><div class="helpRow"><span>視点 / Burst / ポーズ</span><span>V / X / P</span></div>'+
     '<h3>難易度</h3><p>出撃前に選べます。Easyは敵弾が遅く、砲撃をかわす時間と反撃の隙が長め。Hardは敵弾が速く、回避と反撃の判断が早く求められます。練習飛行は全員共通です。</p>'+ 
-    '<h3>装備を育てる</h3><p>橙の「P」で次の装備が点灯します。自機のそばに出た絵と右のボタンは同じ候補です。ボタンか C キーで装着。スマホでは移動中に別の指で戦場を軽くタップしても装着できます。緑の番号チップは主砲を切り替え、同じ番号ならレベルが上がります。上限の装備は灰色の鍵付きです。シールドがない状態で被弾すると、最も育った装備が1段階損傷します。装備がなければ使用中の主砲が1段階下がります。Pや同じ番号のチップで再強化できます。</p>'+
-    '<div class="gearLegend">'+UPGRADES.map((n,i)=>'<span>'+icon(gearKeys[i])+n+'</span>').join('')+'</div><h3>Cockpitと巨大旗艦</h3><p>Cockpitでは機首から前方を見ます。横移動して敵を中央の照準に合わせます。左下のレーダーは上が前方、下が後方。旗艦では照準枠が示す部位を①→②→③の順に破壊し、時間内に中央装甲を3枚破壊してください。</p><h3>敵の大砲を逆手に取る</h3><p>砲台の点線は自機を追います。線が止まったら帯の外へ。砲撃が終わったら、光る放熱口を正面に0.5秒捉えると通常弾が通ります。Ⅱ以上のCharge Shotで装甲が割れると、3秒間は通常弾で追撃できます。旗艦の斉射直前にBurstを放つと、敵弾が消え、敵砲が3秒停止します。無傷でかわして放熱口を壊すと、砲列の弾が消え、周囲の敵も爆発に巻き込まれます。敵弾をかすめるか、反撃を決めるとBurstが充填されます。</p>'+
-    '<h3>宙域ごとの攻め方</h3><p>迎撃では金色の輪が隊長機の印です。先に撃墜すると、線でつながった僚機に爆発が伝わります。鋳造炉では青緑の点の間を抜け、炉心の左右の冷却弁を撃ってください。両方を壊すと装甲が5秒間開きます。護衛ではミラへ向かう赤い魚雷を遠くで落とすと盾を1枚獲得します。盾は2枚までで、1枚につき攻撃を1回防ぎます。</p>'+
+    '<h3>装備を育てる</h3><p>橙の「P」で次の装備が点灯します。スマホでは自機のそばに出る装備名をタップして装着します。移動中は別の指で戦場を軽くタップしても装着できます。PCでは装備ボタンか C キーで装着。緑の番号チップは主砲を切り替え、同じ番号ならレベルが上がります。上限の装備は灰色の鍵付きです。シールドがない状態で被弾すると、最も育った装備が1段階損傷します。装備がなければ使用中の主砲が1段階下がります。Pや同じ番号のチップで再強化できます。</p>'+
+    '<div class="gearLegend">'+UPGRADES.map((n,i)=>'<span>'+icon(gearKeys[i])+n+'</span>').join('')+'</div><h3>Cockpitと巨大旗艦</h3><p>Cockpitでは機首から前方を見ます。横移動して敵を中央の照準に合わせます。左下のレーダーは上が前方、下が後方。旗艦では照準枠が示す部位を①→②→③の順に破壊し、時間内に中央装甲を3枚破壊してください。</p><h3>敵の大砲を逆手に取る</h3><p>砲台の点線は自機を追います。線が止まったら帯の外へ。砲撃が終わったら、光る放熱口を正面に0.5秒捉えると通常弾が通ります。Ⅱ以上のCharge Shotで装甲が割れると、3秒間は通常弾で追撃できます。旗艦の斉射直前にBurstを放つと、敵弾が消え、敵砲が3秒停止します。無傷でかわして放熱口を壊すと、砲列の弾が消え、周囲の敵も爆発に巻き込まれます。敵弾をかすめたり砲座を破壊したりするとBurstが充填されます。最大2回分を貯められ、1回ずつ使えます。</p>'+
+    '<h3>宙域ごとの攻め方</h3><p>迎撃では金色の輪が隊長機の印です。先に撃墜すると、線でつながった僚機に爆発が伝わります。鋳造炉では青緑の誘導灯に沿って隔壁を回り、炉心の左右の冷却弁を撃ってください。両方を壊すと装甲が5秒間開きます。護衛ではミラへ向かう赤い魚雷を遠くで落とすと盾を1枚獲得します。盾は2枚までで、1枚につき攻撃を1回防ぎます。</p>'+
     '<h3>地上への投弾</h3><p>地上砲座や燃料庫が接近すると自機の前に丸い照準が出ます。施設に重なって金色になったら連射で投弾。燃料庫に命中すると隣の砲座やレーダーも誘爆します。</p>'+ 
     '<h3>レーダー送信と遊撃形態</h3><p>アンテナが現れてから送信まで6秒。その前にレーダー基地を爆撃して壊すと翼が開いてWing Beamに切り替わり、12秒間、左右それぞれで近くの敵を1機ずつ照準します。水色の点線が射程です。枠が付いた敵は、機首を向け直さず後方にも撃てます。射撃を押すか自動連射をONにして、敵の間へ飛び込んでください。Charge Shotと地上への投弾も使えます。送信されると敵機が8秒間速射します。その間に送信元を壊せば解除できます。</p>'+
     '<h3>探査宙域</h3><p>碑文には月・翼・星の3種類の印があります。第一書庫は左から、第二は右から読み、欠けた石には残る1種類を補います。第三は各石に刻まれていない印を、中央→左→右の順に選びます。門の中央を通ると判定。別の門なら今の書庫の一手目へ、門に入らなければその一手をやり直します。第一・第二書庫を一度も間違えずに抜けると耐久が1回復します。環蝕の天蓋では、外環・中環・内環の回転軸を順に撃ち、中心核を狙ってください。書庫は鏡潮航路の中で訪れます。連続して誤ると、右端の退避路も選べます。</p>'+
@@ -520,7 +547,7 @@ function activeUI(on){
   archive.hidden=true;
   if(panel)$('flightInfo').prepend(archive);
   else $('screen').insertBefore(archive,$('inHud'));
-  if(!on){$('gearCue').hidden=true;$('combo').hidden=true;$('notice').hidden=true;$('radioCall').hidden=true;}
+  if(!on){gearButton.hidden=true;$('gearCue').hidden=true;$('combo').hidden=true;$('notice').hidden=true;$('radioCall').hidden=true;}
 }
 function start(i=selected,carry=null,seed=null,cues=['launch']){
   stopPreview();sound.setPlaying(false);const unlocked=sound.unlock();keys.clear();drag=null;tracked=false;paused=false;acc=0;last=performance.now();
@@ -534,15 +561,15 @@ function start(i=selected,carry=null,seed=null,cues=['launch']){
   if(sound.ctx)sound.stopVoices(sound.fx);sound.setLevel(i);sound.setView(f.view);
   const sortie=f,begin=()=>{if(f===sortie&&live())sound.startRoute(cues);};
   if(sound.ctx?.state==='running')begin();else unlocked.then(begin);
-  syncHud();scene($('game'),f);checkpointAt=f.t+5;window.scrollTo(0,0);
+  syncHud();drawFlight();checkpointAt=f.t+5;window.scrollTo(0,0);
   document.activeElement?.blur();
 }
 function startPractice(index){
   const initialView=isPractice()?f.view:view;
   stopPreview();sound.unlock();keys.clear();drag=null;paused=false;tracked=false;acc=0;last=performance.now();
-  const continuing=isPractice();f=new TrainingFlight(index,initialView);f.autoFire=autoFire;resetStick();activeUI(true);
-  if(!continuing)sound.setLevel(0);
-  sound.setView(f.view);sound.setPlaying(true);syncHud();scene($('game'),f);window.scrollTo(0,0);document.activeElement?.blur();
+  const previousSector=isPractice()?f.sector:null;f=new TrainingFlight(index,initialView);f.autoFire=autoFire;resetStick();activeUI(true);
+  if(previousSector!==f.sector){sound.setPlaying(false);sound.setLevel(f.sector);}
+  sound.setView(f.view);sound.setPlaying(true);syncHud();drawFlight();window.scrollTo(0,0);document.activeElement?.blur();
 }
 function createSortie(){
   const i=launchMode==='normal'?0:selected;
@@ -559,8 +586,11 @@ function resumeSaved(saved,restart){
   const s=saved.entry;lap=s.lap;arm=s.arm;view=s.view;
   start(s.i,s.carry,s.seed,restart||!saved.flight?['launch']:[]);
   if(!restart&&saved.flight)restoreFlight(f,saved.flight);
+  // Older checkpoints discarded Mira's result after the archive.
+  if(f.run.visited.includes(2)&&(sortie.phases??[]).some(phase=>phase.lap===lap&&phase.sector===2&&phase.won))f.run.mira=true;
+  if(s.carry?.run?.visited.includes(2)&&f.run.mira)s.carry.run.mira=true;
   f.autoFire=autoFire;clearInput();f.events=[];checkpointAt=f.t+5;
-  scene($('game'),f);syncHud();saveCheckpoint();
+  syncHud();drawFlight();saveCheckpoint();
 }
 function lapWeapons(container,nextEntry,launchWith){
   const line=document.createElement('p');line.textContent='周回 '+nextEntry.lap+' の主砲を選んで出撃';container.append(line);
@@ -637,7 +667,7 @@ function end(){
   const fullClear=!lost&&mode==='normal'&&leg.summary?.successes===8;
   const resultCue=lost?'lose':fullClear?'all':won?'clear':'withdraw';
   const transfer=!stop&&!boundary;
-  const report=f.reason+(won?'　耐久＋1':'');
+  const report=f.reason+(carry.hullGain>0?'　耐久＋'+carry.hullGain:'');
   sound.setPlaying(false);
   let cueEnd=0,cueReady=training;
   if(!training){
@@ -692,12 +722,14 @@ const live=()=>f&&f.state==='flying'&&!paused&&!$('dialog').open;
 const can=control=>live()&&(!isPractice()||f.accepts(control));
 function shift(){if(!can('view'))return;drag=null;resetStick();f.cycleView();sound.setView(f.view);syncHud();}
 const viewButton=$('swap'), viewHome=viewButton.parentElement;
+const gearButton=$('activate'), gearHome=gearButton.parentElement, screen=$('screen');
 const portraitControls=matchMedia('(orientation:portrait) and (max-width:620px), (orientation:portrait) and (pointer:coarse)');
 const landscapeControls=matchMedia('(orientation:landscape) and (any-pointer:coarse), (orientation:landscape) and (max-width:1050px) and (max-height:620px)');
 let controlLayout;
 function placeFlightControls(){
   const layout=portraitControls.matches?'portrait':landscapeControls.matches?'landscape':'desktop';
   if(layout===controlLayout)return;
+  if(f)clearInput();
   controlLayout=layout;
   const focused=document.activeElement, pilot=$('pilotRail');
   const pause=$('pause'), audio=$('soundToggle');
@@ -708,6 +740,13 @@ function placeFlightControls(){
     (layout==='landscape'?pilot:viewHome).prepend(viewButton);
     pilot.append(pause);
     $('battlebar').prepend(audio);
+  }
+  const gearParent=layout==='desktop'?gearHome:screen;
+  if(gearButton.parentElement!==gearParent)gearParent.append(gearButton);
+  if(layout==='desktop')gearButton.style.removeProperty('transform');
+  if(f&&f.state==='flying'){
+    syncControls();
+    if(live())drawFlight();
   }
   if(document.activeElement!==focused)focused?.focus({preventScroll:true});
 }
@@ -744,14 +783,15 @@ function moveDrag(e){
   const target=dragTarget(f.view,drag.x,drag.z,dx*gain,dy*gain);
   drag.tx=target.x;drag.tz=target.z;
 }
-const gearButton=$('activate');
 gearButton.addEventListener('pointerdown',e=>{
+  e.stopPropagation();
   if(e.button!==0||gearPress||!can('equip'))return;
   e.preventDefault();gearButton.setPointerCapture(e.pointerId);
   gearPress={origin:dragOrigin(e),slot:f.slot,moved:false,overlay:getComputedStyle(gearButton).position==='absolute'};
 });
 gearButton.addEventListener('pointermove',e=>{
   if(gearPress?.origin.id!==e.pointerId||!live())return;
+  e.stopPropagation();
   const start=gearPress.origin;
   if(!gearPress.moved&&Math.hypot(e.clientX-start.px,e.clientY-start.py)>10){
     gearPress.moved=true;
@@ -761,9 +801,11 @@ gearButton.addEventListener('pointermove',e=>{
 });
 for(const event of ['pointerup','pointercancel','lostpointercapture'])gearButton.addEventListener(event,e=>{
   if(gearPress?.origin.id!==e.pointerId)return;
+  e.stopPropagation();
   const press=gearPress;gearPress=null;
   if(drag?.id===e.pointerId)drag=null;
-  if(event==='pointerup'&&!press.moved&&f?.slot===press.slot)installGear();
+  const distance=Math.hypot(e.clientX-press.origin.px,e.clientY-press.origin.py);
+  if(event==='pointerup'&&!press.moved&&distance<=10&&f?.slot===press.slot)installGear();
 });
 gearButton.addEventListener('click',e=>{if(e.detail===0)installGear();});
 const pad=$('movePad');
@@ -839,6 +881,20 @@ window.addEventListener('resize',()=>{
   else scene($('game'),f);
 });
 const has=(a,b)=>keys.has(a)||keys.has(b)?1:0,clip=n=>Math.max(-1,Math.min(1,n));
+function drawFlight(){
+  const point=scene($('game'),f),cue=$('gearCue');
+  if(!cue.hidden){
+    cue.style.left=point.x*100+'%';
+    cue.style.top=point.y*100+'%';
+    cue.style.setProperty('--gear-gap',point.clearance+'px');
+    cue.classList.toggle('left',point.x>.50);
+  }
+  if(controlLayout!=='desktop'&&!gearButton.hidden){
+    const position=equipmentButtonPosition(f.view,point,screen.clientWidth,screen.clientHeight,
+      gearButton.offsetWidth,gearButton.offsetHeight);
+    gearButton.style.transform='translate('+position.x+'px,'+position.y+'px)';
+  }
+}
 function tick(now){
   requestAnimationFrame(tick);
   if(now>=signalAfter&&dialogPage==='sound'){drawSound();signalAfter=now+110;}
@@ -851,20 +907,13 @@ function tick(now){
         const steering=stick||drag?.steer;
         if(steering){u=steering.h;v=steering.v;}
         f.fireHeld=Boolean(drag||stick||keys.has('KeyZ'));
-        let dx=f.view==='flank'?v:u,dz=f.view==='flank'?u:v;
+        let dx=f.view==='flank'?-v:u,dz=f.view==='flank'?u:v;
         if(drag&&!steering){dx=clip((drag.tx-f.p.x)*14);dz=clip((drag.tz-f.p.z)*24);}
         else if(!steering&&dx&&dz){dx*=.7071;dz*=.7071;}
         f.step(1/60,dx,dz);acc-=1/60;
       }
       if(now>=hudAfter){syncHud();hudAfter=now+90;}
-      if(f.state==='flying'){
-        const point=scene($('game'),f),cue=$('gearCue');
-        if(!cue.hidden){
-          cue.style.left=(point.x*100)+'%';cue.style.top=(point.y*100)+'%';
-          cue.style.setProperty('--gear-gap',point.clearance+'px');
-          cue.classList.toggle('left',point.x>.50);
-        }
-      }
+      if(f.state==='flying')drawFlight();
     }
     sound.sceneTone=f.rail?.phase==='coupling'?'station':f.archive?.phase==='read'&&(!f.archive.welcomed||f.t>=15)?'read':'';
     const flown=f,events=f.events.splice(0);

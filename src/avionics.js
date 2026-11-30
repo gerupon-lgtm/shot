@@ -1,4 +1,4 @@
-import {SWEEP_RANGE} from './flight.js?v=3.11.3';
+import {SWEEP_RANGE} from './flight.js?v=3.12.4';
 
 const TAU=Math.PI*2;
 const clamp=(n,lo,hi)=>Math.min(hi,Math.max(lo,n));
@@ -111,7 +111,7 @@ export function sweepDisplay(c,P,f,unit){
   }
   c.restore();
 }
-export function cockpitGlass(c,w,h,f){
+export function cockpitGlass(c,w,h,f,bank=0,pitch=0){
   const cx=w*.5,y=h*.47,r=clamp(Math.min(w,h)*.027,6,14),tint='#a3edcf';
   c.save();
   const edge=c.createRadialGradient(cx,h*.43,Math.min(w,h)*.20,cx,h*.45,Math.max(w,h)*.75);
@@ -137,8 +137,12 @@ export function cockpitGlass(c,w,h,f){
   // This near-field pip marks the craft's actual collision plane in the projection.
   const near=h*.805;
   for(const side of [-1,1])stroke(c,[{x:cx+side*9,y:near+3},{x:cx+side*4,y:near},{x:cx+side*2,y:near}],'#b7f2da',1.2);
-  const tilt=f.bank*5;
-  for(const s of [-1,1])stroke(c,[{x:cx+s*w*.08,y:y+s*tilt},{x:cx+s*w*.13,y:y+s*tilt*1.4}],'#89cbb094');
+  const tilt=bank*Math.min(w,h)*.028,level=y+pitch*h*.024;
+  for(const s of [-1,1]){
+    const a={x:cx+s*w*.08,y:level+s*tilt};
+    const b={x:cx+s*w*.15,y:level+s*tilt*1.65};
+    stroke(c,[a,b,{x:b.x,y:b.y+5}],'#89cbb094');
+  }
   // Plan-view radar stays fixed to the aircraft's heading, including contacts behind it.
   const rr=clamp(Math.min(w,h)*.072,19,32);
   const drillOffset=f.lesson&&w>h?Math.min(88,h*.23):0;

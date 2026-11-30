@@ -1,16 +1,25 @@
-import {advanceExpedition,startArchive} from './expedition.js?v=3.11.3';
-import {DECK,newRun,setupOperation,advanceOperation,updateSupport,disruptOperation} from './campaign.js?v=3.11.3';
-export const VERSION = '3.11.3';
+import {advanceExpedition,startArchive} from './expedition.js?v=3.12.4';
+import {DECK,newRun,setupOperation,advanceOperation,updateSupport,disruptOperation} from './campaign.js?v=3.12.4';
+export const VERSION = '3.12.4';
 export const DIFFICULTIES = [
-  {id:'easy',name:'Easy',fireRate:1,projectileSpeed:1,lockTime:1,openingTime:1,escapeTime:90,nodeHP:22,plateHP:22},
-  {id:'normal',name:'Normal',fireRate:1.26,projectileSpeed:1.15,lockTime:.88,openingTime:.95,escapeTime:82,nodeHP:30,plateHP:28},
-  {id:'hard',name:'Hard',fireRate:1.48,projectileSpeed:1.29,lockTime:.76,openingTime:.88,escapeTime:72,nodeHP:36,plateHP:34}
+  {id:'easy',name:'Easy',fireRate:1,projectileSpeed:1,lockTime:1,openingTime:1,escapeTime:90,nodeHP:22,plateHP:22,
+    fireGain:.50,projectileGain:.24,fanPairsAt:[.46],volleyRest:2.6},
+  {id:'normal',name:'Normal',fireRate:1.26,projectileSpeed:1.15,lockTime:.88,openingTime:.95,escapeTime:82,nodeHP:30,plateHP:28,
+    fireGain:.72,projectileGain:.21,fanPairsAt:[.46],volleyRest:2.2},
+  {id:'hard',name:'Hard',fireRate:1.48,projectileSpeed:1.29,lockTime:.76,openingTime:.88,escapeTime:72,nodeHP:36,plateHP:34,
+    fireGain:.83,projectileGain:.18,fanPairsAt:[.30,.75],volleyRest:0}
 ];
 export function difficultyFor(id){return DIFFICULTIES.find(level=>level.id===id)||DIFFICULTIES[1];}
 export const ESCORT_TIME = 112;
 export const WALL_HALF_DEPTH=.014;
+export const WALL_SCROLL_SPEED=.145;
+export const HULL_MAX=5;
+export const BURST_UNIT=100;
+export const BURST_MAX=2;
+const MIN_FLIGHT_Z=.065;
 export const FLAGSHIP_APPROACH=86;
 const CORE_APPROACH=[10,42,76];
+const FORGE_SECOND_MAZE=4;
 const SURFACE_TIMES=[[3,22,40,55,71],[1,16,34,54,69],[8,30,52,74,92],[],[3,24]];
 const SURFACE_DRIFT=.045;
 export const SWEEP_RANGE={x:.75,z:.48};
@@ -41,15 +50,40 @@ const GEAR_FIELDS=['speed','missile','power','option'];
 const clamp = (n,l,h)=>Math.max(l,Math.min(h,n));
 // Clip the ship's motion to the wall's depth before checking either solid panel.
 function touchesWall(wall,x0,z0,x1,z1){
-  if(Math.min(z0,z1)>WALL_HALF_DEPTH||Math.max(z0,z1)<-WALL_HALF_DEPTH)return false;
+  const depth=WALL_HALF_DEPTH;
+  if(Math.min(z0,z1)>depth||Math.max(z0,z1)<-depth)return false;
   const dz=z1-z0;
   let enter=0,exit=1;
   if(dz!==0){
-    const a=(-WALL_HALF_DEPTH-z0)/dz,b=(WALL_HALF_DEPTH-z0)/dz;
+    const a=(-depth-z0)/dz,b=(depth-z0)/dz;
     enter=Math.max(0,Math.min(a,b));exit=Math.min(1,Math.max(a,b));
   }
-  const dx=x1-x0,lo=x0+dx*enter,hi=x0+dx*exit,half=wall.width/2;
-  return Math.min(lo,hi)<=wall.gap-half||Math.max(lo,hi)>=wall.gap+half;
+  const dx=x1-x0,lo=Math.min(x0+dx*enter,x0+dx*exit),hi=Math.max(x0+dx*enter,x0+dx*exit);
+  const half=wall.width/2;
+  return lo<=wall.gap-half||hi>=wall.gap+half;
+}
+// Find when the moving ship is inside each axis of the wall, including its scroll.
+function wallAxis(start,end,half){
+  if(start===end)return Math.abs(start)<=half?[-Infinity,Infinity]:[Infinity,-Infinity];
+  const a=(-half-start)/(end-start),b=(half-start)/(end-start);
+  return [Math.min(a,b),Math.max(a,b)];
+}
+function blockLengthwiseWall(wall,p,previousX,previousZ,drift,forwardLimit){
+  const x=previousX-wall.x,z=previousZ-wall.z;
+  wall.z-=drift;
+  const [inX,outX]=wallAxis(x,p.x-wall.x,wall.halfWidth);
+  const [inZ,outZ]=wallAxis(z,p.z-wall.z,wall.halfDepth);
+  const contact=Math.max(inX,inZ,0)<=Math.min(outX,outZ,1);
+  const first=contact&&!wall.touching;
+  wall.touching=contact;
+  if(!contact)return false;
+  const gap=.00001;
+  const front=wall.z+(z<0?-1:1)*(wall.halfDepth+gap);
+  // Along a face, retain the component parallel to it. At the field limit,
+  // the advancing end can only ease the ship out to the nearest side.
+  if(inZ>inX&&Math.abs(z)>=wall.halfDepth&&front>=MIN_FLIGHT_Z&&front<=forwardLimit)p.z=front;
+  else p.x=wall.x+(x<=0?-1:1)*(wall.halfWidth+gap);
+  return first;
 }
 const near = (a,b,x,z)=>Math.abs(a.x-b.x)<x && Math.abs(a.z-b.z)<z;
 function random(seed) {
@@ -57,17 +91,40 @@ function random(seed) {
   const next=()=>{state=(Math.imul(1664525,state)+1013904223)>>>0;return state/4294967296;};
   next.state=()=>state;next.restore=value=>{state=value>>>0;};return next;
 }
+function forgeMaze(seed,lap){
+  const rng=random(seed^0x16c6b8c5);
+  const turns=lap>1?2:1;
+  let side=rng()<.5?-1:1;
+  let depth=1.31+rng()*.10;
+  let lane=side*(.41+rng()*.12);
+  const gate=(gap,z,label)=>({gap,z,width:.64,label,touching:false});
+  const walls=[gate(lane,depth,'入口')],route=[[lane,depth-.20]];
+  for(let turn=0;turn<turns;turn++){
+    const length=.32+rng()*.10;
+    walls.push({x:(rng()-.5)*.09,z:depth+length/2,halfWidth:.053,halfDepth:length/2,touching:false});
+    const end=depth+length;
+    route.push([lane,end+.025]);
+    side=-side;lane=side*(.41+rng()*.12);
+    depth=end+.36+rng()*.08;
+    walls.push(gate(lane,depth,turn===turns-1?'出口':'通過口'));
+    route.push([lane,depth-.075]);
+  }
+  route.push([lane,depth+.07]);
+  return {walls,route};
+}
 export class Flight {
   constructor(sector=0, view='orbit', arm='fan', lap=1, seed=Date.now(), carry=null, difficultyId='normal') {
     this.difficulty=difficultyFor(difficultyId);
     this.sector=sector; this.view=view; this.arm=arm; this.lap=lap;
     this.rng=random(seed);this.fxRng=random(seed^5003);this.runeRng=random(seed^0x6b77);
-    this.t=0; this.frame=0;this.bank=0; this.state='flying'; this.id=0;
+    this.miraRepairRoll=random(seed^Math.imul(sector+1,0x9e3779b1))();
+    this.t=0; this.frame=0;this.bank=0;this.pitch=0; this.state='flying'; this.id=0;
     this.previousScore=carry?.score??0;this.run=carry?.run||newRun(sector);
-    this.p={x:0,z:.20,hp:carry?.hp??5,inv:2.3,invSpan:2.3,shield:carry?.shield||0};
+    this.p={x:0,z:.20,hp:carry?.hp??HULL_MAX,inv:2.3,invSpan:2.3,shield:carry?.shield||0};
+    if(carry?.hullGain>0)this.hullRepair={at:0,amount:carry.hullGain};
     this.gear={speed:0,missile:0,power:0,option:0,...carry?.gear};
-    this.slot=carry?.slot??-1; this.cool=0;this.energy=carry?.energy??0;this.burstFx=0;this.fire=0;this.missile=0;
-    this.armor=null;this.raids=0;this.hitsTaken=0;this.burstsUsed=0;this.counters=0;this.grazes=0;this.counterFx=0;
+    this.slot=carry?.slot??-1; this.cool=0;this.energy=clamp(carry?.energy??0,0,BURST_UNIT*BURST_MAX);this.burstFx=0;this.fire=0;this.missile=0;
+    this.armor=null;this.raids=0;this.hitsTaken=0;this.wallContacts=0;this.burstsUsed=0;this.counters=0;this.grazes=0;this.counterFx=0;
     this.ranks={fan:1,lance:1,seek:1,...carry?.ranks};this.charging=false;this.charge=0;this.chargeGlow=0;
     this.score=0;this.kills=0;this.streak=0;this.comboTime=0;this.bestCombo=0;this.damage=0;
     this.enemies=[];this.shots=[];this.hostile=[];this.items=[];this.walls=[];this.spark=[];this.blasts=[];this.pendingHits=[];
@@ -79,13 +136,27 @@ export class Flight {
     this.lastEquip=null;this.formEnd=carry?.mirrorWing?EFFECT_TIME.form:0;this.alertEnd=0;this.alertSource=null;this.links=[];
     this.ground=[];this.bombs=[];this.surfaceWave=0;this.bombReady=0;
     this.bossEntered=null;
-    if(sector===1)this.nextCore=CORE_APPROACH[0];
+    if(sector===1){
+      this.nextCore=CORE_APPROACH[0];
+      this.forgeMaze=forgeMaze(seed,lap);
+      this.secondForgeMaze=forgeMaze(seed^0x58da6e47,lap);
+    }
     if(sector===3)startArchive(this);
     setupOperation(this);
     this.torpedoWaves=0;
     this.events=[];this.notice='';this.noticeTime=0;this.popup('自動射撃開始',2);
   }
   get firing(){return (this.autoFire||this.fireHeld)&&!this.charging;}
+  get combatPressure(){
+    if(this.lesson||this.attract)return 0;
+    const {speed,missile,power,option}=this.gear;
+    const rank=this.ranks[this.arm]-1;
+    return clamp((rank*1.2+speed*.45+missile*.85+power+option+this.p.shield*.30)/10.8,0,1);
+  }
+  get enemyFireRate(){return this.difficulty.fireRate*(1+this.difficulty.fireGain*this.combatPressure);}
+  get enemyProjectileSpeed(){return this.difficulty.projectileSpeed*(1+this.difficulty.projectileGain*this.combatPressure);}
+  get burstStock(){return Math.floor(this.energy/BURST_UNIT);}
+  get burstPercent(){return Math.floor(100*(this.energy%BURST_UNIT)/BURST_UNIT);}
   get transformed(){return this.t<this.formEnd;}
   get radarAlert(){return this.t<this.alertEnd;}
   get escortProgress(){return Math.min(1,this.t/ESCORT_TIME);}
@@ -100,6 +171,10 @@ export class Flight {
   setView(v){if(v!==this.view&&VIEWS.some(x=>x.id===v)){this.oldView=this.view;this.view=v;this.shiftAt=this.t;this.event('shift');}}
   emit(x,z,color,n=9){for(let i=0;i<n;i++)this.spark.push({x,z,vx:(this.fxRng()-.5)*.7,vz:(this.fxRng()-.5)*.34,life:.27+this.fxRng()*.36,color});}
   capsule(x,z){this.items.push({x,z,type:'cap',life:12});}
+  dropRepair(x=this.p.x,z=this.p.z){
+    const side=x>.5?-1:1;
+    this.items.push({x:clamp(x+side*.14,-.80,.80),z:z+.20,type:'repair',life:6});
+  }
   beginCharge(){if(this.state==='flying'&&!this.charging){this.charging=true;this.charge=0;}}
   cancelCharge(){this.charging=false;this.charge=0;}
   releaseCharge(){
@@ -117,7 +192,8 @@ export class Flight {
   equipmentLevel(slot){return slot===4?this.p.shield:this.gear[GEAR_FIELDS[slot]]??0;}
   equipmentFull(slot=this.slot){return this.equipmentLevel(slot)>=2;}
   nextSortie(){
-    return {arm:this.arm,view:this.view,gear:{...this.gear},ranks:{...this.ranks},hp:Math.min(5,this.p.hp+(this.state==='clear'?1:0)),
+    const hullGain=this.state==='clear'?Math.min(1,HULL_MAX-this.p.hp):0;
+    return {arm:this.arm,view:this.view,gear:{...this.gear},ranks:{...this.ranks},hp:this.p.hp+hullGain,hullGain,
       shield:this.p.shield,slot:this.slot,energy:this.energy,mirrorWing:this.mirrorWing,score:this.previousScore+this.score};
   }
   upgrade(){
@@ -128,7 +204,8 @@ export class Flight {
     this.lastEquip={slot:this.slot,at:this.t};this.popup(UPGRADES[this.slot]+' 装備',2);this.slot=-1;this.event('equip');return true;
   }
   burst(){
-    if(this.energy<100||this.cool>0||this.state!=='flying')return false;
+    if(this.burstStock<1||this.cool>0||this.state!=='flying')return false;
+    this.energy-=BURST_UNIT;
     this.burstsUsed++;this.cool=1;this.burstFx=.65;this.hostile=[];this.event('burst');
     disruptOperation(this);
     const b=this.boss;
@@ -145,11 +222,12 @@ export class Flight {
     }
     const group={kills:0};
     for(const e of [...this.enemies])if(!e.dead&&!e.battery)this.hit(e,6,false,false,null,group);
-    this.energy=0;if(this.p.inv<.7){this.p.inv=this.p.invSpan=.7;}return true;
+    if(this.p.inv<.7){this.p.inv=this.p.invSpan=.7;}return true;
   }
   chargeBurst(amount){
-    const before=this.energy;this.energy=Math.min(100,this.energy+amount);
-    if(before<100&&this.energy===100)this.event('burstReady');
+    const before=this.burstStock;
+    this.energy=clamp(this.energy+amount,0,BURST_UNIT*BURST_MAX);
+    if(this.burstStock>before)this.event('burstReady');
   }
   deployBattery(kind,x,z){
     const e=this.spawn(kind,x,z);e.battery=true;e.plates=kind==='boss'?3:1;
@@ -196,8 +274,8 @@ export class Flight {
         this.popup((e.ringed?'外環の回転軸へ　離脱まで ':'①の副砲を狙え　離脱まで ')+this.difficulty.escapeTime+'秒',3);
       }
       if(!e.ringed&&e.mode==='shield'&&this.t>=e.salvoAt){
-        for(const n of e.nodes.filter(n=>!n.dead))for(const angle of [-.24,0,.24])this.hostileShot(n,this.p,angle);
-        e.salvoAt=this.t+8/this.difficulty.fireRate;this.event('beam');
+        for(const n of e.nodes.filter(n=>!n.dead))this.hostileFan(n,this.p,3+this.extraFanShots,.24);
+        e.salvoAt=this.t+8/this.enemyFireRate;this.event('beam');
       }
       return;
     }
@@ -221,7 +299,7 @@ export class Flight {
       case 'vent':
         e.open=false;e.mode='rest';e.clock=1.15;e.hp=Math.min(e.plates*e.plateHP,e.hp+1);
         if(e.valves?.every(v=>v.dead))this.coolingValves(e);
-        for(const spread of [-.20,0,.20])this.hostileShot(e,this.p,spread);
+        this.hostileFan(e,this.p,3+this.extraFanShots,.20+.08*this.combatPressure);
         break;
     }
   }
@@ -292,6 +370,14 @@ export class Flight {
     this.nextWave=this.t+Math.max(2.9,(this.finalBeat?4.4:4.8)+(kind===2?.8:0)-Math.min(5,this.lap-1)*.28);
   }
   addWall(){
+    if(this.wallN===0||this.wallN===FORGE_SECOND_MAZE){
+      const maze=this.wallN===0?this.forgeMaze:this.secondForgeMaze;
+      this.walls.push(...maze.walls.map(wall=>({...wall})));
+      this.bulkheadRoute=maze.route;this.bulkheadRouteAt=this.t;
+      this.wallN++;
+      this.popup('仕切りに沿って進み、青緑の誘導灯をたどって出口へ',4);
+      return;
+    }
     const gaps=[-.49,.48,0];this.walls.push({z:1.38,gap:gaps[(this.wallN+this.sector+this.lap-1)%3],width:.64,touching:false});
     this.wallN++;this.popup('隔壁に触れると被弾　矢印のある隙間を通過',3);
   }
@@ -381,9 +467,9 @@ export class Flight {
         this.event('radar');this.popup('敵に位置が伝わった　レーダーを壊して速射を止めよう',3);
       }
       if(g.kind!=='turret')continue;
-      g.shot-=dt*this.difficulty.fireRate;
+      g.shot-=dt*this.enemyFireRate;
       if(g.shot<=0&&g.z>this.p.z+.08&&g.z<.88){
-        this.hostileShot(g,this.p);g.shot=2.85;g.flash=.19;
+        this.hostileFan(g,this.p,1+this.extraFanShots,.16);g.shot=2.85;g.flash=.19;
       }
     }
     this.bombReady=Math.max(0,this.bombReady-dt);
@@ -400,8 +486,15 @@ export class Flight {
     this.bombs=this.bombs.filter(b=>b.age<.3);this.ground=this.ground.filter(g=>g.z>-.07);
   }
   hostileShot(e,target,spread=0){
-    const dx=target.x-e.x,dz=target.z-e.z,mag=Math.hypot(dx*.58,dz)||1,rate=.295+.018*Math.min(6,this.lap-1),speed=this.difficulty.projectileSpeed;
+    const dx=target.x-e.x,dz=target.z-e.z,mag=Math.hypot(dx*.58,dz)||1,rate=.295+.018*Math.min(6,this.lap-1),speed=this.enemyProjectileSpeed;
     this.hostile.push({x:e.x,z:e.z-.02,vx:(dx/mag*rate+spread)*speed,vz:dz/mag*rate*speed,life:7});
+  }
+  get extraFanShots(){
+    const [first,second=Infinity]=this.difficulty.fanPairsAt,pressure=this.combatPressure;
+    return pressure>=second?4:pressure>=first?2:0;
+  }
+  hostileFan(source,target,count,width){
+    for(let i=0;i<count;i++)this.hostileShot(source,target,count===1?0:width*(2*i/(count-1)-1));
   }
   damageEquipment(){
     // On a tie, lose an offensive module before propulsion.
@@ -418,6 +511,14 @@ export class Flight {
       return ARMS.find(a=>a.id===this.arm).name+' Lv.'+level;
     }
     return '';
+  }
+  repairHull(amount){
+    const gain=Math.min(amount,HULL_MAX-this.p.hp);
+    if(gain>0){
+      this.p.hp+=gain;
+      this.hullRepair={at:this.t,amount:gain};
+    }
+    return gain;
   }
   hurt(amount=1){
     if(this.p.inv>0||this.state!=='flying')return;
@@ -538,7 +639,8 @@ export class Flight {
       if(this.arkLost){this.spawn('wing',this.rng()*1.4-.7,1.04,{pattern:'curve'});this.nextWave=this.t+5;}
       else this.formation();
     }
-    if(this.sector===1&&this.wallN<8 && this.t>3+this.wallN*10)this.addWall();
+    const wallDelay=this.lap>1?7*(Number(this.wallN>0)+Number(this.wallN>FORGE_SECOND_MAZE)):0;
+    if(this.sector===1&&this.wallN<8 && this.t>3+this.wallN*10+wallDelay)this.addWall();
     if(!this.secret&&this.runeN<4&&this.runes+4-this.runeN>=3 && this.t>14+this.runeN*12)this.runeGate();
     const raids=this.sector===0?[8,31,49,68]:[];
     if(this.raids<raids.length&&this.t>=raids[this.raids]&&!this.armor&&!this.boss){
@@ -588,10 +690,17 @@ export class Flight {
     if(this.charging){const was=this.charge;this.charge=Math.min(1.7,this.charge+dt);if(was<1.65&&this.charge>=1.65)this.event('chargeReady');}
     p.inv=Math.max(0,p.inv-dt);this.comboTime-=dt;if(this.comboTime<=0)this.streak=0;
     this.bank+=(dx-this.bank)*Math.min(1,dt*5);
+    this.pitch+=(dz-this.pitch)*Math.min(1,dt*6);
     const speed=1.12+this.gear.speed*.23;
     const previousX=p.x,previousZ=p.z;
     p.x=clamp(p.x+dx*speed*dt,-.94,.94);const forwardLimit=this.view==='cockpit'?Math.max(.55,p.z):.71;
-    p.z=clamp(p.z+dz*speed*.60*dt,.065,forwardLimit);
+    p.z=clamp(p.z+dz*speed*.60*dt,MIN_FLIGHT_Z,forwardLimit);
+    for(const wall of this.walls){
+      if(wall.halfWidth!==undefined&&blockLengthwiseWall(wall,p,previousX,previousZ,WALL_SCROLL_SPEED*dt,forwardLimit)){
+        this.wallContacts++;
+        this.wallContactAt=this.t;
+      }
+    }
     this.advanceMission(dt);
     if(!this.lesson&&this.state==='flying')updateSupport(this,dt);
     if(this.state!=='flying')return;
@@ -602,8 +711,8 @@ export class Flight {
       if(e.kind==='bossNode'){
         e.x=e.parent.x+e.dx;e.z=e.parent.z+e.dz;
         if(e.parent.mode==='arrive'||this.t<e.parent.jammedUntil)continue;
-        e.shot-=dt*this.difficulty.fireRate;
-        if(e.shot<=0){this.hostileShot(e,p);e.shot=3.8;}
+        e.shot-=dt*this.enemyFireRate;
+        if(e.shot<=0){this.hostileFan(e,p,1+this.extraFanShots,.20);e.shot=3.8;}
         continue;
       }
       if(e.kind==='valve'){e.x=e.parent.x+e.side*.29;e.z=e.parent.z-.10;continue;}
@@ -619,10 +728,13 @@ export class Flight {
           if(near(e,a,.17,.05)){e.dead=true;this.strikeArk(1.35);continue;}
         }
       }
-      e.shot-=dt*this.difficulty.fireRate*(this.radarAlert?1.55:1);
+      e.shot-=dt*this.enemyFireRate*(this.radarAlert?1.55:1);
       if(!e.battery&&e.z<.99&&e.z>.14&&e.shot<=0&&e.kind!=='mine'&&e.kind!=='torpedo'){
         const target=e.kind==='hunter'&&this.ark?this.ark:p;
-        if(e.kind==='gun'||e.kind==='hunter'||e.id%2===0||this.radarAlert){this.hostileShot(e,target);e.shot=e.kind==='hunter'?1.55:2.25;}
+        if(e.kind==='gun'||e.kind==='hunter'||e.id%2===0||this.radarAlert||this.extraFanShots){
+          this.hostileFan(e,target,1+this.extraFanShots,.095+.13*this.combatPressure);
+          e.shot=e.kind==='hunter'?1.55:2.25;
+        }
         else e.shot=2;
       }
       if(near(e,p,e.kind==='boss'?.15:.072,.043))this.hurt();
@@ -657,22 +769,24 @@ export class Flight {
         else if(b.closePass&&b.life>0){b.grazed=true;this.grazes++;this.chargeBurst(9);this.event('graze');this.emit(p.x,p.z,'#8ff8e9',3);}
       }}
     for(const wall of this.walls){
+      if(wall.halfWidth!==undefined)continue;
       const startZ=previousZ-wall.z;
-      wall.z-=.145*dt;
+      wall.z-=WALL_SCROLL_SPEED*dt;
       const endZ=p.z-wall.z;
       if(!wall.touching&&touchesWall(wall,previousX,startZ,p.x,endZ))this.hurt(this.difficulty.id==='easy'?1:2);
-      wall.touching=Math.abs(endZ)<=WALL_HALF_DEPTH&&Math.abs(p.x-wall.gap)>=wall.width/2;
+      wall.touching=touchesWall(wall,p.x,endZ,p.x,endZ);
     }
     for(const it of this.items){if(it.life<=0)continue;it.life-=dt;it.z-=(it.type==='rune'?.145:.16)*dt;
       if(it.type==='cap'&&near(it,p,.37,.23)){it.x+=(p.x-it.x)*dt*3.9;it.z+=(p.z-it.z)*dt*3.9;}
       if(!near(it,p,it.type==='rune'?.20:.12,it.type==='rune'?.062:.073))continue;
       if(it.type==='chip'){it.life=0;this.chip(it.arm);}
       else if(it.type==='cap'){it.life=0;this.lastEquip=null;this.slot=(this.slot+1)%UPGRADES.length;this.score+=80;this.event('pickup');}
+      else if(it.type==='repair'){if(this.repairHull(1)>0){it.life=0;this.event('pickup');}}
       else{
         for(const other of this.items)if(other.type==='rune'&&other.row===it.row)other.life=0;
         if(it.powered){
           this.runes++;this.event('gate');this.score+=300;this.popup('中継器に通電　'+this.runes+' / 3灯',2.5);
-          if(this.runes===3){this.secret=true;this.echoEnd=this.t+EFFECT_TIME.stars;this.score+=1800;p.hp=Math.min(5,p.hp+2);this.cool=0;this.popup('通電完了 · 8秒間、敵弾が回収できる星片に変化',5);this.event('discovery');}
+          if(this.runes===3){this.secret=true;this.echoEnd=this.t+EFFECT_TIME.stars;this.score+=1800;this.repairHull(2);this.cool=0;this.popup('通電完了 · 8秒間、敵弾が回収できる星片に変化',5);this.event('discovery');}
         }else{this.popup('この線は未接続　次の電源を探そう',2.5);}
       }}
     for(const s of this.spark){s.life-=dt;s.x+=s.vx*dt;s.z+=s.vz*dt;}
@@ -683,6 +797,6 @@ export class Flight {
     }
     if(this.ark&&this.ark.hp>0&&this.t>=ESCORT_TIME&&near(this.ark,this.exitGate,.02,.02))
       this.finish(true,'輸送船ミラが出口ゲートを通過');
-    this.walls=this.walls.filter(w=>w.z>-.08);this.items=this.items.filter(i=>i.life>0&&i.z>-.1);this.spark=this.spark.filter(s=>s.life>0);
+    this.walls=this.walls.filter(w=>w.z+(w.halfDepth??0)>-.08);this.items=this.items.filter(i=>i.life>0&&i.z>-.1);this.spark=this.spark.filter(s=>s.life>0);
   }
 }

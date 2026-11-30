@@ -1,16 +1,30 @@
-import {drawVista, drawHero} from './art.js?v=3.11.3';
-import {ARMS,SECTORS,EFFECT_TIME,ESCORT_TIME,WALL_HALF_DEPTH} from './flight.js?v=3.11.3';
-import {targetCallout,fieldTag,sweepDisplay,cockpitGlass} from './avionics.js?v=3.11.3';
-import {archiveScene} from './spectacle.js?v=3.11.3';
-import {landscape} from './landscape.js?v=3.11.3';
-import {AIR,World,projectPoint,modelUnit} from './geometry.js?v=3.11.3';
-import {bulkhead,installation,mothership,batteryModel,weakPoint,aircraft,sweepWings,ordnance,ruins,gatePosts,relayModel,railwayCar,deckBattery,operationLandscape} from './models.js?v=3.11.3';
+import {drawVista, drawHero} from './art.js?v=3.12.4';
+import {ARMS,SECTORS,EFFECT_TIME,ESCORT_TIME,WALL_HALF_DEPTH,WALL_SCROLL_SPEED} from './flight.js?v=3.12.4';
+import {targetCallout,fieldTag,sweepDisplay,cockpitGlass} from './avionics.js?v=3.12.4';
+import {archiveScene} from './spectacle.js?v=3.12.4';
+import {landscape} from './landscape.js?v=3.12.4';
+import {AIR,World,projectPoint,modelUnit} from './geometry.js?v=3.12.4';
+import {bulkhead,installation,mothership,batteryModel,weakPoint,aircraft,sweepWings,ordnance,ruins,gatePosts,relayModel,railwayCar,deckBattery,operationLandscape} from './models.js?v=3.12.4';
 const TAU=Math.PI*2;
 function path(c,pts,col,stroke){
   c.beginPath();pts.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));c.closePath();
   if(col){c.fillStyle=col;c.fill();}if(stroke){c.strokeStyle=stroke;c.stroke();}
 }
 function line(c,a,b,color,width=1){c.lineWidth=width;c.strokeStyle=color;c.beginPath();c.moveTo(a.x,a.y);c.lineTo(b.x,b.y);c.stroke();}
+function floorGuides(world,route,travel){
+  for(let i=1;i<route.length;i++){
+    const [x0,z0]=route[i-1],[x1,z1]=route[i];
+    const dx=x1-x0,dz=z1-z0,distance=Math.hypot(dx,dz);
+    const steps=Math.ceil(distance/.105);
+    const ux=dx/distance,uz=dz/distance;
+    for(let j=0;j<steps;j++){
+      const t=(j+.5)/steps,x=x0+dx*t,z=z0+dz*t-travel;
+      if(z<-.1||z>1.6)continue;
+      const point=(along,across)=>[x+ux*along+uz*across,.012,z+uz*along-ux*across];
+      world.face([point(-.022,-.036),point(.028,0),point(-.022,.036),point(-.01,0)],'#82f6cc',false);
+    }
+  }
+}
 function oval(c,x,y,rx,ry,color,stroke){
   c.beginPath();c.ellipse(x,y,Math.max(.1,rx),Math.max(.1,ry),0,0,TAU);
   if(color){c.fillStyle=color;c.fill();}if(stroke){c.strokeStyle=stroke;c.stroke();}
@@ -155,6 +169,8 @@ export function scene(canvas,f,departure=0){
   const progress=f.oldView?Math.min(1,(t-f.shiftAt)/.42):1,blend=progress*progress*(3-2*progress);
   const P=(x,z,y=AIR)=>{const b=project(v,x,z,w,h,f.p,y);if(blend>=1)return b;const a=project(f.oldView,x,z,w,h,f.p,y);return {x:a.x+(b.x-a.x)*blend,y:a.y+(b.y-a.y)*blend,s:a.s+(b.s-a.s)*blend};};
   const unit=Math.max(9,Math.min(20,w*.028,h*.040));
+  const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const bank=reducedMotion?0:f.bank,pitch=reducedMotion?0:f.pitch;
   landscape(c,f,w,h);
   const world=new World(c,v,f.p,w,h,P,f.walls,WALL_HALF_DEPTH,f.oldView,blend);
   const inAir=(e,draw,bias=0)=>world.at(e.x,e.z,AIR,draw,bias);
@@ -216,6 +232,12 @@ export function scene(canvas,f,departure=0){
     aircraft(world,{kind:'player',x,z},t,true);
     world.at(x,z,AIR,()=>{const q=P(x,z);c.fillStyle='#b6ffe0';c.textAlign='center';c.font='bold 10px sans-serif';c.fillText(a.joined?'ミラ隊・合体':'◇ ミラ援護機',q.x,q.y-15);});
   }
+  const rescue=f.miraFlyby,flyby=t-rescue?.at;
+  if(flyby>=0&&flyby<1.36){
+    const x=rescue.x+rescue.side*(flyby<.55?.14+(.55-flyby)*1.65:.14+(flyby-.55)*1.10);
+    const z=rescue.z+.20+(flyby-.55)*.55;
+    aircraft(world,{kind:'player',x,z},t,true);
+  }
   const observer=f.pursuit;
   if(observer?.armed){
     const x=observer.x,on=f.t>=observer.fire;
@@ -230,19 +252,21 @@ export function scene(canvas,f,departure=0){
       for(const dx of [-1,1])for(const dy of [-1,1]){const p={x:q.x+dx*r,y:q.y+dy*r};
         line(c,p,{x:p.x-dx*r*.41,y:p.y},'#a2ffcb');line(c,p,{x:p.x,y:p.y-dy*r*.41},'#a2ffcb');}}
   }
+  if(f.bulkheadRoute)floorGuides(world,f.bulkheadRoute,(t-(f.bulkheadRouteAt??0))*WALL_SCROLL_SPEED);
   for(const wall of f.walls){
     bulkhead(world,wall);
+    if(wall.halfWidth!==undefined)continue;
     const z=wall.z-WALL_HALF_DEPTH-.006;
     world.at(wall.gap,z,AIR,()=>{
       const q=P(wall.gap,z),arrow=P(wall.gap,z+.035);
       c.save();c.translate(q.x,q.y);c.rotate(Math.atan2(arrow.y-q.y,arrow.x-q.x));c.strokeStyle='#a2ffdb';c.lineWidth=2;
       for(const offset of [-3,3]){c.beginPath();c.moveTo(offset-2,-4);c.lineTo(offset+2,0);c.lineTo(offset-2,4);c.stroke();}
       c.restore();
-      fieldTag(c,q,w,h,'通過口','#b6ffe0',pilot,{width:48,radius:12});
+      fieldTag(c,q,w,h,wall.label??'通過口','#b6ffe0',pilot,{width:48,radius:12});
     });
   }
   for(const it of f.items)if(it.type!=='rune')inAir(it,()=>{const p=P(it.x,it.z),r=Math.max(8,unit*p.s*.87);
-    const color=it.type==='rune'?'#aee3ff':it.type==='chip'?'#8bf6cc':'#ffc567';
+    const color=it.type==='repair'?'#aaffcf':it.type==='chip'?'#8bf6cc':'#ffc567';
     c.save();c.translate(p.x,p.y);c.lineWidth=1.5;
     if(it.type==='rune'){
       c.lineWidth=2.4;c.strokeStyle='#a7d3cf';c.beginPath();c.moveTo(-r,r*.83);c.lineTo(-r,-r*.8);c.lineTo(r,-r*.8);c.lineTo(r,r*.83);c.stroke();
@@ -250,7 +274,7 @@ export function scene(canvas,f,departure=0){
     }
     else{path(c,[[-r,-r*.52],[-r*.65,-r*.84],[r*.68,-r*.84],[r,-r*.48],[r,r*.5],[r*.65,r*.84],[-r*.7,r*.84],[-r,r*.52]],'#222c39',color);}
     c.textAlign='center';c.textBaseline='middle';c.font='bold '+Math.round(r*1.45)+'px monospace';c.fillStyle=color;
-    c.fillText(it.type==='chip'?String(ARMS.findIndex(a=>a.id===it.arm)+1):'P',0,1);c.restore();});
+    c.fillText(it.type==='repair'?'+':it.type==='chip'?String(ARMS.findIndex(a=>a.id===it.arm)+1):'P',0,1);c.restore();});
   for(const e of f.enemies){
     if(e.dead||f.escaped&&(e.kind==='boss'||e.kind==='bossNode'))continue;
     const special=e.kind==='valve'||e.kind==='bossNode';
@@ -320,8 +344,8 @@ export function scene(canvas,f,departure=0){
   }
   const s=unit*(v==='dive'?1.35:1.04);
   if(v!=='cockpit'&&f.p.hp>0&&!(f.p.inv>0&&Math.floor(t*15)%3===1)){
-    aircraft(world,{x:f.p.x,z:f.p.z,kind:'player'},t,true);
-    if(f.transformed)sweepWings(world,f);
+    aircraft(world,{x:f.p.x,z:f.p.z,kind:'player',bank,pitch},t,true);
+    if(f.transformed)sweepWings(world,f,bank,pitch);
     for(let i=0;i<f.gear.option;i++){
       const x=f.p.x+(i===0?-.13:.13),z=f.p.z-.032;
       world.at(x,z,AIR,()=>{const q=P(x,z);oval(c,q.x,q.y,s*.27,s*.27,'#d4fbf7','#5bcabb');});
@@ -340,14 +364,15 @@ export function scene(canvas,f,departure=0){
     if(u<.28)oval(c,q.x,q.y,r*.67,r*.52,'#fff2bc');});
   world.flush();
   for(const label of labels){c.save();label();c.restore();}
-  if(v==='cockpit')cockpitGlass(c,w,h,f);
+  if(v==='cockpit')cockpitGlass(c,w,h,f,bank,pitch);
   if(v==='cockpit'){
-    const wall=f.walls.find(b=>b.z>=f.p.z-WALL_HALF_DEPTH&&b.z<f.p.z+.64);
+    const wall=f.walls.find(b=>b.gap!==undefined&&b.z>=f.p.z-WALL_HALF_DEPTH&&b.z<f.p.z+.64);
     if(wall){
       const opening=P(wall.gap,wall.z);
       if(opening.x<12||opening.x>w-12){
         const right=opening.x>w/2,x=right?w-39:39,y=h*.66;
-        fieldTag(c,{x,y},w,h,right?'通過口 →':'← 通過口','#b1ffe0',pilot,{width:63,radius:7});
+        const label=wall.label??'通過口';
+        fieldTag(c,{x,y},w,h,right?label+' →':'← '+label,'#b1ffe0',pilot,{width:63,radius:7});
       }
     }
   }

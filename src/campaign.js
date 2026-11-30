@@ -1,6 +1,8 @@
 // Sector ids remain stable so earlier difficulty records and direct starts still work.
 export const DECK=5, TIDE=6, RAIL=7;
 export const AID_SECONDS=12;
+const ARCHIVE_REPAIR_CHANCE=.05, FINAL_REPAIR_CHANCE=.25;
+const MIRA_PILOT='援護機・ミラの操縦士';
 export const TIDE_LENGTH=106;
 const TIDE_CENTERS=[-.27,.42,-.43,.49,-.46,.23];
 export const OPERATIONS=[
@@ -21,7 +23,6 @@ export function nextLeg(f){
   const won=f.state==='clear',run={...f.run,visited:[...f.run.visited,f.sector]};
   if(f.sector===3)run.chart=won;
   if(f.sector===2)run.mira=won;
-  if(f.sector===3)run.mira=false;
   run.pursuit=Boolean(f.escaped);
   run.successes+=Number(won);
   run.streak=won?run.streak+1:0;
@@ -31,7 +32,7 @@ export function nextLeg(f){
   const next=[...order.slice(index+1),...order.slice(0,index+1)].find(n=>!run.visited.includes(n));
   if(next!==undefined)return {next,run,summary:null};
   const fresh=newRun(0);
-  Object.assign(fresh,{streak:run.streak,longest:run.longest,pursuit:run.pursuit,mira:run.mira});
+  Object.assign(fresh,{streak:run.streak,longest:run.longest,pursuit:run.pursuit});
   return {next:0,run:fresh,summary:run};
 }
 export function setupOperation(f){
@@ -42,18 +43,34 @@ export function setupOperation(f){
   if(f.sector===3&&f.run.mira)f.aid={x:.48,z:.40,at:2,end:2+AID_SECONDS,joined:false,hold:0,shot:0,arrived:false};
 }
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+function finalMiraRepair(f){
+  if(f.sector!==4||!f.run.mira)return;
+  if(!f.miraRescueChecked&&f.p.hp===1){
+    f.miraRescueChecked=true;
+    if(f.miraRepairRoll<FINAL_REPAIR_CHANCE)f.miraFlyby={};
+  }
+  const rescue=f.miraFlyby;
+  if(!rescue||rescue.dropped)return;
+  if(rescue.at===undefined){
+    if(['lock','fire'].includes(f.boss?.mode))return;
+    rescue.at=f.t;rescue.x=f.p.x;rescue.z=f.p.z;rescue.side=f.p.x>.5?-1:1;
+    f.transmit(MIRA_PILOT,'間に合いました。修理キットを落とします！',3);
+  }else if(f.t-rescue.at>=.55){
+    rescue.dropped=true;f.dropRepair(rescue.x,rescue.z);
+  }
+}
 export function updateSupport(f,dt){
   const a=f.aid;
   if(a&&f.t>=a.at&&f.t<a.end){
     if(!a.arrived){
       a.arrived=true;a.x=f.p.x>0?-.46:.46;a.z=clamp(f.p.z+.075,.18,.60);
-      f.transmit('援護機・ミラの操縦士','さっきはありがとう。今度は私が援護します。翼の灯に並んで！',6);
+      f.transmit(MIRA_PILOT,'さっきはありがとう。今度は私が援護します。翼の灯に並んで！',6);
     }
     if(!a.joined){
       // A stable rendezvous for the player to fly to. The wingtip light marks the join point.
       a.z+=(clamp(f.p.z+.045,.12,.72)-a.z)*dt*2;
       a.hold=Math.abs(f.p.x-a.x)<.14&&Math.abs(f.p.z-a.z)<.10?a.hold+dt:0;
-      if(a.hold>=.36){a.joined=true;f.event('dock');f.transmit('援護機・ミラの操縦士','接続完了。正面へ集中射撃！',3);}
+      if(a.hold>=.36){a.joined=true;f.event('dock');f.transmit(MIRA_PILOT,'接続完了。正面へ集中射撃！',3);}
     }else{a.x=f.p.x;a.z=f.p.z;}
     if(f.t>=a.shot&&(!a.joined||f.firing)){
       a.shot=f.t+(a.joined?.22:.45);
@@ -62,7 +79,13 @@ export function updateSupport(f,dt){
       const group={kills:0};
       for(const offset of [-.038,.038])f.shots.push({x:a.x+offset,z:a.z+.05,vx,vz:1.35,kind:'support',damage:a.joined?2.7:1,life:1.3,group,seen:new Set()});
     }
-  }else if(a&&a.arrived&&!a.departed){a.departed=true;f.transmit('援護機・ミラの操縦士','援護終了。ここで離れます。',3);}
+  }else if(a&&a.arrived&&!a.departed){
+    a.departed=true;
+    if(f.p.hp<5&&f.miraRepairRoll<ARCHIVE_REPAIR_CHANCE){
+      f.dropRepair();f.transmit(MIRA_PILOT,'予備の修理キットです。使ってください！',3);
+    }else f.transmit(MIRA_PILOT,'援護終了。ここで離れます。',3);
+  }
+  finalMiraRepair(f);
   const p=f.pursuit;
   if(!p||p.over)return;
   if(!p.observer&&f.t>=3){
@@ -79,7 +102,8 @@ export function updateSupport(f,dt){
   }
 }
 // The aim point stays fixed through both rounds. Destroyed mounts drop out of a live salvo.
-function crossfire(f,station,mounts,period){
+function crossfire(f,station,mounts,period,staggered=false){
+  if(f.t<(station.jamUntil??0))return;
   const v=station.volley;
   if(!v){
     if(!mounts.length||f.t<(station.volleyAt??2.6))return;
@@ -89,26 +113,39 @@ function crossfire(f,station,mounts,period){
   const live=v.mounts.filter(m=>!m.body.dead);
   if(!live.length){station.volley=null;station.volleyAt=f.t+1;return;}
   if(f.t<v.fireAt)return;
-  const spread=v.round===0?f.difficulty.id==='easy'?[0]:[-.078,0,.078]:
-    f.difficulty.id==='hard'?[-.14,0,.14]:[0];
-  for(const {body,offset} of live){
-    for(const angle of spread)f.hostileShot({x:body.x+offset,z:body.z},v.target,angle);
+  const spread=staggered?(f.difficulty.id==='easy'?[-.095,0,.095]:[-.16,-.08,0,.08,.16]):
+    v.round===0?f.difficulty.id==='easy'?[0]:[-.078,0,.078]:f.difficulty.id==='hard'?[-.14,0,.14]:[0];
+  const firing=staggered&&v.mounts.length>1?v.mounts.filter((m,i)=>i%2===v.round&&!m.body.dead):live;
+  for(const {body,offset} of firing){
+    const source={x:body.x+offset,z:body.z};
+    if(f.extraFanShots){
+      const width=Math.max(.075,spread.at(-1))+.09*f.combatPressure;
+      f.hostileFan(source,v.target,spread.length+f.extraFanShots,width);
+    }else{
+      for(const angle of spread)f.hostileShot(source,v.target,angle);
+    }
     body.firedAt=f.t;
   }
-  f.event('beam');
-  if(v.round===0){v.round=1;v.fireAt=f.t+.53;return;}
-  station.volley=null;station.volleyAt=f.t+period/f.difficulty.fireRate;
+  if(firing.length){f.event('beam');station.barrageUntil=f.t+(staggered?1.5:.9);}
+  if(v.round===0){v.round=1;v.fireAt=f.t+(staggered?.67:.53);return;}
+  // After the two volleys, leave time to start a charge before the next warning.
+  const rest=staggered?f.difficulty.volleyRest:0;
+  station.volley=null;station.volleyAt=f.t+Math.max(rest,period/f.enemyFireRate);
   if(station.phase==='sprint')station.recoilUntil=f.t+3.4*f.difficulty.openingTime;
 }
 export function disruptOperation(f){
   const station=f.deck||f.rail||f.tide;
   if(!station)return;
-  station.volley=null;station.volleyAt=f.t+3;
+  station.volley=null;station.volleyAt=station.jamUntil=f.t+3;station.barrageUntil=0;
   if(f.rail){
-    station.shotUntil=0;station.fireAt=Math.max(station.fireAt,f.t+3);
+    station.shotUntil=0;station.fireAt=Math.max(station.fireAt??0,f.t+3);
     if(station.phase!=='coupling')station.recoilUntil=Math.max(station.recoilUntil||0,f.t+3);
   }
   f.event('jam');
+}
+export function operationBurstWindow(f){
+  const station=f.rail||f.deck;
+  return Boolean(station&&(station.volley||station.shotUntil>f.t||station.barrageUntil>f.t));
 }
 function deckFlight(f){
   const d=f.deck;
@@ -116,7 +153,7 @@ function deckFlight(f){
   const line=d.wave>=4?2:1;
   if(f.t>=1.3&&d.line!==line){
     for(const gun of d.batteries||[])gun.dead=true;
-    d.line=line;d.volley=null;d.volleyAt=f.t+(line===1?1.4:1.9);
+    d.line=line;d.volley=null;d.volleyAt=f.t+(line===1?1.4:1.9)-.75*f.combatPressure;
     const hp=Math.ceil(f.partStrength('node')*.58);
     d.batteries=[-1,1].map(side=>f.spawn('deckFlak',side*(line===1?.74:.65),line===1?.74:.69,
       {onDeck:true,hp,max:hp,speed:0,shot:Infinity}));
@@ -130,13 +167,15 @@ function deckFlight(f){
     chief.z=.85+Math.max(0,f.t-(d.departAt-3))*.09;
     for(const [i,w] of d.escorts.entries()){
       w.x=chief.x+(i%2?1:-1)*(.19+.14*Math.floor(i/2));w.z=chief.z-.14-.04*Math.floor(i/2);
-      if(!w.dead&&f.t>=w.nextFire){f.hostileShot(w,f.p);w.nextFire=f.t+3.5/f.difficulty.fireRate;}
+      if(!w.dead&&f.t>=w.nextFire&&f.t>=(d.jamUntil??0)){
+        f.hostileFan(w,f.p,1+f.extraFanShots,.16);w.nextFire=f.t+3.5/f.enemyFireRate;
+      }
     }
     if(f.t>=d.departAt){f.finish(false,'指揮機が発艦　任務失敗',true);return;}
   }
   const mounts=(d.batteries||[]).filter(e=>!e.dead).map(body=>({body,offset:0}));
   if(d.commander)mounts.push({body:d.commander,offset:0});
-  crossfire(f,d,mounts,d.commander?2.75:d.line===2?3.35:4.15);
+  crossfire(f,d,mounts,d.commander?2.75:d.line===2?3.35:4.15,true);
   if(d.commander)return;
   const leader=d.group[0];
   if(leader?.dead&&leader.onDeck&&!leader.counted){leader.counted=true;d.disabled++;f.event('break');}
@@ -242,16 +281,18 @@ function railFlight(f){
   }else{
     e.x=.54*Math.sin((f.t-2)*.205);e.z=.86+.035*Math.cos(f.t*.34);
     g.x=.54*Math.sin((f.t-2)*.205-.42);g.z=e.z-.24;
-    if(!g.dead&&f.t>=r.fireAt){
-      r.shotX=f.p.x;r.shotZ=f.p.z;r.shotUntil=f.t+1.6*f.difficulty.lockTime;r.fireAt=f.t+6.7/f.difficulty.fireRate;f.event('lock');
+    if(!g.dead&&f.t>=r.fireAt&&f.t>=(r.jamUntil??0)){
+      r.shotX=f.p.x;r.shotZ=f.p.z;r.shotUntil=f.t+1.6*f.difficulty.lockTime;r.fireAt=f.t+6.7/f.enemyFireRate;f.event('lock');
     }
     if(!g.dead&&r.shotUntil>0&&f.t>=r.shotUntil){
-      for(let i=-2;i<=2;i++)f.hostileShot(g,{x:r.shotX,z:r.shotZ??f.p.z},i*.12);f.event('beam');r.shotUntil=0;r.recoilUntil=f.t+2.8*f.difficulty.openingTime;
+      const half=f.difficulty.id==='easy'?2:3;
+      f.hostileFan(g,{x:r.shotX,z:r.shotZ??f.p.z},2*half+1+f.extraFanShots,half*.10+.08*f.combatPressure);
+      f.event('beam');r.shotUntil=0;r.barrageUntil=f.t+1.5;r.recoilUntil=f.t+2.8*f.difficulty.openingTime;
     }
     if(f.t>=r.next){f.formation();r.next=f.t+7.5; r.convoys++;}
   }
   const sides=r.phase==='sprint'?[-.105,.105]:[(Math.floor(f.t/5)%2?1:-1)*.105];
-  crossfire(f,r,sides.map(offset=>({body:e,offset})),r.phase==='sprint'?4.8:6.4);
+  crossfire(f,r,sides.map(offset=>({body:e,offset})),r.phase==='sprint'?4.8:6.4,r.phase==='sprint');
 }
 export function advanceOperation(f,dt){
   if(f.sector===RAIL)railFlight(f);

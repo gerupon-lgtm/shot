@@ -1,9 +1,9 @@
-import {Flight,FLAGSHIP_APPROACH} from './flight.js?v=3.11.3';
-import {archiveAnswer,GATE_LANES,CROWN_APPROACH} from './expedition.js?v=3.11.3';
+import {Flight,FLAGSHIP_APPROACH} from './flight.js?v=3.12.4';
+import {archiveAnswer,GATE_LANES,CROWN_APPROACH} from './expedition.js?v=3.12.4';
 const steer=(d,gain)=>Math.max(-1,Math.min(1,d*gain));
 export function makeDemo(sector,view,arm){
   const f=new Flight(sector,view,arm,1,97311,null,'normal');
-  f.autoFire=true;f.gear.power=2;f.ranks[arm]=3;f.p.shield=2;
+  f.attract=true;f.autoFire=true;f.gear.power=2;f.ranks[arm]=3;f.p.shield=2;
   // The demonstration begins at an authored checkpoint, then uses the normal flight model.
   if(sector===4||sector===0){
     f.t=(sector===4?CROWN_APPROACH:FLAGSHIP_APPROACH)-.01;f.raids=4;f.runeN=4;f.surfaceWave=5;f.nextWave=Infinity;

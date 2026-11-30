@@ -1,5 +1,5 @@
-import {AIR,box,drum,loft} from './geometry.js?v=3.11.3';
-import {WALL_HALF_DEPTH,EFFECT_TIME} from './flight.js?v=3.11.3';
+import {AIR,box,drum,loft} from './geometry.js?v=3.12.4';
+import {WALL_HALF_DEPTH,EFFECT_TIME} from './flight.js?v=3.12.4';
 
 const turn=2*Math.PI;
 function front(g,x0,x1,lo,hi,z,ink,bias=-.0002){
@@ -17,6 +17,23 @@ function capPlate(g,x,z,sx,sz,y,ink){
     [x+sx-tip,y,z+sz],[x+sx,y,z+sz-tip],[x+sx,y,z-sz+tip],[x+sx-tip,y,z-sz]],ink,false,-.002);
 }
 export function bulkhead(g,b){
+  if(b.halfWidth!==undefined){
+    // Short faces preserve the drawing order as the cockpit moves alongside the wall.
+    const count=Math.ceil(b.halfDepth*2/.085);
+    const length=b.halfDepth*2/count;
+    const top=g.view==='cockpit'?1.12:.39;
+    for(let i=0;i<count;i++){
+      const z=b.z-b.halfDepth+(i+.5)*length;
+      box(g,b.x,z,b.halfWidth,length/2,0,top,'#586571','#a97e66','hull');
+      const low=g.view==='cockpit'?.365:top+.002,high=low+.025;
+      for(const side of [-1,1]){
+        const x=b.x+side*(b.halfWidth+.001);
+        g.face([[x,low,z-length*.42],[x,high,z-length*.42],
+          [x,high,z+length*.42],[x,low,z+length*.42]],'#f1b976',false,-.0007);
+      }
+    }
+    return;
+  }
   const half=b.width/2,left=b.gap-half,right=b.gap+half;
   const z=b.z,d=WALL_HALF_DEPTH,near=z-d,far=z+d;
   const inside=g.view==='cockpit',top=inside?3.7:.39,end=inside?9:1.13;
@@ -265,9 +282,22 @@ export function weakPoint(world,e,live){
   drum(g,x,z,r*.56,AIR+.032,AIR+.047,'#847967',live?'#ffe29b':'#a5b3bc',10);
   if(e.kind==='bossNode')port(g,x,z-r,AIR+.005,r*.67,live,e.age);
 }
+function aircraftPose(g,x,z,bank,pitch){
+  if(!bank&&!pitch)return g;
+  const roll=-bank*.48,angle=-pitch*.23;
+  const cr=Math.cos(roll),sr=Math.sin(roll),cp=Math.cos(angle),sp=Math.sin(angle);
+  return {face(points,...style){
+    const rotated=points.map(([px,py,pz])=>{
+      const u=px-x,v=py-AIR,d=pz-z;
+      const across=u*cr-v*sr,up=u*sr+v*cr;
+      return [x+across,AIR+up*cp-d*sp,z+d*cp+up*sp];
+    });
+    return g.face(rotated,...style);
+  }};
+}
 export function aircraft(world,e,t,ally=false){
   const {x,z,kind}=e,sg=ally?1:-1,heavy=kind==='gun'||kind==='hunter',ark=kind==='ark';
-  const g=world.model(x,z);
+  const model=world.model(x,z),g=aircraftPose(model,x,z,e.bank??0,e.pitch??0);
   const span=ark?.077:kind==='player'?.084:heavy?.077:kind==='scout'?.046:.060;
   const length=ark?.109:kind==='player'?.099:heavy?.058:.069,ht=ark?.031:heavy?.023:.015;
   const coat=ally?'#385764':e.flash>0?'#ffe5bd':heavy?'#775364':'#785467';
@@ -275,7 +305,7 @@ export function aircraft(world,e,t,ally=false){
   const outline=ark?[[-.68,-1],[.68,-1],[.93,.35],[.52,.91],[0,1],[-.52,.91],[-.93,.35]]:
     [[-.26,-.86],[0,-.65],[.26,-.86],[.37,-.27],[1,-.72],[.94,-.20],[.25,.46],[0,1],[-.25,.46],[-.94,-.20],[-1,-.72],[-.37,-.27]];
   const plan=outline.map(([u,v])=>[u*span,v*length*sg]);if(sg<0)plan.reverse();
-  shadow(g,x,z,span*.86,length*.65);
+  shadow(model,x,z,span*.86,length*.65);
   hull(g,x,z,plan,AIR-ht,AIR+ht,coat,roof,.83);
   const deck=(u,v,y)=>[x+sg*u*span,AIR+y,z+sg*v*length];
   const spine=[[-.26,-.68],[.26,-.68],[.20,.40],[0,.97],[-.20,.40]];
@@ -292,12 +322,13 @@ export function aircraft(world,e,t,ally=false){
       g.face(fin,ally?'#5b8899':'#9b687a',false,-.0015);
     }
     const cx=x+side*span*.27,tail=z-sg*length*.77;
-    g.face([[cx-span*.11,AIR,tail],[cx+span*.11,AIR,tail],[cx,AIR-.002,tail-sg*length*(.38+.1*Math.sin(t*28))]],ally?'#76eee9':'#ffb584',false,-.001);
+    const exhaust=.38+.1*Math.sin(t*28)+Math.max(0,e.pitch??0)*.72;
+    g.face([[cx-span*.11,AIR,tail],[cx+span*.11,AIR,tail],[cx,AIR-.002,tail-sg*length*exhaust]],ally?'#76eee9':'#ffb584',false,-.001);
   }
 }
-export function sweepWings(world,f){
+export function sweepWings(world,f,bank=0,pitch=0){
   const x=f.p.x,z=f.p.z,u=Math.min(1,(f.formEnd-f.t)/.27,(EFFECT_TIME.form-f.formEnd+f.t)/.27),span=.090+.072*u;
-  const g=world.model(x,z);
+  const g=aircraftPose(world.model(x,z),x,z,bank,pitch);
   for(const side of [-1,1]){
     const outline=[[.025,-.042],[.073,-.049],[span,-.055],[span+.009,.014],[.084,.003],[.030,.047]].map(([a,b])=>[a*side,b]);
     if(side<0)outline.reverse();
