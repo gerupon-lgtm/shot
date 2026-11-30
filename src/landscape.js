@@ -1,5 +1,5 @@
-import {drawVista} from './art.js?v=3.12.12';
-import {AIR,SKYLINE,DROP,EYE_OFFSET,focalLength,modelUnit,chaseZoom,projectPoint} from './geometry.js?v=3.12.12';
+import {drawVista} from './art.js?v=3.12.13';
+import {AIR,SKYLINE,DROP,EYE_OFFSET,focalLength,modelUnit,chaseZoom,projectPoint} from './geometry.js?v=3.12.13';
 
 // Dark bedrock, sunlit ridges, mineral veins, distant haze.
 const worlds=[
@@ -67,18 +67,18 @@ function reliefMap(c,sector,railBed){
   ctx.putImageData(pixels,0,0);
   const pattern=c.createPattern(layer,'repeat');tiles.set(key,pattern);return pattern;
 }
-function sky(c,f,w,height){
+function sky(c,f,w,height,t){
   // Distant ridges are effectively at infinity during a short thrust manoeuvre.
   const margin=w*.035,shift=f.view==='cockpit'?f.p.x*margin*.48:0;
-  c.save();c.translate(-margin-shift,0);drawVista(c,w+2*margin,height,f.t,f.sector);c.restore();
+  c.save();c.translate(-margin-shift,0);drawVista(c,w+2*margin,height,t,f.sector);c.restore();
 }
 export function landscape(c,f,w,h){
-  const {view,t,sector,p}=f,fog=worlds[sector][3];
+  const {view,sector,p}=f,t=f.t+(f.sceneryOffset??0),fog=worlds[sector][3];
   const railBed=view==='orbit'&&Boolean(f.rail);
   const unit=modelUnit(w,h),travel=railBed?railGroundDistance(f):t*.045;
   if(view==='flank'){
     const farGround=Math.min(h*.265,projectPoint(view,1.40,0,w,h,p,0).y-h*.015);
-    sky(c,f,w,farGround*1.25);
+    sky(c,f,w,farGround*1.25,t);
     const pattern=reliefMap(c,sector,false),k=unit*period/tileSize;
     const ridge=w*.025,groundY=x=>farGround+h*(.008*Math.sin(x/unit*3+t*.09)+.006*Math.cos(x/unit*8+t*.20));
     c.save();c.beginPath();c.moveTo(0,h);
@@ -103,7 +103,7 @@ export function landscape(c,f,w,h){
     const focal=focalLength(w,h),groundDrop=h*DROP+AIR*focal;
     const floorDrop=AIR*unit*.80;
     const start=Math.ceil(cockpit?h*(level+.034):h*level+floorDrop*.56+1);
-    c.fillStyle=fog;c.fillRect(0,0,w,h);sky(c,f,w,start);
+    c.fillStyle=fog;c.fillRect(0,0,w,h);sky(c,f,w,start,t);
     const maxBand=Math.max(2,Math.ceil(h/160));
     function distance(y){
       if(cockpit)return p.z-EYE_OFFSET+groundDrop/(y-h*SKYLINE);

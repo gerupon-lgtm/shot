@@ -1,4 +1,4 @@
-import {Flight, UPGRADES, EFFECT_TIME, WALL_SCROLL_SPEED, HULL_MAX} from './flight.js?v=3.12.12';
+import {Flight, UPGRADES, EFFECT_TIME, WALL_SCROLL_SPEED, HULL_MAX} from './flight.js?v=3.12.13';
 
 export const LESSONS=[
   {id:'flight',title:'動いて撃つ',success:'正面の敵に連射が命中しました。自動連射は飛行中にも切り替えられます。'},
@@ -22,30 +22,44 @@ const bulkheadRoute=[
 ];
 
 export class TrainingFlight extends Flight{
-  constructor(index,view){
+  constructor(index,view,previous=null){
     super(LESSONS[index].id==='bulkhead'?1:0,view,'fan',1,29347+index);
-    this.lesson=LESSONS[index];this.index=index;this.done=false;this.phase='';this.marker=null;this.retry='';this.spawnAt=0;
+    this.lesson=LESSONS[index];this.index=index;this.outcome=null;this.transferAt=Infinity;this.phase='';this.marker=null;this.retry='';this.spawnAt=0;
+    this.sceneryOffset=previous?previous.sceneryOffset+previous.t:0;
+    if(previous){
+      this.p.x=previous.p.x;this.p.z=previous.p.z;
+      this.bank=previous.bank;this.pitch=previous.pitch;
+    }
     this.p.inv=0;this.noticeTime=0;
     switch(this.lesson.id){
       case 'flight':this.marker={x:.53,z:.25,label:'ここへ'};break;
-      case 'charge':
-        for(const z of [.52,.69,.86])this.stationary('scout',0,z);
+      case 'charge':{
+        const first=Math.max(.52,this.p.z+.14),last=Math.max(.86,first+.21);
+        for(const z of [first,(first+last)/2,last])this.stationary('scout',0,z);
         break;
+      }
       case 'counter':this.deployBattery('gun',.12,.84);break;
       case 'equipment':this.phase='pickup';break;
       case 'burst':this.energy=91;this.phase='graze';this.spawnAt=1.0;break;
       case 'circuit':this.runeGate();break;
-      case 'radar':this.p.z=.37;this.practiceRadar();break;
+      case 'radar':if(!previous)this.p.z=.37;this.practiceRadar();break;
       case 'flagship':this.boss=this.deployBattery('boss',0,1.08);this.bossEntered=this.t;this.energy=100;break;
       case 'bulkhead':
-        this.walls=[bulkheadEntrance,bulkheadDivider,bulkheadExit].map(wall=>({...wall,touching:false}));
-        this.bulkheadRoute=bulkheadRoute;
+        this.bulkheadOffset=Math.max(0,this.p.z-.20);
+        this.walls=[bulkheadEntrance,bulkheadDivider,bulkheadExit].map(wall=>({...wall,z:wall.z+this.bulkheadOffset,touching:false}));
+        this.bulkheadRoute=bulkheadRoute.map(([x,z])=>[x,z+this.bulkheadOffset]);
         break;
     }
   }
-  finish(win,reason){
-    if(this.lesson?.id==='flagship'&&win){this.complete();return;}
-    super.finish(win,reason);
+  get done(){return this.outcome==='passed';}
+  get nextIndex(){
+    if(this.outcome==='retry')return this.index;
+    return this.index+1<LESSONS.length?this.index+1:null;
+  }
+  get secondsToTransfer(){return Math.max(0,Math.ceil(this.transferAt-this.t-1e-8));}
+  finish(win,reason,survived=false){
+    if(this.lesson?.id==='flagship'){this.endLesson(win?'passed':'retry');return;}
+    super.finish(win,reason,survived);
   }
   practiceRadar(){
     this.marker=null;this.wingTargets=[];
@@ -58,7 +72,7 @@ export class TrainingFlight extends Flight{
   advanceMission(){}
   damageEquipment(){return '';}
   hurt(amount){
-    if(this.p.inv>0)return;
+    if(this.outcome||this.p.inv>0)return;
     super.hurt(amount);this.p.hp=HULL_MAX;
     this.retry=this.lesson.id==='bulkhead'?'隔壁に接触。青緑の誘導灯をたどろう。':
       this.lesson.id==='counter'?'帯の中で被弾。次は、点線が実線に変わったら帯の外へ。':'弾の中心に触れました。次の弾は少し横へずれて見送ろう。';
@@ -77,38 +91,43 @@ export class TrainingFlight extends Flight{
     if(this.lesson.id==='counter'&&e.battery&&e.open&&!e.clean)return;
     super.hit(e,amount,chain,charged,impactX,group);
   }
-  shoot(){if(!this.done)super.shoot();}
   releaseCharge(){
     const amount=this.charge;
     super.releaseCharge();
     if(this.lesson.id==='charge'&&amount<.85)this.retry='まだⅠです。ⅡまたはⅢと表示されてから離そう。';
   }
   accepts(control){
-    if(this.done)return false;
     if(control==='view')return true;
+    if(this.outcome)return false;
     if(control==='charge')return ['charge','counter','flagship'].includes(this.lesson.id);
     if(control==='burst')return this.lesson.id==='flagship'||this.lesson.id==='burst'&&this.phase==='ready';
     return control==='equip'&&this.lesson.id==='equipment'&&this.phase==='equip';
   }
-  complete(){this.done=true;this.afterglow=.65;this.marker=null;this.retry='';this.cancelCharge();this.event('gate');}
+  endLesson(outcome='passed'){
+    if(this.outcome)return;
+    this.outcome=outcome;
+    if(this.nextIndex!==null)this.transferAt=this.t+5;
+    this.marker=null;this.retry='';this.cancelCharge();
+    // The pilot keeps flying while the range is cleared for the next exercise.
+    this.hostile=[];this.enemies=[];this.ground=[];this.items=[];this.walls=[];this.pendingHits=[];
+    this.boss=null;this.armor=null;this.bulkheadRoute=null;
+    if(this.done)this.event('gate');
+  }
   step(dt,dx,dz){
-    if(this.done){
-      if(this.afterglow>0){super.step(dt,0,0);this.afterglow-=dt;}
-      return;
-    }
     super.step(dt,dx,dz);
+    if(this.outcome)return;
     const {id}=this.lesson;
     if(id==='bulkhead'){
-      if(this.p.z+this.t*WALL_SCROLL_SPEED>bulkheadExit.z+.045)this.complete();
+      if(this.p.z+this.t*WALL_SCROLL_SPEED-this.bulkheadOffset>bulkheadExit.z+.045)this.endLesson();
     }else if(id==='flight'){
       if(this.marker&&Math.hypot(this.p.x-this.marker.x,(this.p.z-this.marker.z)*1.7)<.15){
         this.stationary('scout',this.marker.x,.76);this.marker=null;this.phase='aim';
       }
-      if(this.kills>0)this.complete();
+      if(this.kills>0)this.endLesson();
     }else if(id==='charge'){
-      if(this.kills===3)this.complete();
+      if(this.kills===3)this.endLesson();
     }else if(id==='counter'){
-      if(this.counters>0)this.complete();
+      if(this.counters>0)this.endLesson();
     }else if(id==='equipment'){
       if(this.phase==='pickup'&&this.slot>=0){this.phase='equip';this.spawnAt=this.t+1.5;}
       if(this.phase==='equip'&&(Object.values(this.gear).some(n=>n>0)||this.p.shield>0)){
@@ -119,7 +138,7 @@ export class TrainingFlight extends Flight{
         else this.capsule(this.slot<0?.48:-.44,.63);
         this.spawnAt=this.t+2.2;
       }
-      if(this.ranks.fan>1)this.complete();
+      if(this.ranks.fan>1)this.endLesson();
     }else if(id==='burst'){
       if(this.phase==='graze'&&this.energy>=100){
         this.retry='';this.phase='ready';this.hostile=[];this.marker=null;
@@ -130,7 +149,7 @@ export class TrainingFlight extends Flight{
         this.marker={x:lane+(lane>0?-.081:.081),z:this.p.z,label:'かすめる'};
         this.spawnAt=this.t+2.6;
       }
-      if(this.burstsUsed>0)this.complete();
+      if(this.burstsUsed>0)this.endLesson();
     }else if(id==='radar'){
       if(this.phase==='scan'&&this.transformed){
         this.phase='approach';this.marker={x:this.p.x<0?.26:-.26,z:.52,label:'ここへ'};
@@ -143,21 +162,22 @@ export class TrainingFlight extends Flight{
         this.phase='alert';this.retry='位置を送信された！　「敵機速射」の間に基地を壊すと通信が切れます。';
       }else if(this.phase==='alert'&&!this.radarAlert)this.practiceRadar();
       else if(this.phase==='sweep'){
-        if(this.wingTargets.every(e=>e.dead))this.complete();
+        if(this.wingTargets.every(e=>e.dead))this.endLesson();
         else if(!this.transformed)this.practiceRadar();
       }
     }else if(id==='circuit'){
-      if(this.runes){this.complete();return;}
+      if(this.runes){this.endLesson();return;}
       // Each attempt gets a fresh, readable circuit. Missing one has no penalty.
       if(!this.items.length){this.retry='もう一度。金色の「電源」を見つけて、線が交差した先までたどろう。';this.runeGate();}
     }
   }
   instruction(touch){
+    if(this.outcome==='retry')return '旗艦が離脱しました。もう一度、①から弱点を狙おう。';
     if(this.lesson.id==='bulkhead'){
       if(this.done)return this.lesson.success+' 接触 '+(this.hitsTaken+this.wallContacts)+'回。';
       if(this.t-(this.wallContactAt??-Infinity)<.85)return '隔壁に接触。壁の端を回ろう。';
       if(this.impact&&this.t-this.impact.at<.85)return this.retry;
-      const distance=this.p.z+this.t*WALL_SCROLL_SPEED;
+      const distance=this.p.z+this.t*WALL_SCROLL_SPEED-this.bulkheadOffset;
       const sideView=this.view==='flank';
       if(distance<bulkheadEntrance.z+.03)return '青緑の灯に沿って、'+(sideView?'上':'左')+'の入口へ。';
       if(distance<dividerEnd+.015)return '壁の端まで、入口と同じ側を進もう。';

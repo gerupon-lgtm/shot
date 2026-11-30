@@ -1,15 +1,15 @@
-import {Flight, VERSION, SECTORS, ARMS, VIEWS, UPGRADES, FLAGSHIP_APPROACH, ESCORT_TIME, EFFECT_TIME, DIFFICULTIES, HULL_MAX, BURST_MAX, difficultyFor} from './flight.js?v=3.12.12';
-import {scene,extraction,failureScene,project} from './render.js?v=3.12.12';
-import {dragTarget,equipmentButtonPosition} from './geometry.js?v=3.12.12';
-import {SoundEngine} from './audio.js?v=3.12.12';
-import {TrainingFlight,LESSONS} from './training.js?v=3.12.12';
-import {makeDemo,flyDemo} from './attract.js?v=3.12.12';
-import {drawArchiveRibbon} from './spectacle.js?v=3.12.12';
-import {SIGILS, ARCHIVE_ROOMS, CROWN_APPROACH, archiveStoneIndex} from './expedition.js?v=3.12.12';
-import {OPERATIONS,TIDE_LENGTH,AID_SECONDS,DECK,TIDE,nextLeg,phaseOf,operationOf,operationBurstWindow} from './campaign.js?v=3.12.12';
-import {flightSnapshot,restoreFlight,putEntry} from './logbook.js?v=3.12.12';
-import {MUSIC} from './music.js?v=3.12.12';
-import {connectPwa} from './pwa.js?v=3.12.12';
+import {Flight, VERSION, SECTORS, ARMS, VIEWS, UPGRADES, FLAGSHIP_APPROACH, ESCORT_TIME, EFFECT_TIME, DIFFICULTIES, HULL_MAX, BURST_MAX, difficultyFor} from './flight.js?v=3.12.13';
+import {scene,extraction,failureScene,project} from './render.js?v=3.12.13';
+import {dragTarget,equipmentButtonPosition} from './geometry.js?v=3.12.13';
+import {SoundEngine} from './audio.js?v=3.12.13';
+import {TrainingFlight,LESSONS} from './training.js?v=3.12.13';
+import {makeDemo,flyDemo} from './attract.js?v=3.12.13';
+import {drawArchiveRibbon} from './spectacle.js?v=3.12.13';
+import {SIGILS, ARCHIVE_ROOMS, CROWN_APPROACH, archiveStoneIndex} from './expedition.js?v=3.12.13';
+import {OPERATIONS,TIDE_LENGTH,AID_SECONDS,DECK,TIDE,nextLeg,phaseOf,operationOf,operationBurstWindow} from './campaign.js?v=3.12.13';
+import {flightSnapshot,restoreFlight,putEntry} from './logbook.js?v=3.12.13';
+import {MUSIC} from './music.js?v=3.12.13';
+import {connectPwa} from './pwa.js?v=3.12.13';
 const $=q=>document.getElementById(q);
 const RADIO_REVEAL_DELAY=.24;
 function setText(id,value){const el=$(id);if(el.textContent!==value)el.textContent=value;}
@@ -374,10 +374,17 @@ function syncHud(){
     $('missionRead').textContent='練習飛行';$('combo').hidden=!multi;$('notice').hidden=true;
     if(!bossFight)$('task').textContent='練習飛行　'+(f.index+1)+' / '+LESSONS.length;
     $('cipher').textContent=f.lesson.id==='flagship'?'旗艦演習':f.lesson.id==='circuit'?'中継器 '+f.runes+'灯':'被弾しても続けられます';
-    $('lessonName').textContent=(f.done?'✓ ':'')+f.lesson.title;
-    const instruction=f.instruction(touch());if($('lessonHint').textContent!==instruction)$('lessonHint').textContent=instruction;
-    $('lessonResult').hidden=!f.done;
-    $('nextLesson').textContent=f.index+1===LESSONS.length?SECTORS[selected].name+'へ出撃':'次の練習へ';
+    const next=f.nextIndex;
+    setText('lessonName',(f.done?'達成　':'')+(f.index+1)+' / '+LESSONS.length+'　'+f.lesson.title);
+    const preview=f.done&&next!==null?' 次は「'+LESSONS[next].title+'」。':'';
+    setText('lessonHint',f.instruction(touch())+preview);
+    $('lessonResult').hidden=!f.outcome;
+    if(f.outcome){
+      const final=next===null;
+      setText('nextLesson',final?'本編へ出撃':(f.done?'次へ':'再挑戦')+'（'+f.secondsToTransfer+'秒）');
+      $('repeatLesson').hidden=!f.done;
+      $('lessonDeck').hidden=!final;
+    }
     if(f.lesson.id==='bulkhead'){
       setText('task','隔壁の通過');
       setText('cipher','接触 '+(f.hitsTaken+f.wallContacts)+'回');
@@ -465,7 +472,7 @@ $('installGame').onclick=async()=>{
 };
 function lessonList(){
   const completed=Array.isArray(book.training)?book.training:[];
-  return '<p>機体を動かして、一つずつ試せます。初めてなら「動いて撃つ」から。気になる練習だけ選ぶこともできます。</p><div class="lessonList">'+LESSONS.map((l,i)=>
+  return '<p>初めてなら「動いて撃つ」から。課題を達成すると、5秒後に次の練習へ進みます。途中の課題からでも始められます。</p><div class="lessonList">'+LESSONS.map((l,i)=>
     '<button data-drill="'+i+'"><span>'+String(i+1).padStart(2,'0')+'</span><b>'+l.title+'</b><small>'+(completed.includes(l.id)?'修了':'練習する')+'</small></button>').join('')+'</div>';
 }
 function drawSound(){
@@ -529,8 +536,12 @@ for(const id of ['musicMix','effectMix'])$(id).addEventListener('input',()=>{
 $('dialog').addEventListener('close',()=>{if(!$('dialog').open){stopPreview();dialogPage='';applyPwaUpdate();}});
 $('practice').onclick=()=>showDialog('school');
 $('lessonMenu').onclick=()=>showDialog('school');
-$('repeatLesson').onclick=()=>startPractice(f.index);
-$('nextLesson').onclick=()=>{if(!isPractice()||!f.done)return;if(f.index+1<LESSONS.length)startPractice(f.index+1);else{toDeck();launch();}};
+$('repeatLesson').onclick=()=>{if(isPractice()&&f.done)startPractice(f.index);};
+$('lessonDeck').onclick=toDeck;
+$('nextLesson').onclick=()=>{
+  if(!live()||!isPractice()||!f.outcome)return;
+  if(f.nextIndex===null){toDeck();launch();}else startPractice(f.nextIndex,true);
+};
 
 function activeUI(on){
   lastShownRadio=null;
@@ -565,10 +576,13 @@ function start(i=selected,carry=null,seed=null,cues=['launch']){
   syncHud();drawFlight();checkpointAt=f.t+5;window.scrollTo(0,0);
   document.activeElement?.blur();
 }
-function startPractice(index){
-  const initialView=isPractice()?f.view:view;
-  stopPreview();sound.unlock();keys.clear();drag=null;paused=false;tracked=false;acc=0;last=performance.now();
-  const previousSector=isPractice()?f.sector:null;f=new TrainingFlight(index,initialView);f.autoFire=autoFire;resetStick();activeUI(true);
+function startPractice(index,continuing=false){
+  const previous=isPractice()?f:null,initialView=previous?.view??view;
+  stopPreview();sound.unlock();
+  if(!continuing)clearInput();
+  paused=false;tracked=false;acc=0;last=performance.now();
+  const previousSector=previous?.sector;
+  f=new TrainingFlight(index,initialView,continuing?previous:null);f.autoFire=autoFire;activeUI(true);
   if(previousSector!==f.sector){sound.setPlaying(false);sound.setLevel(f.sector);}
   sound.setView(f.view);sound.setPlaying(true);syncHud();drawFlight();window.scrollTo(0,0);document.activeElement?.blur();
 }
@@ -960,6 +974,10 @@ function tick(now){
       tracked=true;const ids=Array.isArray(book.training)?book.training:[];
       if(!ids.includes(f.lesson.id)){book.training=[...ids,f.lesson.id];remember();}
       syncHud();
+    }
+    if(live()&&isPractice()&&f.outcome&&f.t>=f.transferAt){
+      startPractice(f.nextIndex,true);
+      return;
     }
     if(!tracked&&f.state!=='flying')end();
     for(const event of events){if(flown!==f)continue;if(tracked&&f.state!=='flying'&&!['clear','lose','withdraw','multiKill'].includes(event))continue;if(event==='boss'){
