@@ -3,8 +3,9 @@ import assert from 'node:assert/strict';
 import {AIR,EYE_OFFSET,NEAR,focalLength,World,projectPoint,dragTarget,equipmentButtonPosition} from '../src/geometry.js';
 import {aircraft,installation,railLandmarks} from '../src/models.js';
 import {RAIL} from '../src/campaign.js';
+import {cockpitHitFrame} from '../src/avionics.js';
 import {flightSnapshot} from '../src/logbook.js';
-import {Flight,VIEWS,WALL_HALF_DEPTH} from '../src/flight.js';
+import {Flight,VIEWS,WALL_HALF_DEPTH,PILOT_BULLET_BOX} from '../src/flight.js';
 
 test('all cameras separate a roof from the floor at the same ground position',()=>{
   for(const {id} of VIEWS){
@@ -126,4 +127,38 @@ test('trackside posts pass a stationary pilot in all views without changing the 
     }
   }
   assert.deepEqual(flightSnapshot(marked),flightSnapshot(original));
+});
+
+test('the cockpit frame encloses exactly the hostile projectile centres that hit the pilot',()=>{
+  const {halfWidth,halfDepth}=PILOT_BULLET_BOX;
+  const epsilon=.0001;
+  const xs=[-halfWidth-epsilon,-halfWidth+epsilon,0,halfWidth-epsilon,halfWidth+epsilon];
+  const zs=[-halfDepth-epsilon,-halfDepth+epsilon,0,halfDepth-epsilon,halfDepth+epsilon];
+  for(const [w,h,x,z] of [[348,510,-.7,.19],[536,276,.8,.52]]){
+    for(const dx of xs)for(const dz of zs){
+      const flight=new Flight(0,'cockpit','fan',1,7301);
+      Object.assign(flight.p,{x,z,inv:0});
+      const project=(x,z)=>projectPoint('cockpit',x,z,w,h,flight.p);
+      const frame=cockpitHitFrame(project,flight.p),dot=project(x+dx,z+dz);
+      const within=frame.every((a,i)=>{
+        const b=frame[(i+1)%frame.length];
+        return (b.x-a.x)*(dot.y-a.y)-(b.y-a.y)*(dot.x-a.x)>0;
+      });
+      const hp=flight.p.hp;
+      flight.hostile.push({x:x+dx,z:z+dz,vx:0,vz:0,life:1});
+      flight.step(1/60,0,0);
+      assert.equal(flight.p.hp<hp,within,JSON.stringify({dx,dz,w,h}));
+    }
+  }
+});
+
+test('mobile equipment clears the cockpit hit frame even if the side spaces are too narrow',()=>{
+  for(const [w,h] of [[240,280],[348,510],[536,276]]){
+    const pilot={x:.35,z:.21},project=(x,z)=>projectPoint('cockpit',x,z,w,h,pilot);
+    const frame=cockpitHitFrame(project,pilot),centre=project(pilot.x,pilot.z);
+    const left=frame[3].x,right=frame[2].x,top=frame[0].y;
+    const point={x:centre.x/w,y:centre.y/h,clearance:right-centre.x+3,hitTop:top};
+    const button=equipmentButtonPosition('cockpit',point,w,h,98,44);
+    assert(button.x>=right||button.x+98<=left||button.y+44<=top);
+  }
 });

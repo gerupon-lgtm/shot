@@ -1,4 +1,4 @@
-import {SWEEP_RANGE} from './flight.js?v=3.12.7';
+import {SWEEP_RANGE,PILOT_BULLET_BOX} from './flight.js?v=3.12.8';
 
 const TAU=Math.PI*2;
 const clamp=(n,lo,hi)=>Math.min(hi,Math.max(lo,n));
@@ -25,12 +25,12 @@ function calloutPosition(p,width,height,w,h,r,pilot,object,above=false,top=4){
   const place=(x,y)=>({x:clamp(x,edge,w-width-edge),y:clamp(y,minY,h-height-edge)});
   const first=place(preferredX,preferredY);
   const anchor={left:p.x-r+2,right:p.x+r-2,top:p.y-r+2,bottom:p.y+r-2};
-  const obstruction=({x,y})=>overlap(x,y,width,height,pilot)*32+
+  const obstruction=({x,y})=>(overlap(x,y,width,height,pilot)+overlap(x,y,width,height,pilot?.hitBounds))*32+
     overlap(x,y,width,height,anchor)*12+overlap(x,y,width,height,object)*3;
   if(!obstruction(first))return first;
   const xs=[preferredX,p.x-r-width-4,p.x+r+4,edge,w-width-edge];
   const ys=[preferredY,p.y-r-height-4,p.y+r+4,minY,h-height-edge];
-  for(const box of [object,pilot]){
+  for(const box of [object,pilot,pilot?.hitBounds]){
     if(!box)continue;
     xs.push(box.left-width-6,box.right+6);
     ys.push(box.top-height-6,box.bottom+6);
@@ -111,6 +111,24 @@ export function sweepDisplay(c,P,f,unit){
   }
   c.restore();
 }
+// Project the same four world-space boundaries tested against each hostile projectile centre.
+export function cockpitHitFrame(P,p){
+  const {halfWidth,halfDepth}=PILOT_BULLET_BOX;
+  const left=p.x-halfWidth,right=p.x+halfWidth,front=p.z+halfDepth,back=p.z-halfDepth;
+  return [P(left,front),P(right,front),P(right,back),P(left,back)];
+}
+export function drawCockpitHitFrame(c,frame,centre,opacity){
+  c.save();c.globalAlpha*=opacity;c.lineJoin='round';
+  stroke(c,frame,'#07151dda',3.5,true);
+  stroke(c,frame,'#9ae6e6d9',1.4,true);
+  // The body centre is separate from the gun sight further up the windscreen.
+  c.lineWidth=1.3;
+  panel(c,[{x:centre.x,y:centre.y-5},{x:centre.x+5,y:centre.y+3},
+    {x:centre.x,y:centre.y+1},{x:centre.x-5,y:centre.y+3}],'#ccf9f4','#153136');
+  c.font='bold 10px sans-serif';c.textAlign='center';c.textBaseline='top';c.fillStyle='#d5fffc';
+  outlinedText(c,'自機',centre.x,centre.y+5,32);
+  c.restore();
+}
 export function cockpitGlass(c,w,h,f,bank=0,pitch=0){
   const cx=w*.5,y=h*.47,r=clamp(Math.min(w,h)*.027,6,14),tint='#a3edcf';
   c.save();
@@ -134,9 +152,6 @@ export function cockpitGlass(c,w,h,f,bank=0,pitch=0){
     stroke(c,[{x:cx+s*r*.55,y},{x:cx+s*r*1.8,y},{x:cx+s*r*2.65,y:y-3}],tint,1.3);
   }
   circle(c,{x:cx,y},2,null,tint);
-  // This near-field pip marks the craft's actual collision plane in the projection.
-  const near=h*.805;
-  for(const side of [-1,1])stroke(c,[{x:cx+side*9,y:near+3},{x:cx+side*4,y:near},{x:cx+side*2,y:near}],'#b7f2da',1.2);
   const tilt=bank*Math.min(w,h)*.028,level=y+pitch*h*.024;
   for(const s of [-1,1]){
     const a={x:cx+s*w*.08,y:level+s*tilt};

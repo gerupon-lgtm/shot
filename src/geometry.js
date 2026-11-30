@@ -34,7 +34,10 @@ export function equipmentButtonPosition(view,point,w,h,width,height){
   // The side view flies to the right. Put the button behind the ship whenever there is room.
   const roomBehind=pilotX-margin-width>=point.clearance*.65;
   const x=roomBehind&&(view==='flank'||right>maxX)?left:right;
-  return {x:Math.max(margin,Math.min(maxX,x)),y:Math.max(margin,Math.min(maxY,point.y*h+2))};
+  const buttonX=Math.max(margin,Math.min(maxX,x));
+  const coversHull=point.hitTop!=null&&buttonX<pilotX+point.clearance&&buttonX+width>pilotX-point.clearance;
+  const y=coversHull?point.hitTop-height-7:point.y*h+2;
+  return {x:buttonX,y:Math.max(margin,Math.min(maxY,y))};
 }
 // Touch displacements are fractions of the field. Cockpit uses a relative control stick.
 export function dragTarget(view,x,z,dx,dy){

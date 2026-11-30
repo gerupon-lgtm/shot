@@ -2,8 +2,8 @@
 <html lang="ja" data-worker="./sw.js">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#090d14">
-<link rel="manifest" href="./manifest.webmanifest?v=3.12.7">
-<link rel="apple-touch-icon" href="./icons/flight-192.png?v=3.12.7">
+<link rel="manifest" href="./manifest.webmanifest?v=3.12.8">
+<link rel="apple-touch-icon" href="./icons/flight-192.png?v=3.12.8">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>弾幕駆動｜SIKUMI LAB</title>
 <meta name="description" content="4つの視点で同じ宙域へ。オリジナル音楽とともに飛ぶアーケードシューティング。">
@@ -539,7 +539,7 @@ body:not(.flying) .archiveHeading{justify-content:center}
 </head>
 <body>
 <header class="top"><div class="top-in">
-  <a class="brand" href="#deck" aria-label="弾幕駆動 フライトデッキ"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span><b>弾幕駆動</b><small class="buildTag">v3.12.7</small></a>
+  <a class="brand" href="#deck" aria-label="弾幕駆動 フライトデッキ"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span><b>弾幕駆動</b><small class="buildTag">v3.12.8</small></a>
   <nav aria-label="メインメニュー">
     <button class="nav on" data-open="deck"><span class="ico" data-icon="deck"></span>フライトデッキ</button>
     <button class="nav" data-open="hangar"><span class="ico" data-icon="gear"></span>格納庫</button>
@@ -608,7 +608,7 @@ body:not(.flying) .archiveHeading{justify-content:center}
       <button id="activate" class="controlFace equipTrigger" type="button" hidden><span class="attackFrame" aria-hidden="true"></span><span id="equipIcon" class="attackIcon" aria-hidden="true"></span><span id="equipFace" class="attackCopy">装備</span></button>
     </div>
   </section>
-  <footer><span><i class="foot-dot"></i>SIKUMI LAB <b>v3.12.7</b></span><button id="installGame" class="foothelp">ホーム画面に追加</button><button class="foothelp" data-open="guide"><span class="ico" data-icon="keyboard"></span>操作ガイド</button></footer>
+  <footer><span><i class="foot-dot"></i>SIKUMI LAB <b>v3.12.8</b></span><button id="installGame" class="foothelp">ホーム画面に追加</button><button class="foothelp" data-open="guide"><span class="ico" data-icon="keyboard"></span>操作ガイド</button></footer>
 </main>
 <dialog id="dialog"><div class="dialogtop"><div><span class="tag" id="modalTag"></span><h2 id="modalTitle"></h2></div><button id="close" class="close" aria-label="閉じる">×</button></div><div id="modalBody"></div>
 <section id="audioControls" hidden>
@@ -1014,7 +1014,10 @@ function equipmentButtonPosition(view,point,w,h,width,height){
   // The side view flies to the right. Put the button behind the ship whenever there is room.
   const roomBehind=pilotX-margin-width>=point.clearance*.65;
   const x=roomBehind&&(view==='flank'||right>maxX)?left:right;
-  return {x:Math.max(margin,Math.min(maxX,x)),y:Math.max(margin,Math.min(maxY,point.y*h+2))};
+  const buttonX=Math.max(margin,Math.min(maxX,x));
+  const coversHull=point.hitTop!=null&&buttonX<pilotX+point.clearance&&buttonX+width>pilotX-point.clearance;
+  const y=coversHull?point.hitTop-height-7:point.y*h+2;
+  return {x:buttonX,y:Math.max(margin,Math.min(maxY,y))};
 }
 // Touch displacements are fractions of the field. Cockpit uses a relative control stick.
 function dragTarget(view,x,z,dx,dy){
@@ -2881,7 +2884,7 @@ return {SIGILS,GATE_LANES,CROWN_APPROACH,ARCHIVE_ROOMS,startArchive,archiveStone
 const flightModule=(()=>{
 const {advanceExpedition,startArchive}=expeditionModule;
 const {DECK,newRun,setupOperation,advanceOperation,updateSupport,disruptOperation}=campaignModule;
-const VERSION = '3.12.7';
+const VERSION = '3.12.8';
 const DIFFICULTIES = [
   {id:'easy',name:'Easy',fireRate:1,projectileSpeed:1,lockTime:1,openingTime:1,escapeTime:90,nodeHP:22,plateHP:22,
     fireGain:.50,projectileGain:.24,fanPairsAt:[.46],volleyRest:2.6},
@@ -2895,6 +2898,7 @@ const ESCORT_TIME = 112;
 const WALL_HALF_DEPTH=.014;
 const WALL_SCROLL_SPEED=.145;
 const HULL_MAX=5;
+const PILOT_BULLET_BOX={halfWidth:.045,halfDepth:.026};
 const BURST_UNIT=100;
 const BURST_MAX=2;
 const MIN_FLIGHT_Z=.065;
@@ -3643,7 +3647,7 @@ class Flight {
     }
     for(const b of this.hostile){b.x+=b.vx*dt;b.z+=b.vz*dt;b.life-=dt;
       if(this.t<this.echoEnd){if(near(p,b,.22,.12)){this.score+=125;b.life=0;this.emit(b.x,b.z,'#a4ffdb',4);this.event('gate');}}
-      else if(near(p,b,.045,.026)){this.hurt();b.life=0;}
+      else if(near(p,b,PILOT_BULLET_BOX.halfWidth,PILOT_BULLET_BOX.halfDepth)){this.hurt();b.life=0;}
       else if(this.ark&&near(this.ark,b,.095,.042)){if(this.ark.inv<=0){this.ark.inv=.9;this.strikeArk(1);}b.life=0;}
       else if(!b.grazed&&p.inv<=0){
         if(near(p,b,.105,.065))b.closePass=true;
@@ -3682,7 +3686,7 @@ class Flight {
   }
 }
 
-return {VERSION,DIFFICULTIES,difficultyFor,ESCORT_TIME,WALL_HALF_DEPTH,WALL_SCROLL_SPEED,HULL_MAX,BURST_UNIT,BURST_MAX,FLAGSHIP_APPROACH,SWEEP_RANGE,EFFECT_TIME,SECTORS,VIEWS,ARMS,UPGRADES,Flight};
+return {VERSION,DIFFICULTIES,difficultyFor,ESCORT_TIME,WALL_HALF_DEPTH,WALL_SCROLL_SPEED,HULL_MAX,PILOT_BULLET_BOX,BURST_UNIT,BURST_MAX,FLAGSHIP_APPROACH,SWEEP_RANGE,EFFECT_TIME,SECTORS,VIEWS,ARMS,UPGRADES,Flight};
 })();
 const trainingModule=(()=>{
 const {Flight, UPGRADES, EFFECT_TIME, WALL_SCROLL_SPEED, HULL_MAX}=flightModule;
@@ -3883,7 +3887,7 @@ class TrainingFlight extends Flight{
 return {LESSONS,TrainingFlight};
 })();
 const avionicsModule=(()=>{
-const {SWEEP_RANGE}=flightModule;
+const {SWEEP_RANGE,PILOT_BULLET_BOX}=flightModule;
 
 const TAU=Math.PI*2;
 const clamp=(n,lo,hi)=>Math.min(hi,Math.max(lo,n));
@@ -3910,12 +3914,12 @@ function calloutPosition(p,width,height,w,h,r,pilot,object,above=false,top=4){
   const place=(x,y)=>({x:clamp(x,edge,w-width-edge),y:clamp(y,minY,h-height-edge)});
   const first=place(preferredX,preferredY);
   const anchor={left:p.x-r+2,right:p.x+r-2,top:p.y-r+2,bottom:p.y+r-2};
-  const obstruction=({x,y})=>overlap(x,y,width,height,pilot)*32+
+  const obstruction=({x,y})=>(overlap(x,y,width,height,pilot)+overlap(x,y,width,height,pilot?.hitBounds))*32+
     overlap(x,y,width,height,anchor)*12+overlap(x,y,width,height,object)*3;
   if(!obstruction(first))return first;
   const xs=[preferredX,p.x-r-width-4,p.x+r+4,edge,w-width-edge];
   const ys=[preferredY,p.y-r-height-4,p.y+r+4,minY,h-height-edge];
-  for(const box of [object,pilot]){
+  for(const box of [object,pilot,pilot?.hitBounds]){
     if(!box)continue;
     xs.push(box.left-width-6,box.right+6);
     ys.push(box.top-height-6,box.bottom+6);
@@ -3996,6 +4000,24 @@ function sweepDisplay(c,P,f,unit){
   }
   c.restore();
 }
+// Project the same four world-space boundaries tested against each hostile projectile centre.
+function cockpitHitFrame(P,p){
+  const {halfWidth,halfDepth}=PILOT_BULLET_BOX;
+  const left=p.x-halfWidth,right=p.x+halfWidth,front=p.z+halfDepth,back=p.z-halfDepth;
+  return [P(left,front),P(right,front),P(right,back),P(left,back)];
+}
+function drawCockpitHitFrame(c,frame,centre,opacity){
+  c.save();c.globalAlpha*=opacity;c.lineJoin='round';
+  stroke(c,frame,'#07151dda',3.5,true);
+  stroke(c,frame,'#9ae6e6d9',1.4,true);
+  // The body centre is separate from the gun sight further up the windscreen.
+  c.lineWidth=1.3;
+  panel(c,[{x:centre.x,y:centre.y-5},{x:centre.x+5,y:centre.y+3},
+    {x:centre.x,y:centre.y+1},{x:centre.x-5,y:centre.y+3}],'#ccf9f4','#153136');
+  c.font='bold 10px sans-serif';c.textAlign='center';c.textBaseline='top';c.fillStyle='#d5fffc';
+  outlinedText(c,'自機',centre.x,centre.y+5,32);
+  c.restore();
+}
 function cockpitGlass(c,w,h,f,bank=0,pitch=0){
   const cx=w*.5,y=h*.47,r=clamp(Math.min(w,h)*.027,6,14),tint='#a3edcf';
   c.save();
@@ -4019,9 +4041,6 @@ function cockpitGlass(c,w,h,f,bank=0,pitch=0){
     stroke(c,[{x:cx+s*r*.55,y},{x:cx+s*r*1.8,y},{x:cx+s*r*2.65,y:y-3}],tint,1.3);
   }
   circle(c,{x:cx,y},2,null,tint);
-  // This near-field pip marks the craft's actual collision plane in the projection.
-  const near=h*.805;
-  for(const side of [-1,1])stroke(c,[{x:cx+side*9,y:near+3},{x:cx+side*4,y:near},{x:cx+side*2,y:near}],'#b7f2da',1.2);
   const tilt=bank*Math.min(w,h)*.028,level=y+pitch*h*.024;
   for(const s of [-1,1]){
     const a={x:cx+s*w*.08,y:level+s*tilt};
@@ -4056,7 +4075,7 @@ function cockpitGlass(c,w,h,f,bank=0,pitch=0){
   c.restore();
 }
 
-return {fieldTag,targetCallout,sweepDisplay,cockpitGlass};
+return {fieldTag,targetCallout,sweepDisplay,cockpitHitFrame,drawCockpitHitFrame,cockpitGlass};
 })();
 const spectacleModule=(()=>{
 const {GATE_LANES,SIGILS,ARCHIVE_ROOMS,archiveStoneIndex}=expeditionModule;
@@ -4677,7 +4696,7 @@ return {bulkhead,installation,mothership,batteryModel,weakPoint,aircraft,sweepWi
 const renderModule=(()=>{
 const {drawVista, drawHero}=artModule;
 const {ARMS,SECTORS,EFFECT_TIME,ESCORT_TIME,WALL_HALF_DEPTH,WALL_SCROLL_SPEED}=flightModule;
-const {targetCallout,fieldTag,sweepDisplay,cockpitGlass}=avionicsModule;
+const {targetCallout,fieldTag,sweepDisplay,cockpitGlass,cockpitHitFrame,drawCockpitHitFrame}=avionicsModule;
 const {archiveScene}=spectacleModule;
 const {landscape}=landscapeModule;
 const {AIR,World,projectPoint,modelUnit}=geometryModule;
@@ -4857,8 +4876,13 @@ function scene(canvas,f,departure=0){
   const inAir=(e,draw,bias=0)=>world.at(e.x,e.z,AIR,draw,bias);
   const labels=[],pl=P(f.p.x,f.p.z);
   const wideCraft=f.transformed||f.gear.option>0;
-  const clearance=modelUnit(w,h)*(wideCraft?.18:.13)+6;
-  const pilot=v==='cockpit'?{left:w*.36,right:w*.64,top:h*.47-9,bottom:h*.47+9}:
+  const hitFrame=v==='cockpit'&&f.state==='flying'&&f.p.hp>0?cockpitHitFrame(P,f.p):null;
+  const hitBounds=hitFrame?{
+    left:Math.min(...hitFrame.map(q=>q.x)),right:Math.max(...hitFrame.map(q=>q.x)),
+    top:Math.min(...hitFrame.map(q=>q.y)),bottom:Math.max(...hitFrame.map(q=>q.y))
+  }:null;
+  const clearance=Math.max(modelUnit(w,h)*(wideCraft?.18:.13)+6,hitBounds?Math.max(pl.x-hitBounds.left,hitBounds.right-pl.x)+3:0);
+  const pilot=v==='cockpit'?{left:w*.36,right:w*.64,top:h*.47-9,bottom:h*.47+9,hitBounds}:
     {left:pl.x-clearance,right:pl.x+clearance,top:pl.y-clearance,bottom:pl.y+clearance};
   operationLandscape(world,f);ruins(world,f);surface(c,f,P,unit,world,labels,pilot);
   if(f.archive?.row)for(const [i,x] of [-.64,0,.64].entries())gatePosts(world,x,f.archive.row.z,.235,['#f4c887','#8eddd8','#baa8ef'][f.archive.row.signs[i]]);
@@ -5070,7 +5094,8 @@ function scene(canvas,f,departure=0){
   if(f.burstFx>0){const r=(.66-f.burstFx)*Math.max(w,h)*2;c.lineWidth=3+f.burstFx*5;oval(c,pl.x,pl.y,r,r,null,'#9bfff5');}
   if(f.chargeGlow>0){c.fillStyle='rgba(126,241,223,'+f.chargeGlow*.46+')';c.fillRect(0,0,w,h);}
   if(f.state==='flying'&&f.counterFx>0){const r=(.71-f.counterFx)*Math.max(w,h)*1.7;c.lineWidth=2+f.counterFx*3;oval(c,P(0,.80).x,P(0,.80).y,r,r*.66,null,'#ffd998');}
-  return {x:pl.x/w,y:pl.y/h,clearance};
+  if(hitFrame)drawCockpitHitFrame(c,hitFrame,pl,blend);
+  return {x:pl.x/w,y:pl.y/h,clearance,hitTop:hitBounds?.top};
 }
 
 function wreck(c,q,size,elapsed,kind,angle,reduced){
@@ -5767,7 +5792,7 @@ function guideBody(){
     '<div class="helpRow"><span>移動</span><span>WASD / 矢印<br>スマホは画面をドラッグ</span></div><div class="helpRow"><span>Charge Shot</span><span>Space長押し → 離して発射</span></div><div class="helpRow"><span>視点 / Burst / ポーズ</span><span>V / X / P</span></div>'+
     '<h3>難易度</h3><p>出撃前に選べます。Easyは敵弾が遅く、砲撃をかわす時間と反撃の隙が長め。Hardは敵弾が速く、回避と反撃の判断が早く求められます。練習飛行は全員共通です。</p>'+ 
     '<h3>装備を育てる</h3><p>橙の「P」で次の装備が点灯します。スマホでは自機のそばに出る装備名をタップして装着します。移動中は別の指で戦場を軽くタップしても装着できます。PCでは装備ボタンか C キーで装着。緑の番号チップは主砲を切り替え、同じ番号ならレベルが上がります。上限の装備は灰色の鍵付きです。シールドがない状態で被弾すると、最も育った装備が1段階損傷します。装備がなければ使用中の主砲が1段階下がります。Pや同じ番号のチップで再強化できます。</p>'+
-    '<div class="gearLegend">'+UPGRADES.map((n,i)=>'<span>'+icon(gearKeys[i])+n+'</span>').join('')+'</div><h3>Cockpitと巨大旗艦</h3><p>Cockpitでは機首から前方を見ます。横移動して敵を中央の照準に合わせます。左下のレーダーは上が前方、下が後方。旗艦では照準枠が示す部位を①→②→③の順に破壊し、時間内に中央装甲を3枚破壊してください。</p><h3>敵の大砲を逆手に取る</h3><p>砲台の点線は自機を追います。線が止まったら帯の外へ。砲撃が終わったら、光る放熱口を正面に0.5秒捉えると通常弾が通ります。Ⅱ以上のCharge Shotで装甲が割れると、3秒間は通常弾で追撃できます。旗艦の斉射直前にBurstを放つと、敵弾が消え、敵砲が3秒停止します。無傷でかわして放熱口を壊すと、砲列の弾が消え、周囲の敵も爆発に巻き込まれます。敵弾をかすめたり砲座を破壊したりするとBurstが充填されます。最大2回分を貯められ、1回ずつ使えます。</p>'+
+    '<div class="gearLegend">'+UPGRADES.map((n,i)=>'<span>'+icon(gearKeys[i])+n+'</span>').join('')+'</div><h3>Cockpitと巨大旗艦</h3><p>Cockpitでは機首から前方を見ます。横移動して敵を中央の照準に合わせます。画面下の水色の「自機」枠は敵弾の当たり判定です。敵弾の中心が枠に入ると命中します。左下のレーダーは上が前方、下が後方。旗艦では照準枠が示す部位を①→②→③の順に破壊し、時間内に中央装甲を3枚破壊してください。</p><h3>敵の大砲を逆手に取る</h3><p>砲台の点線は自機を追います。線が止まったら帯の外へ。砲撃が終わったら、光る放熱口を正面に0.5秒捉えると通常弾が通ります。Ⅱ以上のCharge Shotで装甲が割れると、3秒間は通常弾で追撃できます。旗艦の斉射直前にBurstを放つと、敵弾が消え、敵砲が3秒停止します。無傷でかわして放熱口を壊すと、砲列の弾が消え、周囲の敵も爆発に巻き込まれます。敵弾をかすめたり砲座を破壊したりするとBurstが充填されます。最大2回分を貯められ、1回ずつ使えます。</p>'+
     '<h3>宙域ごとの攻め方</h3><p>迎撃では金色の輪が隊長機の印です。先に撃墜すると、線でつながった僚機に爆発が伝わります。鋳造炉では青緑の誘導灯に沿って隔壁を回り、炉心の左右の冷却弁を撃ってください。両方を壊すと装甲が5秒間開きます。護衛ではミラへ向かう赤い魚雷を遠くで落とすと盾を1枚獲得します。盾は2枚までで、1枚につき攻撃を1回防ぎます。</p>'+
     '<h3>地上への投弾</h3><p>地上砲座や燃料庫が接近すると自機の前に丸い照準が出ます。施設に重なって金色になったら連射で投弾。燃料庫に命中すると隣の砲座やレーダーも誘爆します。</p>'+ 
     '<h3>レーダー送信と遊撃形態</h3><p>アンテナが現れてから送信まで6秒。その前にレーダー基地を爆撃して壊すと翼が開いてWing Beamに切り替わり、12秒間、左右それぞれで近くの敵を1機ずつ照準します。水色の点線が射程です。枠が付いた敵は、機首を向け直さず後方にも撃てます。射撃を押すか自動連射をONにして、敵の間へ飛び込んでください。Charge Shotと地上への投弾も使えます。送信されると敵機が8秒間速射します。その間に送信元を壊せば解除できます。</p>'+

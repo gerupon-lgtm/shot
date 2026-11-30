@@ -1,10 +1,10 @@
-import {drawVista, drawHero} from './art.js?v=3.12.7';
-import {ARMS,SECTORS,EFFECT_TIME,ESCORT_TIME,WALL_HALF_DEPTH,WALL_SCROLL_SPEED} from './flight.js?v=3.12.7';
-import {targetCallout,fieldTag,sweepDisplay,cockpitGlass} from './avionics.js?v=3.12.7';
-import {archiveScene} from './spectacle.js?v=3.12.7';
-import {landscape} from './landscape.js?v=3.12.7';
-import {AIR,World,projectPoint,modelUnit} from './geometry.js?v=3.12.7';
-import {bulkhead,installation,mothership,batteryModel,weakPoint,aircraft,sweepWings,ordnance,ruins,gatePosts,relayModel,railwayCar,deckBattery,operationLandscape,railLandmarks} from './models.js?v=3.12.7';
+import {drawVista, drawHero} from './art.js?v=3.12.8';
+import {ARMS,SECTORS,EFFECT_TIME,ESCORT_TIME,WALL_HALF_DEPTH,WALL_SCROLL_SPEED} from './flight.js?v=3.12.8';
+import {targetCallout,fieldTag,sweepDisplay,cockpitGlass,cockpitHitFrame,drawCockpitHitFrame} from './avionics.js?v=3.12.8';
+import {archiveScene} from './spectacle.js?v=3.12.8';
+import {landscape} from './landscape.js?v=3.12.8';
+import {AIR,World,projectPoint,modelUnit} from './geometry.js?v=3.12.8';
+import {bulkhead,installation,mothership,batteryModel,weakPoint,aircraft,sweepWings,ordnance,ruins,gatePosts,relayModel,railwayCar,deckBattery,operationLandscape,railLandmarks} from './models.js?v=3.12.8';
 const TAU=Math.PI*2;
 function path(c,pts,col,stroke){
   c.beginPath();pts.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));c.closePath();
@@ -180,8 +180,13 @@ export function scene(canvas,f,departure=0){
   const inAir=(e,draw,bias=0)=>world.at(e.x,e.z,AIR,draw,bias);
   const labels=[],pl=P(f.p.x,f.p.z);
   const wideCraft=f.transformed||f.gear.option>0;
-  const clearance=modelUnit(w,h)*(wideCraft?.18:.13)+6;
-  const pilot=v==='cockpit'?{left:w*.36,right:w*.64,top:h*.47-9,bottom:h*.47+9}:
+  const hitFrame=v==='cockpit'&&f.state==='flying'&&f.p.hp>0?cockpitHitFrame(P,f.p):null;
+  const hitBounds=hitFrame?{
+    left:Math.min(...hitFrame.map(q=>q.x)),right:Math.max(...hitFrame.map(q=>q.x)),
+    top:Math.min(...hitFrame.map(q=>q.y)),bottom:Math.max(...hitFrame.map(q=>q.y))
+  }:null;
+  const clearance=Math.max(modelUnit(w,h)*(wideCraft?.18:.13)+6,hitBounds?Math.max(pl.x-hitBounds.left,hitBounds.right-pl.x)+3:0);
+  const pilot=v==='cockpit'?{left:w*.36,right:w*.64,top:h*.47-9,bottom:h*.47+9,hitBounds}:
     {left:pl.x-clearance,right:pl.x+clearance,top:pl.y-clearance,bottom:pl.y+clearance};
   operationLandscape(world,f);ruins(world,f);surface(c,f,P,unit,world,labels,pilot);
   if(f.archive?.row)for(const [i,x] of [-.64,0,.64].entries())gatePosts(world,x,f.archive.row.z,.235,['#f4c887','#8eddd8','#baa8ef'][f.archive.row.signs[i]]);
@@ -393,7 +398,8 @@ export function scene(canvas,f,departure=0){
   if(f.burstFx>0){const r=(.66-f.burstFx)*Math.max(w,h)*2;c.lineWidth=3+f.burstFx*5;oval(c,pl.x,pl.y,r,r,null,'#9bfff5');}
   if(f.chargeGlow>0){c.fillStyle='rgba(126,241,223,'+f.chargeGlow*.46+')';c.fillRect(0,0,w,h);}
   if(f.state==='flying'&&f.counterFx>0){const r=(.71-f.counterFx)*Math.max(w,h)*1.7;c.lineWidth=2+f.counterFx*3;oval(c,P(0,.80).x,P(0,.80).y,r,r*.66,null,'#ffd998');}
-  return {x:pl.x/w,y:pl.y/h,clearance};
+  if(hitFrame)drawCockpitHitFrame(c,hitFrame,pl,blend);
+  return {x:pl.x/w,y:pl.y/h,clearance,hitTop:hitBounds?.top};
 }
 
 function wreck(c,q,size,elapsed,kind,angle,reduced){

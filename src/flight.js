@@ -1,6 +1,6 @@
-import {advanceExpedition,startArchive} from './expedition.js?v=3.12.7';
-import {DECK,newRun,setupOperation,advanceOperation,updateSupport,disruptOperation} from './campaign.js?v=3.12.7';
-export const VERSION = '3.12.7';
+import {advanceExpedition,startArchive} from './expedition.js?v=3.12.8';
+import {DECK,newRun,setupOperation,advanceOperation,updateSupport,disruptOperation} from './campaign.js?v=3.12.8';
+export const VERSION = '3.12.8';
 export const DIFFICULTIES = [
   {id:'easy',name:'Easy',fireRate:1,projectileSpeed:1,lockTime:1,openingTime:1,escapeTime:90,nodeHP:22,plateHP:22,
     fireGain:.50,projectileGain:.24,fanPairsAt:[.46],volleyRest:2.6},
@@ -14,6 +14,7 @@ export const ESCORT_TIME = 112;
 export const WALL_HALF_DEPTH=.014;
 export const WALL_SCROLL_SPEED=.145;
 export const HULL_MAX=5;
+export const PILOT_BULLET_BOX={halfWidth:.045,halfDepth:.026};
 export const BURST_UNIT=100;
 export const BURST_MAX=2;
 const MIN_FLIGHT_Z=.065;
@@ -762,7 +763,7 @@ export class Flight {
     }
     for(const b of this.hostile){b.x+=b.vx*dt;b.z+=b.vz*dt;b.life-=dt;
       if(this.t<this.echoEnd){if(near(p,b,.22,.12)){this.score+=125;b.life=0;this.emit(b.x,b.z,'#a4ffdb',4);this.event('gate');}}
-      else if(near(p,b,.045,.026)){this.hurt();b.life=0;}
+      else if(near(p,b,PILOT_BULLET_BOX.halfWidth,PILOT_BULLET_BOX.halfDepth)){this.hurt();b.life=0;}
       else if(this.ark&&near(this.ark,b,.095,.042)){if(this.ark.inv<=0){this.ark.inv=.9;this.strikeArk(1);}b.life=0;}
       else if(!b.grazed&&p.inv<=0){
         if(near(p,b,.105,.065))b.closePass=true;
