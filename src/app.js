@@ -1,15 +1,15 @@
-import {Flight, VERSION, SECTORS, ARMS, VIEWS, UPGRADES, FLAGSHIP_APPROACH, ESCORT_TIME, EFFECT_TIME, DIFFICULTIES, HULL_MAX, BURST_MAX, difficultyFor} from './flight.js?v=3.12.10';
-import {scene,extraction,failureScene,project} from './render.js?v=3.12.10';
-import {dragTarget,equipmentButtonPosition} from './geometry.js?v=3.12.10';
-import {SoundEngine} from './audio.js?v=3.12.10';
-import {TrainingFlight,LESSONS} from './training.js?v=3.12.10';
-import {makeDemo,flyDemo} from './attract.js?v=3.12.10';
-import {drawArchiveRibbon} from './spectacle.js?v=3.12.10';
-import {SIGILS, ARCHIVE_ROOMS, CROWN_APPROACH, archiveStoneIndex} from './expedition.js?v=3.12.10';
-import {OPERATIONS,TIDE_LENGTH,AID_SECONDS,DECK,TIDE,nextLeg,phaseOf,operationOf,operationBurstWindow} from './campaign.js?v=3.12.10';
-import {flightSnapshot,restoreFlight,putEntry} from './logbook.js?v=3.12.10';
-import {MUSIC} from './music.js?v=3.12.10';
-import {connectPwa} from './pwa.js?v=3.12.10';
+import {Flight, VERSION, SECTORS, ARMS, VIEWS, UPGRADES, FLAGSHIP_APPROACH, ESCORT_TIME, EFFECT_TIME, DIFFICULTIES, HULL_MAX, BURST_MAX, difficultyFor} from './flight.js?v=3.12.11';
+import {scene,extraction,failureScene,project} from './render.js?v=3.12.11';
+import {dragTarget,equipmentButtonPosition} from './geometry.js?v=3.12.11';
+import {SoundEngine} from './audio.js?v=3.12.11';
+import {TrainingFlight,LESSONS} from './training.js?v=3.12.11';
+import {makeDemo,flyDemo} from './attract.js?v=3.12.11';
+import {drawArchiveRibbon} from './spectacle.js?v=3.12.11';
+import {SIGILS, ARCHIVE_ROOMS, CROWN_APPROACH, archiveStoneIndex} from './expedition.js?v=3.12.11';
+import {OPERATIONS,TIDE_LENGTH,AID_SECONDS,DECK,TIDE,nextLeg,phaseOf,operationOf,operationBurstWindow} from './campaign.js?v=3.12.11';
+import {flightSnapshot,restoreFlight,putEntry} from './logbook.js?v=3.12.11';
+import {MUSIC} from './music.js?v=3.12.11';
+import {connectPwa} from './pwa.js?v=3.12.11';
 const $=q=>document.getElementById(q);
 const RADIO_REVEAL_DELAY=.24;
 function setText(id,value){const el=$(id);if(el.textContent!==value)el.textContent=value;}
@@ -396,7 +396,7 @@ function guideBody(){
   return '<h3>出撃と航行記録</h3><p>通常出撃は第1面から4作戦8面を巡ります。自由出撃は選んだ作戦の冒頭から。成績は難易度・出撃方法別です。任務に失敗しても生還すれば次へ進み、達成時だけ耐久が1回復します。作戦の区切りで帰還して通しの記録を確定できます。</p><h3>まずは飛んでみる</h3><p>戦場を押し続けて連射、そのままドラッグで移動します。横置きでは左のパッドでも操縦できます。PCはZ長押しで射撃。「自動連射」（F）をONにすると、指を離しても連射します。機雷は撃つと周囲を巻き込んで連鎖します。橙の敵弾と隔壁を避け、宙域ごとの任務を達成してください。</p>'+
     '<div class="helpRow"><span>移動</span><span>WASD / 矢印<br>スマホは画面をドラッグ</span></div><div class="helpRow"><span>Charge Shot</span><span>Space長押し → 離して発射</span></div><div class="helpRow"><span>視点 / Burst / ポーズ</span><span>V / X / P</span></div>'+
     '<h3>難易度</h3><p>出撃前に選べます。Easyは敵弾が遅く、砲撃をかわす時間と反撃の隙が長め。Hardは敵弾が速く、回避と反撃の判断が早く求められます。練習飛行は全員共通です。</p>'+ 
-    '<h3>装備を育てる</h3><p>橙の「P」で次の装備が点灯します。スマホでは自機のそばに出る装備名をタップして装着します。移動中は別の指で戦場を軽くタップしても装着できます。PCでは装備ボタンか C キーで装着。緑の番号チップは主砲を切り替え、同じ番号ならレベルが上がります。上限の装備は灰色の鍵付きです。シールドがない状態で被弾すると、最も育った装備が1段階損傷します。装備がなければ使用中の主砲が1段階下がります。Pや同じ番号のチップで再強化できます。</p>'+
+    '<h3>装備を育てる</h3><p>橙の「P」で次の装備が点灯します。スマホでは自機のそばの装備名に指が触れた瞬間に装着します。移動中は別の指で戦場を軽くタップしても装着できます。PCでは装備ボタンか C キーで装着。緑の番号チップは主砲を切り替え、同じ番号ならレベルが上がります。上限の装備は灰色の鍵付きです。シールドがない状態で被弾すると、最も育った装備が1段階損傷します。装備がなければ使用中の主砲が1段階下がります。Pや同じ番号のチップで再強化できます。</p>'+
     '<div class="gearLegend">'+UPGRADES.map((n,i)=>'<span>'+icon(gearKeys[i])+n+'</span>').join('')+'</div><h3>Cockpitと巨大旗艦</h3><p>Cockpitでは機首から前方を見ます。横移動して敵を中央の照準に合わせます。画面下の水色の四隅が、敵弾の当たる範囲です。敵弾が近づくと、その側の辺が光ります。弾の中心が四隅の内側に入ると命中します。左下のレーダーは上が前方、下が後方。旗艦では照準枠が示す部位を①→②→③の順に破壊し、時間内に中央装甲を3枚破壊してください。</p><h3>敵の大砲を逆手に取る</h3><p>砲台の点線は自機を追います。線が止まったら帯の外へ。砲撃が終わったら、光る放熱口を正面に0.5秒捉えると通常弾が通ります。Ⅱ以上のCharge Shotで装甲が割れると、3秒間は通常弾で追撃できます。旗艦の斉射直前にBurstを放つと、敵弾が消え、敵砲が3秒停止します。無傷でかわして放熱口を壊すと、砲列の弾が消え、周囲の敵も爆発に巻き込まれます。敵弾をかすめたり砲座を破壊したりするとBurstが充填されます。最大2回分を貯められ、1回ずつ使えます。</p>'+
     '<h3>宙域ごとの攻め方</h3><p>迎撃では金色の輪が隊長機の印です。先に撃墜すると、線でつながった僚機に爆発が伝わります。鋳造炉では青緑の誘導灯に沿って隔壁を回り、炉心の左右の冷却弁を撃ってください。両方を壊すと装甲が5秒間開きます。護衛ではミラへ向かう赤い魚雷を遠くで落とすと盾を1枚獲得します。盾は2枚までで、1枚につき攻撃を1回防ぎます。</p>'+
     '<h3>地上への投弾</h3><p>地上砲座や燃料庫が接近すると自機の前に丸い照準が出ます。施設に重なって金色になったら連射で投弾。燃料庫に命中すると隣の砲座やレーダーも誘爆します。</p>'+ 
@@ -755,7 +755,19 @@ portraitControls.addEventListener('change',placeFlightControls);
 landscapeControls.addEventListener('change',placeFlightControls);
 placeFlightControls();
 viewButton.onclick=shift;
-$('burstBtn').onclick=()=>{if(can('burst')){f.burst();syncHud();}};
+function nonPointerClick(e){return e.detail===0&&!e.pointerType&&!e.sourceCapabilities?.firesTouchEvents;}
+function fireBurst(){if(can('burst')&&f.burst())syncHud();}
+const burstButton=$('burstBtn');
+let lastBurstPointer='mouse';
+burstButton.addEventListener('pointerdown',e=>{
+  if(e.button!==0)return;
+  lastBurstPointer=e.pointerType;
+  if(lastBurstPointer!=='mouse'){e.preventDefault();fireBurst();}
+});
+burstButton.addEventListener('click',e=>{
+  // Touch already fired on contact. Mouse, keyboard and assistive clicks still work.
+  if(nonPointerClick(e)||(e.pointerType||lastBurstPointer)==='mouse')fireBurst();
+});
 function installGear(){if(can('equip')&&f.upgrade())syncHud();}
 function toggleFire(){
   if(!live())return;
@@ -786,11 +798,20 @@ function moveDrag(e){
 }
 gearButton.addEventListener('pointerdown',e=>{
   e.stopPropagation();
-  if(e.button!==0||gearPress||!can('equip'))return;
-  e.preventDefault();gearButton.setPointerCapture(e.pointerId);
-  gearPress={origin:dragOrigin(e),slot:f.slot,moved:false,overlay:getComputedStyle(gearButton).position==='absolute'};
+  if(e.button!==0||gearButton.disabled||!can('equip'))return;
+  e.preventDefault();
+  const direct=e.pointerType!=='mouse',onScreen=gearButton.parentElement===screen;
+  if(!direct&&gearPress)return;
+  if(!gearPress&&(!direct||(onScreen&&!drag&&!stick))){
+    // The equipped plate disappears on contact. Keep a continuing swipe on the flight surface.
+    (direct?screen:gearButton).setPointerCapture(e.pointerId);
+    gearPress={origin:dragOrigin(e),slot:f.slot,moved:false,installOnRelease:!direct,
+      overlay:getComputedStyle(gearButton).position==='absolute'};
+  }
+  if(direct)installGear();
 });
-gearButton.addEventListener('pointermove',e=>{
+const cabinet=$('cabinet');
+cabinet.addEventListener('pointermove',e=>{
   if(gearPress?.origin.id!==e.pointerId||!live())return;
   e.stopPropagation();
   const start=gearPress.origin;
@@ -799,16 +820,16 @@ gearButton.addEventListener('pointermove',e=>{
     if(gearPress.overlay&&!drag&&!stick)drag=start;
   }
   if(gearPress.moved)moveDrag(e);
-});
-for(const event of ['pointerup','pointercancel','lostpointercapture'])gearButton.addEventListener(event,e=>{
+},true);
+for(const event of ['pointerup','pointercancel','lostpointercapture'])cabinet.addEventListener(event,e=>{
   if(gearPress?.origin.id!==e.pointerId)return;
-  e.stopPropagation();
-  const press=gearPress;gearPress=null;
-  if(drag?.id===e.pointerId)drag=null;
-  const distance=Math.hypot(e.clientX-press.origin.px,e.clientY-press.origin.py);
-  if(event==='pointerup'&&!press.moved&&distance<=10&&f?.slot===press.slot)installGear();
-});
-gearButton.addEventListener('click',e=>{if(e.detail===0)installGear();});
+  const press=gearPress;
+  e.stopPropagation();gearPress=null;
+  if(drag?.id===e.pointerId){drag=null;gearTap=null;}
+  if(press.installOnRelease&&event==='pointerup'&&!press.moved&&f?.slot===press.slot&&
+    Math.hypot(e.clientX-press.origin.px,e.clientY-press.origin.py)<=10)installGear();
+},true);
+gearButton.addEventListener('click',e=>{if(nonPointerClick(e))installGear();});
 const pad=$('movePad');
 pad.addEventListener('pointerdown',e=>{
   if(!live()||stick||drag||e.button!==0)return;
@@ -868,7 +889,7 @@ window.addEventListener('keydown',e=>{
   if(f.state!=='flying')return;e.preventDefault();
   if(e.repeat)return;
   if(e.code==='KeyP'||e.code==='Escape'){paused?resume():pauseGame();return;}
-  keys.add(e.code);if(e.code==='KeyF')toggleFire();if(e.code==='Space'&&can('charge'))f.beginCharge();if(e.code==='KeyV')shift();if(e.code==='KeyC')installGear();if(e.code==='KeyX'&&can('burst'))f.burst();
+  keys.add(e.code);if(e.code==='KeyF')toggleFire();if(e.code==='Space'&&can('charge'))f.beginCharge();if(e.code==='KeyV')shift();if(e.code==='KeyC')installGear();if(e.code==='KeyX')fireBurst();
 });
 window.addEventListener('keyup',e=>{keys.delete(e.code);if(e.code==='Space'&&live()){e.preventDefault();f.releaseCharge();}});
 document.addEventListener('visibilitychange',()=>{if(document.hidden){stopPreview();if(live())pauseGame();if(!f){sound.setPlaying(false);sound.silenceCue();}}else if(!f)playOpening();});
