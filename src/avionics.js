@@ -1,4 +1,4 @@
-import {SWEEP_RANGE,PILOT_BULLET_BOX} from './flight.js?v=3.12.13';
+import {SWEEP_RANGE,PILOT_BULLET_BOX} from './flight.js?v=3.12.14';
 
 const TAU=Math.PI*2;
 const clamp=(n,lo,hi)=>Math.min(hi,Math.max(lo,n));
@@ -90,9 +90,12 @@ export function targetCallout(c,P,f,w,h,pilot,hull){
   guideLine(c,anchor,x,y,boxW,boxH,rad,tone);
   panel(c,[{x,y},{x:x+boxW-6,y},{x:x+boxW,y:y+6},{x:x+boxW,y:y+boxH},{x,y:y+boxH}],'#101c264d',tone+'a6');
   c.textAlign='left';c.textBaseline='alphabetic';c.fillStyle=tone;c.font='8px monospace';
-  outlinedText(c,e===b?'CORE  /  '+b.plates+' PLATES':'TARGET  0'+(e.order+1)+' / 03',x+6,y+10,boxW-12);
+  const tip=f.weaponTip;
+  const part=e===b?'中央装甲　残り'+b.plates+'枚':['① 副砲','② 副砲','③ 発電器'][e.order];
+  if(tip)c.font='bold 9px sans-serif';
+  outlinedText(c,tip?part:e===b?'CORE  /  '+b.plates+' PLATES':'TARGET  0'+(e.order+1)+' / 03',x+6,y+10,boxW-12);
   const salvo=b.salvoAt>f.t&&b.salvoAt-f.t<1.5&&(b.ringed||b.mode==='shield');
-  c.font='bold 11px sans-serif';outlinedText(c,jammed?'砲撃停止':salvo?(f.energy>=100?'斉射前　Burst':'斉射接近'):breached?'装甲破断・追撃':title,x+6,y+24,boxW-12);
+  c.font='bold 11px sans-serif';outlinedText(c,tip?tip.label:jammed?'砲撃停止':salvo?(f.energy>=100?'斉射前　Burst':'斉射接近'):breached?'装甲破断・追撃':title,x+6,y+24,boxW-12);
   const hp=e===b?(b.hp-(b.plates-1)*b.plateHP)/b.plateHP:e.hp/e.max;
   c.fillStyle='#35465192';c.fillRect(x+6,y+28,boxW-12,3);c.fillStyle=tone;c.fillRect(x+6,y+28,(boxW-12)*clamp(hp,0,1),3);c.restore();
 }

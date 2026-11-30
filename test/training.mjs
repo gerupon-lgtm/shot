@@ -46,3 +46,46 @@ test('flagship timeout retries the same lesson and the final exercise waits for 
   assert.equal(last.state,'flying');
   assert.equal(last.transferAt,Infinity);
 });
+
+test('flagship coaching tracks the open part, charge grade, aim and follow-up after a real hit',()=>{
+  const f=new TrainingFlight(7,'orbit');
+  f.autoFire=false;
+  fly(f,90);
+  const part=f.boss.nodes[0];
+  assert.match(f.instruction(true),/「Charge Shot」を長押し/);
+  assert.match(f.instruction(false),/Spaceキーを長押し/);
+  f.beginCharge();fly(f,30);
+  assert.match(f.weaponTip.label,/Ⅱまで/);
+  fly(f,24);
+  assert.match(f.weaponTip.label,/狙い/);
+  f.p.x=part.x;
+  assert.match(f.weaponTip.label,/離して/);
+  f.releaseCharge();fly(f,30);
+  assert.ok(part.breachUntil>f.t);
+  assert.match(f.instruction(false),/Zを押し続けて追撃/);
+  f.autoFire=true;
+  assert.match(f.instruction(true),/自動連射で追撃/);
+});
+
+test('the flagship suggests an available Burst and switches back to targeting as soon as it fires',()=>{
+  const f=new TrainingFlight(7,'cockpit');
+  fly(f,90);
+  f.boss.salvoAt=f.t+1.6;
+  assert.match(f.instruction(true),/「Burst」をタップ/);
+  assert.match(f.instruction(false),/Xキーを押す/);
+  f.cool=.4;
+  assert.equal(f.weaponTip.button,null);
+  f.cool=0;
+  assert.equal(f.burst(),true);
+  assert.equal(f.burstStock,0);
+  assert.match(f.instruction(true),/砲撃停止中。.*Charge Shot/);
+  f.boss.salvoAt=Infinity;f.boss.jammedUntil=0;
+  f.hostile=[-.04,.04].map(x=>({x,z:f.p.z+.12,vx:0,vz:-.2}));
+  assert.notEqual(f.weaponTip.button,'burst');
+  f.energy=100;f.cool=0;
+  assert.match(f.weaponTip.label,/弾消し/);
+  f.hostile.forEach(s=>s.vz=.2);
+  assert.notEqual(f.weaponTip.button,'burst');
+  f.endLesson('retry');
+  assert.equal(f.weaponTip,null);
+});

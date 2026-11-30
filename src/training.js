@@ -1,4 +1,4 @@
-import {Flight, UPGRADES, EFFECT_TIME, WALL_SCROLL_SPEED, HULL_MAX} from './flight.js?v=3.12.13';
+import {Flight, UPGRADES, EFFECT_TIME, WALL_SCROLL_SPEED, HULL_MAX} from './flight.js?v=3.12.14';
 
 export const LESSONS=[
   {id:'flight',title:'動いて撃つ',success:'正面の敵に連射が命中しました。自動連射は飛行中にも切り替えられます。'},
@@ -11,6 +11,22 @@ export const LESSONS=[
   {id:'flagship',title:'巨大旗艦の弱点を狙う',success:'①・②の副砲、③の発電器、中央の装甲3枚を時間内に破壊しました。'},
   {id:'bulkhead',title:'鋳造炉の隔壁を抜ける',success:'隔壁区画を通過しました。'}
 ];
+// Labels share the existing target plate and attack buttons; the longer instruction is in the trainer.
+const weaponTips={
+  charge:{button:'charge',label:'チャージ長押し',hint:'{charge}を長押し。枠の部位に機首を合わせ、Ⅱで離すと装甲を割れます。'},
+  drillCharge:{button:'charge',label:'チャージ長押し',hint:'標的は縦に3機。列に機首を合わせ、{charge}を長押ししてⅡで離そう。'},
+  counterCharge:{button:'charge',label:'放熱口にチャージ',hint:'放熱口が開いた！　光る部分に機首を合わせ、{charge}をⅡまで溜めて離そう。'},
+  hold:{button:'charge',label:'Ⅱまで長押し',hint:'そのまま押し続けよう。Ⅱまで溜めると貫通弾になります。'},
+  wait:{button:'charge',label:'溜めたまま待つ',hint:'そのまま押し続けて、弱点が開くのを待とう。'},
+  aim:{button:'charge',label:'狙いを合わせる',hint:'Ⅱ以上に充填済み。押したまま移動して、標的が機首の正面に来たら離そう。'},
+  release:{button:'charge',label:'いま離して発射',hint:'標的は正面。いま{charge}を離して、溜めた一発を当てよう。'},
+  burst:{button:'burst',label:'いまBurstで防ぐ',hint:'砲撃が来る！　{burst}と敵弾が消えます。敵砲が3秒止まるので、枠の弱点を狙えます。'},
+  clear:{button:'burst',label:'Burstで弾消し',hint:'敵弾が迫っています。{burst}と周囲の弾が消えます。枠の弱点に狙いを戻そう。'},
+  avoidSalvo:{button:null,label:'斉射をかわす',hint:'副砲が一斉に撃ちます。弾の列をかわして、次のチャージを狙おう。'},
+  drillBurst:{button:'burst',label:'いまBurstを使う',hint:'1回分が溜まりました。{burst}と、正面の3機をまとめて攻撃できます。'},
+  follow:{button:null,label:'通常弾で追撃',hint:'装甲が割れた！　枠に機首を合わせたまま、{fire}。'},
+  dodge:{button:null,label:'射線から離れる',hint:'砲撃の帯から離れよう。かわしたら、中央の放熱口に機首を戻そう。'}
+};
 const bulkheadEntrance={gap:-.49,z:.73,width:.64,label:'入口'};
 const bulkheadDivider={x:0,z:.91,halfWidth:.053,halfDepth:.19};
 const bulkheadExit={gap:.49,z:1.46,width:.64,label:'出口'};
@@ -92,9 +108,8 @@ export class TrainingFlight extends Flight{
     super.hit(e,amount,chain,charged,impactX,group);
   }
   releaseCharge(){
-    const amount=this.charge;
+    if(this.charging&&this.lesson.id==='charge')this.retry=this.charge<.85?'まだⅠ。次はⅡまで溜めよう。':'';
     super.releaseCharge();
-    if(this.lesson.id==='charge'&&amount<.85)this.retry='まだⅠです。ⅡまたはⅢと表示されてから離そう。';
   }
   accepts(control){
     if(control==='view')return true;
@@ -171,8 +186,55 @@ export class TrainingFlight extends Flight{
       if(!this.items.length){this.retry='もう一度。金色の「電源」を見つけて、線が交差した先までたどろう。';this.runeGate();}
     }
   }
+  get weaponTip(){
+    if(this.outcome)return null;
+    const id=this.lesson.id;
+    if(id==='burst')return this.phase==='ready'&&this.burstStock&&this.cool<=0?weaponTips.drillBurst:null;
+    let target,open=true,chargeTip;
+    if(id==='flagship'){
+      const boss=this.boss;
+      if(!boss||boss.dead)return null;
+      target=boss.nodes[boss.nodeIndex]??boss;
+      open=target===boss?boss.open:this.nodeOpen(target);
+      const salvo=boss.mode==='shield'&&boss.salvoAt>this.t&&boss.salvoAt-this.t<=1.8;
+      const beam=boss.mode==='lock'||boss.mode==='fire';
+      if(this.burstStock>0&&this.cool<=0&&boss.mode!=='arrive'&&!(this.t<boss.jammedUntil)){
+        if(salvo||beam)return weaponTips.burst;
+        let near=0;
+        for(const shot of this.hostile){
+          const dx=shot.x-this.p.x,dz=shot.z-this.p.z;
+          if(Math.abs(dx)<.24&&Math.abs(dz)<.23&&dx*shot.vx+dz*shot.vz<0)near++;
+          if(near===2)return weaponTips.clear;
+        }
+      }
+      if(beam)return weaponTips.dodge;
+      if(salvo)return weaponTips.avoidSalvo;
+      if(open&&!this.charging&&this.t<target.breachUntil)return weaponTips.follow;
+      chargeTip=weaponTips.charge;
+    }else if(id==='charge'){
+      target=this.enemies.find(e=>!e.dead);
+      chargeTip=weaponTips.drillCharge;
+    }else if(id==='counter'&&this.armor?.open&&this.armor.clean){
+      target=this.armor;
+      chargeTip=weaponTips.counterCharge;
+    }else return null;
+    if(!target)return null;
+    if(!this.charging)return chargeTip;
+    if(this.charge<.85)return weaponTips.hold;
+    if(!open)return weaponTips.wait;
+    const aligned=Math.abs(target.x-this.p.x)<.14&&target.z>=this.p.z+.02;
+    return aligned?weaponTips.release:weaponTips.aim;
+  }
   instruction(touch){
     if(this.outcome==='retry')return '旗艦が離脱しました。もう一度、①から弱点を狙おう。';
+    const tip=this.weaponTip;
+    if(tip){
+      const stopped=this.boss&&this.t<this.boss.jammedUntil?'砲撃停止中。':'';
+      const fire=this.autoFire?'自動連射で追撃しよう':touch?'画面を押し続けて追撃しよう':'Zを押し続けて追撃しよう';
+      const retry=tip===weaponTips.drillCharge&&this.retry?this.retry+' ':'';
+      return stopped+retry+tip.hint.replace('{charge}',touch?'「Charge Shot」':'Spaceキー')
+        .replace('{burst}',touch?'「Burst」をタップする':'Xキーを押す').replace('{fire}',fire);
+    }
     if(this.lesson.id==='bulkhead'){
       if(this.done)return this.lesson.success+' 接触 '+(this.hitsTaken+this.wallContacts)+'回。';
       if(this.t-(this.wallContactAt??-Infinity)<.85)return '隔壁に接触。壁の端を回ろう。';
@@ -184,11 +246,10 @@ export class TrainingFlight extends Flight{
       return '壁を回り込んで、'+(sideView?'下':'右')+'の出口へ。';
     }
     if(this.done)return this.lesson.success;
-    const move=touch?'画面をドラッグ':'矢印キーかWASD',charge=touch?'「Charge Shot」を押し続け':'Spaceを押し続け';
+    const move=touch?'画面をドラッグ':'矢印キーかWASD';
     const cross=this.view==='flank'?'上下':'左右';
     switch(this.lesson.id){
       case 'flight':return this.marker?move+'で、水色の「ここへ」に機体を重ねよう。手を離すと止まります。':(this.autoFire?'敵を正面に捉えよう。自動連射中です。':touch?'敵を正面に捉え、戦場または移動パッドを押し続けて連射しよう。':'敵を正面に捉え、Zを押し続けて連射しよう。');
-      case 'charge':return this.charging?(this.charge>=.85?'いま離そう。溜めた弾が、並んだ標的を貫きます。':'そのまま押し続けよう。表示がⅡになると貫通できます。'):(this.retry||'貫通弾用の標的が3機。'+charge+'、Ⅱが出たら標的の列に向けて離そう。');
       case 'counter':{
         const e=this.armor;
         if(!e)return '';
@@ -201,9 +262,7 @@ export class TrainingFlight extends Flight{
         if(this.phase==='equip')return '今は「'+(UPGRADES[this.slot]||'加速')+'」。'+(touch?'自機のそばの装備名をタップする':'Cキーを押す')+'と装着。次のPを取ると候補が一つ進みます。';
         return '橙色の「P」に近づいて回収しよう。装備候補が一つ進みます。';
       case 'burst':
-        if(this.phase==='ready')return '100%になりました。'+(touch?'「Burst」をタップ':'Xキーを押す')+'して、3機をまとめて撃破しよう。';
         return this.retry||'練習用に91%充填済み。水色の目印に移動し、橙の弾を機体のすぐ脇に通そう。';
-      case 'flagship':return this.boss.nodeIndex<3?'照準枠で示す部位を①→②→③の順に撃とう。枠は次の弱点へ移ります。':'中央の装甲が開いたら攻撃。閉じたら射線をかわそう。';
       case 'radar':
         if(this.phase==='approach')return 'Wing Beam起動。水色の点線が射程です。「ここへ」に移動して両側の敵を迎えよう。';
         if(this.phase==='sweep')return '後ろの2機を捕捉！　機首はそのまま、'+(this.autoFire?'自動連射を続けよう。':touch?'押し続けてビームを撃とう。':'Zを押し続けてビームを撃とう。');

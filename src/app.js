@@ -1,15 +1,15 @@
-import {Flight, VERSION, SECTORS, ARMS, VIEWS, UPGRADES, FLAGSHIP_APPROACH, ESCORT_TIME, EFFECT_TIME, DIFFICULTIES, HULL_MAX, BURST_MAX, difficultyFor} from './flight.js?v=3.12.13';
-import {scene,extraction,failureScene,project} from './render.js?v=3.12.13';
-import {dragTarget,equipmentButtonPosition} from './geometry.js?v=3.12.13';
-import {SoundEngine} from './audio.js?v=3.12.13';
-import {TrainingFlight,LESSONS} from './training.js?v=3.12.13';
-import {makeDemo,flyDemo} from './attract.js?v=3.12.13';
-import {drawArchiveRibbon} from './spectacle.js?v=3.12.13';
-import {SIGILS, ARCHIVE_ROOMS, CROWN_APPROACH, archiveStoneIndex} from './expedition.js?v=3.12.13';
-import {OPERATIONS,TIDE_LENGTH,AID_SECONDS,DECK,TIDE,nextLeg,phaseOf,operationOf,operationBurstWindow} from './campaign.js?v=3.12.13';
-import {flightSnapshot,restoreFlight,putEntry} from './logbook.js?v=3.12.13';
-import {MUSIC} from './music.js?v=3.12.13';
-import {connectPwa} from './pwa.js?v=3.12.13';
+import {Flight, VERSION, SECTORS, ARMS, VIEWS, UPGRADES, FLAGSHIP_APPROACH, ESCORT_TIME, EFFECT_TIME, DIFFICULTIES, HULL_MAX, BURST_MAX, difficultyFor} from './flight.js?v=3.12.14';
+import {scene,extraction,failureScene,project} from './render.js?v=3.12.14';
+import {dragTarget,equipmentButtonPosition} from './geometry.js?v=3.12.14';
+import {SoundEngine} from './audio.js?v=3.12.14';
+import {TrainingFlight,LESSONS} from './training.js?v=3.12.14';
+import {makeDemo,flyDemo} from './attract.js?v=3.12.14';
+import {drawArchiveRibbon} from './spectacle.js?v=3.12.14';
+import {SIGILS, ARCHIVE_ROOMS, CROWN_APPROACH, archiveStoneIndex} from './expedition.js?v=3.12.14';
+import {OPERATIONS,TIDE_LENGTH,AID_SECONDS,DECK,TIDE,nextLeg,phaseOf,operationOf,operationBurstWindow} from './campaign.js?v=3.12.14';
+import {flightSnapshot,restoreFlight,putEntry} from './logbook.js?v=3.12.14';
+import {MUSIC} from './music.js?v=3.12.14';
+import {connectPwa} from './pwa.js?v=3.12.14';
 const $=q=>document.getElementById(q);
 const RADIO_REVEAL_DELAY=.24;
 function setText(id,value){const el=$(id);if(el.textContent!==value)el.textContent=value;}
@@ -216,17 +216,21 @@ function syncControls(){
   }else{
     controlFace('activate',equip?(full?'装備上限':'装備'):'P待ち',equip?UPGRADES[f.slot]:'Pを取って選択','C',equip,!canEquip);
   }
+  const tip=available?f.weaponTip:null;
+  const suggestCharge=tip?.button==='charge',suggestBurst=tip?.button==='burst';
+  $('chargeBtn').classList.toggle('lessonPrompt',suggestCharge);
+  $('burstBtn').classList.toggle('lessonPrompt',suggestBurst);
   const grade=f.charge>=1.65?'Ⅲ 最大':f.charge>=.85?'Ⅱ 貫通':'Ⅰ 充填';
   const charged=f.charging&&f.charge>=.22;
   const b=f.boss,target=b?.nodes?.[b.nodeIndex]||b;
   const armorTarget=target&&!b.dead&&b.mode!=='arrive'&&(target!==b||b.open);
-  controlFace('chargeBtn',f.charging?grade:'Charge Shot',charged?'離して発射':f.charging?'押し続ける':armorTarget?'Ⅱ以上で装甲破断':'長押しで充填','Space',charged,!allowed('charge'));
+  controlFace('chargeBtn',f.charging?grade:'Charge Shot',suggestCharge?tip.label:charged?'離して発射':f.charging?'押し続ける':armorTarget?'Ⅱ以上で装甲破断':'長押しで充填','Space',charged,!allowed('charge'));
   $('chargeBtn').setAttribute('style','--charge:'+Math.min(100,f.charge/1.65*100)+'%');
   const stock=f.burstStock,burst=stock>0&&f.cool<=0;
   const barrage=operationBurstWindow(f)||b&&!b.dead&&(b.mode==='lock'||b.mode==='fire'||(b.salvoAt>f.t&&b.salvoAt-f.t<1.5&&(b.ringed||b.mode==='shield')));
   const reserve=stock<BURST_MAX&&stock>0&&f.burstPercent>0?f.burstPercent+'% · ':'';
   const burstHint=f.cool>0?'冷却中':barrage?'砲撃を止める':'敵弾を一掃';
-  controlFace('burstBtn',stock?'Burst '+stock+'/'+BURST_MAX:'Burst '+f.burstPercent+'%',stock?reserve+burstHint:'かすめて充填','X',burst,!allowed('burst')||!burst);
+  controlFace('burstBtn',stock?'Burst '+stock+'/'+BURST_MAX:'Burst '+f.burstPercent+'%',suggestBurst?tip.label:stock?reserve+burstHint:'かすめて充填','X',burst,!allowed('burst')||!burst);
   controlFace('swap','視点切替',VIEWS.find(v=>v.id===f.view).name,'V',false,!allowed('view'));
   $('pause').disabled=f.state!=='flying';
   $('autoFire').setAttribute('aria-pressed',String(autoFire));$('autoFire').disabled=!available;

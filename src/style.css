@@ -563,6 +563,12 @@ body:not(.flying) .archiveHeading{justify-content:center}
   .flying .battlebar #burstBtn{margin-block:2px}
 }
 
+.training .battlebar :is(#chargeBtn,#burstBtn).lessonPrompt:not(:disabled){
+  --attack-stroke:#ffe29a;--attack-fill:#393320;color:#fff0c6;
+  outline:2px solid #ffe29a;outline-offset:-2px;
+}
+.training .battlebar :is(#chargeBtn,#burstBtn).lessonPrompt:focus-visible{outline-offset:1px}
+
 .hullMeter{display:grid;gap:3px;width:max-content;margin-top:4px;padding:3px 5px 4px;border:1px solid #50747b;border-radius:4px;background:#0a1722ed;color:#e9f8f5;font-size:12px;line-height:1.15;font-weight:750}
 .hullSegments{display:flex;gap:3px}
 .hullSegments i{width:12px;height:6px;border-radius:1px;background:#83edd7}

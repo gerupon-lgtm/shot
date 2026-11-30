@@ -1,10 +1,10 @@
-import {drawVista, drawHero} from './art.js?v=3.12.13';
-import {ARMS,SECTORS,EFFECT_TIME,ESCORT_TIME,WALL_HALF_DEPTH,WALL_SCROLL_SPEED} from './flight.js?v=3.12.13';
-import {targetCallout,fieldTag,sweepDisplay,cockpitGlass,cockpitHitFrame,drawCockpitHitFrame} from './avionics.js?v=3.12.13';
-import {archiveScene} from './spectacle.js?v=3.12.13';
-import {landscape} from './landscape.js?v=3.12.13';
-import {AIR,World,projectPoint,modelUnit} from './geometry.js?v=3.12.13';
-import {bulkhead,installation,mothership,batteryModel,weakPoint,aircraft,sweepWings,ordnance,ruins,gatePosts,relayModel,railwayCar,deckBattery,operationLandscape,railLandmarks} from './models.js?v=3.12.13';
+import {drawVista, drawHero} from './art.js?v=3.12.14';
+import {ARMS,SECTORS,EFFECT_TIME,ESCORT_TIME,WALL_HALF_DEPTH,WALL_SCROLL_SPEED} from './flight.js?v=3.12.14';
+import {targetCallout,fieldTag,sweepDisplay,cockpitGlass,cockpitHitFrame,drawCockpitHitFrame} from './avionics.js?v=3.12.14';
+import {archiveScene} from './spectacle.js?v=3.12.14';
+import {landscape} from './landscape.js?v=3.12.14';
+import {AIR,World,projectPoint,modelUnit} from './geometry.js?v=3.12.14';
+import {bulkhead,installation,mothership,batteryModel,weakPoint,aircraft,sweepWings,ordnance,ruins,gatePosts,relayModel,railwayCar,deckBattery,operationLandscape,railLandmarks} from './models.js?v=3.12.14';
 const TAU=Math.PI*2;
 function path(c,pts,col,stroke){
   c.beginPath();pts.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));c.closePath();
