@@ -237,6 +237,47 @@ body:not(.flying) .archiveHeading{justify-content:center}
   body:not(.flying) .deckheading .english{display:none}
   body:not(.flying) footer{gap:3px;letter-spacing:0}
 }
+/* In portrait the monitor takes the space left by the deck controls. */
+@media (orientation:portrait) and (max-width:1024px){
+  html:has(> body:not(.flying)){height:100dvh;overflow:clip;overscroll-behavior-y:none}
+  body:not(.flying){
+    position:fixed;inset:0 0 auto;min-height:0;height:min(100dvh,var(--deck-visible-height,100dvh));
+    container:portrait-deck / size;grid-template-rows:auto minmax(0,1fr);
+  }
+  body:not(.flying) main{grid-template-rows:auto minmax(0,1fr) auto}
+  body:not(.flying) .cabinet{grid-template-rows:minmax(0,1fr) auto auto auto}
+  body:not(.flying) #screen{container:deck-monitor / size}
+}
+@container deck-monitor (max-width:355px){
+  body:not(.flying) .standby{left:5px;padding-inline:6px;letter-spacing:0}
+  body:not(.flying) .sectorhud{right:5px;max-width:46%;font-size:9px;letter-spacing:0}
+}
+@container deck-monitor (max-height:155px){
+  body:not(.flying) .standby{top:4px;left:5px;padding:2px 6px;min-height:32px;letter-spacing:0}
+  body:not(.flying) .sectorhud{top:5px;right:5px;max-width:46%;font-size:9px;letter-spacing:0}
+  #demoCaption{bottom:3px;left:5px;right:5px;grid-template-columns:minmax(0,1fr) auto;align-items:end}
+  #demoCaption small,#demoCaption b{grid-column:1;line-height:1.2}
+  #demoCaption b{font-size:14px}
+  #demoLaunch{grid-column:2;grid-row:1/3;align-self:end;min-height:32px;margin:0}
+}
+@container deck-monitor (max-height:85px){
+  body:not(.flying) .standby{top:auto;bottom:3px}
+  #demoCaption{display:contents}
+  #demoMode{display:none}
+  #demoCaption b{position:absolute;top:3px;left:5px;max-width:48%;font-size:11px;z-index:2}
+  #demoLaunch{position:absolute;bottom:3px;right:5px;z-index:2}
+}
+@container portrait-deck (max-height:660px){
+  body:not(.flying) main{gap:2px;padding-block:2px}
+  body:not(.flying) .cabinet{padding:4px;gap:4px}
+  .deckDispatch{padding:4px 7px;margin-bottom:-4px}
+  .deckLoadout{padding:3px 7px 5px;gap:4px}
+  .deckRoute,#setup .difficultySet{grid-template-columns:auto minmax(0,1fr);align-items:center;column-gap:7px}
+  .selectGroup{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:baseline;gap:2px 6px}
+  .selectGroup h2{grid-area:1/1;margin:0}
+  .selectGroup p{grid-area:1/2;margin:0;text-align:right}
+  .selectGroup .choiceGrid{grid-area:2/1/3/-1}
+}
 @media(max-width:430px){
   body:not(.flying) .deckheading{gap:4px}
   body:not(.flying) .best{font-size:9px;letter-spacing:0;white-space:nowrap}

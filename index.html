@@ -2,8 +2,8 @@
 <html lang="ja" data-worker="./sw.js">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#090d14">
-<link rel="manifest" href="./manifest.webmanifest?v=3.12.4">
-<link rel="apple-touch-icon" href="./icons/flight-192.png?v=3.12.4">
+<link rel="manifest" href="./manifest.webmanifest?v=3.12.5">
+<link rel="apple-touch-icon" href="./icons/flight-192.png?v=3.12.5">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>弾幕駆動｜SIKUMI LAB</title>
 <meta name="description" content="4つの視点で同じ宙域へ。オリジナル音楽とともに飛ぶアーケードシューティング。">
@@ -246,6 +246,47 @@ body:not(.flying) .archiveHeading{justify-content:center}
   body:not(.flying) .deckheading h1{font-size:16px}
   body:not(.flying) .deckheading .english{display:none}
   body:not(.flying) footer{gap:3px;letter-spacing:0}
+}
+/* In portrait the monitor takes the space left by the deck controls. */
+@media (orientation:portrait) and (max-width:1024px){
+  html:has(> body:not(.flying)){height:100dvh;overflow:clip;overscroll-behavior-y:none}
+  body:not(.flying){
+    position:fixed;inset:0 0 auto;min-height:0;height:min(100dvh,var(--deck-visible-height,100dvh));
+    container:portrait-deck / size;grid-template-rows:auto minmax(0,1fr);
+  }
+  body:not(.flying) main{grid-template-rows:auto minmax(0,1fr) auto}
+  body:not(.flying) .cabinet{grid-template-rows:minmax(0,1fr) auto auto auto}
+  body:not(.flying) #screen{container:deck-monitor / size}
+}
+@container deck-monitor (max-width:355px){
+  body:not(.flying) .standby{left:5px;padding-inline:6px;letter-spacing:0}
+  body:not(.flying) .sectorhud{right:5px;max-width:46%;font-size:9px;letter-spacing:0}
+}
+@container deck-monitor (max-height:155px){
+  body:not(.flying) .standby{top:4px;left:5px;padding:2px 6px;min-height:32px;letter-spacing:0}
+  body:not(.flying) .sectorhud{top:5px;right:5px;max-width:46%;font-size:9px;letter-spacing:0}
+  #demoCaption{bottom:3px;left:5px;right:5px;grid-template-columns:minmax(0,1fr) auto;align-items:end}
+  #demoCaption small,#demoCaption b{grid-column:1;line-height:1.2}
+  #demoCaption b{font-size:14px}
+  #demoLaunch{grid-column:2;grid-row:1/3;align-self:end;min-height:32px;margin:0}
+}
+@container deck-monitor (max-height:85px){
+  body:not(.flying) .standby{top:auto;bottom:3px}
+  #demoCaption{display:contents}
+  #demoMode{display:none}
+  #demoCaption b{position:absolute;top:3px;left:5px;max-width:48%;font-size:11px;z-index:2}
+  #demoLaunch{position:absolute;bottom:3px;right:5px;z-index:2}
+}
+@container portrait-deck (max-height:660px){
+  body:not(.flying) main{gap:2px;padding-block:2px}
+  body:not(.flying) .cabinet{padding:4px;gap:4px}
+  .deckDispatch{padding:4px 7px;margin-bottom:-4px}
+  .deckLoadout{padding:3px 7px 5px;gap:4px}
+  .deckRoute,#setup .difficultySet{grid-template-columns:auto minmax(0,1fr);align-items:center;column-gap:7px}
+  .selectGroup{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:baseline;gap:2px 6px}
+  .selectGroup h2{grid-area:1/1;margin:0}
+  .selectGroup p{grid-area:1/2;margin:0;text-align:right}
+  .selectGroup .choiceGrid{grid-area:2/1/3/-1}
 }
 @media(max-width:430px){
   body:not(.flying) .deckheading{gap:4px}
@@ -498,7 +539,7 @@ body:not(.flying) .archiveHeading{justify-content:center}
 </head>
 <body>
 <header class="top"><div class="top-in">
-  <a class="brand" href="#deck" aria-label="弾幕駆動 フライトデッキ"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span><b>弾幕駆動</b><small class="buildTag">v3.12.4</small></a>
+  <a class="brand" href="#deck" aria-label="弾幕駆動 フライトデッキ"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span><b>弾幕駆動</b><small class="buildTag">v3.12.5</small></a>
   <nav aria-label="メインメニュー">
     <button class="nav on" data-open="deck"><span class="ico" data-icon="deck"></span>フライトデッキ</button>
     <button class="nav" data-open="hangar"><span class="ico" data-icon="gear"></span>格納庫</button>
@@ -567,7 +608,7 @@ body:not(.flying) .archiveHeading{justify-content:center}
       <button id="activate" class="controlFace equipTrigger" type="button" hidden><span class="attackFrame" aria-hidden="true"></span><span id="equipIcon" class="attackIcon" aria-hidden="true"></span><span id="equipFace" class="attackCopy">装備</span></button>
     </div>
   </section>
-  <footer><span><i class="foot-dot"></i>SIKUMI LAB <b>v3.12.4</b></span><button id="installGame" class="foothelp">ホーム画面に追加</button><button class="foothelp" data-open="guide"><span class="ico" data-icon="keyboard"></span>操作ガイド</button></footer>
+  <footer><span><i class="foot-dot"></i>SIKUMI LAB <b>v3.12.5</b></span><button id="installGame" class="foothelp">ホーム画面に追加</button><button class="foothelp" data-open="guide"><span class="ico" data-icon="keyboard"></span>操作ガイド</button></footer>
 </main>
 <dialog id="dialog"><div class="dialogtop"><div><span class="tag" id="modalTag"></span><h2 id="modalTitle"></h2></div><button id="close" class="close" aria-label="閉じる">×</button></div><div id="modalBody"></div>
 <section id="audioControls" hidden>
@@ -2822,7 +2863,7 @@ return {SIGILS,GATE_LANES,CROWN_APPROACH,ARCHIVE_ROOMS,startArchive,archiveStone
 const flightModule=(()=>{
 const {advanceExpedition,startArchive}=expeditionModule;
 const {DECK,newRun,setupOperation,advanceOperation,updateSupport,disruptOperation}=campaignModule;
-const VERSION = '3.12.4';
+const VERSION = '3.12.5';
 const DIFFICULTIES = [
   {id:'easy',name:'Easy',fireRate:1,projectileSpeed:1,lockTime:1,openingTime:1,escapeTime:90,nodeHP:22,plateHP:22,
     fireGain:.50,projectileGain:.24,fanPairsAt:[.46],volleyRest:2.6},
@@ -5795,6 +5836,7 @@ $('nextLesson').onclick=()=>{if(!isPractice()||!f.done)return;if(f.index+1<LESSO
 function activeUI(on){
   lastShownRadio=null;
   document.body.classList.toggle('flying',on);
+  if(!on)syncDeckHeight();
   $('mask').classList.toggle('departing',false);$('mask').classList.toggle('lost',false);$('mask').classList.toggle('aboveWreck',false);departure=null;lossTime=0;
   $('hitLabel').hidden=true;$('entryCard').hidden=true;
   ['titleblock','standby','sectorhud','setup','shade','demoCaption'].forEach(id=>$(id).hidden=on);
@@ -6133,7 +6175,23 @@ window.addEventListener('keyup',e=>{keys.delete(e.code);if(e.code==='Space'&&liv
 document.addEventListener('visibilitychange',()=>{if(document.hidden){stopPreview();if(live())pauseGame();if(!f){sound.setPlaying(false);sound.silenceCue();}}else if(!f)playOpening();});
 window.addEventListener('pagehide',saveCheckpoint);
 window.addEventListener('blur',()=>{if(live())pauseGame();});
+// Browser chrome and standalone status bars can leave less space than the layout viewport.
+const portraitDeck=matchMedia('(orientation:portrait) and (max-width:1024px)');
+function syncDeckHeight(){
+  if(f||!portraitDeck.matches)return;
+  const root=document.documentElement,viewport=window.visualViewport;
+  if(viewport&&viewport.scale!==1)return;
+  const height=Math.floor(viewport?.height??window.innerHeight);
+  if(height<=0)return;
+  if(height<root.getBoundingClientRect().height-0.5)root.style.setProperty('--deck-visible-height',height+'px');
+  else root.style.removeProperty('--deck-visible-height');
+}
+syncDeckHeight();
+new ResizeObserver(syncDeckHeight).observe(document.documentElement);
+window.visualViewport?.addEventListener('resize',syncDeckHeight);
+window.addEventListener('pageshow',syncDeckHeight);
 window.addEventListener('resize',()=>{
+  syncDeckHeight();
   if(!f){drawDemo(0);return;}
   clearInput();
   if(departure&&!departure.lost)extraction($('game'),f,departure.time);

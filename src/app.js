@@ -1,15 +1,15 @@
-import {Flight, VERSION, SECTORS, ARMS, VIEWS, UPGRADES, FLAGSHIP_APPROACH, ESCORT_TIME, EFFECT_TIME, DIFFICULTIES, HULL_MAX, BURST_MAX, difficultyFor} from './flight.js?v=3.12.4';
-import {scene,extraction,failureScene,project} from './render.js?v=3.12.4';
-import {dragTarget,equipmentButtonPosition} from './geometry.js?v=3.12.4';
-import {SoundEngine} from './audio.js?v=3.12.4';
-import {TrainingFlight,LESSONS} from './training.js?v=3.12.4';
-import {makeDemo,flyDemo} from './attract.js?v=3.12.4';
-import {drawArchiveRibbon} from './spectacle.js?v=3.12.4';
-import {SIGILS, ARCHIVE_ROOMS, CROWN_APPROACH, archiveStoneIndex} from './expedition.js?v=3.12.4';
-import {OPERATIONS,TIDE_LENGTH,AID_SECONDS,DECK,TIDE,RAIL,nextLeg,phaseOf,operationOf,operationBurstWindow} from './campaign.js?v=3.12.4';
-import {flightSnapshot,restoreFlight,putEntry} from './logbook.js?v=3.12.4';
-import {MUSIC} from './music.js?v=3.12.4';
-import {connectPwa} from './pwa.js?v=3.12.4';
+import {Flight, VERSION, SECTORS, ARMS, VIEWS, UPGRADES, FLAGSHIP_APPROACH, ESCORT_TIME, EFFECT_TIME, DIFFICULTIES, HULL_MAX, BURST_MAX, difficultyFor} from './flight.js?v=3.12.5';
+import {scene,extraction,failureScene,project} from './render.js?v=3.12.5';
+import {dragTarget,equipmentButtonPosition} from './geometry.js?v=3.12.5';
+import {SoundEngine} from './audio.js?v=3.12.5';
+import {TrainingFlight,LESSONS} from './training.js?v=3.12.5';
+import {makeDemo,flyDemo} from './attract.js?v=3.12.5';
+import {drawArchiveRibbon} from './spectacle.js?v=3.12.5';
+import {SIGILS, ARCHIVE_ROOMS, CROWN_APPROACH, archiveStoneIndex} from './expedition.js?v=3.12.5';
+import {OPERATIONS,TIDE_LENGTH,AID_SECONDS,DECK,TIDE,RAIL,nextLeg,phaseOf,operationOf,operationBurstWindow} from './campaign.js?v=3.12.5';
+import {flightSnapshot,restoreFlight,putEntry} from './logbook.js?v=3.12.5';
+import {MUSIC} from './music.js?v=3.12.5';
+import {connectPwa} from './pwa.js?v=3.12.5';
 const $=q=>document.getElementById(q);
 const RADIO_REVEAL_DELAY=.24;
 function setText(id,value){const el=$(id);if(el.textContent!==value)el.textContent=value;}
@@ -535,6 +535,7 @@ $('nextLesson').onclick=()=>{if(!isPractice()||!f.done)return;if(f.index+1<LESSO
 function activeUI(on){
   lastShownRadio=null;
   document.body.classList.toggle('flying',on);
+  if(!on)syncDeckHeight();
   $('mask').classList.toggle('departing',false);$('mask').classList.toggle('lost',false);$('mask').classList.toggle('aboveWreck',false);departure=null;lossTime=0;
   $('hitLabel').hidden=true;$('entryCard').hidden=true;
   ['titleblock','standby','sectorhud','setup','shade','demoCaption'].forEach(id=>$(id).hidden=on);
@@ -873,7 +874,23 @@ window.addEventListener('keyup',e=>{keys.delete(e.code);if(e.code==='Space'&&liv
 document.addEventListener('visibilitychange',()=>{if(document.hidden){stopPreview();if(live())pauseGame();if(!f){sound.setPlaying(false);sound.silenceCue();}}else if(!f)playOpening();});
 window.addEventListener('pagehide',saveCheckpoint);
 window.addEventListener('blur',()=>{if(live())pauseGame();});
+// Browser chrome and standalone status bars can leave less space than the layout viewport.
+const portraitDeck=matchMedia('(orientation:portrait) and (max-width:1024px)');
+function syncDeckHeight(){
+  if(f||!portraitDeck.matches)return;
+  const root=document.documentElement,viewport=window.visualViewport;
+  if(viewport&&viewport.scale!==1)return;
+  const height=Math.floor(viewport?.height??window.innerHeight);
+  if(height<=0)return;
+  if(height<root.getBoundingClientRect().height-0.5)root.style.setProperty('--deck-visible-height',height+'px');
+  else root.style.removeProperty('--deck-visible-height');
+}
+syncDeckHeight();
+new ResizeObserver(syncDeckHeight).observe(document.documentElement);
+window.visualViewport?.addEventListener('resize',syncDeckHeight);
+window.addEventListener('pageshow',syncDeckHeight);
 window.addEventListener('resize',()=>{
+  syncDeckHeight();
   if(!f){drawDemo(0);return;}
   clearInput();
   if(departure&&!departure.lost)extraction($('game'),f,departure.time);
