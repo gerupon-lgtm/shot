@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {AIR,EYE_OFFSET,NEAR,focalLength,World,projectPoint,dragTarget,equipmentButtonPosition} from '../src/geometry.js';
 import {aircraft,installation,railLandmarks} from '../src/models.js';
 import {RAIL} from '../src/campaign.js';
-import {cockpitHitFrame} from '../src/avionics.js';
+import {cockpitHitFrame,cockpitEdgeGlow} from '../src/avionics.js';
 import {flightSnapshot} from '../src/logbook.js';
 import {Flight,VIEWS,WALL_HALF_DEPTH,PILOT_BULLET_BOX} from '../src/flight.js';
 
@@ -160,5 +160,26 @@ test('mobile equipment clears the cockpit hit frame even if the side spaces are 
     const point={x:centre.x/w,y:centre.y/h,clearance:right-centre.x+3,hitTop:top};
     const button=equipmentButtonPosition('cockpit',point,w,h,98,44);
     assert(button.x>=right||button.x+98<=left||button.y+44<=top);
+  }
+});
+
+test('cockpit proximity lights follow the nearest edge and fade on both screen orientations',()=>{
+  for(const [w,h] of [[338,465],[518,265]]){
+    const pilot={x:-.3,z:.4},project=(x,z)=>projectPoint('cockpit',x,z,w,h,pilot);
+    const frame=cockpitHitFrame(project,pilot);
+    const outside=(edge,distance)=>{
+      const a=frame[edge],b=frame[(edge+1)%4],dx=b.x-a.x,dy=b.y-a.y,length=Math.hypot(dx,dy);
+      return {x:(a.x+b.x)/2+distance*dy/length,y:(a.y+b.y)/2-distance*dx/length};
+    };
+    for(let side=0;side<4;side++){
+      const near=cockpitEdgeGlow(frame,[outside(side,2)]);
+      const farther=cockpitEdgeGlow(frame,[outside(side,11)]);
+      assert.deepEqual(near.map(value=>value>0),frame.map((_,i)=>i===side));
+      assert(farther[side]>0 && farther[side]<near[side]);
+      assert.deepEqual(cockpitEdgeGlow(frame,[outside(side,70)]),[0,0,0,0]);
+    }
+    const shots=[outside(1,2),outside(3,6),outside(1,15)];
+    assert.deepEqual(cockpitEdgeGlow(frame,shots),[0,1,0,cockpitEdgeGlow(frame,[shots[1]])[3]]);
+    assert.deepEqual(cockpitEdgeGlow(frame,[]),[0,0,0,0]);
   }
 });

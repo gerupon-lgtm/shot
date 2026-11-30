@@ -1,10 +1,10 @@
-import {drawVista, drawHero} from './art.js?v=3.12.8';
-import {ARMS,SECTORS,EFFECT_TIME,ESCORT_TIME,WALL_HALF_DEPTH,WALL_SCROLL_SPEED} from './flight.js?v=3.12.8';
-import {targetCallout,fieldTag,sweepDisplay,cockpitGlass,cockpitHitFrame,drawCockpitHitFrame} from './avionics.js?v=3.12.8';
-import {archiveScene} from './spectacle.js?v=3.12.8';
-import {landscape} from './landscape.js?v=3.12.8';
-import {AIR,World,projectPoint,modelUnit} from './geometry.js?v=3.12.8';
-import {bulkhead,installation,mothership,batteryModel,weakPoint,aircraft,sweepWings,ordnance,ruins,gatePosts,relayModel,railwayCar,deckBattery,operationLandscape,railLandmarks} from './models.js?v=3.12.8';
+import {drawVista, drawHero} from './art.js?v=3.12.9';
+import {ARMS,SECTORS,EFFECT_TIME,ESCORT_TIME,WALL_HALF_DEPTH,WALL_SCROLL_SPEED} from './flight.js?v=3.12.9';
+import {targetCallout,fieldTag,sweepDisplay,cockpitGlass,cockpitHitFrame,drawCockpitHitFrame} from './avionics.js?v=3.12.9';
+import {archiveScene} from './spectacle.js?v=3.12.9';
+import {landscape} from './landscape.js?v=3.12.9';
+import {AIR,World,projectPoint,modelUnit} from './geometry.js?v=3.12.9';
+import {bulkhead,installation,mothership,batteryModel,weakPoint,aircraft,sweepWings,ordnance,ruins,gatePosts,relayModel,railwayCar,deckBattery,operationLandscape,railLandmarks} from './models.js?v=3.12.9';
 const TAU=Math.PI*2;
 function path(c,pts,col,stroke){
   c.beginPath();pts.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));c.closePath();
@@ -335,9 +335,11 @@ export function scene(canvas,f,departure=0){
     const color=b.grade?'#c1ffde':b.kind==='lance'?'#ad9dff':b.kind==='seek'?'#85f8c2':b.kind==='missile'?'#ffd69a':'#7ef8ff';
     const sw=b.grade?unit*(.21+b.grade*.23):Math.max(2.2,unit*.16);
     c.lineCap='round';line(c,u,v0,color+'65',sw*2.05);line(c,u,v0,color,sw);if(b.grade)line(c,u,v0,'#f4ffed',sw*.41);c.lineCap='butt';});
+  const cockpitShots=hitFrame?[]:null;
   for(const b of f.hostile)inAir(b,()=>{const p=P(b.x,b.z),r=Math.max(3.7,unit*.31*p.s);
     if(v==='cockpit'||v==='flank')line(c,p,P(b.x+b.vx*.15,b.z+b.vz*.15),'#eea38155',1);
     if(f.t<f.echoEnd){path(c,[[p.x,p.y-r*1.6],[p.x+r,p.y],[p.x,p.y+r*1.6],[p.x-r,p.y]],'#afffe0','#65cfae');return;}
+    if(cockpitShots&&b.life>0)cockpitShots.push(p);
     oval(c,p.x,p.y,r*1.65,r*1.65,'#fb675743');oval(c,p.x,p.y,r,r,'#f79562','#ffdc99');oval(c,p.x,p.y,r*.44,r*.44,'#fff4cd');});
   if(f.ark&&f.ark.hp>0){const a=f.ark,az=a.z+departure*.17,p=P(a.x,az);
     aircraft(world,{x:a.x,z:az,kind:'ark'},t,true);
@@ -398,7 +400,7 @@ export function scene(canvas,f,departure=0){
   if(f.burstFx>0){const r=(.66-f.burstFx)*Math.max(w,h)*2;c.lineWidth=3+f.burstFx*5;oval(c,pl.x,pl.y,r,r,null,'#9bfff5');}
   if(f.chargeGlow>0){c.fillStyle='rgba(126,241,223,'+f.chargeGlow*.46+')';c.fillRect(0,0,w,h);}
   if(f.state==='flying'&&f.counterFx>0){const r=(.71-f.counterFx)*Math.max(w,h)*1.7;c.lineWidth=2+f.counterFx*3;oval(c,P(0,.80).x,P(0,.80).y,r,r*.66,null,'#ffd998');}
-  if(hitFrame)drawCockpitHitFrame(c,hitFrame,pl,blend);
+  if(hitFrame)drawCockpitHitFrame(c,hitFrame,pl,blend,cockpitShots);
   return {x:pl.x/w,y:pl.y/h,clearance,hitTop:hitBounds?.top};
 }
 

@@ -1,4 +1,4 @@
-import {SWEEP_RANGE,PILOT_BULLET_BOX} from './flight.js?v=3.12.8';
+import {SWEEP_RANGE,PILOT_BULLET_BOX} from './flight.js?v=3.12.9';
 
 const TAU=Math.PI*2;
 const clamp=(n,lo,hi)=>Math.min(hi,Math.max(lo,n));
@@ -117,16 +117,55 @@ export function cockpitHitFrame(P,p){
   const left=p.x-halfWidth,right=p.x+halfWidth,front=p.z+halfDepth,back=p.z-halfDepth;
   return [P(left,front),P(right,front),P(right,back),P(left,back)];
 }
-export function drawCockpitHitFrame(c,frame,centre,opacity){
-  c.save();c.globalAlpha*=opacity;c.lineJoin='round';
-  stroke(c,frame,'#07151dda',3.5,true);
-  stroke(c,frame,'#9ae6e6d9',1.4,true);
-  // The body centre is separate from the gun sight further up the windscreen.
-  c.lineWidth=1.3;
-  panel(c,[{x:centre.x,y:centre.y-5},{x:centre.x+5,y:centre.y+3},
-    {x:centre.x,y:centre.y+1},{x:centre.x-5,y:centre.y+3}],'#ccf9f4','#153136');
-  c.font='bold 10px sans-serif';c.textAlign='center';c.textBaseline='top';c.fillStyle='#d5fffc';
-  outlinedText(c,'自機',centre.x,centre.y+5,32);
+// Each projectile lights its nearest finite edge. Several projectiles can light different edges.
+export function cockpitEdgeGlow(frame,shots){
+  const span=Math.hypot(frame[1].x-frame[0].x,frame[1].y-frame[0].y);
+  const reach=clamp(span*.38,17,34);
+  const glow=[0,0,0,0];
+  for(const shot of shots){
+    let nearest=-1, nearestSq=reach*reach;
+    for(let i=0;i<frame.length;i++){
+      const a=frame[i],b=frame[(i+1)%frame.length],dx=b.x-a.x,dy=b.y-a.y;
+      const along=clamp(((shot.x-a.x)*dx+(shot.y-a.y)*dy)/(dx*dx+dy*dy||1),0,1);
+      const ex=shot.x-a.x-along*dx,ey=shot.y-a.y-along*dy,distanceSq=ex*ex+ey*ey;
+      if(distanceSq<nearestSq){nearest=i;nearestSq=distanceSq;}
+    }
+    if(nearest>=0){
+      const strength=Math.min(1,(1-Math.sqrt(nearestSq)/reach)*1.3);
+      glow[nearest]=Math.max(glow[nearest],strength);
+    }
+  }
+  return glow;
+}
+function cornerTip(corner,towards,length){
+  const dx=towards.x-corner.x,dy=towards.y-corner.y;
+  const t=Math.min(.5,length/(Math.hypot(dx,dy)||1));
+  return {x:corner.x+dx*t,y:corner.y+dy*t};
+}
+export function drawCockpitHitFrame(c,frame,centre,opacity,shots){
+  c.save();c.globalAlpha*=opacity;c.lineJoin='round';c.lineCap='round';
+  const span=Math.hypot(frame[1].x-frame[0].x,frame[1].y-frame[0].y);
+  const length=clamp(span*.12,6,11);
+  for(let i=0;i<frame.length;i++){
+    const corner=frame[i];
+    const mark=[cornerTip(corner,frame[(i+3)%4],length),corner,cornerTip(corner,frame[(i+1)%4],length)];
+    stroke(c,mark,'#0a252dd6',3.2);
+    stroke(c,mark,'#a6d8d4',1.45);
+  }
+  const wing=[[-7,2],[-2,.8],[0,-2],[2,.8],[7,2]].map(([x,y])=>({x:centre.x+x,y:centre.y+y}));
+  stroke(c,wing,'#10282fdf',3.2);
+  stroke(c,wing,'#d2f1e8',1.35);
+  const glow=cockpitEdgeGlow(frame,shots);
+  for(let i=0;i<glow.length;i++){
+    if(!glow[i])continue;
+    const a=frame[i],b=frame[(i+1)%frame.length];
+    const light=c.createLinearGradient(a.x,a.y,b.x,b.y);
+    light.addColorStop(0,'#9de2cb88');light.addColorStop(.2,'#acffdb');
+    light.addColorStop(.8,'#bfffe2');light.addColorStop(1,'#9de2cb88');
+    c.save();c.globalAlpha*=glow[i];
+    stroke(c,[a,b],'#132b31',4.2);stroke(c,[a,b],light,2.25);
+    c.restore();
+  }
   c.restore();
 }
 export function cockpitGlass(c,w,h,f,bank=0,pitch=0){
