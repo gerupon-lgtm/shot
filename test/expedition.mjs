@@ -5,6 +5,8 @@ import {flightSnapshot,restoreFlight} from '../src/logbook.js';
 import {makeDemo,flyDemo} from '../src/attract.js';
 import {archiveAnswer,GATE_LANES} from '../src/expedition.js';
 import {MUSIC} from '../src/music.js';
+import {World,projectPoint} from '../src/geometry.js';
+import {drawMoonCat} from '../src/mooncat.js';
 
 function reachMoonTower(seed,hp){
   const f=new Flight(3,'orbit','fan',1,seed),a=f.archive;
@@ -33,7 +35,7 @@ test('the optional moon route pays exactly once, resumes the same draw, and skip
     if(gift.kind==='repair')assert.equal(f.p.hp,HULL_MAX);
     if(gift.kind==='guard'){f.hurt();assert.equal(f.p.hp,2);}
     if(gift.kind==='power'){f.shoot();assert.equal(f.shots.filter(b=>b.kind==='starCannon').length,3);}
-    if(gift.kind==='cat'){f.autoFire=false;f.step(1/60);assert.equal(f.shots.filter(b=>b.kind==='catBeam').length,2);}
+    if(gift.kind==='cat'){f.autoFire=false;f.step(1/60);assert.equal(f.shots.filter(b=>b.kind==='catBeam').length,gift.largeCat?3:2);}
     const after=restoreFlight(new Flight(3),flightSnapshot(f));after.step(1/60);
     assert.equal(after.moonGift.at,gift.at);assert.equal(after.moonGift.kind,gift.kind);
     const full=reachMoonTower(seed,HULL_MAX);passTower(full,side);assert.notEqual(full.moonGift.kind,'repair');
@@ -42,6 +44,48 @@ test('the optional moon route pays exactly once, resumes the same draw, and skip
     miss.t=miss.archive.until;miss.advanceMission(1/60);assert.equal(miss.archive.room,1);
   }
   assert.equal(sides.size,2);assert.deepEqual([...kinds].sort(),['cat','guard','power','repair']);
+});
+test('a rare tabby keeps one volley clock across camera changes and resume, including older small cats',()=>{
+  for(const [roll,large] of [[.12499,true],[.125,false]]){
+    const f=reachMoonTower(49,HULL_MAX),original=f.runeRng,draws=[0,roll];
+    f.runeRng=()=>draws.shift();
+    passTower(f,f.archive.moonTrail.side);f.runeRng=original;
+    assert.deepEqual(draws,[]);assert.equal(f.moonGift.largeCat,large);
+    if(!large)delete f.moonGift.largeCat; // v3.12.16 and .17 checkpoints
+    const r=restoreFlight(new Flight(3),flightSnapshot(f)),end=r.moonGift.end;
+    r.autoFire=false;r.enemies=[];r.hostile=[];r.beginCharge();r.step(1/60);
+    const beams=r.shots.filter(b=>b.kind==='catBeam');
+    assert.deepEqual(beams.map(b=>b.vx),large?[-.30,0,.30]:[0,0]);
+    assert.ok(beams.every(b=>b.damage===(large?3.2:2.1)));
+    const shot=beams[0],target=r.spawn('scout',shot.x,shot.z+.025,{speed:0,hp:10,shot:Infinity});
+    const next=r.moonGift.nextShot;
+    for(const view of VIEWS){
+      r.setView(view.id);r.step(1/60);assert.equal(r.moonGift.nextShot,next);assert.equal(r.moonGift.end,end);
+    }
+    assert.ok(target.hp<10);
+    r.t=end;r.shots=[];r.step(1/60);assert.equal(r.shots.length,0);
+  }
+});
+test('the large cat crosses above cockpit aim in portrait and landscape',()=>{
+  const f=reachMoonTower(49,2);passTower(f,f.archive.moonTrail.side);
+  assert.ok(f.moonGift.largeCat);
+  const ctx={createLinearGradient:()=>({addColorStop(){}})};
+  for(const [w,h] of [[385,575],[545,317]]){
+    const project=(x,z,y)=>projectPoint('cockpit',x,z,w,h,f.p,y);
+    const r=Math.min(w,h)*.027,aim={x:w/2,y:h*.47};
+    for(const side of [-1,1]){
+      f.moonGift.side=side;
+      for(const elapsed of [.8,1.18,1.97]){
+        f.t=f.moonGift.at+elapsed;
+        for(let i=-47;i<=47;i++){
+          f.p.x=i*.02;
+          const box=drawMoonCat(new World(ctx,'cockpit',f.p,w,h,project),f);
+          assert.ok(box.right>0&&box.left<w&&box.bottom>0&&box.top<h);
+          assert.ok(box.right<aim.x-r||box.left>aim.x+r||box.bottom<aim.y-r||box.top>aim.y+r,JSON.stringify({w,h,side,elapsed,x:f.p.x,box}));
+        }
+      }
+    }
+  }
 });
 test('radar form fires alternating forward pulses without a lock, independently sweeps rear targets, then reverts',()=>{
   const f=new Flight();f.surfaceSite();const radar=f.ground.find(g=>g.kind==='radar');

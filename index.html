@@ -2,8 +2,8 @@
 <html lang="ja" data-worker="./sw.js">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#090d14">
-<link rel="manifest" href="./manifest.webmanifest?v=3.12.17">
-<link rel="apple-touch-icon" href="./icons/flight-192.png?v=3.12.17">
+<link rel="manifest" href="./manifest.webmanifest?v=3.12.18">
+<link rel="apple-touch-icon" href="./icons/flight-192.png?v=3.12.18">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>弾幕駆動｜SIKUMI LAB</title>
 <meta name="description" content="4つの視点で同じ宙域へ。オリジナル音楽とともに飛ぶアーケードシューティング。">
@@ -601,7 +601,7 @@ body:not(.flying) .archiveHeading{justify-content:center}
 </head>
 <body>
 <header class="top"><div class="top-in">
-  <a class="brand" href="#deck" aria-label="弾幕駆動 フライトデッキ"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span><b>弾幕駆動</b><small class="buildTag">v3.12.17</small></a>
+  <a class="brand" href="#deck" aria-label="弾幕駆動 フライトデッキ"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span><b>弾幕駆動</b><small class="buildTag">v3.12.18</small></a>
   <nav aria-label="メインメニュー">
     <button class="nav on" data-open="deck"><span class="ico" data-icon="deck"></span>フライトデッキ</button>
     <button class="nav" data-open="hangar"><span class="ico" data-icon="gear"></span>格納庫</button>
@@ -671,7 +671,7 @@ body:not(.flying) .archiveHeading{justify-content:center}
       <button id="activate" class="controlFace equipTrigger" type="button" hidden><span class="attackFrame" aria-hidden="true"></span><span id="equipIcon" class="attackIcon" aria-hidden="true"></span><span id="equipFace" class="attackCopy">装備</span></button>
     </div>
   </section>
-  <footer><span><i class="foot-dot"></i>SIKUMI LAB <b>v3.12.17</b></span><button id="installGame" class="foothelp">ホーム画面に追加</button><button class="foothelp" data-open="guide"><span class="ico" data-icon="keyboard"></span>操作ガイド</button></footer>
+  <footer><span><i class="foot-dot"></i>SIKUMI LAB <b>v3.12.18</b></span><button id="installGame" class="foothelp">ホーム画面に追加</button><button class="foothelp" data-open="guide"><span class="ico" data-icon="keyboard"></span>操作ガイド</button></footer>
 </main>
 <dialog id="dialog"><div class="dialogtop"><div><span class="tag" id="modalTag"></span><h2 id="modalTitle"></h2></div><button id="close" class="close" aria-label="閉じる">×</button></div><div id="modalBody"></div>
 <section id="audioControls" hidden>
@@ -2791,6 +2791,7 @@ const MOON_GIFTS={
   cat:{name:'隠れ猫の援護機',seconds:8},repair:{name:'耐久フル回復',seconds:0},
   guard:{name:'月光の無敵',seconds:5},power:{name:'三連星砲',seconds:8}
 };
+function moonGiftName(gift){return gift.largeCat?'大猫の援護':MOON_GIFTS[gift.kind].name;}
 const ARCHIVE_ROOMS=[
   {name:'欠けた石板',path:[0,1,2],read:'左 → 中 → 右',hint:'石板は左から。月・翼・星が1回ずつ並ぶ'},
   {name:'鏡文字の間',path:[2,1,0],read:'右 → 中 → 左',hint:'石板は右から。月・翼・星が1回ずつ並ぶ'},
@@ -2884,12 +2885,13 @@ function moonPass(f,dt){
   if((f.p.x-trail.towerX)*trail.side>.105){
     const pool=Object.keys(MOON_GIFTS).filter(kind=>kind!=='repair'||f.p.hp<f.maxHull);
     const kind=pool[Math.floor(f.runeRng()*pool.length)],gift=MOON_GIFTS[kind];
-    f.moonGift={kind,at:f.t,end:f.t+gift.seconds,side:trail.side,nextShot:f.t,
+    const largeCat=kind==='cat'&&f.runeRng()<1/8;
+    f.moonGift={kind,largeCat,at:f.t,end:f.t+gift.seconds,side:trail.side,nextShot:f.t,
       fromX:trail.towerX,fromZ:trail.towerZ};
     if(kind==='repair')f.repairHull(f.maxHull);
     if(kind==='guard')f.p.inv=f.p.invSpan=Math.max(f.p.inv,gift.seconds);
     f.emit(f.p.x,f.p.z,'#ffe6a3',24);f.event('discovery');
-    signal(f,'月の塔を解読！　'+gift.name+(gift.seconds?' '+gift.seconds+'秒':''),4);
+    signal(f,'月の塔を解読！　'+moonGiftName(f.moonGift)+(gift.seconds?' '+gift.seconds+'秒':''),4);
   }else signal(f,'月の塔を通過　次の書庫へ',2.4);
   passageWave(f);
 }
@@ -2981,12 +2983,12 @@ function advanceExpedition(f,dt){
   if(f.sector===3)archiveRun(f,dt);else ringRun(f);
 }
 
-return {SIGILS,GATE_LANES,CROWN_APPROACH,MOON_GIFTS,ARCHIVE_ROOMS,startArchive,archiveStoneIndex,archiveAnswer,advanceExpedition};
+return {SIGILS,GATE_LANES,CROWN_APPROACH,MOON_GIFTS,moonGiftName,ARCHIVE_ROOMS,startArchive,archiveStoneIndex,archiveAnswer,advanceExpedition};
 })();
 const flightModule=(()=>{
 const {advanceExpedition,startArchive}=expeditionModule;
 const {DECK,newRun,setupOperation,advanceOperation,updateSupport,disruptOperation}=campaignModule;
-const VERSION = '3.12.17';
+const VERSION = '3.12.18';
 const DIFFICULTIES = [
   {id:'easy',name:'Easy',fireRate:1,projectileSpeed:1,lockTime:1,openingTime:1,escapeTime:90,nodeHP:22,plateHP:22,
     fireGain:.50,projectileGain:.24,fanPairsAt:[.46],volleyRest:2.6},
@@ -3397,8 +3399,10 @@ class Flight {
     this.sweepReady=this.t+(targets.length?.36:.10);
     if(targets.length)this.event('sweep');
   }
-  pulse(x,z,angle,kind,damage,group){
-    this.shots.push({x,z,vx:angle,vz:1.65,kind,damage,group,seen:new Set(),life:1.1});
+  pulse(x,z,angle,kind,damage,group,lift=0){
+    const shot={x,z,vx:angle,vz:1.65,kind,damage,group,seen:new Set(),life:1.1};
+    if(lift>0){shot.launchHeight=lift;shot.launchZ=z;}
+    this.shots.push(shot);
   }
   shootWing(){
     const side=this.wingSide||-1,group={kills:0};
@@ -3410,6 +3414,14 @@ class Flight {
   }
   moonCatPosition(){
     const gift=this.moonGift,u=clamp((this.t-gift.at)/.55,0,1);
+    if(gift.largeCat){
+      // The escort stays inside the field at either edge and moves across smoothly with the pilot.
+      const offset=clamp(-1.25*this.p.x-gift.side*.44,-.38,.38);
+      const x=gift.fromX+(this.p.x+offset-gift.fromX)*u;
+      // Arc above the line of fire while moving from one wing to the other.
+      const crossing=clamp((.38-Math.abs(x-this.p.x))/.34,0,1);
+      return {x,z:this.p.z+.31+(1-u)*.08,lift:.22*crossing*crossing*(3-2*crossing)};
+    }
     const x=clamp(this.p.x-.19*gift.side,-.93,.93);
     return {x:gift.fromX+(x-gift.fromX)*u,z:gift.fromZ+(this.p.z+.12-gift.fromZ)*u};
   }
@@ -3715,9 +3727,11 @@ class Flight {
     if(this.state!=='flying')return;
     if(this.fire<=0&&this.firing)this.shoot();
     if(this.moonGift?.kind==='cat'&&this.t<this.moonGift.end&&this.t>=this.moonGift.nextShot){
-      const cat=this.moonCatPosition(),group={kills:0};
-      for(const offset of [-.026,.026])this.pulse(cat.x+offset,cat.z+.035,0,'catBeam',2.1,group);
-      this.moonGift.nextShot=this.t+.29;
+      const cat=this.moonCatPosition(),group={kills:0},large=this.moonGift.largeCat;
+      for(const side of (large?[-1,0,1]:[-1,1])){
+        this.pulse(cat.x+side*(large?.048:.026),cat.z+.035,large?side*.30:0,'catBeam',large?3.2:2.1,group,cat.lift);
+      }
+      this.moonGift.nextShot=this.t+(large?.31:.29);
     }
     this.updateGround(dt);
     for(const e of this.enemies){
@@ -4438,6 +4452,99 @@ function drawArchiveRibbon(canvas,a){
 
 return {sigil,moonInscription,archiveScene,drawArchiveRibbon};
 })();
+const mooncatModule=(()=>{
+const {AIR}=geometryModule;
+
+// A single tabby in world coordinates. Its face tilts up and back towards the pilot,
+// so the forehead, muzzle and ears remain visible from above and from the cockpit.
+function buildTabby(){
+  const faces=[],tau=Math.PI*2;
+  const fur='#d8914f',cream='#ffe4b4',stripe='#945332',ink='#293340';
+  const identity=(x,y,z)=>[x,y,z];
+  const add=(points,color,lit=true,solid=false)=>faces.push({points,color,lit,solid});
+  function oval(x,y,z,rx,ry,rz,color,pose=identity){
+    const parts=10,rings=[];
+    for(let j=1;j<5;j++){
+      const lat=Math.PI*(j/5-.5);
+      rings.push(Array.from({length:parts},(_,i)=>{
+        const a=tau*i/parts;
+        return pose(x+rx*Math.cos(lat)*Math.cos(a),y+ry*Math.sin(lat),z+rz*Math.cos(lat)*Math.sin(a));
+      }));
+    }
+    for(let i=0;i<parts;i++){
+      const k=(i+1)%parts;
+      add([pose(x,y-ry,z),rings[0][i],rings[0][k]],color,true,true);
+      for(let j=1;j<rings.length;j++)add([rings[j-1][i],rings[j][i],rings[j][k],rings[j-1][k]],color,true,true);
+      add([rings[3][i],pose(x,y+ry,z),rings[3][k]],color,true,true);
+    }
+  }
+  // A section perpendicular to each segment gives the tail thickness even in profile.
+  const tail=[[0,.10,.62,.19],[-.07,.22,.91,.18],[-.29,.40,1.12,.16],
+    [-.52,.64,1.22,.15],[-.66,.88,1.14,.14],[-.72,1.03,.96,.125],[-.67,1.09,.84,.10],[-.61,1.07,.81,.035]];
+  const rings=tail.map(([x,y,z,r],i)=>{
+    const next=tail[Math.min(tail.length-1,i+1)],prev=tail[Math.max(0,i-1)];
+    const dx=next[0]-prev[0],dy=next[1]-prev[1],dz=next[2]-prev[2];
+    const len=Math.hypot(dx,dy,dz),flat=Math.hypot(dy,dz),uy=dz/flat,uz=-dy/flat;
+    return Array.from({length:8},(_,j)=>{
+      const a=r*Math.cos(j*tau/8),b=r*Math.sin(j*tau/8);
+      return [x-b*flat/len,y+a*uy-b*dx*uz/len,z+a*uz+b*dx*uy/len];
+    });
+  });
+  for(let j=1;j<rings.length;j++)for(let i=0;i<8;i++){
+    const k=(i+1)%8;
+    add([rings[j-1][i],rings[j-1][k],rings[j][k],rings[j][i]],j===7?cream:j%2?fur:stripe);
+  }
+
+  oval(0,.03,.21,.46,.49,.69,fur);
+  for(const s of [-1,1]){
+    oval(s*.34,-.21,.42,.26,.30,.36,fur);
+    oval(s*.32,-.42,-.30,.155,.23,.26,cream);
+    oval(s*.38,-.39,.50,.17,.16,.23,cream);
+  }
+  oval(0,.11,-.27,.38,.40,.35,cream);
+
+  const head=(x,y,z)=>{
+    const up=y*.825-z*.565,front=y*.565+z*.825;
+    return [x*.95-front*.312,.48+up,-.46+x*.312+front*.95];
+  };
+  oval(0,0,0,.57,.46,.44,fur,head);
+  function patch(points,color){add(points.map(p=>head(...p)),color,false);}
+  for(const s of [-1,1]){
+    const tip=[s*.50,.76,.07],outer=[s*.55,.16,-.11],inner=[s*.17,.31,-.22],back=[s*.38,.20,.24];
+    patch([outer,inner,tip],'#e9a863');patch([outer,tip,back],stripe);patch([inner,back,tip],fur);
+    patch([[s*.46,.62,.012],[s*.46,.26,-.14],[s*.255,.32,-.197]],'#f1a29a');
+  }
+  // Markings hug the ellipsoidal face instead of turning to face the camera.
+  const skin=(u,v)=>head(.57*u,.46*v,-.45*Math.sqrt(Math.max(.018,1-u*u-v*v)));
+  function mark(points,color){add(points.map(([u,v])=>skin(u,v)),color,false);}
+  for(const s of [-1,1]){
+    mark([[s*.72,.15],[s*.52,.29],[s*.25,.16],[s*.38,-.007],[s*.60,.018]],ink);
+    mark([[s*.63,.13],[s*.48,.195],[s*.34,.13],[s*.45,.047],[s*.56,.06]],'#abd9a9');
+    mark([[s*.50,.19],[s*.53,.12],[s*.49,.045],[s*.46,.12]],ink);
+    mark([[s*.11,.83],[s*.25,.84],[s*.21,.45]],stripe);
+    mark([[s*.61,.59],[s*.72,.49],[s*.41,.35]],stripe);
+    oval(s*.16,-.15,-.35,.18,.126,.105,cream,head);
+    for(const h of [-.03,.07]){
+      patch([[s*.28,-.15+h,-.44],[s*.76,-.13+2*h,-.37],[s*.28,-.125+h,-.44]],'#684534');
+    }
+  }
+  patch([[-.081,-.07,-.463],[.081,-.07,-.463],[0,-.146,-.478]],'#7b4849');
+  return faces;
+}
+const tabby=buildTabby();
+function drawMoonCat(world,f){
+  const {x,z,lift=0}=f.moonCatPosition(),gift=f.moonGift;
+  const scale=gift.largeCat?.119:.046;
+  const rise=lift+.012*Math.sin((f.t-gift.at)*4);
+  const g=world.model(x,z,AIR+lift,true);
+  for(const {points,color,lit,solid} of tabby){
+    g.face(points.map(([u,v,d])=>[x+scale*u,AIR+rise+scale*v,z+scale*d]),color,lit,0,solid);
+  }
+  return g.bounds;
+}
+
+return {drawMoonCat};
+})();
 const modelsModule=(()=>{
 const {AIR,box,drum,loft}=geometryModule;
 const {WALL_HALF_DEPTH,EFFECT_TIME}=flightModule;
@@ -4821,12 +4928,6 @@ function moonLandmarks(world,trail,t){
   moonMark(g,towerX,towerZ,.155,.057);
   moonMark(g,towerX,towerZ-.074,.077,.036,true);
 }
-function moonCat(world,f){
-  const {x,z}=f.moonCatPosition(),g=world.model(x,z);
-  const shell=[[-.037,-.025],[-.004,-.037],[.037,-.025],[.043,.041],[.017,.020],[-.016,.020],[-.043,.041]];
-  hull(g,x,z,shell,AIR-.009,AIR+.018,'#986e50','#efc280',.86);
-  for(const side of [-1,1])capPlate(g,x+side*.016,z+.001,.008,.004,AIR+.020,'#163b44');
-}
 function ordnance(world,e,t){
   const g=world.model(e.x,e.z);
   if(e.kind==='torpedo'){
@@ -5027,7 +5128,7 @@ function gatePosts(world,x,z,half,color){
   }
 }
 
-return {bulkhead,installation,mothership,batteryModel,weakPoint,aircraft,sweptFighter,moonLandmarks,moonCat,ordnance,ruins,relayModel,deckBattery,railwayCar,railLandmarks,operationLandscape,gatePosts};
+return {bulkhead,installation,mothership,batteryModel,weakPoint,aircraft,sweptFighter,moonLandmarks,ordnance,ruins,relayModel,deckBattery,railwayCar,railLandmarks,operationLandscape,gatePosts};
 })();
 const renderModule=(()=>{
 const {drawVista, drawHero}=artModule;
@@ -5035,8 +5136,9 @@ const {ARMS,SECTORS,EFFECT_TIME,ESCORT_TIME,WALL_HALF_DEPTH,WALL_SCROLL_SPEED}=f
 const {targetCallout,fieldTag,sweepDisplay,cockpitGlass,cockpitHitFrame,drawCockpitHitFrame}=avionicsModule;
 const {archiveScene,moonInscription}=spectacleModule;
 const {landscape}=landscapeModule;
-const {AIR,World,projectPoint,modelUnit}=geometryModule;
-const {bulkhead,installation,mothership,batteryModel,weakPoint,aircraft,sweptFighter,moonLandmarks,moonCat,ordnance,ruins,gatePosts,relayModel,railwayCar,deckBattery,operationLandscape,railLandmarks}=modelsModule;
+const {AIR,NEAR,World,projectPoint,modelUnit}=geometryModule;
+const {bulkhead,installation,mothership,batteryModel,weakPoint,aircraft,sweptFighter,moonLandmarks,ordnance,ruins,gatePosts,relayModel,railwayCar,deckBattery,operationLandscape,railLandmarks}=modelsModule;
+const {drawMoonCat}=mooncatModule;
 const TAU=Math.PI*2;
 function path(c,pts,col,stroke){
   c.beginPath();pts.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));c.closePath();
@@ -5196,6 +5298,11 @@ function exitBeacon(c,f,P,unit,w,h,pilot){
   c.setLineDash([3,6]);line(c,{x:-spread/2+4,y:0},{x:spread/2-4,y:0},'#acffdfb8',2);c.setLineDash([]);c.restore();
   fieldTag(c,q,w,h,'出口ゲート','#bcffdf',pilot,{radius:f.view==='flank'?spread*.5+s:s*1.4});
 }
+function beamHeight(shot,z){
+  if(!shot.launchHeight)return AIR;
+  const descent=Math.max(0,z-shot.launchZ)/.23;
+  return AIR+shot.launchHeight*Math.max(0,1-descent);
+}
 function scene(canvas,f,departure=0){
   const {c,w,h}=fit(canvas), t=f.t,v=f.view;
   const progress=f.oldView?Math.min(1,(t-f.shiftAt)/.42):1,blend=progress*progress*(3-2*progress);
@@ -5223,7 +5330,7 @@ function scene(canvas,f,departure=0){
   operationLandscape(world,f);ruins(world,f);surface(c,f,P,unit,world,labels,pilot);
   if(f.archive?.moonTrail)moonLandmarks(world,f.archive.moonTrail,t);
   const gift=f.moonGift,activeGift=gift&&gift.end>t?gift.kind:'';
-  if(activeGift==='cat')moonCat(world,f);
+  const catBounds=activeGift==='cat'?drawMoonCat(world,f):null;
   if(gift&&t-gift.at<.62&&gift.kind!=='cat'){
     const u=(t-gift.at)/.62,q=P(gift.fromX+(f.p.x-gift.fromX)*u,gift.fromZ+(f.p.z-gift.fromZ)*u,AIR+.035);
     labels.push(()=>{
@@ -5376,16 +5483,24 @@ function scene(canvas,f,departure=0){
     },-.038);
   }
   for(const b of f.shots)inAir(b,()=>{const special=b.kind==='starCannon'||b.kind==='catBeam';
-    const v0=P(b.x,b.z),u=P(b.x-b.vx*.048,b.z-(b.kind==='lance'||special?.12:b.grade?.16:b.kind==='wingPulse'?.064:.037));
+    const tailZ=b.z-(b.kind==='lance'||special?.12:b.grade?.16:b.kind==='wingPulse'?.064:.037);
+    const v0=P(b.x,b.z,beamHeight(b,b.z)),u=P(b.x-b.vx*.048,tailZ,beamHeight(b,tailZ));
     const color=b.kind==='starCannon'?'#ccadff':b.kind==='catBeam'?'#ffe398':b.grade?'#c1ffde':b.kind==='lance'?'#ad9dff':b.kind==='seek'?'#85f8c2':b.kind==='missile'?'#ffd69a':'#7ef8ff';
     const sw=b.grade?unit*(.21+b.grade*.23):Math.max(2.2,unit*(special?.33:.16));
     c.lineCap='round';line(c,u,v0,color+'65',sw*2.05);line(c,u,v0,color,sw);if(b.grade)line(c,u,v0,'#f4ffed',sw*.41);c.lineCap='butt';});
   const cockpitShots=hitFrame?[]:null;
-  for(const b of f.hostile)inAir(b,()=>{const p=P(b.x,b.z),r=Math.max(3.7,unit*.31*p.s);
-    if(v==='cockpit'||v==='flank')line(c,p,P(b.x+b.vx*.15,b.z+b.vz*.15),'#eea38155',1);
-    if(f.t<f.echoEnd){path(c,[[p.x,p.y-r*1.6],[p.x+r,p.y],[p.x,p.y+r*1.6],[p.x-r,p.y]],'#afffe0','#65cfae');return;}
-    if(cockpitShots&&b.life>0)cockpitShots.push(p);
-    oval(c,p.x,p.y,r*1.65,r*1.65,'#fb675743');oval(c,p.x,p.y,r,r,'#f79562','#ffdc99');oval(c,p.x,p.y,r*.44,r*.44,'#fff4cd');});
+  for(const b of f.hostile){
+    if(v==='cockpit'&&b.z<world.cameraZ+NEAR)continue;
+    const p=P(b.x,b.z),r=Math.max(3.7,unit*.31*p.s);
+    const paint=()=>{
+      if(v==='cockpit'||v==='flank')line(c,p,P(b.x+b.vx*.15,b.z+b.vz*.15),'#eea38155',1);
+      if(f.t<f.echoEnd){path(c,[[p.x,p.y-r*1.6],[p.x+r,p.y],[p.x,p.y+r*1.6],[p.x-r,p.y]],'#afffe0','#65cfae');return;}
+      if(cockpitShots&&b.life>0)cockpitShots.push(p);
+      oval(c,p.x,p.y,r*1.65,r*1.65,'#fb675743');oval(c,p.x,p.y,r,r,'#f79562','#ffdc99');oval(c,p.x,p.y,r*.44,r*.44,'#fff4cd');
+    };
+    if(catBounds&&p.x+r>=catBounds.left&&p.x-r<=catBounds.right&&p.y+r>=catBounds.top&&p.y-r<=catBounds.bottom)labels.push(paint);
+    else inAir(b,paint);
+  }
   if(f.ark&&f.ark.hp>0){const a=f.ark,az=a.z+departure*.17,p=P(a.x,az);
     aircraft(world,{x:a.x,z:az,kind:'ark'},t,true);
     world.at(a.x,az,AIR,()=>{
@@ -5735,7 +5850,7 @@ const {SoundEngine}=audioModule;
 const {TrainingFlight,LESSONS}=trainingModule;
 const {makeDemo,flyDemo}=attractModule;
 const {drawArchiveRibbon}=spectacleModule;
-const {SIGILS, ARCHIVE_ROOMS, CROWN_APPROACH, MOON_GIFTS, archiveStoneIndex}=expeditionModule;
+const {SIGILS, ARCHIVE_ROOMS, CROWN_APPROACH, MOON_GIFTS, moonGiftName, archiveStoneIndex}=expeditionModule;
 const {OPERATIONS,TIDE_LENGTH,AID_SECONDS,DECK,TIDE,nextLeg,phaseOf,operationOf,operationBurstWindow}=campaignModule;
 const {flightSnapshot,restoreFlight,putEntry}=logbookModule;
 const {MUSIC}=musicModule;
@@ -6025,7 +6140,7 @@ function syncEffectTimes(){
   if(e&&labels[e.mode])show('battery',labels[e.mode],e.clock,e.phaseSpan||e.clock,e.open?'mint':'amber');
   const gift=f.moonGift;
   if(gift&&gift.end>f.t&&gift.kind!=='guard'){
-    show('moonGift',MOON_GIFTS[gift.kind].name,gift.end-f.t,MOON_GIFTS[gift.kind].seconds,'mint');
+    show('moonGift',moonGiftName(gift),gift.end-f.t,MOON_GIFTS[gift.kind].seconds,'mint');
   }
   show('inv',gift?.kind==='guard'&&f.t<gift.end?'月光の無敵':'自機無敵',f.p.inv,f.p.invSpan,'cool');
   if(f.ark)show('ark','ミラ無敵',f.ark.inv,.9,'cool');
@@ -6160,7 +6275,7 @@ function guideBody(){
     '<h3>宙域ごとの攻め方</h3><p>迎撃では金色の輪が隊長機の印です。先に撃墜すると、線でつながった僚機に爆発が伝わります。鋳造炉では青緑の誘導灯に沿って隔壁を回り、炉心の左右の冷却弁を撃ってください。両方を壊すと装甲が5秒間開きます。護衛ではミラへ向かう赤い魚雷を遠くで落とすと盾を1枚獲得します。盾は2枚までで、1枚につき攻撃を1回防ぎます。</p>'+
     '<h3>地上への投弾</h3><p>地上砲座や燃料庫が接近すると自機の前に丸い照準が出ます。施設に重なって金色になったら連射で投弾。燃料庫に命中すると隣の砲座やレーダーも誘爆します。</p>'+ 
     '<h3>レーダー送信と遊撃形態</h3><p>送信前にレーダー基地を破壊すると、サイベリアンが12秒間、後退翼の遊撃形態に変形します。射撃中は前方へ左右交互に連射し、近くの敵には左右各1機までWing Beamも照射します。水色の点線が射程です。枠が付いた敵は、機首を向け直さず後方にも撃てます。射撃を押すか自動連射をONにして、敵の間へ飛び込んでください。Charge Shotと地上への投弾も使えます。送信されると敵機が8秒間速射します。その間に送信元を壊せば解除できます。</p>'+
-    '<h3>探査宙域</h3><p>碑文には月・翼・星の3種類の印があります。第一書庫は左から、第二は右から読み、欠けた石には残る1種類を補います。第三は各石に刻まれていない印を、中央→左→右の順に選びます。門の中央を通ると判定。別の門なら今の書庫の一手目へ、門に入らなければその一手をやり直します。第一・第二書庫を一度も間違えずに抜けると耐久が1回復します。第一書庫の出口では、小さな石板に月と矢印が浮かびます。矢印の側で月の塔を通ると、隠れ猫の援護機、耐久全回復、無敵、三連星砲のどれかが自動で発動します。耐久満タンなら全回復は抽選されません。環蝕の天蓋では、外環・中環・内環の回転軸を順に撃ち、中心核を狙ってください。書庫は鏡潮航路の中で訪れます。連続して誤ると、右端の退避路も選べます。</p>'+
+    '<h3>探査宙域</h3><p>碑文には月・翼・星の3種類の印があります。第一書庫は左から、第二は右から読み、欠けた石には残る1種類を補います。第三は各石に刻まれていない印を、中央→左→右の順に選びます。門の中央を通ると判定。別の門なら今の書庫の一手目へ、門に入らなければその一手をやり直します。第一・第二書庫を一度も間違えずに抜けると耐久が1回復します。第一書庫の出口では、小さな石板に月と矢印が浮かびます。矢印の側で月の塔を通ると、隠れ猫の援護機、耐久全回復、無敵、三連星砲のどれかが自動で発動します。耐久満タンなら全回復は抽選されません。隠れ猫のうち8分の1は大きな猫が現れ、8秒間、前方3方向へ援護射撃します。環蝕の天蓋では、外環・中環・内環の回転軸を順に撃ち、中心核を狙ってください。書庫は鏡潮航路の中で訪れます。連続して誤ると、右端の退避路も選べます。</p>'+
     '<h3>隔壁</h3><p>背景の岩壁や地上施設には、機体が重なっても通れます。赤橙の斜線部分は、機体の中心が前・後ろ・横のどこから触れても被弾します。緑の矢印と「通過口」のある隙間に機体の中心を合わせてください。</p>'+
     '<h3>任意の中継回路</h3><p>「電源」から伸びる線をたどり、つながっている門に機体を通してください。3灯点けば通電完了。8秒間だけ、敵弾が近づいて回収できる緑の星に変わります。ほかの門を選んでも、次の回路で続きを狙えます。</p>'+
     '<p class="note">視点は自由に変更できます。スマホでは片方の指で画面をドラッグしながら、もう片方で下のボタンを操作できます。</p>';

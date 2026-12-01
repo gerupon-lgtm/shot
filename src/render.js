@@ -1,10 +1,11 @@
-import {drawVista, drawHero} from './art.js?v=3.12.17';
-import {ARMS,SECTORS,EFFECT_TIME,ESCORT_TIME,WALL_HALF_DEPTH,WALL_SCROLL_SPEED} from './flight.js?v=3.12.17';
-import {targetCallout,fieldTag,sweepDisplay,cockpitGlass,cockpitHitFrame,drawCockpitHitFrame} from './avionics.js?v=3.12.17';
-import {archiveScene,moonInscription} from './spectacle.js?v=3.12.17';
-import {landscape} from './landscape.js?v=3.12.17';
-import {AIR,World,projectPoint,modelUnit} from './geometry.js?v=3.12.17';
-import {bulkhead,installation,mothership,batteryModel,weakPoint,aircraft,sweptFighter,moonLandmarks,moonCat,ordnance,ruins,gatePosts,relayModel,railwayCar,deckBattery,operationLandscape,railLandmarks} from './models.js?v=3.12.17';
+import {drawVista, drawHero} from './art.js?v=3.12.18';
+import {ARMS,SECTORS,EFFECT_TIME,ESCORT_TIME,WALL_HALF_DEPTH,WALL_SCROLL_SPEED} from './flight.js?v=3.12.18';
+import {targetCallout,fieldTag,sweepDisplay,cockpitGlass,cockpitHitFrame,drawCockpitHitFrame} from './avionics.js?v=3.12.18';
+import {archiveScene,moonInscription} from './spectacle.js?v=3.12.18';
+import {landscape} from './landscape.js?v=3.12.18';
+import {AIR,NEAR,World,projectPoint,modelUnit} from './geometry.js?v=3.12.18';
+import {bulkhead,installation,mothership,batteryModel,weakPoint,aircraft,sweptFighter,moonLandmarks,ordnance,ruins,gatePosts,relayModel,railwayCar,deckBattery,operationLandscape,railLandmarks} from './models.js?v=3.12.18';
+import {drawMoonCat} from './mooncat.js?v=3.12.18';
 const TAU=Math.PI*2;
 function path(c,pts,col,stroke){
   c.beginPath();pts.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));c.closePath();
@@ -164,6 +165,11 @@ function exitBeacon(c,f,P,unit,w,h,pilot){
   c.setLineDash([3,6]);line(c,{x:-spread/2+4,y:0},{x:spread/2-4,y:0},'#acffdfb8',2);c.setLineDash([]);c.restore();
   fieldTag(c,q,w,h,'出口ゲート','#bcffdf',pilot,{radius:f.view==='flank'?spread*.5+s:s*1.4});
 }
+function beamHeight(shot,z){
+  if(!shot.launchHeight)return AIR;
+  const descent=Math.max(0,z-shot.launchZ)/.23;
+  return AIR+shot.launchHeight*Math.max(0,1-descent);
+}
 export function scene(canvas,f,departure=0){
   const {c,w,h}=fit(canvas), t=f.t,v=f.view;
   const progress=f.oldView?Math.min(1,(t-f.shiftAt)/.42):1,blend=progress*progress*(3-2*progress);
@@ -191,7 +197,7 @@ export function scene(canvas,f,departure=0){
   operationLandscape(world,f);ruins(world,f);surface(c,f,P,unit,world,labels,pilot);
   if(f.archive?.moonTrail)moonLandmarks(world,f.archive.moonTrail,t);
   const gift=f.moonGift,activeGift=gift&&gift.end>t?gift.kind:'';
-  if(activeGift==='cat')moonCat(world,f);
+  const catBounds=activeGift==='cat'?drawMoonCat(world,f):null;
   if(gift&&t-gift.at<.62&&gift.kind!=='cat'){
     const u=(t-gift.at)/.62,q=P(gift.fromX+(f.p.x-gift.fromX)*u,gift.fromZ+(f.p.z-gift.fromZ)*u,AIR+.035);
     labels.push(()=>{
@@ -344,16 +350,24 @@ export function scene(canvas,f,departure=0){
     },-.038);
   }
   for(const b of f.shots)inAir(b,()=>{const special=b.kind==='starCannon'||b.kind==='catBeam';
-    const v0=P(b.x,b.z),u=P(b.x-b.vx*.048,b.z-(b.kind==='lance'||special?.12:b.grade?.16:b.kind==='wingPulse'?.064:.037));
+    const tailZ=b.z-(b.kind==='lance'||special?.12:b.grade?.16:b.kind==='wingPulse'?.064:.037);
+    const v0=P(b.x,b.z,beamHeight(b,b.z)),u=P(b.x-b.vx*.048,tailZ,beamHeight(b,tailZ));
     const color=b.kind==='starCannon'?'#ccadff':b.kind==='catBeam'?'#ffe398':b.grade?'#c1ffde':b.kind==='lance'?'#ad9dff':b.kind==='seek'?'#85f8c2':b.kind==='missile'?'#ffd69a':'#7ef8ff';
     const sw=b.grade?unit*(.21+b.grade*.23):Math.max(2.2,unit*(special?.33:.16));
     c.lineCap='round';line(c,u,v0,color+'65',sw*2.05);line(c,u,v0,color,sw);if(b.grade)line(c,u,v0,'#f4ffed',sw*.41);c.lineCap='butt';});
   const cockpitShots=hitFrame?[]:null;
-  for(const b of f.hostile)inAir(b,()=>{const p=P(b.x,b.z),r=Math.max(3.7,unit*.31*p.s);
-    if(v==='cockpit'||v==='flank')line(c,p,P(b.x+b.vx*.15,b.z+b.vz*.15),'#eea38155',1);
-    if(f.t<f.echoEnd){path(c,[[p.x,p.y-r*1.6],[p.x+r,p.y],[p.x,p.y+r*1.6],[p.x-r,p.y]],'#afffe0','#65cfae');return;}
-    if(cockpitShots&&b.life>0)cockpitShots.push(p);
-    oval(c,p.x,p.y,r*1.65,r*1.65,'#fb675743');oval(c,p.x,p.y,r,r,'#f79562','#ffdc99');oval(c,p.x,p.y,r*.44,r*.44,'#fff4cd');});
+  for(const b of f.hostile){
+    if(v==='cockpit'&&b.z<world.cameraZ+NEAR)continue;
+    const p=P(b.x,b.z),r=Math.max(3.7,unit*.31*p.s);
+    const paint=()=>{
+      if(v==='cockpit'||v==='flank')line(c,p,P(b.x+b.vx*.15,b.z+b.vz*.15),'#eea38155',1);
+      if(f.t<f.echoEnd){path(c,[[p.x,p.y-r*1.6],[p.x+r,p.y],[p.x,p.y+r*1.6],[p.x-r,p.y]],'#afffe0','#65cfae');return;}
+      if(cockpitShots&&b.life>0)cockpitShots.push(p);
+      oval(c,p.x,p.y,r*1.65,r*1.65,'#fb675743');oval(c,p.x,p.y,r,r,'#f79562','#ffdc99');oval(c,p.x,p.y,r*.44,r*.44,'#fff4cd');
+    };
+    if(catBounds&&p.x+r>=catBounds.left&&p.x-r<=catBounds.right&&p.y+r>=catBounds.top&&p.y-r<=catBounds.bottom)labels.push(paint);
+    else inAir(b,paint);
+  }
   if(f.ark&&f.ark.hp>0){const a=f.ark,az=a.z+departure*.17,p=P(a.x,az);
     aircraft(world,{x:a.x,z:az,kind:'ark'},t,true);
     world.at(a.x,az,AIR,()=>{

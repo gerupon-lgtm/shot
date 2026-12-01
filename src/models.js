@@ -1,7 +1,7 @@
-import {AIR,box,drum,loft} from './geometry.js?v=3.12.17';
-import {WALL_HALF_DEPTH,EFFECT_TIME} from './flight.js?v=3.12.17';
-import {railGroundDistance} from './landscape.js?v=3.12.17';
-import {sigil} from './spectacle.js?v=3.12.17';
+import {AIR,box,drum,loft} from './geometry.js?v=3.12.18';
+import {WALL_HALF_DEPTH,EFFECT_TIME} from './flight.js?v=3.12.18';
+import {railGroundDistance} from './landscape.js?v=3.12.18';
+import {sigil} from './spectacle.js?v=3.12.18';
 
 const turn=2*Math.PI;
 function front(g,x0,x1,lo,hi,z,ink,bias=-.0002){
@@ -379,12 +379,6 @@ export function moonLandmarks(world,trail,t){
   // In cockpit the front medallion remains legible as the roof foreshortens.
   moonMark(g,towerX,towerZ,.155,.057);
   moonMark(g,towerX,towerZ-.074,.077,.036,true);
-}
-export function moonCat(world,f){
-  const {x,z}=f.moonCatPosition(),g=world.model(x,z);
-  const shell=[[-.037,-.025],[-.004,-.037],[.037,-.025],[.043,.041],[.017,.020],[-.016,.020],[-.043,.041]];
-  hull(g,x,z,shell,AIR-.009,AIR+.018,'#986e50','#efc280',.86);
-  for(const side of [-1,1])capPlate(g,x+side*.016,z+.001,.008,.004,AIR+.020,'#163b44');
 }
 export function ordnance(world,e,t){
   const g=world.model(e.x,e.z);
