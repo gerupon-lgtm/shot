@@ -1,15 +1,15 @@
-import {Flight, VERSION, SECTORS, ARMS, VIEWS, UPGRADES, FLAGSHIP_APPROACH, ESCORT_TIME, EFFECT_TIME, DIFFICULTIES, HULL_MAX, BURST_MAX, difficultyFor} from './flight.js?v=3.12.14';
-import {scene,extraction,failureScene,project} from './render.js?v=3.12.14';
-import {dragTarget,equipmentButtonPosition} from './geometry.js?v=3.12.14';
-import {SoundEngine} from './audio.js?v=3.12.14';
-import {TrainingFlight,LESSONS} from './training.js?v=3.12.14';
-import {makeDemo,flyDemo} from './attract.js?v=3.12.14';
-import {drawArchiveRibbon} from './spectacle.js?v=3.12.14';
-import {SIGILS, ARCHIVE_ROOMS, CROWN_APPROACH, archiveStoneIndex} from './expedition.js?v=3.12.14';
-import {OPERATIONS,TIDE_LENGTH,AID_SECONDS,DECK,TIDE,nextLeg,phaseOf,operationOf,operationBurstWindow} from './campaign.js?v=3.12.14';
-import {flightSnapshot,restoreFlight,putEntry} from './logbook.js?v=3.12.14';
-import {MUSIC} from './music.js?v=3.12.14';
-import {connectPwa} from './pwa.js?v=3.12.14';
+import {Flight, VERSION, SECTORS, ARMS, VIEWS, UPGRADES, FLAGSHIP_APPROACH, ESCORT_TIME, EFFECT_TIME, DIFFICULTIES, HULL_MAX, BURST_MAX, difficultyFor} from './flight.js?v=3.12.15';
+import {scene,extraction,failureScene,project} from './render.js?v=3.12.15';
+import {dragTarget,equipmentButtonPosition} from './geometry.js?v=3.12.15';
+import {SoundEngine} from './audio.js?v=3.12.15';
+import {TrainingFlight,LESSONS} from './training.js?v=3.12.15';
+import {makeDemo,flyDemo} from './attract.js?v=3.12.15';
+import {drawArchiveRibbon} from './spectacle.js?v=3.12.15';
+import {SIGILS, ARCHIVE_ROOMS, CROWN_APPROACH, archiveStoneIndex} from './expedition.js?v=3.12.15';
+import {OPERATIONS,TIDE_LENGTH,AID_SECONDS,DECK,TIDE,nextLeg,phaseOf,operationOf,operationBurstWindow} from './campaign.js?v=3.12.15';
+import {flightSnapshot,restoreFlight,putEntry} from './logbook.js?v=3.12.15';
+import {MUSIC} from './music.js?v=3.12.15';
+import {connectPwa} from './pwa.js?v=3.12.15';
 const $=q=>document.getElementById(q);
 const RADIO_REVEAL_DELAY=.24;
 function setText(id,value){const el=$(id);if(el.textContent!==value)el.textContent=value;}
@@ -74,6 +74,14 @@ function journal(mode,level=difficulty.id){
   return readStore(journalPrefix+mode+':'+level,[]);
 }
 function latestCheckpoint(){return readStore(resumeKey,null);}
+let pendingFirstSave=null;
+function ownsCheckpoint(){
+  const saved=latestCheckpoint();
+  return saved?saved.sortie.id===sortie.id:pendingFirstSave===sortie.id;
+}
+function updateCheckpoint(value){
+  if(ownsCheckpoint()&&writeStore(resumeKey,value))pendingFirstSave=null;
+}
 
 const cameras=[
  '<path d="M4 3h20v16H4zM9 15l5-9 5 9-5-2z"/>',
@@ -133,6 +141,8 @@ for(const level of DIFFICULTIES){
   $('level-'+level.id).onchange=event=>{
     if(f||!event.target.checked)return;
     difficulty=level;book.difficulty=level.id;remember();syncDeck();
+    const saved=launchMode==='normal'&&latestCheckpoint();
+    if(saved&&difficultyFor(saved.sortie.level)!==level)chooseSortie(saved);
   };
 }
 function syncDeck(){
@@ -142,7 +152,9 @@ function syncDeck(){
   $('best').textContent=launchMode==='normal'?Math.max(0,...runs.map(r=>r.longest||0))+'面':numeric(Math.max(0,...runs.map(r=>r.score)));
   $('routeSelect').value=launchMode==='normal'?'normal':String(selected);
   setText('routeBrief',launchMode==='normal'?'全4作戦を通して飛ぶ':'選んだ作戦の冒頭から飛ぶ');
-  setText('launchLabel',launchMode==='free'?'作戦に出撃':latestCheckpoint()?'続きから':'出撃する');
+  const saved=launchMode==='normal'&&latestCheckpoint();
+  const sameLevel=saved&&difficultyFor(saved.sortie.level)===difficulty;
+  setText('launchLabel',launchMode==='free'?'作戦に出撃':saved?(sameLevel?'再開／新規':'出撃を選ぶ'):'出撃する');
   $('cameraDetail').textContent=VIEWS.find(v=>v.id===view).detail;
   $('weaponDetail').textContent=ARMS.find(a=>a.id===arm).detail;
   $('lapButton').hidden=true;
@@ -590,18 +602,44 @@ function startPractice(index,continuing=false){
   if(previousSector!==f.sector){sound.setPlaying(false);sound.setLevel(f.sector);}
   sound.setView(f.view);sound.setPlaying(true);syncHud();drawFlight();window.scrollTo(0,0);document.activeElement?.blur();
 }
-function createSortie(){
+function createSortie(previous=null){
   const i=launchMode==='normal'?0:selected;
-  lap=1;sortie={id:crypto.randomUUID?.()||String(Date.now())+'-'+Math.random(),mode:launchMode,op:operationOf(i),level:difficulty.id,phases:[],longest:0,score:0};
+  const fresh={id:crypto.randomUUID?.()||String(Date.now())+'-'+Math.random(),mode:launchMode,op:operationOf(i),level:difficulty.id,phases:[],longest:0,score:0};
+  const seed=Math.floor(Math.random()*0x100000000);
+  if(launchMode==='normal'){
+    const current=latestCheckpoint();
+    if(current?.sortie.id!==previous?.sortie.id){
+      if(current)chooseSortie(current);else{$('dialog').close();syncDeck();}
+      return;
+    }
+    // Replace the single resume slot in one write, after the player chooses a fresh sortie.
+    const first={i,carry:null,seed,lap:1,arm,view};
+    const stored=writeStore(resumeKey,{entry:first,sortie:fresh,stamp:Date.now()});
+    if(!stored&&previous){
+      setText('resumeInfo','新しい出撃を保存できませんでした。中断データはそのままです。');
+      return;
+    }
+    pendingFirstSave=stored?null:fresh.id;
+    if(previous){
+      const level=difficultyFor(previous.sortie.level).id,log=journal('normal',level);
+      const old=log.find(row=>row.id===previous.sortie.id);
+      if(old?.status==='航行中'){
+        old.status='中断終了';writeStore(journalPrefix+'normal:'+level,log);
+      }
+    }
+  }
+  if($('dialog').open)$('dialog').close();
+  lap=1;sortie=fresh;
   const stock=launchMode==='free'&&i!==0?{ranks:{[arm]:2},gear:{power:1},energy:35}:null;
-  start(i,stock);saveCheckpoint();
+  start(i,stock,seed);saveCheckpoint();
 }
 function saveCheckpoint(){
   if(sortie?.mode!=='normal'||!f||isPractice()||f.state!=='flying')return;
-  writeStore(resumeKey,{entry,sortie,stamp:Date.now(),flight:flightSnapshot(f)});
+  updateCheckpoint({entry,sortie,stamp:Date.now(),flight:flightSnapshot(f)});
 }
 function resumeSaved(saved,restart){
-  difficulty=difficultyFor(saved.sortie.level);sortie=saved.sortie;
+  difficulty=difficultyFor(saved.sortie.level);sortie=saved.sortie;sortie.level=difficulty.id;
+  if(book.difficulty!==difficulty.id){book.difficulty=difficulty.id;remember();}
   const s=saved.entry;lap=s.lap;arm=s.arm;view=s.view;
   start(s.i,s.carry,s.seed,restart||!saved.flight?['launch']:[]);
   if(!restart&&saved.flight)restoreFlight(f,saved.flight);
@@ -621,19 +659,54 @@ function lapWeapons(container,nextEntry,launchWith){
     btn.onclick=()=>{nextEntry.arm=nextEntry.carry.arm=gun.id;launchWith();};group.append(btn);
   }
 }
-function launch(){
-  const saved=launchMode==='normal'?latestCheckpoint():null;
-  if(!saved){createSortie();return;}
+function chooseSortie(saved){
   showDialog('continue');
-  const body=$('modalBody');body.replaceChildren();
-  if(saved.chooseArm){
-    lapWeapons(body,saved.entry,()=>{$('dialog').close();resumeSaved(saved,true);});return;
+  const level=difficultyFor(saved.sortie.level),same=level===difficulty;
+  const body=$('modalBody'),info=document.createElement('p'),choices=document.createElement('div');
+  info.id='resumeInfo';choices.className='resumeChoices';body.replaceChildren(info,choices);
+  const location=SECTORS[saved.entry.i].name+'・'+saved.entry.lap+'周目';
+  info.textContent='中断中の出撃は '+level.name+'（'+location+'）です。'+
+    (same?'':'デッキで選んだ難易度は '+difficulty.name+' です。');
+  function button(text,primary,click){
+    const b=document.createElement('button');b.type='button';b.className=primary?'primary':'secondary';
+    b.textContent=text;b.onclick=click;choices.append(b);
   }
-  const line=document.createElement('p');line.textContent=SECTORS[saved.entry.i].name+'　周回 '+saved.entry.lap+' ・ '+difficultyFor(saved.sortie.level).name;body.append(line);
-  const long=Date.now()-saved.stamp>30*60*1000;
-  for(const restart of (long?[true,false]:[false,true])){
-    const b=document.createElement('button');b.className=body.children.length===1?'primary':'secondary';b.textContent=restart?'このPHASEの入口から':'中断地点から飛行を再開';b.onclick=()=>{$('dialog').close();resumeSaved(saved,restart);};body.append(b);
+  function currentSave(){
+    const current=latestCheckpoint();
+    if(!current){$('dialog').close();syncDeck();return null;}
+    if(current.sortie.id!==saved.sortie.id||current.entry.seed!==saved.entry.seed||current.chooseArm!==saved.chooseArm){
+      chooseSortie(current);return null;
+    }
+    return current;
   }
+  function resumeChoice(restart){
+    const current=currentSave();if(!current)return;
+    if(current.chooseArm){
+      choices.replaceChildren();
+      lapWeapons(choices,current.entry,()=>{
+        const latest=currentSave();if(!latest)return;
+        latest.entry.arm=latest.entry.carry.arm=current.entry.arm;
+        $('dialog').close();resumeSaved(latest,true);
+      });
+    }else{
+      $('dialog').close();resumeSaved(current,restart||!current.flight);
+    }
+  }
+  const canRestartPhase=same&&saved.flight&&!saved.chooseArm;
+  const phaseFirst=canRestartPhase&&Date.now()-saved.stamp>30*60*1000;
+  if(phaseFirst)button('このPHASEの入口から',true,()=>resumeChoice(true));
+  button(level.name+' で続きをプレイ',!phaseFirst,()=>resumeChoice(false));
+  if(canRestartPhase&&!phaseFirst)button('このPHASEの入口から',false,()=>resumeChoice(true));
+  button('中断を破棄して '+difficulty.name+' で最初から',false,()=>{
+    const current=currentSave();if(current)createSortie(current);
+  });
+  const note=document.createElement('p');
+  note.textContent='最初から始めると、初期装備・スコア0で1面から出撃します。これまでの航行記録は残ります。';
+  body.append(note);
+}
+function launch(){
+  const saved=launchMode==='normal'&&latestCheckpoint();
+  if(saved)chooseSortie(saved);else createSortie();
 }
 $('launch').onclick=launch;
 $('demoLaunch').onclick=()=>{launchMode='free';selected=OPERATIONS[operationOf(demo.f.sector)].start;syncDeck();createSortie();};
@@ -660,7 +733,7 @@ function pauseGame(){
 }
 function resume(){if(!paused||!f||$('dialog').open)return;paused=false;last=performance.now();acc=0;$('mask').hidden=true;clearInput();sound.unlock();sound.setPlaying(true);syncHud();document.activeElement?.blur();}
 function writeFlight(status){
-  if(!sortie||sortie.mode==='retry'||isPractice())return;
+  if(!sortie||sortie.mode==='retry'||isPractice()||(sortie.mode==='normal'&&!ownsCheckpoint()))return;
   sortie.status=status;sortie.stamp=Date.now();
   const log=journal(sortie.mode,sortie.level);putEntry(log,sortie);writeStore(journalPrefix+sortie.mode+':'+sortie.level,log);
 }
@@ -681,7 +754,7 @@ function end(){
   const nextLap=f.lap+(leg.summary?1:0);
   const nextEntry={i:leg.next,carry,seed:Math.floor(Math.random()*0x100000000),lap:nextLap,arm:f.arm,view:f.view};
   if(mode==='normal'&&!training){
-    writeStore(resumeKey,stop?null:{entry:nextEntry,sortie,stamp:Date.now(),chooseArm:Boolean(leg.summary)});
+    updateCheckpoint(stop?null:{entry:nextEntry,sortie,stamp:Date.now(),chooseArm:Boolean(leg.summary)});
   }
   const fullClear=!lost&&mode==='normal'&&leg.summary?.successes===8;
   const resultCue=lost?'lose':fullClear?'all':won?'clear':'withdraw';
@@ -723,7 +796,7 @@ function end(){
       queueDeparture(launchNext,8,nextOperation);
       action('次の作戦へ',()=>{departure.delay=0;},true);
     }
-    action('ここで帰還・記録確定',()=>{writeFlight('帰還');writeStore(resumeKey,null);toDeck();sound.effect('recall');});
+    action('ここで帰還・記録確定',()=>{writeFlight('帰還');if(sortie?.mode==='normal')updateCheckpoint(null);toDeck();sound.effect('recall');});
   }else if(stop){
     if(lost&&!training)action('直前のPHASEを再挑戦（記録外）',()=>{
       queueDeparture(()=>{
@@ -911,6 +984,11 @@ window.addEventListener('keydown',e=>{
 });
 window.addEventListener('keyup',e=>{keys.delete(e.code);if(e.code==='Space'&&live()){e.preventDefault();f.releaseCharge();}});
 document.addEventListener('visibilitychange',()=>{if(document.hidden){stopPreview();if(live())pauseGame();if(!f){sound.setPlaying(false);sound.silenceCue();}}else if(!f)playOpening();});
+window.addEventListener('storage',event=>{
+  if(event.key!==resumeKey)return;
+  if(event.newValue)pendingFirstSave=null;
+  if(!f)syncDeck();
+});
 window.addEventListener('pagehide',saveCheckpoint);
 window.addEventListener('blur',()=>{if(live())pauseGame();});
 // Browser chrome and standalone status bars can leave less space than the layout viewport.

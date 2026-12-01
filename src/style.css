@@ -376,6 +376,8 @@ body:not(.flying) .archiveHeading{justify-content:center}
 .flying .notice{background:#10242fe8;border-radius:8px}
 #demoLaunch{align-self:flex-start;margin-top:3px;background:#0b2028c9;color:#aaf7e1;border:1px solid #95d7cf6e;border-radius:5px;font:600 11px system-ui;padding:4px 9px;pointer-events:auto}
 .buildTag{font:600 9px/1.2 system-ui,sans-serif;color:#45747b;margin-left:4px;white-space:nowrap}
+.resumeChoices{display:grid;gap:8px}
+.resumeChoices>button{min-height:44px;padding:8px 12px;border-radius:6px}
 .logTabs{display:flex;gap:5px;flex-wrap:wrap;margin:8px 0 14px}
 .logTabs button,#modalBody>button{padding:9px 12px;border-radius:6px;margin:3px}
 .logTabs button[aria-pressed=true]{color:white;background:#155563}
