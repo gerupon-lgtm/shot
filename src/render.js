@@ -1,11 +1,11 @@
-import {drawVista, drawHero} from './art.js?v=3.12.18';
-import {ARMS,SECTORS,EFFECT_TIME,ESCORT_TIME,WALL_HALF_DEPTH,WALL_SCROLL_SPEED} from './flight.js?v=3.12.18';
-import {targetCallout,fieldTag,sweepDisplay,cockpitGlass,cockpitHitFrame,drawCockpitHitFrame} from './avionics.js?v=3.12.18';
-import {archiveScene,moonInscription} from './spectacle.js?v=3.12.18';
-import {landscape} from './landscape.js?v=3.12.18';
-import {AIR,NEAR,World,projectPoint,modelUnit} from './geometry.js?v=3.12.18';
-import {bulkhead,installation,mothership,batteryModel,weakPoint,aircraft,sweptFighter,moonLandmarks,ordnance,ruins,gatePosts,relayModel,railwayCar,deckBattery,operationLandscape,railLandmarks} from './models.js?v=3.12.18';
-import {drawMoonCat} from './mooncat.js?v=3.12.18';
+import {drawVista, drawHero} from './art.js?v=3.12.19';
+import {ARMS,SECTORS,EFFECT_TIME,ESCORT_TIME,WALL_HALF_DEPTH,WALL_SCROLL_SPEED} from './flight.js?v=3.12.19';
+import {targetCallout,fieldTag,sweepDisplay,cockpitGlass,cockpitHitFrame,drawCockpitHitFrame} from './avionics.js?v=3.12.19';
+import {archiveScene,moonInscription} from './spectacle.js?v=3.12.19';
+import {landscape} from './landscape.js?v=3.12.19';
+import {AIR,NEAR,World,projectPoint,modelUnit} from './geometry.js?v=3.12.19';
+import {bulkhead,installation,mothership,batteryModel,weakPoint,aircraft,sweptFighter,moonLandmarks,ordnance,ruins,gatePosts,relayModel,railwayCar,deckBattery,operationLandscape,railLandmarks} from './models.js?v=3.12.19';
+import {drawMoonCat} from './mooncat.js?v=3.12.19';
 const TAU=Math.PI*2;
 function path(c,pts,col,stroke){
   c.beginPath();pts.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));c.closePath();
@@ -169,6 +169,18 @@ function beamHeight(shot,z){
   if(!shot.launchHeight)return AIR;
   const descent=Math.max(0,z-shot.launchZ)/.23;
   return AIR+shot.launchHeight*Math.max(0,1-descent);
+}
+// Rigid models and route positions use different lens scales outside Cockpit.
+function catBeamPoints(world,P,b){
+  const muzzleX=b.x-(b.z-b.launchZ)*b.vx/b.vz,origin=b.catOrigin;
+  const y=beamHeight(b,b.launchZ),p=P(muzzleX,b.launchZ,y);
+  const anchor=world.model(origin.x,origin.z,AIR+origin.lift).project(muzzleX,b.launchZ,y);
+  function point(z){
+    const q=P(muzzleX+(z-b.launchZ)*b.vx/b.vz,z,beamHeight(b,z));
+    const blend=Math.max(0,1-(z-b.launchZ)/.22);
+    return {x:q.x+(anchor.x-p.x)*blend,y:q.y+(anchor.y-p.y)*blend};
+  }
+  return [point(Math.max(b.launchZ,b.z-.12)),point(b.z)];
 }
 export function scene(canvas,f,departure=0){
   const {c,w,h}=fit(canvas), t=f.t,v=f.view;
@@ -351,7 +363,7 @@ export function scene(canvas,f,departure=0){
   }
   for(const b of f.shots)inAir(b,()=>{const special=b.kind==='starCannon'||b.kind==='catBeam';
     const tailZ=b.z-(b.kind==='lance'||special?.12:b.grade?.16:b.kind==='wingPulse'?.064:.037);
-    const v0=P(b.x,b.z,beamHeight(b,b.z)),u=P(b.x-b.vx*.048,tailZ,beamHeight(b,tailZ));
+    const [u,v0]=b.catOrigin?catBeamPoints(world,P,b):[P(b.x-b.vx*.048,tailZ,beamHeight(b,tailZ)),P(b.x,b.z,beamHeight(b,b.z))];
     const color=b.kind==='starCannon'?'#ccadff':b.kind==='catBeam'?'#ffe398':b.grade?'#c1ffde':b.kind==='lance'?'#ad9dff':b.kind==='seek'?'#85f8c2':b.kind==='missile'?'#ffd69a':'#7ef8ff';
     const sw=b.grade?unit*(.21+b.grade*.23):Math.max(2.2,unit*(special?.33:.16));
     c.lineCap='round';line(c,u,v0,color+'65',sw*2.05);line(c,u,v0,color,sw);if(b.grade)line(c,u,v0,'#f4ffed',sw*.41);c.lineCap='butt';});

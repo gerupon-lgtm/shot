@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {Flight,VIEWS,ARMS,HULL_MAX} from '../src/flight.js';
 import {flightSnapshot,restoreFlight} from '../src/logbook.js';
 import {makeDemo,flyDemo} from '../src/attract.js';
-import {archiveAnswer,GATE_LANES} from '../src/expedition.js';
+import {archiveAnswer,GATE_LANES,CAT_GREETING,moonCatPose,moonCatPaw} from '../src/expedition.js';
 import {MUSIC} from '../src/music.js';
 import {World,projectPoint} from '../src/geometry.js';
 import {drawMoonCat} from '../src/mooncat.js';
@@ -35,7 +35,10 @@ test('the optional moon route pays exactly once, resumes the same draw, and skip
     if(gift.kind==='repair')assert.equal(f.p.hp,HULL_MAX);
     if(gift.kind==='guard'){f.hurt();assert.equal(f.p.hp,2);}
     if(gift.kind==='power'){f.shoot();assert.equal(f.shots.filter(b=>b.kind==='starCannon').length,3);}
-    if(gift.kind==='cat'){f.autoFire=false;f.step(1/60);assert.equal(f.shots.filter(b=>b.kind==='catBeam').length,gift.largeCat?3:2);}
+    if(gift.kind==='cat'){
+      f.autoFire=false;f.step(1/60);assert.ok(!f.shots.some(b=>b.kind==='catBeam'));
+      f.t=gift.at+CAT_GREETING;f.step(1/60);assert.equal(f.shots.filter(b=>b.kind==='catBeam').length,gift.largeCat?3:2);
+    }
     const after=restoreFlight(new Flight(3),flightSnapshot(f));after.step(1/60);
     assert.equal(after.moonGift.at,gift.at);assert.equal(after.moonGift.kind,gift.kind);
     const full=reachMoonTower(seed,HULL_MAX);passTower(full,side);assert.notEqual(full.moonGift.kind,'repair');
@@ -52,11 +55,26 @@ test('a rare tabby keeps one volley clock across camera changes and resume, incl
     passTower(f,f.archive.moonTrail.side);f.runeRng=original;
     assert.deepEqual(draws,[]);assert.equal(f.moonGift.largeCat,large);
     if(!large)delete f.moonGift.largeCat; // v3.12.16 and .17 checkpoints
+    f.t=f.moonGift.at+.63;
+    const greeting=moonCatPose(f);
+    assert.ok(Math.cos(greeting.yaw)<0&&Math.sin(greeting.yaw)*(f.p.x-greeting.x)>0);
     const r=restoreFlight(new Flight(3),flightSnapshot(f)),end=r.moonGift.end;
+    assert.deepEqual(moonCatPose(r),greeting);
+    for(const view of VIEWS){r.setView(view.id);r.step(1/60);assert.ok(!r.shots.some(b=>b.kind==='catBeam'));}
+    r.t=r.moonGift.at+CAT_GREETING;
     r.autoFire=false;r.enemies=[];r.hostile=[];r.beginCharge();r.step(1/60);
     const beams=r.shots.filter(b=>b.kind==='catBeam');
     assert.deepEqual(beams.map(b=>b.vx),large?[-.30,0,.30]:[0,0]);
     assert.ok(beams.every(b=>b.damage===(large?3.2:2.1)));
+    const pose=moonCatPose(r);
+    assert.equal(Math.abs(pose.yaw),0);assert.equal(pose.reach,1);
+    for(const shot of beams){
+      const paw=moonCatPaw(Math.sign(shot.vx)||(large?r.moonGift.side:Math.sign(shot.x-pose.x)),1);
+      const x=shot.x-(shot.z-shot.launchZ)*shot.vx/shot.vz;
+      assert.ok(Math.abs(x-(pose.x+paw.x*pose.scale))<1e-8);
+      assert.ok(Math.abs(shot.launchZ-(pose.z+paw.z*pose.scale))<1e-8);
+      assert.ok(Math.abs(shot.launchHeight-(pose.rise+paw.y*pose.scale))<1e-8);
+    }
     const shot=beams[0],target=r.spawn('scout',shot.x,shot.z+.025,{speed:0,hp:10,shot:Infinity});
     const next=r.moonGift.nextShot;
     for(const view of VIEWS){
@@ -64,6 +82,34 @@ test('a rare tabby keeps one volley clock across camera changes and resume, incl
     }
     assert.ok(target.hp<10);
     r.t=end;r.shots=[];r.step(1/60);assert.equal(r.shots.length,0);
+  }
+});
+test('the tabby model glances towards either pilot and fires beyond its forward-facing nose',()=>{
+  for(const seed of [49,122]){
+    const f=reachMoonTower(seed,2);passTower(f,f.archive.moonTrail.side);
+    assert.ok(f.moonGift.largeCat);
+    // The nose is the triangle on the muzzle. Its centre and the actual paw mesh must
+    // end up on the same side of the body as an outgoing beam, independent of camera.
+    const colours=new Map();
+    const recorder={model:()=>({face(points,colour){
+      if(!colours.has(colour))colours.set(colour,[]);
+      colours.get(colour).push(...points);
+    }})};
+    const nose=()=>colours.get('#7b4849')[2],cream=()=>colours.get('#ffe4b4');
+    f.t=f.moonGift.at+.62;
+    const cat=f.moonCatPosition();
+    drawMoonCat(recorder,f);const greeting=nose();
+    assert.ok((greeting[0]-cat.x)*(f.p.x-cat.x)>0);
+    f.t=f.moonGift.at+CAT_GREETING;
+    f.autoFire=false;f.enemies=[];f.step(1/60);
+    colours.clear();drawMoonCat(recorder,f);
+    const firing=nose(),pose=moonCatPose(f);
+    assert.ok(firing[2]>greeting[2]&&firing[2]>pose.z);
+    for(const beam of f.shots.filter(b=>b.kind==='catBeam')){
+      const x=beam.x-(beam.z-beam.launchZ)*beam.vx/beam.vz;
+      assert.ok(beam.launchZ>firing[2]&&beam.z>beam.launchZ);
+      assert.ok(cream().some(([px,py,pz])=>Math.abs(px-x)<.006&&Math.abs(pz-beam.launchZ)<.006));
+    }
   }
 });
 test('the large cat crosses above cockpit aim in portrait and landscape',()=>{

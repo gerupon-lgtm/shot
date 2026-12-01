@@ -6,6 +6,25 @@ export const MOON_GIFTS={
   guard:{name:'月光の無敵',seconds:5},power:{name:'三連星砲',seconds:8}
 };
 export function moonGiftName(gift){return gift.largeCat?'大猫の援護':MOON_GIFTS[gift.kind].name;}
+// Local model coordinates are x across, y above the flight plane and +z forward.
+export const CAT_GREETING=1.25;
+function easeCat(value){
+  const u=Math.min(1,Math.max(0,value));
+  return u*u*(3-2*u);
+}
+export function moonCatPose(f){
+  const {x,z,lift=0}=f.moonCatPosition(),gift=f.moonGift,age=f.t-gift.at;
+  const glance=easeCat(age/.32)*(1-easeCat((age-.81)/(CAT_GREETING-.81)));
+  // Keep turning over the same shoulder if the pilot crosses directly behind the cat.
+  const side=gift.side;
+  const bearing=Math.PI-Math.atan2(side*(f.p.x-x),Math.max(.03,z-f.p.z));
+  const yaw=side*Math.max(1.65,Math.min(2.76,bearing))*glance;
+  return {x,z,lift,scale:gift.largeCat?.119:.046,rise:lift+.012*Math.sin(age*4),yaw,
+    reach:easeCat((age-.83)/(CAT_GREETING-.83))};
+}
+export function moonCatPaw(side,reach){
+  return {x:side*.42,y:-.23+.13*reach,z:.62+.55*reach};
+}
 export const ARCHIVE_ROOMS=[
   {name:'欠けた石板',path:[0,1,2],read:'左 → 中 → 右',hint:'石板は左から。月・翼・星が1回ずつ並ぶ'},
   {name:'鏡文字の間',path:[2,1,0],read:'右 → 中 → 左',hint:'石板は右から。月・翼・星が1回ずつ並ぶ'},

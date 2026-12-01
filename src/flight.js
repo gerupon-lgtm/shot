@@ -1,6 +1,6 @@
-import {advanceExpedition,startArchive} from './expedition.js?v=3.12.18';
-import {DECK,newRun,setupOperation,advanceOperation,updateSupport,disruptOperation} from './campaign.js?v=3.12.18';
-export const VERSION = '3.12.18';
+import {advanceExpedition,startArchive,CAT_GREETING,moonCatPose,moonCatPaw} from './expedition.js?v=3.12.19';
+import {DECK,newRun,setupOperation,advanceOperation,updateSupport,disruptOperation} from './campaign.js?v=3.12.19';
+export const VERSION = '3.12.19';
 export const DIFFICULTIES = [
   {id:'easy',name:'Easy',fireRate:1,projectileSpeed:1,lockTime:1,openingTime:1,escapeTime:90,nodeHP:22,plateHP:22,
     fireGain:.50,projectileGain:.24,fanPairsAt:[.46],volleyRest:2.6},
@@ -411,10 +411,9 @@ export class Flight {
     this.sweepReady=this.t+(targets.length?.36:.10);
     if(targets.length)this.event('sweep');
   }
-  pulse(x,z,angle,kind,damage,group,lift=0){
+  pulse(x,z,angle,kind,damage,group){
     const shot={x,z,vx:angle,vz:1.65,kind,damage,group,seen:new Set(),life:1.1};
-    if(lift>0){shot.launchHeight=lift;shot.launchZ=z;}
-    this.shots.push(shot);
+    this.shots.push(shot);return shot;
   }
   shootWing(){
     const side=this.wingSide||-1,group={kills:0};
@@ -428,10 +427,10 @@ export class Flight {
     const gift=this.moonGift,u=clamp((this.t-gift.at)/.55,0,1);
     if(gift.largeCat){
       // The escort stays inside the field at either edge and moves across smoothly with the pilot.
-      const offset=clamp(-1.25*this.p.x-gift.side*.44,-.38,.38);
+      const offset=clamp(-1.25*this.p.x-gift.side*.44,-.32,.32);
       const x=gift.fromX+(this.p.x+offset-gift.fromX)*u;
       // Arc above the line of fire while moving from one wing to the other.
-      const crossing=clamp((.38-Math.abs(x-this.p.x))/.34,0,1);
+      const crossing=clamp((.36-Math.abs(x-this.p.x))/.30,0,1);
       return {x,z:this.p.z+.31+(1-u)*.08,lift:.22*crossing*crossing*(3-2*crossing)};
     }
     const x=clamp(this.p.x-.19*gift.side,-.93,.93);
@@ -738,10 +737,13 @@ export class Flight {
     if(!this.lesson&&this.state==='flying')updateSupport(this,dt);
     if(this.state!=='flying')return;
     if(this.fire<=0&&this.firing)this.shoot();
-    if(this.moonGift?.kind==='cat'&&this.t<this.moonGift.end&&this.t>=this.moonGift.nextShot){
-      const cat=this.moonCatPosition(),group={kills:0},large=this.moonGift.largeCat;
+    if(this.moonGift?.kind==='cat'&&this.t<this.moonGift.end&&this.t>=Math.max(this.moonGift.at+CAT_GREETING,this.moonGift.nextShot)){
+      const cat=moonCatPose(this),group={kills:0},large=this.moonGift.largeCat;
       for(const side of (large?[-1,0,1]:[-1,1])){
-        this.pulse(cat.x+side*(large?.048:.026),cat.z+.035,large?side*.30:0,'catBeam',large?3.2:2.1,group,cat.lift);
+        const paw=moonCatPaw(side||this.moonGift.side,cat.reach);
+        const shot=this.pulse(cat.x+paw.x*cat.scale,cat.z+paw.z*cat.scale,large?side*.30:0,'catBeam',large?3.2:2.1,group);
+        shot.launchZ=shot.z;shot.launchHeight=cat.rise+paw.y*cat.scale;
+        shot.catOrigin={x:cat.x,z:cat.z,lift:cat.lift};
       }
       this.moonGift.nextShot=this.t+(large?.31:.29);
     }
