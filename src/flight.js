@@ -1,6 +1,6 @@
-import {advanceExpedition,startArchive} from './expedition.js?v=3.12.15';
-import {DECK,newRun,setupOperation,advanceOperation,updateSupport,disruptOperation} from './campaign.js?v=3.12.15';
-export const VERSION = '3.12.15';
+import {advanceExpedition,startArchive} from './expedition.js?v=3.12.16';
+import {DECK,newRun,setupOperation,advanceOperation,updateSupport,disruptOperation} from './campaign.js?v=3.12.16';
+export const VERSION = '3.12.16';
 export const DIFFICULTIES = [
   {id:'easy',name:'Easy',fireRate:1,projectileSpeed:1,lockTime:1,openingTime:1,escapeTime:90,nodeHP:22,plateHP:22,
     fireGain:.50,projectileGain:.24,fanPairsAt:[.46],volleyRest:2.6},
@@ -159,6 +159,7 @@ export class Flight {
   get burstStock(){return Math.floor(this.energy/BURST_UNIT);}
   get burstPercent(){return Math.floor(100*(this.energy%BURST_UNIT)/BURST_UNIT);}
   get transformed(){return this.t<this.formEnd;}
+  get maxHull(){return HULL_MAX;}
   get radarAlert(){return this.t<this.alertEnd;}
   get escortProgress(){return Math.min(1,this.t/ESCORT_TIME);}
   get exitGate(){return {x:0,z:.79};}
@@ -407,11 +408,32 @@ export class Flight {
       this.hit(e,1.55+.22*this.gear.power+.11*(this.ranks[this.arm]-1),false,false,null,group);
     }
     if(targets.length)this.lastSweep={at:this.t,count:targets.length,rear:targets.some(e=>e.z<this.p.z)};
-    this.fire=targets.length?.36:.10;
+    this.sweepReady=this.t+(targets.length?.36:.10);
     if(targets.length)this.event('sweep');
   }
+  pulse(x,z,angle,kind,damage,group){
+    this.shots.push({x,z,vx:angle,vz:1.65,kind,damage,group,seen:new Set(),life:1.1});
+  }
+  shootWing(){
+    const side=this.wingSide||-1,group={kills:0};
+    const damage=1+.18*this.gear.power+.10*(this.ranks[this.arm]-1);
+    if(!this.wingSide)this.pulse(this.p.x-side*.034,this.p.z+.05,0,'wingPulse',damage,group);
+    this.pulse(this.p.x+side*.034,this.p.z+.05,0,'wingPulse',damage,group);
+    this.wingSide=-side;this.fire=.105;this.event('wingPulse');
+    if(this.t>=(this.sweepReady??0))this.shootSweep();
+  }
+  moonCatPosition(){
+    const gift=this.moonGift,u=clamp((this.t-gift.at)/.55,0,1);
+    const x=clamp(this.p.x-.19*gift.side,-.93,.93);
+    return {x:gift.fromX+(x-gift.fromX)*u,z:gift.fromZ+(this.p.z+.12-gift.fromZ)*u};
+  }
   shoot(){
-    if(this.transformed){this.shootSweep();return;}
+    if(this.moonGift?.kind==='power'&&this.t<this.moonGift.end){
+      const group={kills:0};
+      for(const side of [-1,0,1])this.pulse(this.p.x+side*.045,this.p.z+.05,side*.24,'starCannon',3.8,group);
+      this.fire=.15;this.event('starCannon');return;
+    }
+    if(this.transformed){this.shootWing();return;}
     const volley=new Set(),group={kills:0};
     const {x,z}=this.p,g=this.gear,rank=this.ranks[this.arm],damage=1+g.power*.27+(rank-1)*.11;
     const add=(ox,angle,kind,power=damage)=>this.shots.push({x:x+ox,z:z+.036,vx:angle,vz:kind==='lance'?1.65:1.17,
@@ -445,8 +467,8 @@ export class Flight {
     this.creditGroup(group);
     if(g.kind==='radar'){
       if(!g.sent){
-        this.formEnd=this.t+EFFECT_TIME.form;this.event('transform');
-        this.emit(this.p.x,this.p.z,'#abedff',19);this.popup('送信阻止！　遊撃形態で左右・後方を自動照準',3.4);
+        this.formEnd=this.t+EFFECT_TIME.form;this.wingSide=0;this.sweepReady=0;this.fire=0;this.event('transform');
+        this.emit(this.p.x,this.p.z,'#abedff',19);this.popup('送信阻止！　後退翼展開・前方連射＋自動照準',3.4);
       }else if(this.alertSource===g&&this.radarAlert){
         this.alertEnd=this.t;this.popup('レーダー沈黙　敵の速射を解除',2.6);
       }
@@ -706,6 +728,11 @@ export class Flight {
     if(!this.lesson&&this.state==='flying')updateSupport(this,dt);
     if(this.state!=='flying')return;
     if(this.fire<=0&&this.firing)this.shoot();
+    if(this.moonGift?.kind==='cat'&&this.t<this.moonGift.end&&this.t>=this.moonGift.nextShot){
+      const cat=this.moonCatPosition(),group={kills:0};
+      for(const offset of [-.026,.026])this.pulse(cat.x+offset,cat.z+.035,0,'catBeam',2.1,group);
+      this.moonGift.nextShot=this.t+.29;
+    }
     this.updateGround(dt);
     for(const e of this.enemies){
       if(e.dead)continue;e.age+=dt;e.flash=Math.max(0,e.flash-dt);

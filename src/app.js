@@ -1,15 +1,15 @@
-import {Flight, VERSION, SECTORS, ARMS, VIEWS, UPGRADES, FLAGSHIP_APPROACH, ESCORT_TIME, EFFECT_TIME, DIFFICULTIES, HULL_MAX, BURST_MAX, difficultyFor} from './flight.js?v=3.12.15';
-import {scene,extraction,failureScene,project} from './render.js?v=3.12.15';
-import {dragTarget,equipmentButtonPosition} from './geometry.js?v=3.12.15';
-import {SoundEngine} from './audio.js?v=3.12.15';
-import {TrainingFlight,LESSONS} from './training.js?v=3.12.15';
-import {makeDemo,flyDemo} from './attract.js?v=3.12.15';
-import {drawArchiveRibbon} from './spectacle.js?v=3.12.15';
-import {SIGILS, ARCHIVE_ROOMS, CROWN_APPROACH, archiveStoneIndex} from './expedition.js?v=3.12.15';
-import {OPERATIONS,TIDE_LENGTH,AID_SECONDS,DECK,TIDE,nextLeg,phaseOf,operationOf,operationBurstWindow} from './campaign.js?v=3.12.15';
-import {flightSnapshot,restoreFlight,putEntry} from './logbook.js?v=3.12.15';
-import {MUSIC} from './music.js?v=3.12.15';
-import {connectPwa} from './pwa.js?v=3.12.15';
+import {Flight, VERSION, SECTORS, ARMS, VIEWS, UPGRADES, FLAGSHIP_APPROACH, ESCORT_TIME, EFFECT_TIME, DIFFICULTIES, HULL_MAX, BURST_MAX, difficultyFor} from './flight.js?v=3.12.16';
+import {scene,extraction,failureScene,project} from './render.js?v=3.12.16';
+import {dragTarget,equipmentButtonPosition} from './geometry.js?v=3.12.16';
+import {SoundEngine} from './audio.js?v=3.12.16';
+import {TrainingFlight,LESSONS} from './training.js?v=3.12.16';
+import {makeDemo,flyDemo} from './attract.js?v=3.12.16';
+import {drawArchiveRibbon} from './spectacle.js?v=3.12.16';
+import {SIGILS, ARCHIVE_ROOMS, CROWN_APPROACH, MOON_GIFTS, archiveStoneIndex} from './expedition.js?v=3.12.16';
+import {OPERATIONS,TIDE_LENGTH,AID_SECONDS,DECK,TIDE,nextLeg,phaseOf,operationOf,operationBurstWindow} from './campaign.js?v=3.12.16';
+import {flightSnapshot,restoreFlight,putEntry} from './logbook.js?v=3.12.16';
+import {MUSIC} from './music.js?v=3.12.16';
+import {connectPwa} from './pwa.js?v=3.12.16';
 const $=q=>document.getElementById(q);
 const RADIO_REVEAL_DELAY=.24;
 function setText(id,value){const el=$(id);if(el.textContent!==value)el.textContent=value;}
@@ -120,7 +120,7 @@ function drawDemo(dt){
   }
 }
 function archiveHud(f){
-  const a=f.archive;$('archiveHud').hidden=!a||f.state!=='flying'||(a.welcomed&&f.t<15);
+  const a=f.archive;$('archiveHud').hidden=!a||Boolean(a.moonTrail)||f.state!=='flying'||(a.welcomed&&f.t<15);
   if(!a)return;
   const room=ARCHIVE_ROOMS[a.room],key=[a.room,a.step,...a.stones.map(stone=>stone.join(''))].join('/');
   if($('inscription').dataset.pattern===key)return;
@@ -282,7 +282,7 @@ function syncEffectTimes(){
   $('formDetail').hidden=!f.transformed||paused||f.state!=='flying';
   if(!$('formDetail').hidden){
     const n=f.sweepTargets().length,last=f.lastSweep;
-    $('beamHint').textContent=last&&f.t-last.at<.65?(last.rear?'後方へ照射':last.count===2?'2機同時照射':'ビーム照射'):n?'捕捉 '+n+'/2　射撃':'Wing Beam　敵に接近';
+    $('beamHint').textContent=last&&f.t-last.at<.65?(last.rear?'後方へ照射':last.count===2?'2機同時照射':'ビーム照射'):n?'捕捉 '+n+'/2　射撃':'前方連射＋近距離ビーム';
   }
   show('form','遊撃形態',f.formEnd-f.t,EFFECT_TIME.form,'mint');
   show('echo','星を回収',f.echoEnd-f.t,EFFECT_TIME.stars,'mint');
@@ -292,7 +292,11 @@ function syncEffectTimes(){
   show('alert','敵機速射',f.alertEnd-f.t,EFFECT_TIME.alert,'danger');
   const e=f.armor,labels={aim:'敵の照準',lock:'発射まで',fire:'敵砲撃',vent:'反撃の窓'};
   if(e&&labels[e.mode])show('battery',labels[e.mode],e.clock,e.phaseSpan||e.clock,e.open?'mint':'amber');
-  show('inv','自機無敵',f.p.inv,f.p.invSpan,'cool');
+  const gift=f.moonGift;
+  if(gift&&gift.end>f.t&&gift.kind!=='guard'){
+    show('moonGift',MOON_GIFTS[gift.kind].name,gift.end-f.t,MOON_GIFTS[gift.kind].seconds,'mint');
+  }
+  show('inv',gift?.kind==='guard'&&f.t<gift.end?'月光の無敵':'自機無敵',f.p.inv,f.p.invSpan,'cool');
   if(f.ark)show('ark','ミラ無敵',f.ark.inv,.9,'cool');
   for(const [id,row] of timerRows)if(!seen.has(id))row.hidden=true;
   parent.hidden=!seen.size||f.state!=='flying';
@@ -337,7 +341,7 @@ function syncHud(){
   const tactical=f.t-(f.wallContactAt??-Infinity)<.85?'隔壁の端を回って通過':wall?'斜線の壁は被弾　矢印の通過口へ':battery?.valves?.some(v=>!v.dead)&&!battery.open?'左右の冷却弁を撃って装甲を開く':battery?.kind==='core'&&battery.open&&battery.valves?.every(v=>v.dead)?'冷却停止！　中央の炉心に集中砲火':
     f.ark&&f.t>=ESCORT_TIME-14?'出口が見えた　ミラが通過するまで護衛':f.ark&&f.ark.hp<5?'ミラのそばで船体を修復':nearbyTorpedo?'赤い魚雷をミラから遠いうちに撃墜':'';
   const prompt=phase==='aim'?salvo+'砲台が追尾中　射線が止まるまで引きつける':phase==='lock'?salvo+'射線固定！　帯の外へ回避':phase==='fire'?salvo+'砲撃中　帯の外を維持':phase==='vent'?'反撃！　放熱口を正面に捉えるか、溜め撃ち':'';
-  $('weaponRead').textContent=(f.transformed?'Wing Beam':ARMS.find(a=>a.id===f.arm).name+' Lv.'+f.ranks[f.arm])+(f.p.shield?'　◆'+f.p.shield:'');
+  $('weaponRead').textContent=(f.moonGift?.kind==='power'&&f.t<f.moonGift.end?'三連星砲':f.transformed?'Wing Beam':ARMS.find(a=>a.id===f.arm).name+' Lv.'+f.ranks[f.arm])+(f.p.shield?'　◆'+f.p.shield:'');
   $('flightView').textContent=VIEWS.find(v=>v.id===f.view).name;
   $('missionRead').textContent=f.difficulty.name+' · '+(sortie?.mode==='free'?'自由':sortie?.mode==='retry'?'再挑戦':'周回 '+f.lap)+' · PHASE '+phaseOf(f);
   const reward=f.multiKill,multi=reward&&f.t<reward.until;
@@ -357,6 +361,7 @@ function syncHud(){
   let archiveHint='';
   if(a){
     if(f.t<a.feedbackUntil)archiveHint=a.feedback;
+    else if(a.moonTrail)archiveHint=a.moonTrail.passed?'金色の隊長機を狙え':'月の塔のわきを通過';
     else if(a.room===2&&a.step===2&&!a.misses)archiveHint='隠し碑文「溜めた光を最後の門へ」';
     else archiveHint=ARCHIVE_ROOMS[a.room].hint;
   }
@@ -423,8 +428,8 @@ function guideBody(){
     '<div class="gearLegend">'+UPGRADES.map((n,i)=>'<span>'+icon(gearKeys[i])+n+'</span>').join('')+'</div><h3>Cockpitと巨大旗艦</h3><p>Cockpitでは機首から前方を見ます。横移動して敵を中央の照準に合わせます。画面下の水色の四隅が、敵弾の当たる範囲です。敵弾が近づくと、その側の辺が光ります。弾の中心が四隅の内側に入ると命中します。左下のレーダーは上が前方、下が後方。旗艦では照準枠が示す部位を①→②→③の順に破壊し、時間内に中央装甲を3枚破壊してください。</p><h3>敵の大砲を逆手に取る</h3><p>砲台の点線は自機を追います。線が止まったら帯の外へ。砲撃が終わったら、光る放熱口を正面に0.5秒捉えると通常弾が通ります。Ⅱ以上のCharge Shotで装甲が割れると、3秒間は通常弾で追撃できます。旗艦の斉射直前にBurstを放つと、敵弾が消え、敵砲が3秒停止します。無傷でかわして放熱口を壊すと、砲列の弾が消え、周囲の敵も爆発に巻き込まれます。敵弾をかすめたり砲座を破壊したりするとBurstが充填されます。最大2回分を貯められ、1回ずつ使えます。</p>'+
     '<h3>宙域ごとの攻め方</h3><p>迎撃では金色の輪が隊長機の印です。先に撃墜すると、線でつながった僚機に爆発が伝わります。鋳造炉では青緑の誘導灯に沿って隔壁を回り、炉心の左右の冷却弁を撃ってください。両方を壊すと装甲が5秒間開きます。護衛ではミラへ向かう赤い魚雷を遠くで落とすと盾を1枚獲得します。盾は2枚までで、1枚につき攻撃を1回防ぎます。</p>'+
     '<h3>地上への投弾</h3><p>地上砲座や燃料庫が接近すると自機の前に丸い照準が出ます。施設に重なって金色になったら連射で投弾。燃料庫に命中すると隣の砲座やレーダーも誘爆します。</p>'+ 
-    '<h3>レーダー送信と遊撃形態</h3><p>アンテナが現れてから送信まで6秒。その前にレーダー基地を爆撃して壊すと翼が開いてWing Beamに切り替わり、12秒間、左右それぞれで近くの敵を1機ずつ照準します。水色の点線が射程です。枠が付いた敵は、機首を向け直さず後方にも撃てます。射撃を押すか自動連射をONにして、敵の間へ飛び込んでください。Charge Shotと地上への投弾も使えます。送信されると敵機が8秒間速射します。その間に送信元を壊せば解除できます。</p>'+
-    '<h3>探査宙域</h3><p>碑文には月・翼・星の3種類の印があります。第一書庫は左から、第二は右から読み、欠けた石には残る1種類を補います。第三は各石に刻まれていない印を、中央→左→右の順に選びます。門の中央を通ると判定。別の門なら今の書庫の一手目へ、門に入らなければその一手をやり直します。第一・第二書庫を一度も間違えずに抜けると耐久が1回復します。環蝕の天蓋では、外環・中環・内環の回転軸を順に撃ち、中心核を狙ってください。書庫は鏡潮航路の中で訪れます。連続して誤ると、右端の退避路も選べます。</p>'+
+    '<h3>レーダー送信と遊撃形態</h3><p>送信前にレーダー基地を破壊すると、サイベリアンが12秒間、後退翼の遊撃形態に変形します。射撃中は前方へ左右交互に連射し、近くの敵には左右各1機までWing Beamも照射します。水色の点線が射程です。枠が付いた敵は、機首を向け直さず後方にも撃てます。射撃を押すか自動連射をONにして、敵の間へ飛び込んでください。Charge Shotと地上への投弾も使えます。送信されると敵機が8秒間速射します。その間に送信元を壊せば解除できます。</p>'+
+    '<h3>探査宙域</h3><p>碑文には月・翼・星の3種類の印があります。第一書庫は左から、第二は右から読み、欠けた石には残る1種類を補います。第三は各石に刻まれていない印を、中央→左→右の順に選びます。門の中央を通ると判定。別の門なら今の書庫の一手目へ、門に入らなければその一手をやり直します。第一・第二書庫を一度も間違えずに抜けると耐久が1回復します。第一書庫の出口では、小さな石板に月と矢印が浮かびます。矢印の側で月の塔を通ると、隠れ猫の援護機、耐久全回復、無敵、三連星砲のどれかが自動で発動します。耐久満タンなら全回復は抽選されません。環蝕の天蓋では、外環・中環・内環の回転軸を順に撃ち、中心核を狙ってください。書庫は鏡潮航路の中で訪れます。連続して誤ると、右端の退避路も選べます。</p>'+
     '<h3>隔壁</h3><p>背景の岩壁や地上施設には、機体が重なっても通れます。赤橙の斜線部分は、機体の中心が前・後ろ・横のどこから触れても被弾します。緑の矢印と「通過口」のある隙間に機体の中心を合わせてください。</p>'+
     '<h3>任意の中継回路</h3><p>「電源」から伸びる線をたどり、つながっている門に機体を通してください。3灯点けば通電完了。8秒間だけ、敵弾が近づいて回収できる緑の星に変わります。ほかの門を選んでも、次の回路で続きを狙えます。</p>'+
     '<p class="note">視点は自由に変更できます。スマホでは片方の指で画面をドラッグしながら、もう片方で下のボタンを操作できます。</p>';

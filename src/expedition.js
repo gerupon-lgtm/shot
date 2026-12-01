@@ -1,6 +1,10 @@
 export const SIGILS=['月','翼','星'];
 export const GATE_LANES=[-.64,0,.64];
 export const CROWN_APPROACH=50;
+export const MOON_GIFTS={
+  cat:{name:'隠れ猫の援護機',seconds:8},repair:{name:'耐久フル回復',seconds:0},
+  guard:{name:'月光の無敵',seconds:5},power:{name:'三連星砲',seconds:8}
+};
 export const ARCHIVE_ROOMS=[
   {name:'欠けた石板',path:[0,1,2],read:'左 → 中 → 右',hint:'石板は左から。月・翼・星が1回ずつ並ぶ'},
   {name:'鏡文字の間',path:[2,1,0],read:'右 → 中 → 左',hint:'石板は右から。月・翼・星が1回ずつ並ぶ'},
@@ -63,14 +67,45 @@ function archiveReinforcement(f,a){
   }
   a.reinforcementAt=null;
 }
-function passage(f){
+function passageWave(f){
   const a=f.archive,side=a.room===0?-1:1;
   const leader=f.spawn('wing',side*.42,.91,{leader:true,hp:3,pattern:'cross'});
   for(const dx of [-.22,.22])f.spawn('scout',leader.x+dx,1.01,{command:leader,pattern:'cross'});
-  a.phase='passage';a.until=f.t+7;a.passageLeader=leader;a.passageAt=f.t;
+  a.passageLeader=leader;a.passageAt=f.t;
+}
+function passage(f){
+  const a=f.archive;
+  a.phase='passage';a.until=f.t+(a.room===0?15:7);a.passageAt=f.t;
   const repaired=a.misses===a.missesAtEntry&&f.repairHull(1)>0;
-  signal(f,(repaired?'完全解読・耐久＋1':'書庫開放！')+'　金色の隊長機を狙え',5.5);
+  if(a.room===0){
+    a.moonTrail={at:f.t,side:f.runeRng()<.5?-1:1,stoneX:f.p.x,stoneZ:f.p.z+.24,
+      towerX:0,towerZ:1.52,readAt:null,passed:false};
+    signal(f,(repaired?'完全解読・耐久＋1':'書庫開放！')+'　小さな石板に航路の印',3.2);
+  }else{
+    passageWave(f);
+    signal(f,(repaired?'完全解読・耐久＋1':'書庫開放！')+'　金色の隊長機を狙え',5.5);
+  }
   f.chargeBurst(25);f.event('break');
+}
+function moonPass(f,dt){
+  const trail=f.archive.moonTrail;
+  trail.stoneZ-=dt*.17;trail.towerZ-=dt*.17;
+  if(trail.readAt===null&&trail.stoneZ<=f.p.z+.18){
+    trail.readAt=f.t;f.event('radar');
+  }
+  if(trail.passed||trail.towerZ>f.p.z)return;
+  trail.passed=true;
+  if((f.p.x-trail.towerX)*trail.side>.105){
+    const pool=Object.keys(MOON_GIFTS).filter(kind=>kind!=='repair'||f.p.hp<f.maxHull);
+    const kind=pool[Math.floor(f.runeRng()*pool.length)],gift=MOON_GIFTS[kind];
+    f.moonGift={kind,at:f.t,end:f.t+gift.seconds,side:trail.side,nextShot:f.t,
+      fromX:trail.towerX,fromZ:trail.towerZ};
+    if(kind==='repair')f.repairHull(f.maxHull);
+    if(kind==='guard')f.p.inv=f.p.invSpan=Math.max(f.p.inv,gift.seconds);
+    f.emit(f.p.x,f.p.z,'#ffe6a3',24);f.event('discovery');
+    signal(f,'月の塔を解読！　'+gift.name+(gift.seconds?' '+gift.seconds+'秒':''),4);
+  }else signal(f,'月の塔を通過　次の書庫へ',2.4);
+  passageWave(f);
 }
 function archiveRun(f,dt){
   const a=f.archive;
@@ -83,7 +118,9 @@ function archiveRun(f,dt){
     if(f.armor?.kind==='gun'){f.armor.dead=true;f.armor=null;}
   }
   if(a.phase==='passage'){
-    if(f.t>=a.until||(a.passageLeader?.dead&&f.t>=a.passageAt+1.6)){
+    if(a.moonTrail)moonPass(f,dt);
+    if(f.t>=a.until||(a.passageLeader?.dead&&f.t>=a.passageAt+(a.moonTrail?3.2:1.6))){
+      a.moonTrail=null;
       enterRoom(f,a.room+1);if(a.room===2){f.finalBeat=true;f.event('phaseAlert');}
     }
     return;

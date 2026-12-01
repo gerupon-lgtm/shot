@@ -1,4 +1,4 @@
-import {Flight, UPGRADES, EFFECT_TIME, WALL_SCROLL_SPEED, HULL_MAX} from './flight.js?v=3.12.15';
+import {Flight, UPGRADES, EFFECT_TIME, WALL_SCROLL_SPEED, HULL_MAX} from './flight.js?v=3.12.16';
 
 export const LESSONS=[
   {id:'flight',title:'動いて撃つ',success:'正面の敵に連射が命中しました。自動連射は飛行中にも切り替えられます。'},
@@ -264,7 +264,7 @@ export class TrainingFlight extends Flight{
       case 'burst':
         return this.retry||'練習用に91%充填済み。水色の目印に移動し、橙の弾を機体のすぐ脇に通そう。';
       case 'radar':
-        if(this.phase==='approach')return 'Wing Beam起動。水色の点線が射程です。「ここへ」に移動して両側の敵を迎えよう。';
+        if(this.phase==='approach')return '後退翼展開。前方へ連射！　「ここへ」に移動すると、近くの敵には左右のビームも届きます。';
         if(this.phase==='sweep')return '後ろの2機を捕捉！　機首はそのまま、'+(this.autoFire?'自動連射を続けよう。':touch?'押し続けてビームを撃とう。':'Zを押し続けてビームを撃とう。');
         return this.retry||'自機の少し先にある爆撃照準をレーダー基地に重ね、'+(this.autoFire?'送信前に爆撃しよう。':touch?'画面か移動パッドを押し続けよう。':'Zを押し続けよう。');
       case 'circuit':return this.retry||'金色の「電源」から光が流れる線をたどり、つながった門に機体を通そう。本編では任意です。';

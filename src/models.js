@@ -1,6 +1,7 @@
-import {AIR,box,drum,loft} from './geometry.js?v=3.12.15';
-import {WALL_HALF_DEPTH,EFFECT_TIME} from './flight.js?v=3.12.15';
-import {railGroundDistance} from './landscape.js?v=3.12.15';
+import {AIR,box,drum,loft} from './geometry.js?v=3.12.16';
+import {WALL_HALF_DEPTH,EFFECT_TIME} from './flight.js?v=3.12.16';
+import {railGroundDistance} from './landscape.js?v=3.12.16';
+import {sigil} from './spectacle.js?v=3.12.16';
 
 const turn=2*Math.PI;
 function front(g,x0,x1,lo,hi,z,ink,bias=-.0002){
@@ -327,15 +328,63 @@ export function aircraft(world,e,t,ally=false){
     g.face([[cx-span*.11,AIR,tail],[cx+span*.11,AIR,tail],[cx,AIR-.002,tail-sg*length*exhaust]],ally?'#76eee9':'#ffb584',false,-.001);
   }
 }
-export function sweepWings(world,f,bank=0,pitch=0){
-  const x=f.p.x,z=f.p.z,u=Math.min(1,(f.formEnd-f.t)/.27,(EFFECT_TIME.form-f.formEnd+f.t)/.27),span=.090+.072*u;
-  const g=aircraftPose(world.model(x,z),x,z,bank,pitch);
+export function sweptFighter(world,f,bank=0,pitch=0){
+  const {x,z}=f.p,model=world.model(x,z),g=aircraftPose(model,x,z,bank,pitch);
+  const open=Math.min(1,(f.formEnd-f.t)/.27,(EFFECT_TIME.form-f.formEnd+f.t)/.27);
+  const nose=.108+.045*open,tip=.085+.048*open,tail=-.063-.048*open;
+  shadow(model,x,z,.085,.11);
+  hull(g,x,z,[[-.024,-.079],[.024,-.079],[.023,.033],[0,nose],[-.023,.033]],
+    AIR-.012,AIR+.017,'#405366','#c8d7df',.94);
   for(const side of [-1,1]){
-    const outline=[[.025,-.042],[.073,-.049],[span,-.055],[span+.009,.014],[.084,.003],[.030,.047]].map(([a,b])=>[a*side,b]);
-    if(side<0)outline.reverse();
-    hull(g,x,z,outline,AIR+.005,AIR+.031,'#447a88','#91d3cc',.93);
-    drum(g,x+side*(span-.02),z-.014,.013,AIR+.027,AIR+.039,'#477985','#a1ffe7',6);
+    const point=(across,along,height)=>[x+side*across,AIR+height,z+along];
+    const root=point(.015,.060,.010),tipPoint=point(tip,tail,0),heel=point(.025,-.035,.010);
+    const ridge=point(.054,-.025,.020);
+    g.face([root,ridge,tipPoint],side<0?'#aec4d5':'#d5e0e5',false);
+    g.face([ridge,heel,tipPoint],'#516d84',false);
+    g.face([root,heel,ridge],'#718fa3',false);
+    g.face([point(.018,-.070,.009),point(.077,-.070,.007),point(.091,-.077,.007),point(.021,-.088,.009)],'#93a9bb',false);
+    const engineX=x+side*.027;
+    hull(g,engineX,z-.054,[[-.010,-.037],[.010,-.037],[.010,.026],[0,.045],[-.010,.026]],
+      AIR-.006,AIR+.020,'#324858','#768fa1');
+    const glow=.025+.008*Math.sin(f.t*32);
+    g.face([point(.017,-.088,0),point(.037,-.088,0),point(.027,-.091-glow,0)],'#72f1e7',false);
+    g.face([point(0,nose,.017),point(.016,.039,.018),point(0,.057,.029)],side<0?'#ecf3f4':'#8da8bc',false);
   }
+  hull(g,x,z,[[-.014,-.010],[.014,-.010],[.014,.026],[0,.063],[-.014,.026]],
+    AIR+.018,AIR+.032,'#315665','#68c2c8',.76);
+}
+function moonMark(g,x,z,y,r,frontFace=false){
+  g.at(x,z,y,()=>{
+    const centre=g.project(x,z,y),right=g.project(x+r,z,y);
+    const down=frontFace?g.project(x,z,y-r):g.project(x,z-r,y);
+    const c=g.c;
+    c.transform(right.x-centre.x,right.y-centre.y,down.x-centre.x,down.y-centre.y,centre.x,centre.y);
+    sigil(c,0,0,0,1,'#97fff1');
+  },-.014);
+}
+export function moonLandmarks(world,trail,t){
+  const {stoneX,stoneZ,towerX,towerZ}=trail;
+  if(stoneZ>-.09){
+    const g=world.model(stoneX,stoneZ,0);
+    box(g,stoneX,stoneZ,.025,.031,0,.016,'#49575a','#778d89');
+    capPlate(g,stoneX,stoneZ,.019,.025,.017,'#36535b');
+    moonMark(g,stoneX,stoneZ,.019,.018);
+  }
+  if(t-trail.at<1.6||towerZ<-.16||towerZ>1.18)return;
+  const g=world.model(towerX,towerZ,0);
+  drum(g,towerX,towerZ,.108,0,.030,'#43535c','#798e93',10);
+  drum(g,towerX,towerZ,.078,.030,.122,'#536974','#8eabb0',8,.067);
+  drum(g,towerX,towerZ,.084,.122,.148,'#516977','#8dabae',10);
+  drum(g,towerX,towerZ,.062,.148,.153,'#335968','#264759',12);
+  // In cockpit the front medallion remains legible as the roof foreshortens.
+  moonMark(g,towerX,towerZ,.155,.057);
+  moonMark(g,towerX,towerZ-.074,.077,.036,true);
+}
+export function moonCat(world,f){
+  const {x,z}=f.moonCatPosition(),g=world.model(x,z);
+  const shell=[[-.037,-.025],[-.004,-.037],[.037,-.025],[.043,.041],[.017,.020],[-.016,.020],[-.043,.041]];
+  hull(g,x,z,shell,AIR-.009,AIR+.018,'#986e50','#efc280',.86);
+  for(const side of [-1,1])capPlate(g,x+side*.016,z+.001,.008,.004,AIR+.020,'#163b44');
 }
 export function ordnance(world,e,t){
   const g=world.model(e.x,e.z);

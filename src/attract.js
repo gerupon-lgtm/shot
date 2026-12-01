@@ -1,5 +1,5 @@
-import {Flight,FLAGSHIP_APPROACH} from './flight.js?v=3.12.15';
-import {archiveAnswer,GATE_LANES,CROWN_APPROACH} from './expedition.js?v=3.12.15';
+import {Flight,FLAGSHIP_APPROACH} from './flight.js?v=3.12.16';
+import {archiveAnswer,GATE_LANES,CROWN_APPROACH} from './expedition.js?v=3.12.16';
 const steer=(d,gain)=>Math.max(-1,Math.min(1,d*gain));
 export function makeDemo(sector,view,arm){
   const f=new Flight(sector,view,arm,1,97311,null,'normal');
@@ -40,6 +40,8 @@ export function flyDemo(d,dt){
   else if(f.tide){x=f.tide.center;}
   else if(f.archive?.row){
     const a=f.archive;x=GATE_LANES[a.row.signs.indexOf(archiveAnswer(a))];z=.28;
+  }else if(f.archive?.moonTrail&&!f.archive.moonTrail.passed){
+    x=f.archive.moonTrail.towerX+f.archive.moonTrail.side*.34;
   }else if(f.ark)x=f.ark.x;
   else if(f.charging&&!f.archive)f.releaseCharge();
   const crossing=f.archive?.row&&f.archive.row.z-f.p.z<.16;

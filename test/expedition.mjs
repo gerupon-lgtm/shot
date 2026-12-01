@@ -1,9 +1,63 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {Flight,VIEWS,ARMS} from '../src/flight.js';
+import {Flight,VIEWS,ARMS,HULL_MAX} from '../src/flight.js';
+import {flightSnapshot,restoreFlight} from '../src/logbook.js';
 import {makeDemo,flyDemo} from '../src/attract.js';
 import {archiveAnswer,GATE_LANES} from '../src/expedition.js';
 import {MUSIC} from '../src/music.js';
+
+function reachMoonTower(seed,hp){
+  const f=new Flight(3,'orbit','fan',1,seed),a=f.archive;
+  for(let i=0;i<3;i++){
+    f.t=a.until;f.advanceMission(1/60);
+    f.p.x=GATE_LANES[a.row.signs.indexOf(archiveAnswer(a))];
+    a.row.z=f.p.z;f.advanceMission(1/60);
+  }
+  f.p.hp=hp;
+  return f;
+}
+function passTower(f,side){
+  const trail=f.archive.moonTrail;
+  f.p.x=trail.towerX+side*.28;
+  while(!trail.passed){f.t+=1/60;f.advanceMission(1/60);}
+  assert.notEqual(trail.readAt,null);
+}
+test('the optional moon route pays exactly once, resumes the same draw, and skips repair at full health',()=>{
+  const kinds=new Set(),sides=new Set();
+  for(let seed=0;seed<72;seed++){
+    const f=reachMoonTower(seed,2),side=f.archive.moonTrail.side;
+    const resumed=restoreFlight(new Flight(3),flightSnapshot(f));
+    passTower(resumed,side);passTower(f,side);
+    assert.deepEqual(resumed.moonGift,f.moonGift);sides.add(side);kinds.add(f.moonGift.kind);
+    const gift=f.moonGift;
+    if(gift.kind==='repair')assert.equal(f.p.hp,HULL_MAX);
+    if(gift.kind==='guard'){f.hurt();assert.equal(f.p.hp,2);}
+    if(gift.kind==='power'){f.shoot();assert.equal(f.shots.filter(b=>b.kind==='starCannon').length,3);}
+    if(gift.kind==='cat'){f.autoFire=false;f.step(1/60);assert.equal(f.shots.filter(b=>b.kind==='catBeam').length,2);}
+    const after=restoreFlight(new Flight(3),flightSnapshot(f));after.step(1/60);
+    assert.equal(after.moonGift.at,gift.at);assert.equal(after.moonGift.kind,gift.kind);
+    const full=reachMoonTower(seed,HULL_MAX);passTower(full,side);assert.notEqual(full.moonGift.kind,'repair');
+    const miss=reachMoonTower(seed,2);passTower(miss,-side);
+    assert.equal(miss.moonGift,undefined);assert.equal(miss.archive.misses,0);
+    miss.t=miss.archive.until;miss.advanceMission(1/60);assert.equal(miss.archive.room,1);
+  }
+  assert.equal(sides.size,2);assert.deepEqual([...kinds].sort(),['cat','guard','power','repair']);
+});
+test('radar form fires alternating forward pulses without a lock, independently sweeps rear targets, then reverts',()=>{
+  const f=new Flight();f.surfaceSite();const radar=f.ground.find(g=>g.kind==='radar');
+  f.bombHit(radar);f.bombHit(radar);f.step(1/60);
+  assert.deepEqual(f.shots.map(b=>b.kind),['wingPulse','wingPulse']);
+  for(let i=0;i<15;i++)f.step(1/60);
+  assert.equal(f.shots.length,4);
+  assert.ok((f.shots[2].x-f.p.x)*(f.shots[3].x-f.p.x)<0);
+  const left=f.spawn('scout',-.24,.12,{hp:20}),right=f.spawn('scout',.24,.12,{hp:20});
+  for(let i=0;i<8;i++)f.step(1/60);
+  assert.ok(left.hp<20&&right.hp<20&&f.lastSweep.rear);
+  f.shots=[];f.autoFire=false;for(let i=0;i<10;i++)f.step(1/60);
+  assert.equal(f.shots.length,0);
+  f.fireHeld=true;f.beginCharge();f.step(.02);assert.equal(f.shots.length,0);
+  f.cancelCharge();f.t=f.formEnd;f.step(.02);assert.ok(f.shots.every(b=>b.kind==='fan'));
+});
 
 test('inscriptions can be deduced from visible clues; a wrong plate resets only its vault',()=>{
   for(const seed of [18,342,9182,60719]){

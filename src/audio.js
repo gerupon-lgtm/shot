@@ -1,6 +1,6 @@
-import {MUSIC,OPENING_MUSIC} from './music.js?v=3.12.15';
-import {instrumentBank} from './instruments.js?v=3.12.15';
-import {TRACK_FRAMES,TRACK_GAIN,CUE_GAIN,CUES} from './soundtrack.js?v=3.12.15';
+import {MUSIC,OPENING_MUSIC} from './music.js?v=3.12.16';
+import {instrumentBank} from './instruments.js?v=3.12.16';
+import {TRACK_FRAMES,TRACK_GAIN,CUE_GAIN,CUES} from './soundtrack.js?v=3.12.16';
 const CUE_GAP = .30;
 const VIEW_FILTER = { orbit: 12200, dive: 9700, flank: 13400, cockpit: 10800 };
 const hz = midi => 440 * 2 ** ((midi - 69) / 12);
@@ -513,6 +513,8 @@ export class SoundEngine {
       case 'revert': tone(688,344,.20,.17,'triangle');break;
       case 'radar': tone(440,452,.11,.18,'square',0,0,1200);tone(560,575,.15,.18,'square',.17,0,1250);break;
       case 'sweep': tone(642,218,.12,.14,'sawtooth',0,0,1320);break;
+      case 'wingPulse':tone(540,252,.075,.092,'triangle');break;
+      case 'starCannon':tone(344,103,.12,.15,'triangle');hiss(.045,.08,1850);break;
       case 'bombDrop': tone(318,103,.15,.14,'triangle',0,0,1100);break;
       case 'shot': hiss(.026,.095,2600);tone(240,98,.064,.10,'sine');break;
       case 'chargeReady': phrase([67,74,86],.04,.16,.15,'sine'); break;

@@ -1,4 +1,4 @@
-import {GATE_LANES,SIGILS,ARCHIVE_ROOMS,archiveStoneIndex} from './expedition.js?v=3.12.15';
+import {GATE_LANES,SIGILS,ARCHIVE_ROOMS,archiveStoneIndex} from './expedition.js?v=3.12.16';
 const tau=Math.PI*2;
 function face(c,pts,fill,edge){
   c.beginPath();pts.forEach((p,i)=>i?c.lineTo(p.x,p.y):c.moveTo(p.x,p.y));c.closePath();
@@ -14,6 +14,26 @@ export function sigil(c,id,x,y,r,color){
   else if(id===1){for(let j=0;j<3;j++){c.moveTo(-.84+j*.18,-.55+j*.35);c.lineTo(0,.06+j*.28);c.lineTo(.84-j*.18,-.55+j*.35);}c.stroke();}
   else{for(let j=0;j<8;j++){const a=j*Math.PI/4,r0=j%2?.26:.88;c[j?'lineTo':'moveTo'](Math.sin(a)*r0,-Math.cos(a)*r0);}c.closePath();c.fill();}
   c.restore();
+}
+export function moonInscription(c,P,f,w,h){
+  const trail=f.archive?.moonTrail;
+  if(!trail||trail.readAt===null||trail.passed||f.t-trail.readAt>3.1)return;
+  const sideView=f.view==='flank',stone=P(trail.stoneX,trail.stoneZ,.027);
+  const pilot=P(f.p.x,f.p.z),r=Math.max(10,Math.min(15,w*.034,h*.050));
+  const x=Math.max(r*2.4,Math.min(w-r*2.4,stone.x+(stone.x>w*.5?-1:1)*r*2.5));
+  const y=Math.max(h*.23,Math.min(h*.77,Math.min(stone.y,pilot.y)-r*3));
+  c.save();
+  if(stone.x>=0&&stone.x<=w&&stone.y>=0&&stone.y<=h&&trail.stoneZ>=f.p.z-.12)
+    ray(c,{x,y},stone,'#85e7de9e',1);
+  c.fillStyle='#10282eee';c.strokeStyle='#84e7da';c.lineWidth=1.5;
+  const halfW=(sideView?1.32:2.1)*r,halfH=(sideView?1.87:1.12)*r;
+  c.fillRect(x-halfW,y-halfH,halfW*2,halfH*2);c.strokeRect(x-halfW,y-halfH,halfW*2,halfH*2);
+  const dx=sideView?0:trail.side*r,dy=sideView?trail.side*r*.87:0;
+  sigil(c,0,x-dx,y-dy,r,'#a7fff0');
+  c.translate(x+dx,y+dy);if(sideView)c.rotate(Math.PI/2);
+  c.beginPath();c.moveTo(0,-r*.80);c.lineTo(r*.57,-r*.13);c.lineTo(r*.19,-r*.13);
+  c.lineTo(r*.19,r*.72);c.lineTo(-r*.19,r*.72);c.lineTo(-r*.19,-r*.13);c.lineTo(-r*.57,-r*.13);
+  c.closePath();c.fillStyle='#a7fff0';c.fill();c.restore();
 }
 export function archiveScene(c,P,f,w,h){
   const a=f.archive;if(!a)return;

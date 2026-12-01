@@ -1,10 +1,10 @@
-import {drawVista, drawHero} from './art.js?v=3.12.15';
-import {ARMS,SECTORS,EFFECT_TIME,ESCORT_TIME,WALL_HALF_DEPTH,WALL_SCROLL_SPEED} from './flight.js?v=3.12.15';
-import {targetCallout,fieldTag,sweepDisplay,cockpitGlass,cockpitHitFrame,drawCockpitHitFrame} from './avionics.js?v=3.12.15';
-import {archiveScene} from './spectacle.js?v=3.12.15';
-import {landscape} from './landscape.js?v=3.12.15';
-import {AIR,World,projectPoint,modelUnit} from './geometry.js?v=3.12.15';
-import {bulkhead,installation,mothership,batteryModel,weakPoint,aircraft,sweepWings,ordnance,ruins,gatePosts,relayModel,railwayCar,deckBattery,operationLandscape,railLandmarks} from './models.js?v=3.12.15';
+import {drawVista, drawHero} from './art.js?v=3.12.16';
+import {ARMS,SECTORS,EFFECT_TIME,ESCORT_TIME,WALL_HALF_DEPTH,WALL_SCROLL_SPEED} from './flight.js?v=3.12.16';
+import {targetCallout,fieldTag,sweepDisplay,cockpitGlass,cockpitHitFrame,drawCockpitHitFrame} from './avionics.js?v=3.12.16';
+import {archiveScene,moonInscription} from './spectacle.js?v=3.12.16';
+import {landscape} from './landscape.js?v=3.12.16';
+import {AIR,World,projectPoint,modelUnit} from './geometry.js?v=3.12.16';
+import {bulkhead,installation,mothership,batteryModel,weakPoint,aircraft,sweptFighter,moonLandmarks,moonCat,ordnance,ruins,gatePosts,relayModel,railwayCar,deckBattery,operationLandscape,railLandmarks} from './models.js?v=3.12.16';
 const TAU=Math.PI*2;
 function path(c,pts,col,stroke){
   c.beginPath();pts.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));c.closePath();
@@ -189,6 +189,18 @@ export function scene(canvas,f,departure=0){
   const pilot=v==='cockpit'?{left:w*.36,right:w*.64,top:h*.47-9,bottom:h*.47+9,hitBounds}:
     {left:pl.x-clearance,right:pl.x+clearance,top:pl.y-clearance,bottom:pl.y+clearance};
   operationLandscape(world,f);ruins(world,f);surface(c,f,P,unit,world,labels,pilot);
+  if(f.archive?.moonTrail)moonLandmarks(world,f.archive.moonTrail,t);
+  const gift=f.moonGift,activeGift=gift&&gift.end>t?gift.kind:'';
+  if(activeGift==='cat')moonCat(world,f);
+  if(gift&&t-gift.at<.62&&gift.kind!=='cat'){
+    const u=(t-gift.at)/.62,q=P(gift.fromX+(f.p.x-gift.fromX)*u,gift.fromZ+(f.p.z-gift.fromZ)*u,AIR+.035);
+    labels.push(()=>{
+      const r=unit*.91;
+      oval(c,q.x,q.y,r,r,'#193d48','#ffdf91');
+      c.textAlign='center';c.textBaseline='middle';c.font='bold '+Math.round(r*1.5)+'px sans-serif';
+      c.fillStyle='#ffebac';c.fillText({guard:'◇',repair:'+',power:'✦'}[gift.kind],q.x,q.y);
+    });
+  }
   if(f.archive?.row)for(const [i,x] of [-.64,0,.64].entries())gatePosts(world,x,f.archive.row.z,.235,['#f4c887','#8eddd8','#baa8ef'][f.archive.row.signs[i]]);
   if(f.sector===2&&f.t>=ESCORT_TIME-14)gatePosts(world,f.exitGate.x,f.exitGate.z,.24,'#b1ffde');
   if(f.ark)world.at(f.exitGate.x,f.exitGate.z,AIR,()=>exitBeacon(c,f,P,unit,w,h,pilot));
@@ -331,9 +343,10 @@ export function scene(canvas,f,departure=0){
       if(big){const bw=s*2.3;c.fillStyle='#243040';c.fillRect(p.x-bw/2,p.y-s*1.22,bw,3);c.fillStyle=e.kind==='core'&&!e.open?'#8aa2b6':'#f4b295';c.fillRect(p.x-bw/2,p.y-s*1.22,bw*e.hp/e.max,3);}
     },-.038);
   }
-  for(const b of f.shots)inAir(b,()=>{const v0=P(b.x,b.z),u=P(b.x-b.vx*.048,b.z-(b.kind==='lance'?.12:b.grade?.16:.037));
-    const color=b.grade?'#c1ffde':b.kind==='lance'?'#ad9dff':b.kind==='seek'?'#85f8c2':b.kind==='missile'?'#ffd69a':'#7ef8ff';
-    const sw=b.grade?unit*(.21+b.grade*.23):Math.max(2.2,unit*.16);
+  for(const b of f.shots)inAir(b,()=>{const special=b.kind==='starCannon'||b.kind==='catBeam';
+    const v0=P(b.x,b.z),u=P(b.x-b.vx*.048,b.z-(b.kind==='lance'||special?.12:b.grade?.16:b.kind==='wingPulse'?.064:.037));
+    const color=b.kind==='starCannon'?'#ccadff':b.kind==='catBeam'?'#ffe398':b.grade?'#c1ffde':b.kind==='lance'?'#ad9dff':b.kind==='seek'?'#85f8c2':b.kind==='missile'?'#ffd69a':'#7ef8ff';
+    const sw=b.grade?unit*(.21+b.grade*.23):Math.max(2.2,unit*(special?.33:.16));
     c.lineCap='round';line(c,u,v0,color+'65',sw*2.05);line(c,u,v0,color,sw);if(b.grade)line(c,u,v0,'#f4ffed',sw*.41);c.lineCap='butt';});
   const cockpitShots=hitFrame?[]:null;
   for(const b of f.hostile)inAir(b,()=>{const p=P(b.x,b.z),r=Math.max(3.7,unit*.31*p.s);
@@ -354,15 +367,19 @@ export function scene(canvas,f,departure=0){
     },-.05);
   }
   const s=unit*(v==='dive'?1.35:1.04);
-  if(v!=='cockpit'&&f.p.hp>0&&!(f.p.inv>0&&Math.floor(t*15)%3===1)){
-    aircraft(world,{x:f.p.x,z:f.p.z,kind:'player',bank,pitch},t,true);
-    if(f.transformed)sweepWings(world,f,bank,pitch);
+  if(v!=='cockpit'&&f.p.hp>0&&!(f.p.inv>0&&activeGift!=='guard'&&Math.floor(t*15)%3===1)){
+    if(f.transformed)sweptFighter(world,f,bank,pitch);
+    else aircraft(world,{x:f.p.x,z:f.p.z,kind:'player',bank,pitch},t,true);
     for(let i=0;i<f.gear.option;i++){
       const x=f.p.x+(i===0?-.13:.13),z=f.p.z-.032;
       world.at(x,z,AIR,()=>{const q=P(x,z);oval(c,q.x,q.y,s*.27,s*.27,'#d4fbf7','#5bcabb');});
     }
   }
   if(f.p.shield)inAir(f.p,()=>oval(c,pl.x,pl.y,s*1.34,s*1.34,'#63e9c90c','#83e9cf'),-.031);
+  if(activeGift==='guard'&&(gift.end-t>1.3||Math.floor(t*9)%2===0)){
+    const r=hitBounds?(hitBounds.right-hitBounds.left)*.66:Math.max(s*1.7,clearance);
+    inAir(f.p,()=>oval(c,pl.x,pl.y,r,r*.86,'#93eaff17','#a0f1ff'),-.043);
+  }
   for(const link of f.links){
     world.at(link.toX,link.toZ,AIR,()=>{
     const origin=P(link.x+(link.toX<link.x?-.06:.06),link.z),q=P(link.toX,link.toZ);
@@ -376,6 +393,7 @@ export function scene(canvas,f,departure=0){
   world.flush();
   for(const label of labels){c.save();label();c.restore();}
   if(v==='cockpit')cockpitGlass(c,w,h,f,bank,pitch);
+  moonInscription(c,P,f,w,h);
   if(v==='cockpit'){
     const wall=f.walls.find(b=>b.gap!==undefined&&b.z>=f.p.z-WALL_HALF_DEPTH&&b.z<f.p.z+.64);
     if(wall){
