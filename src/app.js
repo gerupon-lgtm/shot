@@ -1,15 +1,15 @@
-import {Flight, VERSION, SECTORS, ARMS, VIEWS, UPGRADES, FLAGSHIP_APPROACH, ESCORT_TIME, EFFECT_TIME, DIFFICULTIES, HULL_MAX, BURST_MAX, difficultyFor} from './flight.js?v=3.12.16';
-import {scene,extraction,failureScene,project} from './render.js?v=3.12.16';
-import {dragTarget,equipmentButtonPosition} from './geometry.js?v=3.12.16';
-import {SoundEngine} from './audio.js?v=3.12.16';
-import {TrainingFlight,LESSONS} from './training.js?v=3.12.16';
-import {makeDemo,flyDemo} from './attract.js?v=3.12.16';
-import {drawArchiveRibbon} from './spectacle.js?v=3.12.16';
-import {SIGILS, ARCHIVE_ROOMS, CROWN_APPROACH, MOON_GIFTS, archiveStoneIndex} from './expedition.js?v=3.12.16';
-import {OPERATIONS,TIDE_LENGTH,AID_SECONDS,DECK,TIDE,nextLeg,phaseOf,operationOf,operationBurstWindow} from './campaign.js?v=3.12.16';
-import {flightSnapshot,restoreFlight,putEntry} from './logbook.js?v=3.12.16';
-import {MUSIC} from './music.js?v=3.12.16';
-import {connectPwa} from './pwa.js?v=3.12.16';
+import {Flight, VERSION, SECTORS, ARMS, VIEWS, UPGRADES, FLAGSHIP_APPROACH, ESCORT_TIME, EFFECT_TIME, DIFFICULTIES, HULL_MAX, BURST_MAX, difficultyFor} from './flight.js?v=3.12.17';
+import {scene,extraction,failureScene,project} from './render.js?v=3.12.17';
+import {dragTarget,equipmentButtonPosition} from './geometry.js?v=3.12.17';
+import {SoundEngine} from './audio.js?v=3.12.17';
+import {TrainingFlight,LESSONS} from './training.js?v=3.12.17';
+import {makeDemo,flyDemo} from './attract.js?v=3.12.17';
+import {drawArchiveRibbon} from './spectacle.js?v=3.12.17';
+import {SIGILS, ARCHIVE_ROOMS, CROWN_APPROACH, MOON_GIFTS, archiveStoneIndex} from './expedition.js?v=3.12.17';
+import {OPERATIONS,TIDE_LENGTH,AID_SECONDS,DECK,TIDE,nextLeg,phaseOf,operationOf,operationBurstWindow} from './campaign.js?v=3.12.17';
+import {flightSnapshot,restoreFlight,putEntry} from './logbook.js?v=3.12.17';
+import {MUSIC} from './music.js?v=3.12.17';
+import {connectPwa} from './pwa.js?v=3.12.17';
 const $=q=>document.getElementById(q);
 const RADIO_REVEAL_DELAY=.24;
 function setText(id,value){const el=$(id);if(el.textContent!==value)el.textContent=value;}
@@ -53,6 +53,7 @@ for(const id of ['easy','hard'])records[id]=book.recordsByDifficulty[id]=recordM
 function remember(){try{localStorage.setItem(storeKey,JSON.stringify(book));savedOK=true;}catch{savedOK=false;}}
 let selected=0,lap=1,view=VIEWS.some(x=>x.id===book.view)?book.view:'orbit',arm=ARMS.some(x=>x.id===book.arm)?book.arm:'fan',muted=book.muted===true;
 let f=null,paused=false,tracked=false,last=performance.now(),acc=0,lastPoster=-1,drag=null,hudAfter=0;
+let chargePointer=null;
 let departure=null,lossTime=0,lastShownRadio=null;
 let autoFire=book.autoFire===true,stick=null,gearTap=null,gearPress=null;
 const padFeels=[{name:'精密',radius:1.17},{name:'標準',radius:1},{name:'機敏',radius:.79}];
@@ -604,6 +605,10 @@ function startPractice(index,continuing=false){
   paused=false;tracked=false;acc=0;last=performance.now();
   const previousSector=previous?.sector;
   f=new TrainingFlight(index,initialView,continuing?previous:null);f.autoFire=autoFire;activeUI(true);
+  chargePointer=null;
+  $('lessonHintMeasure').replaceChildren(...f.chargeHintSamples(touch()).map(text=>{
+    const line=document.createElement('p');line.textContent=text;return line;
+  }));
   if(previousSector!==f.sector){sound.setPlaying(false);sound.setLevel(f.sector);}
   sound.setView(f.view);sound.setPlaying(true);syncHud();drawFlight();window.scrollTo(0,0);document.activeElement?.blur();
 }
@@ -721,7 +726,7 @@ function action(label,callback,primary=false){
 function resetStick(){
   gearTap=null;stick=null;$('movePad').classList.toggle('touching',false);$('stickRing').setAttribute('style','');$('padKnob').setAttribute('style','transform:translate(0,0)');
 }
-function clearInput(){keys.clear();drag=null;gearPress=null;resetStick();if(f){f.fireHeld=false;f.cancelCharge();}}
+function clearInput(){keys.clear();drag=null;gearPress=null;chargePointer=null;resetStick();if(f){f.fireHeld=false;f.cancelCharge();}}
 function pauseGame(){
   if(!f||f.state!=='flying'||paused)return;paused=true;clearInput();saveCheckpoint();sound.setPlaying(false);sound.silenceCue();
   $('resultTag').textContent='PAUSED';$('resultTitle').textContent='一時停止';$('resultInfo').textContent=isPractice()?'練習飛行':SECTORS[f.sector].name+' · '+f.difficulty.name;
@@ -871,10 +876,24 @@ function toggleFire(){
 }
 $('autoFire').onclick=toggleFire;
 $('pause').onclick=()=>paused?resume():pauseGame();
-$('chargeBtn').addEventListener('pointerdown',e=>{if(!can('charge'))return;e.preventDefault();e.currentTarget.setPointerCapture(e.pointerId);f.beginCharge();});
-$('chargeBtn').addEventListener('pointerup',()=>{if(live())f.releaseCharge();});
-$('chargeBtn').addEventListener('pointercancel',()=>f?.cancelCharge());
-$('chargeBtn').addEventListener('click',e=>{if(e.detail===0&&can('charge')){if(f.charging)f.releaseCharge();else f.beginCharge();}});
+const chargeButton=$('chargeBtn');
+chargeButton.addEventListener('pointerdown',e=>{
+  if(e.button!==0||chargePointer!==null||!can('charge'))return;
+  e.preventDefault();chargePointer=e.pointerId;chargeButton.setPointerCapture(e.pointerId);f.beginCharge();
+});
+chargeButton.addEventListener('pointerup',e=>{
+  if(e.pointerId!==chargePointer)return;
+  chargePointer=null;if(live())f.releaseCharge();
+});
+function cancelPointerCharge(e){
+  if(e.pointerId!==chargePointer)return;
+  chargePointer=null;f?.cancelCharge();
+}
+chargeButton.addEventListener('pointercancel',cancelPointerCharge);
+chargeButton.addEventListener('lostpointercapture',cancelPointerCharge);
+chargeButton.addEventListener('click',e=>{
+  if(nonPointerClick(e)&&can('charge')){if(f.charging)f.releaseCharge();else f.beginCharge();}
+});
 function dragOrigin(e){
   const {pointerId:id,clientX:px,clientY:py}=e;
   if(f.tide){

@@ -2,8 +2,8 @@
 <html lang="ja" data-worker="./sw.js">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#090d14">
-<link rel="manifest" href="./manifest.webmanifest?v=3.12.16">
-<link rel="apple-touch-icon" href="./icons/flight-192.png?v=3.12.16">
+<link rel="manifest" href="./manifest.webmanifest?v=3.12.17">
+<link rel="apple-touch-icon" href="./icons/flight-192.png?v=3.12.17">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>弾幕駆動｜SIKUMI LAB</title>
 <meta name="description" content="4つの視点で同じ宙域へ。オリジナル音楽とともに飛ぶアーケードシューティング。">
@@ -581,6 +581,14 @@ body:not(.flying) .archiveHeading{justify-content:center}
 }
 .training .battlebar :is(#chargeBtn,#burstBtn).lessonPrompt:focus-visible{outline-offset:1px}
 
+/* Share one grid cell so a shorter instruction cannot resize the playfield during a hold. */
+.lessonCopy,#lessonHintMeasure{display:grid;min-width:0}
+.lessonCopy>*,#lessonHintMeasure>p{grid-area:1 / 1;min-width:0}
+#lessonHintMeasure{visibility:hidden;pointer-events:none}
+#lessonHintMeasure:empty{display:none}
+.battlekeys:has(>#swap) :is(#chargeBtn,#burstBtn){inline-size:11rem}
+.battlekeys:has(>#swap) .attackCopy{display:grid;justify-items:center}
+
 .hullMeter{display:grid;gap:3px;width:max-content;margin-top:4px;padding:3px 5px 4px;border:1px solid #50747b;border-radius:4px;background:#0a1722ed;color:#e9f8f5;font-size:12px;line-height:1.15;font-weight:750}
 .hullSegments{display:flex;gap:3px}
 .hullSegments i{width:12px;height:6px;border-radius:1px;background:#83edd7}
@@ -593,7 +601,7 @@ body:not(.flying) .archiveHeading{justify-content:center}
 </head>
 <body>
 <header class="top"><div class="top-in">
-  <a class="brand" href="#deck" aria-label="弾幕駆動 フライトデッキ"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span><b>弾幕駆動</b><small class="buildTag">v3.12.16</small></a>
+  <a class="brand" href="#deck" aria-label="弾幕駆動 フライトデッキ"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span><b>弾幕駆動</b><small class="buildTag">v3.12.17</small></a>
   <nav aria-label="メインメニュー">
     <button class="nav on" data-open="deck"><span class="ico" data-icon="deck"></span>フライトデッキ</button>
     <button class="nav" data-open="hangar"><span class="ico" data-icon="gear"></span>格納庫</button>
@@ -655,14 +663,15 @@ body:not(.flying) .archiveHeading{justify-content:center}
       <button id="soundToggle" type="button" aria-label="ゲーム音" aria-pressed="true"><span class="ico" aria-hidden="true"></span><span>音 <b id="soundState">ON</b></span></button>
       <div class="trainer" id="trainer" hidden>
         <div class="trainerTop"><b id="lessonName"></b><button id="lessonMenu">練習一覧</button></div>
-        <p id="lessonHint" aria-live="polite"></p><div id="lessonResult" hidden><button id="nextLesson"></button><button id="repeatLesson">もう一度</button><button id="lessonDeck" hidden>デッキへ</button></div>
+        <div class="lessonCopy"><p id="lessonHint" aria-live="polite"></p><div id="lessonHintMeasure" aria-hidden="true"></div></div>
+        <div id="lessonResult" hidden><button id="nextLesson"></button><button id="repeatLesson">もう一度</button><button id="lessonDeck" hidden>デッキへ</button></div>
       </div>
       <div class="battlehead"><b id="weaponRead"></b><span id="flightView"></span><span id="missionRead"></span></div>
       <div class="battlekeys"><button id="swap" class="controlFace">視点切替</button><button id="chargeBtn" class="controlFace"><span class="attackFrame" aria-hidden="true"></span><span class="attackIcon" data-icon="charge" aria-hidden="true"></span><span class="attackCopy">Charge Shot</span></button><button id="burstBtn" class="controlFace"><span class="attackFrame" aria-hidden="true"></span><span class="attackIcon" data-icon="burst" aria-hidden="true"></span><span class="attackCopy">Burst</span></button></div>
       <button id="activate" class="controlFace equipTrigger" type="button" hidden><span class="attackFrame" aria-hidden="true"></span><span id="equipIcon" class="attackIcon" aria-hidden="true"></span><span id="equipFace" class="attackCopy">装備</span></button>
     </div>
   </section>
-  <footer><span><i class="foot-dot"></i>SIKUMI LAB <b>v3.12.16</b></span><button id="installGame" class="foothelp">ホーム画面に追加</button><button class="foothelp" data-open="guide"><span class="ico" data-icon="keyboard"></span>操作ガイド</button></footer>
+  <footer><span><i class="foot-dot"></i>SIKUMI LAB <b>v3.12.17</b></span><button id="installGame" class="foothelp">ホーム画面に追加</button><button class="foothelp" data-open="guide"><span class="ico" data-icon="keyboard"></span>操作ガイド</button></footer>
 </main>
 <dialog id="dialog"><div class="dialogtop"><div><span class="tag" id="modalTag"></span><h2 id="modalTitle"></h2></div><button id="close" class="close" aria-label="閉じる">×</button></div><div id="modalBody"></div>
 <section id="audioControls" hidden>
@@ -2977,7 +2986,7 @@ return {SIGILS,GATE_LANES,CROWN_APPROACH,MOON_GIFTS,ARCHIVE_ROOMS,startArchive,a
 const flightModule=(()=>{
 const {advanceExpedition,startArchive}=expeditionModule;
 const {DECK,newRun,setupOperation,advanceOperation,updateSupport,disruptOperation}=campaignModule;
-const VERSION = '3.12.16';
+const VERSION = '3.12.17';
 const DIFFICULTIES = [
   {id:'easy',name:'Easy',fireRate:1,projectileSpeed:1,lockTime:1,openingTime:1,escapeTime:90,nodeHP:22,plateHP:22,
     fireGain:.50,projectileGain:.24,fanPairsAt:[.46],volleyRest:2.6},
@@ -3838,6 +3847,13 @@ const weaponTips={
   follow:{button:null,label:'通常弾で追撃',hint:'装甲が割れた！　枠に機首を合わせたまま、{fire}。'},
   dodge:{button:null,label:'射線から離れる',hint:'砲撃の帯から離れよう。かわしたら、中央の放熱口に機首を戻そう。'}
 };
+const earlyCharge='まだⅠ。次はⅡまで溜めよう。';
+const bulletContact='弾の中心に触れました。次の弾は少し横へずれて見送ろう。';
+function weaponHint(tip,touch,autoFire){
+  const fire=autoFire?'自動連射で追撃しよう':touch?'画面を押し続けて追撃しよう':'Zを押し続けて追撃しよう';
+  return tip.hint.replace('{charge}',touch?'「Charge Shot」':'Spaceキー')
+    .replace('{burst}',touch?'「Burst」をタップする':'Xキーを押す').replace('{fire}',fire);
+}
 const bulkheadEntrance={gap:-.49,z:.73,width:.64,label:'入口'};
 const bulkheadDivider={x:0,z:.91,halfWidth:.053,halfDepth:.19};
 const bulkheadExit={gap:.49,z:1.46,width:.64,label:'出口'};
@@ -3902,7 +3918,7 @@ class TrainingFlight extends Flight{
     if(this.outcome||this.p.inv>0)return;
     super.hurt(amount);this.p.hp=HULL_MAX;
     this.retry=this.lesson.id==='bulkhead'?'隔壁に接触。青緑の誘導灯をたどろう。':
-      this.lesson.id==='counter'?'帯の中で被弾。次は、点線が実線に変わったら帯の外へ。':'弾の中心に触れました。次の弾は少し横へずれて見送ろう。';
+      this.lesson.id==='counter'?'帯の中で被弾。次は、点線が実線に変わったら帯の外へ。':bulletContact;
   }
   updateBattery(e,dt){
     const before=e.mode;
@@ -3919,7 +3935,7 @@ class TrainingFlight extends Flight{
     super.hit(e,amount,chain,charged,impactX,group);
   }
   releaseCharge(){
-    if(this.charging&&this.lesson.id==='charge')this.retry=this.charge<.85?'まだⅠ。次はⅡまで溜めよう。':'';
+    if(this.charging&&this.lesson.id==='charge')this.retry=this.charge<.85?earlyCharge:'';
     super.releaseCharge();
   }
   accepts(control){
@@ -4036,15 +4052,25 @@ class TrainingFlight extends Flight{
     const aligned=Math.abs(target.x-this.p.x)<.14&&target.z>=this.p.z+.02;
     return aligned?weaponTips.release:weaponTips.aim;
   }
+  chargeHintSamples(touch){
+    if(!this.accepts('charge'))return [];
+    const tips=weaponTips,shared=[tips.hold,tips.aim,tips.release];
+    if(this.lesson.id==='charge'){
+      const drill=weaponHint(tips.drillCharge,touch,false);
+      return [...shared.map(t=>weaponHint(t,touch,false)),earlyCharge+' '+drill,bulletContact+' '+drill];
+    }
+    if(this.lesson.id==='counter')return [...shared,tips.counterCharge].map(t=>weaponHint(t,touch,false));
+    const flagship=[...shared,tips.wait,tips.charge,tips.burst,tips.clear,tips.avoidSalvo,tips.dodge,tips.follow];
+    return flagship.map(t=>weaponHint(t,touch,false)).concat(
+      [...shared,tips.wait,tips.charge,tips.follow,tips.avoidSalvo,tips.dodge].map(t=>'砲撃停止中。'+weaponHint(t,touch,false)));
+  }
   instruction(touch){
     if(this.outcome==='retry')return '旗艦が離脱しました。もう一度、①から弱点を狙おう。';
     const tip=this.weaponTip;
     if(tip){
       const stopped=this.boss&&this.t<this.boss.jammedUntil?'砲撃停止中。':'';
-      const fire=this.autoFire?'自動連射で追撃しよう':touch?'画面を押し続けて追撃しよう':'Zを押し続けて追撃しよう';
       const retry=tip===weaponTips.drillCharge&&this.retry?this.retry+' ':'';
-      return stopped+retry+tip.hint.replace('{charge}',touch?'「Charge Shot」':'Spaceキー')
-        .replace('{burst}',touch?'「Burst」をタップする':'Xキーを押す').replace('{fire}',fire);
+      return stopped+retry+weaponHint(tip,touch,this.autoFire);
     }
     if(this.lesson.id==='bulkhead'){
       if(this.done)return this.lesson.success+' 接触 '+(this.hitsTaken+this.wallContacts)+'回。';
@@ -5757,6 +5783,7 @@ for(const id of ['easy','hard'])records[id]=book.recordsByDifficulty[id]=recordM
 function remember(){try{localStorage.setItem(storeKey,JSON.stringify(book));savedOK=true;}catch{savedOK=false;}}
 let selected=0,lap=1,view=VIEWS.some(x=>x.id===book.view)?book.view:'orbit',arm=ARMS.some(x=>x.id===book.arm)?book.arm:'fan',muted=book.muted===true;
 let f=null,paused=false,tracked=false,last=performance.now(),acc=0,lastPoster=-1,drag=null,hudAfter=0;
+let chargePointer=null;
 let departure=null,lossTime=0,lastShownRadio=null;
 let autoFire=book.autoFire===true,stick=null,gearTap=null,gearPress=null;
 const padFeels=[{name:'精密',radius:1.17},{name:'標準',radius:1},{name:'機敏',radius:.79}];
@@ -6308,6 +6335,10 @@ function startPractice(index,continuing=false){
   paused=false;tracked=false;acc=0;last=performance.now();
   const previousSector=previous?.sector;
   f=new TrainingFlight(index,initialView,continuing?previous:null);f.autoFire=autoFire;activeUI(true);
+  chargePointer=null;
+  $('lessonHintMeasure').replaceChildren(...f.chargeHintSamples(touch()).map(text=>{
+    const line=document.createElement('p');line.textContent=text;return line;
+  }));
   if(previousSector!==f.sector){sound.setPlaying(false);sound.setLevel(f.sector);}
   sound.setView(f.view);sound.setPlaying(true);syncHud();drawFlight();window.scrollTo(0,0);document.activeElement?.blur();
 }
@@ -6425,7 +6456,7 @@ function action(label,callback,primary=false){
 function resetStick(){
   gearTap=null;stick=null;$('movePad').classList.toggle('touching',false);$('stickRing').setAttribute('style','');$('padKnob').setAttribute('style','transform:translate(0,0)');
 }
-function clearInput(){keys.clear();drag=null;gearPress=null;resetStick();if(f){f.fireHeld=false;f.cancelCharge();}}
+function clearInput(){keys.clear();drag=null;gearPress=null;chargePointer=null;resetStick();if(f){f.fireHeld=false;f.cancelCharge();}}
 function pauseGame(){
   if(!f||f.state!=='flying'||paused)return;paused=true;clearInput();saveCheckpoint();sound.setPlaying(false);sound.silenceCue();
   $('resultTag').textContent='PAUSED';$('resultTitle').textContent='一時停止';$('resultInfo').textContent=isPractice()?'練習飛行':SECTORS[f.sector].name+' · '+f.difficulty.name;
@@ -6575,10 +6606,24 @@ function toggleFire(){
 }
 $('autoFire').onclick=toggleFire;
 $('pause').onclick=()=>paused?resume():pauseGame();
-$('chargeBtn').addEventListener('pointerdown',e=>{if(!can('charge'))return;e.preventDefault();e.currentTarget.setPointerCapture(e.pointerId);f.beginCharge();});
-$('chargeBtn').addEventListener('pointerup',()=>{if(live())f.releaseCharge();});
-$('chargeBtn').addEventListener('pointercancel',()=>f?.cancelCharge());
-$('chargeBtn').addEventListener('click',e=>{if(e.detail===0&&can('charge')){if(f.charging)f.releaseCharge();else f.beginCharge();}});
+const chargeButton=$('chargeBtn');
+chargeButton.addEventListener('pointerdown',e=>{
+  if(e.button!==0||chargePointer!==null||!can('charge'))return;
+  e.preventDefault();chargePointer=e.pointerId;chargeButton.setPointerCapture(e.pointerId);f.beginCharge();
+});
+chargeButton.addEventListener('pointerup',e=>{
+  if(e.pointerId!==chargePointer)return;
+  chargePointer=null;if(live())f.releaseCharge();
+});
+function cancelPointerCharge(e){
+  if(e.pointerId!==chargePointer)return;
+  chargePointer=null;f?.cancelCharge();
+}
+chargeButton.addEventListener('pointercancel',cancelPointerCharge);
+chargeButton.addEventListener('lostpointercapture',cancelPointerCharge);
+chargeButton.addEventListener('click',e=>{
+  if(nonPointerClick(e)&&can('charge')){if(f.charging)f.releaseCharge();else f.beginCharge();}
+});
 function dragOrigin(e){
   const {pointerId:id,clientX:px,clientY:py}=e;
   if(f.tide){

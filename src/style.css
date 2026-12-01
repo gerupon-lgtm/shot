@@ -571,6 +571,14 @@ body:not(.flying) .archiveHeading{justify-content:center}
 }
 .training .battlebar :is(#chargeBtn,#burstBtn).lessonPrompt:focus-visible{outline-offset:1px}
 
+/* Share one grid cell so a shorter instruction cannot resize the playfield during a hold. */
+.lessonCopy,#lessonHintMeasure{display:grid;min-width:0}
+.lessonCopy>*,#lessonHintMeasure>p{grid-area:1 / 1;min-width:0}
+#lessonHintMeasure{visibility:hidden;pointer-events:none}
+#lessonHintMeasure:empty{display:none}
+.battlekeys:has(>#swap) :is(#chargeBtn,#burstBtn){inline-size:11rem}
+.battlekeys:has(>#swap) .attackCopy{display:grid;justify-items:center}
+
 .hullMeter{display:grid;gap:3px;width:max-content;margin-top:4px;padding:3px 5px 4px;border:1px solid #50747b;border-radius:4px;background:#0a1722ed;color:#e9f8f5;font-size:12px;line-height:1.15;font-weight:750}
 .hullSegments{display:flex;gap:3px}
 .hullSegments i{width:12px;height:6px;border-radius:1px;background:#83edd7}

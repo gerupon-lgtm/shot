@@ -1,4 +1,4 @@
-import {Flight, UPGRADES, EFFECT_TIME, WALL_SCROLL_SPEED, HULL_MAX} from './flight.js?v=3.12.16';
+import {Flight, UPGRADES, EFFECT_TIME, WALL_SCROLL_SPEED, HULL_MAX} from './flight.js?v=3.12.17';
 
 export const LESSONS=[
   {id:'flight',title:'動いて撃つ',success:'正面の敵に連射が命中しました。自動連射は飛行中にも切り替えられます。'},
@@ -27,6 +27,13 @@ const weaponTips={
   follow:{button:null,label:'通常弾で追撃',hint:'装甲が割れた！　枠に機首を合わせたまま、{fire}。'},
   dodge:{button:null,label:'射線から離れる',hint:'砲撃の帯から離れよう。かわしたら、中央の放熱口に機首を戻そう。'}
 };
+const earlyCharge='まだⅠ。次はⅡまで溜めよう。';
+const bulletContact='弾の中心に触れました。次の弾は少し横へずれて見送ろう。';
+function weaponHint(tip,touch,autoFire){
+  const fire=autoFire?'自動連射で追撃しよう':touch?'画面を押し続けて追撃しよう':'Zを押し続けて追撃しよう';
+  return tip.hint.replace('{charge}',touch?'「Charge Shot」':'Spaceキー')
+    .replace('{burst}',touch?'「Burst」をタップする':'Xキーを押す').replace('{fire}',fire);
+}
 const bulkheadEntrance={gap:-.49,z:.73,width:.64,label:'入口'};
 const bulkheadDivider={x:0,z:.91,halfWidth:.053,halfDepth:.19};
 const bulkheadExit={gap:.49,z:1.46,width:.64,label:'出口'};
@@ -91,7 +98,7 @@ export class TrainingFlight extends Flight{
     if(this.outcome||this.p.inv>0)return;
     super.hurt(amount);this.p.hp=HULL_MAX;
     this.retry=this.lesson.id==='bulkhead'?'隔壁に接触。青緑の誘導灯をたどろう。':
-      this.lesson.id==='counter'?'帯の中で被弾。次は、点線が実線に変わったら帯の外へ。':'弾の中心に触れました。次の弾は少し横へずれて見送ろう。';
+      this.lesson.id==='counter'?'帯の中で被弾。次は、点線が実線に変わったら帯の外へ。':bulletContact;
   }
   updateBattery(e,dt){
     const before=e.mode;
@@ -108,7 +115,7 @@ export class TrainingFlight extends Flight{
     super.hit(e,amount,chain,charged,impactX,group);
   }
   releaseCharge(){
-    if(this.charging&&this.lesson.id==='charge')this.retry=this.charge<.85?'まだⅠ。次はⅡまで溜めよう。':'';
+    if(this.charging&&this.lesson.id==='charge')this.retry=this.charge<.85?earlyCharge:'';
     super.releaseCharge();
   }
   accepts(control){
@@ -225,15 +232,25 @@ export class TrainingFlight extends Flight{
     const aligned=Math.abs(target.x-this.p.x)<.14&&target.z>=this.p.z+.02;
     return aligned?weaponTips.release:weaponTips.aim;
   }
+  chargeHintSamples(touch){
+    if(!this.accepts('charge'))return [];
+    const tips=weaponTips,shared=[tips.hold,tips.aim,tips.release];
+    if(this.lesson.id==='charge'){
+      const drill=weaponHint(tips.drillCharge,touch,false);
+      return [...shared.map(t=>weaponHint(t,touch,false)),earlyCharge+' '+drill,bulletContact+' '+drill];
+    }
+    if(this.lesson.id==='counter')return [...shared,tips.counterCharge].map(t=>weaponHint(t,touch,false));
+    const flagship=[...shared,tips.wait,tips.charge,tips.burst,tips.clear,tips.avoidSalvo,tips.dodge,tips.follow];
+    return flagship.map(t=>weaponHint(t,touch,false)).concat(
+      [...shared,tips.wait,tips.charge,tips.follow,tips.avoidSalvo,tips.dodge].map(t=>'砲撃停止中。'+weaponHint(t,touch,false)));
+  }
   instruction(touch){
     if(this.outcome==='retry')return '旗艦が離脱しました。もう一度、①から弱点を狙おう。';
     const tip=this.weaponTip;
     if(tip){
       const stopped=this.boss&&this.t<this.boss.jammedUntil?'砲撃停止中。':'';
-      const fire=this.autoFire?'自動連射で追撃しよう':touch?'画面を押し続けて追撃しよう':'Zを押し続けて追撃しよう';
       const retry=tip===weaponTips.drillCharge&&this.retry?this.retry+' ':'';
-      return stopped+retry+tip.hint.replace('{charge}',touch?'「Charge Shot」':'Spaceキー')
-        .replace('{burst}',touch?'「Burst」をタップする':'Xキーを押す').replace('{fire}',fire);
+      return stopped+retry+weaponHint(tip,touch,this.autoFire);
     }
     if(this.lesson.id==='bulkhead'){
       if(this.done)return this.lesson.success+' 接触 '+(this.hitsTaken+this.wallContacts)+'回。';

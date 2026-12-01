@@ -1,5 +1,5 @@
-import {Flight,FLAGSHIP_APPROACH} from './flight.js?v=3.12.16';
-import {archiveAnswer,GATE_LANES,CROWN_APPROACH} from './expedition.js?v=3.12.16';
+import {Flight,FLAGSHIP_APPROACH} from './flight.js?v=3.12.17';
+import {archiveAnswer,GATE_LANES,CROWN_APPROACH} from './expedition.js?v=3.12.17';
 const steer=(d,gain)=>Math.max(-1,Math.min(1,d*gain));
 export function makeDemo(sector,view,arm){
   const f=new Flight(sector,view,arm,1,97311,null,'normal');
