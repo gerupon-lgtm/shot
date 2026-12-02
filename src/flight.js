@@ -1,7 +1,7 @@
-import {FLIGHT_EDGE,RELAY_HALF,crossingX} from './gates.js?v=3.12.23';
-import {advanceExpedition,startArchive,CAT_GREETING,moonCatPose,moonCatPaw} from './expedition.js?v=3.12.23';
-import {DECK,newRun,setupOperation,advanceOperation,updateSupport,disruptOperation} from './campaign.js?v=3.12.23';
-export const VERSION = '3.12.23';
+import {FLIGHT_EDGE,RELAY_HALF,crossingX} from './gates.js?v=3.12.24';
+import {advanceExpedition,startArchive,CAT_GREETING,moonCatPose,moonCatPaw} from './expedition.js?v=3.12.24';
+import {DECK,newRun,setupOperation,advanceOperation,updateSupport,disruptOperation} from './campaign.js?v=3.12.24';
+export const VERSION = '3.12.24';
 export const DIFFICULTIES = [
   {id:'easy',name:'Easy',fireRate:1,projectileSpeed:1,lockTime:1,openingTime:1,escapeTime:90,nodeHP:22,plateHP:22,
     fireGain:.50,projectileGain:.24,fanPairsAt:[.46],volleyRest:2.6},

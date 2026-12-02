@@ -1,13 +1,13 @@
-import {archiveGateZ,FLIGHT_EDGE,RELAY_INLET,ARCHIVE_HALF,RETREAT_EDGE} from './gates.js?v=3.12.23';
-import {drawVista, drawHero} from './art.js?v=3.12.23';
-import {ARMS,SECTORS,EFFECT_TIME,ESCORT_TIME,BOMB_LOCK,MINE_BLAST,WALL_HALF_DEPTH,WALL_SCROLL_SPEED} from './flight.js?v=3.12.23';
-import {targetCallout,fieldTag,sweepDisplay,cockpitGlass,cockpitHitFrame,drawCockpitHitFrame} from './avionics.js?v=3.12.23';
-import {archiveScene,moonInscription} from './spectacle.js?v=3.12.23';
-import {landscape} from './landscape.js?v=3.12.23';
-import {AIR,NEAR,World,projectPoint,modelUnit} from './geometry.js?v=3.12.23';
-import {bulkhead,installation,mothership,batteryModel,weakPoint,aircraft,sweptFighter,moonLandmarks,ordnance,ruins,gatePosts,relayModel,railwayCar,deckBattery,operationLandscape,railLandmarks} from './models.js?v=3.12.23';
-import {GATE_LANES} from './expedition.js?v=3.12.23';
-import {drawMoonCat} from './mooncat.js?v=3.12.23';
+import {archiveGateZ,FLIGHT_EDGE,RELAY_INLET,ARCHIVE_HALF,RETREAT_EDGE} from './gates.js?v=3.12.24';
+import {drawVista, drawHero} from './art.js?v=3.12.24';
+import {ARMS,SECTORS,EFFECT_TIME,ESCORT_TIME,BOMB_LOCK,MINE_BLAST,WALL_HALF_DEPTH,WALL_SCROLL_SPEED} from './flight.js?v=3.12.24';
+import {targetCallout,fieldTag,sweepDisplay,cockpitGlass,cockpitHitFrame,drawCockpitHitFrame} from './avionics.js?v=3.12.24';
+import {archiveScene,moonInscription} from './spectacle.js?v=3.12.24';
+import {landscape} from './landscape.js?v=3.12.24';
+import {AIR,NEAR,World,projectPoint,modelUnit} from './geometry.js?v=3.12.24';
+import {bulkhead,installation,mothership,batteryModel,weakPoint,aircraft,sweptFighter,moonLandmarks,ordnance,ruins,gatePosts,relayModel,railwayCar,deckBattery,operationLandscape,railLandmarks} from './models.js?v=3.12.24';
+import {GATE_LANES} from './expedition.js?v=3.12.24';
+import {drawMoonCat} from './mooncat.js?v=3.12.24';
 const TAU=Math.PI*2;
 function path(c,pts,col,stroke){
   c.beginPath();pts.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));c.closePath();
@@ -145,9 +145,23 @@ function surface(c,f,P,unit,world,labels,pilot){
   }
   world.at(sight.x,sight.z,.02,()=>{
     const q=P(sight.x,sight.z,.018),r=Math.max(6,unit*q.s*.79),color=armed?'#ffe098':'#aaceb9bd';
-    c.lineWidth=1.4;c.setLineDash(armed?[]:[3,4]);
-    const corners=[[-1,-1],[1,-1],[1,1],[-1,1]].map(([x,z])=>P(sight.x+x*BOMB_LOCK.x,sight.z+z*BOMB_LOCK.z,.018));
-    path(c,corners.map(p=>[p.x,p.y]),null,color);c.setLineDash([]);
+    const topDown=f.view==='orbit';
+    if(armed||!topDown){
+      const corners=[[-1,-1],[1,-1],[1,1],[-1,1]].map(([x,z])=>P(sight.x+x*BOMB_LOCK.x,sight.z+z*BOMB_LOCK.z,.018));
+      c.lineWidth=1.4;
+      if(topDown){
+        c.strokeStyle=color;c.beginPath();
+        for(const corner of corners){
+          c.moveTo(corner.x+Math.sign(q.x-corner.x)*3,corner.y);
+          c.lineTo(corner.x,corner.y);
+          c.lineTo(corner.x,corner.y+Math.sign(q.y-corner.y)*3);
+        }
+        c.stroke();
+      }else{
+        c.setLineDash(armed?[]:[3,4]);
+        path(c,corners.map(p=>[p.x,p.y]),null,color);c.setLineDash([]);
+      }
+    }
     line(c,{x:q.x-3,y:q.y},{x:q.x+3,y:q.y},color,1.4);
     line(c,{x:q.x,y:q.y-3},{x:q.x,y:q.y+3},color,1.4);
     if(armed){c.textAlign='center';c.font='bold 10px sans-serif';c.fillStyle=color;c.fillText(f.firing?'投弾':'射撃で投弾',q.x,q.y-r-3);}
