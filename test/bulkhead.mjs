@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {Flight,VIEWS,WALL_SCROLL_SPEED} from '../src/flight.js';
 import {AIR,World,projectPoint,dragTarget} from '../src/geometry.js';
+import {routeGuides} from '../src/render.js';
 import {LESSONS,TrainingFlight} from '../src/training.js';
 
 function approach(view,x,z){
@@ -147,5 +148,38 @@ test('seeded forge mazes vary by sortie and every tested loop has room to turn w
     }
     assert.equal(shapes.size,8);
     assert.equal(secondShapes.size,8);
+  }
+});
+
+test('following the displayed Side beacons clears both forge mazes on a phone in either orientation',()=>{
+  for(const [w,h] of [[545,333],[385,595]])for(const lap of [1,2])for(const wallIndex of [0,4]){
+    for(const seed of [293,717973,0xc63d5f1a]){
+      const f=new Flight(1,'flank','fan',lap,seed);
+      f.wallN=wallIndex;f.advanceMission=()=>{};f.autoFire=false;f.p.inv=0;f.addWall();
+      const project=(x,z,y)=>projectPoint('flank',x,z,w,h,f.p,y);
+      const lights=[];
+      // Sample each on-screen section and undo its scroll to reconstruct the painted route.
+      for(let i=1;i<f.bulkheadRoute.length;i++){
+        const [a,b]=f.bulkheadRoute.slice(i-1,i+1);
+        const travel=a[1]-.1,offset=.85*w*travel;
+        routeGuides({view:'flank',face(points){
+          const [left,tip,right]=points.map(([x,y,z])=>project(x,z,y));
+          lights.push({x:offset+(left.x+right.x)*.28+tip.x*.44,y:(left.y+right.y)*.28+tip.y*.44});
+        }},[a,b],travel);
+      }
+      lights.sort((a,b)=>a.x-b.x);
+      let next=0;
+      for(let frame=0;frame<1800&&f.walls.length;frame++){
+        const pilot=project(f.p.x,f.p.z,AIR),scroll=f.t*WALL_SCROLL_SPEED;
+        const at=pilot.x+.85*w*scroll;
+        while(next<lights.length-1&&lights[next].x<at)next++;
+        const a=lights[Math.max(0,next-1)],b=lights[next];
+        const t=b.x===a.x?0:Math.max(0,Math.min(1,(at-a.x)/(b.x-a.x)));
+        const y=a.y+(b.y-a.y)*t;
+        const target=dragTarget('flank',f.p.x,f.p.z,0,(y-pilot.y)/h);
+        f.step(1/60,Math.max(-1,Math.min(1,(target.x-f.p.x)*14)),0);
+      }
+      assert.equal(f.walls.length,0);assert.equal(f.hitsTaken,0);assert.equal(f.wallContacts,0);
+    }
   }
 });

@@ -11,6 +11,10 @@ export const modelUnit=(w,h)=>Math.min(w*.52,h*.69,355);
 export const chaseZoom=z=>Math.max(.38,.56+.50*(1-z));
 const sidePitch=.53,sideLift=Math.sqrt(1-sidePitch**2);
 const topPitch=.94,topLift=Math.sqrt(1-topPitch**2);
+export function sideViewFraction({view,old,blend}){
+  if(!old)return view==='flank'?1:0;
+  return (view==='flank'?blend:0)+(old==='flank'?1-blend:0);
+}
 export function cockpitPoint(x,z,w,h,pilot,y=AIR){
   const focal=focalLength(w,h),d=Math.max(NEAR,z-pilot.z+EYE_OFFSET);
   return {x:w*.5+(x-pilot.x)*focal/d,y:h*SKYLINE+(h*DROP+(AIR-y)*focal)/d,s:.85/d};

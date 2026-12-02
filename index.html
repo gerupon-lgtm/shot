@@ -2,8 +2,8 @@
 <html lang="ja" data-worker="./sw.js">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#090d14">
-<link rel="manifest" href="./manifest.webmanifest?v=3.12.21">
-<link rel="apple-touch-icon" href="./icons/flight-192.png?v=3.12.21">
+<link rel="manifest" href="./manifest.webmanifest?v=3.12.22">
+<link rel="apple-touch-icon" href="./icons/flight-192.png?v=3.12.22">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>弾幕駆動｜SIKUMI LAB</title>
 <meta name="description" content="4つの視点で同じ宙域へ。オリジナル音楽とともに飛ぶアーケードシューティング。">
@@ -611,7 +611,7 @@ body:not(.flying) .archiveHeading{justify-content:center}
 </head>
 <body>
 <header class="top"><div class="top-in">
-  <a class="brand" href="#deck" aria-label="弾幕駆動 フライトデッキ"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span><b>弾幕駆動</b><small class="buildTag">v3.12.21</small></a>
+  <a class="brand" href="#deck" aria-label="弾幕駆動 フライトデッキ"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span><b>弾幕駆動</b><small class="buildTag">v3.12.22</small></a>
   <nav aria-label="メインメニュー">
     <button class="nav on" data-open="deck"><span class="ico" data-icon="deck"></span>フライトデッキ</button>
     <button class="nav" data-open="hangar"><span class="ico" data-icon="gear"></span>格納庫</button>
@@ -681,7 +681,7 @@ body:not(.flying) .archiveHeading{justify-content:center}
       <button id="activate" class="controlFace equipTrigger" type="button" hidden><span class="attackFrame" aria-hidden="true"></span><span id="equipIcon" class="attackIcon" aria-hidden="true"></span><span id="equipFace" class="attackCopy">装備</span></button>
     </div>
   </section>
-  <footer><span><i class="foot-dot"></i>SIKUMI LAB <b>v3.12.21</b></span><button id="installGame" class="foothelp">ホーム画面に追加</button><button class="foothelp" data-open="guide"><span class="ico" data-icon="keyboard"></span>操作ガイド</button></footer>
+  <footer><span><i class="foot-dot"></i>SIKUMI LAB <b>v3.12.22</b></span><button id="installGame" class="foothelp">ホーム画面に追加</button><button class="foothelp" data-open="guide"><span class="ico" data-icon="keyboard"></span>操作ガイド</button></footer>
 </main>
 <dialog id="dialog"><div class="dialogtop"><div><span class="tag" id="modalTag"></span><h2 id="modalTitle"></h2></div><button id="close" class="close" aria-label="閉じる">×</button></div><div id="modalBody"></div>
 <section id="audioControls" hidden>
@@ -1064,6 +1064,10 @@ const modelUnit=(w,h)=>Math.min(w*.52,h*.69,355);
 const chaseZoom=z=>Math.max(.38,.56+.50*(1-z));
 const sidePitch=.53,sideLift=Math.sqrt(1-sidePitch**2);
 const topPitch=.94,topLift=Math.sqrt(1-topPitch**2);
+function sideViewFraction({view,old,blend}){
+  if(!old)return view==='flank'?1:0;
+  return (view==='flank'?blend:0)+(old==='flank'?1-blend:0);
+}
 function cockpitPoint(x,z,w,h,pilot,y=AIR){
   const focal=focalLength(w,h),d=Math.max(NEAR,z-pilot.z+EYE_OFFSET);
   return {x:w*.5+(x-pilot.x)*focal/d,y:h*SKYLINE+(h*DROP+(AIR-y)*focal)/d,s:.85/d};
@@ -1319,7 +1323,7 @@ function drum(g,x,z,radius,low,high,coat,roof=coat,sides=12,topRadius=radius,fin
   loft(g,ring(radius,low),ring(topRadius,high),coat,roof,finish);
 }
 
-return {AIR,EYE_OFFSET,NEAR,SKYLINE,DROP,focalLength,modelUnit,chaseZoom,cockpitPoint,projectPoint,equipmentButtonPosition,dragTarget,World,loft,box,drum};
+return {AIR,EYE_OFFSET,NEAR,SKYLINE,DROP,focalLength,modelUnit,chaseZoom,sideViewFraction,cockpitPoint,projectPoint,equipmentButtonPosition,dragTarget,World,loft,box,drum};
 })();
 const landscapeModule=(()=>{
 const {drawVista}=artModule;
@@ -3078,7 +3082,7 @@ return {SIGILS,GATE_LANES,CROWN_APPROACH,MOON_GIFTS,moonGiftName,CAT_GREETING,mo
 const flightModule=(()=>{
 const {advanceExpedition,startArchive,CAT_GREETING,moonCatPose,moonCatPaw}=expeditionModule;
 const {DECK,newRun,setupOperation,advanceOperation,updateSupport,disruptOperation}=campaignModule;
-const VERSION = '3.12.21';
+const VERSION = '3.12.22';
 const DIFFICULTIES = [
   {id:'easy',name:'Easy',fireRate:1,projectileSpeed:1,lockTime:1,openingTime:1,escapeTime:90,nodeHP:22,plateHP:22,
     fireGain:.50,projectileGain:.24,fanPairsAt:[.46],volleyRest:2.6},
@@ -4658,7 +4662,7 @@ function drawMoonCat(world,f){
 return {drawMoonCat};
 })();
 const modelsModule=(()=>{
-const {AIR,box,drum,loft}=geometryModule;
+const {AIR,box,drum,loft,sideViewFraction}=geometryModule;
 const {WALL_HALF_DEPTH,EFFECT_TIME}=flightModule;
 const {railGroundDistance}=landscapeModule;
 const {sigil}=spectacleModule;
@@ -4678,12 +4682,25 @@ function capPlate(g,x,z,sx,sz,y,ink){
   g.face([[x-sx+tip,y,z-sz],[x-sx,y,z-sz+tip],[x-sx,y,z+sz-tip],[x-sx+tip,y,z+sz],
     [x+sx-tip,y,z+sz],[x+sx,y,z+sz-tip],[x+sx,y,z-sz+tip],[x+sx-tip,y,z-sz]],ink,false,-.002);
 }
-function bulkhead(g,b){
+const WALL_SECTION_TOP=.39;
+function bulkhead(world,b){
+  // Side looks across the room. Show a shallow slice ending at the actual flight plane.
+  // Keeping the floor-to-roof height here would hide part of the opening behind its near panel.
+  const slice=sideViewFraction(world);
+  const g=slice?{
+    view:world.view,
+    face(points,...surface){
+      world.face(points.map(([x,y,z])=>{
+        const cut=AIR+(Math.min(y,WALL_SECTION_TOP+.04)-WALL_SECTION_TOP)*.16;
+        return [x,y+(cut-y)*slice,z];
+      }),...surface);
+    }
+  }:world;
   if(b.halfWidth!==undefined){
     // Short faces preserve the drawing order as the cockpit moves alongside the wall.
     const count=Math.ceil(b.halfDepth*2/.085);
     const length=b.halfDepth*2/count;
-    const top=g.view==='cockpit'?1.12:.39;
+    const top=g.view==='cockpit'?1.12:WALL_SECTION_TOP;
     for(let i=0;i<count;i++){
       const z=b.z-b.halfDepth+(i+.5)*length;
       box(g,b.x,z,b.halfWidth,length/2,0,top,'#586571','#a97e66','hull');
@@ -4698,7 +4715,7 @@ function bulkhead(g,b){
   }
   const half=b.width/2,left=b.gap-half,right=b.gap+half;
   const z=b.z,d=WALL_HALF_DEPTH,near=z-d,far=z+d;
-  const inside=g.view==='cockpit',top=inside?3.7:.39,end=inside?9:1.13;
+  const inside=g.view==='cockpit',top=inside?3.7:WALL_SECTION_TOP,end=inside?9:1.13;
   for(const side of [-1,1]){
     const edge=side<0?left:right;
     // The long outer panels close the entire foundry. The overhead views section the upper decks.
@@ -5248,7 +5265,7 @@ const {ARMS,SECTORS,EFFECT_TIME,ESCORT_TIME,WALL_HALF_DEPTH,WALL_SCROLL_SPEED}=f
 const {targetCallout,fieldTag,sweepDisplay,cockpitGlass,cockpitHitFrame,drawCockpitHitFrame}=avionicsModule;
 const {archiveScene,moonInscription}=spectacleModule;
 const {landscape}=landscapeModule;
-const {AIR,NEAR,World,projectPoint,modelUnit}=geometryModule;
+const {AIR,NEAR,World,projectPoint,modelUnit,sideViewFraction}=geometryModule;
 const {bulkhead,installation,mothership,batteryModel,weakPoint,aircraft,sweptFighter,moonLandmarks,ordnance,ruins,gatePosts,relayModel,railwayCar,deckBattery,operationLandscape,railLandmarks}=modelsModule;
 const {drawMoonCat}=mooncatModule;
 const TAU=Math.PI*2;
@@ -5257,7 +5274,8 @@ function path(c,pts,col,stroke){
   if(col){c.fillStyle=col;c.fill();}if(stroke){c.strokeStyle=stroke;c.stroke();}
 }
 function line(c,a,b,color,width=1){c.lineWidth=width;c.strokeStyle=color;c.beginPath();c.moveTo(a.x,a.y);c.lineTo(b.x,b.y);c.stroke();}
-function floorGuides(world,route,travel){
+function routeGuides(world,route,travel){
+  const floor=.012,y=floor+(AIR-floor)*sideViewFraction(world);
   for(let i=1;i<route.length;i++){
     const [x0,z0]=route[i-1],[x1,z1]=route[i];
     const dx=x1-x0,dz=z1-z0,distance=Math.hypot(dx,dz);
@@ -5266,7 +5284,7 @@ function floorGuides(world,route,travel){
     for(let j=0;j<steps;j++){
       const t=(j+.5)/steps,x=x0+dx*t,z=z0+dz*t-travel;
       if(z<-.1||z>1.6)continue;
-      const point=(along,across)=>[x+ux*along+uz*across,.012,z+uz*along-ux*across];
+      const point=(along,across)=>[x+ux*along+uz*across,y,z+uz*along-ux*across];
       world.face([point(-.022,-.036),point(.028,0),point(-.022,.036),point(-.01,0)],'#82f6cc',false);
     }
   }
@@ -5536,7 +5554,7 @@ function scene(canvas,f,departure=0){
       for(const dx of [-1,1])for(const dy of [-1,1]){const p={x:q.x+dx*r,y:q.y+dy*r};
         line(c,p,{x:p.x-dx*r*.41,y:p.y},'#a2ffcb');line(c,p,{x:p.x,y:p.y-dy*r*.41},'#a2ffcb');}}
   }
-  if(f.bulkheadRoute)floorGuides(world,f.bulkheadRoute,(t-(f.bulkheadRouteAt??0))*WALL_SCROLL_SPEED);
+  if(f.bulkheadRoute)routeGuides(world,f.bulkheadRoute,(t-(f.bulkheadRouteAt??0))*WALL_SCROLL_SPEED);
   for(const wall of f.walls){
     bulkhead(world,wall);
     if(wall.halfWidth!==undefined)continue;
@@ -5769,7 +5787,7 @@ function extraction(canvas,f,elapsed){
   drawHero(c,0,0,Math.min(w/465,h/220)*(1.1-.5*u),elapsed);c.restore();
 }
 
-return {fit,poster,thumbnail,project,scene,failureScene,extraction};
+return {routeGuides,fit,poster,thumbnail,project,scene,failureScene,extraction};
 })();
 const attractModule=(()=>{
 const {Flight,FLAGSHIP_APPROACH}=flightModule;

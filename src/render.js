@@ -1,18 +1,19 @@
-import {drawVista, drawHero} from './art.js?v=3.12.21';
-import {ARMS,SECTORS,EFFECT_TIME,ESCORT_TIME,WALL_HALF_DEPTH,WALL_SCROLL_SPEED} from './flight.js?v=3.12.21';
-import {targetCallout,fieldTag,sweepDisplay,cockpitGlass,cockpitHitFrame,drawCockpitHitFrame} from './avionics.js?v=3.12.21';
-import {archiveScene,moonInscription} from './spectacle.js?v=3.12.21';
-import {landscape} from './landscape.js?v=3.12.21';
-import {AIR,NEAR,World,projectPoint,modelUnit} from './geometry.js?v=3.12.21';
-import {bulkhead,installation,mothership,batteryModel,weakPoint,aircraft,sweptFighter,moonLandmarks,ordnance,ruins,gatePosts,relayModel,railwayCar,deckBattery,operationLandscape,railLandmarks} from './models.js?v=3.12.21';
-import {drawMoonCat} from './mooncat.js?v=3.12.21';
+import {drawVista, drawHero} from './art.js?v=3.12.22';
+import {ARMS,SECTORS,EFFECT_TIME,ESCORT_TIME,WALL_HALF_DEPTH,WALL_SCROLL_SPEED} from './flight.js?v=3.12.22';
+import {targetCallout,fieldTag,sweepDisplay,cockpitGlass,cockpitHitFrame,drawCockpitHitFrame} from './avionics.js?v=3.12.22';
+import {archiveScene,moonInscription} from './spectacle.js?v=3.12.22';
+import {landscape} from './landscape.js?v=3.12.22';
+import {AIR,NEAR,World,projectPoint,modelUnit,sideViewFraction} from './geometry.js?v=3.12.22';
+import {bulkhead,installation,mothership,batteryModel,weakPoint,aircraft,sweptFighter,moonLandmarks,ordnance,ruins,gatePosts,relayModel,railwayCar,deckBattery,operationLandscape,railLandmarks} from './models.js?v=3.12.22';
+import {drawMoonCat} from './mooncat.js?v=3.12.22';
 const TAU=Math.PI*2;
 function path(c,pts,col,stroke){
   c.beginPath();pts.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));c.closePath();
   if(col){c.fillStyle=col;c.fill();}if(stroke){c.strokeStyle=stroke;c.stroke();}
 }
 function line(c,a,b,color,width=1){c.lineWidth=width;c.strokeStyle=color;c.beginPath();c.moveTo(a.x,a.y);c.lineTo(b.x,b.y);c.stroke();}
-function floorGuides(world,route,travel){
+export function routeGuides(world,route,travel){
+  const floor=.012,y=floor+(AIR-floor)*sideViewFraction(world);
   for(let i=1;i<route.length;i++){
     const [x0,z0]=route[i-1],[x1,z1]=route[i];
     const dx=x1-x0,dz=z1-z0,distance=Math.hypot(dx,dz);
@@ -21,7 +22,7 @@ function floorGuides(world,route,travel){
     for(let j=0;j<steps;j++){
       const t=(j+.5)/steps,x=x0+dx*t,z=z0+dz*t-travel;
       if(z<-.1||z>1.6)continue;
-      const point=(along,across)=>[x+ux*along+uz*across,.012,z+uz*along-ux*across];
+      const point=(along,across)=>[x+ux*along+uz*across,y,z+uz*along-ux*across];
       world.face([point(-.022,-.036),point(.028,0),point(-.022,.036),point(-.01,0)],'#82f6cc',false);
     }
   }
@@ -291,7 +292,7 @@ export function scene(canvas,f,departure=0){
       for(const dx of [-1,1])for(const dy of [-1,1]){const p={x:q.x+dx*r,y:q.y+dy*r};
         line(c,p,{x:p.x-dx*r*.41,y:p.y},'#a2ffcb');line(c,p,{x:p.x,y:p.y-dy*r*.41},'#a2ffcb');}}
   }
-  if(f.bulkheadRoute)floorGuides(world,f.bulkheadRoute,(t-(f.bulkheadRouteAt??0))*WALL_SCROLL_SPEED);
+  if(f.bulkheadRoute)routeGuides(world,f.bulkheadRoute,(t-(f.bulkheadRouteAt??0))*WALL_SCROLL_SPEED);
   for(const wall of f.walls){
     bulkhead(world,wall);
     if(wall.halfWidth!==undefined)continue;

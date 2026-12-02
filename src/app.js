@@ -1,15 +1,15 @@
-import {Flight, VERSION, SECTORS, ARMS, VIEWS, UPGRADES, FLAGSHIP_APPROACH, ESCORT_TIME, EFFECT_TIME, DIFFICULTIES, HULL_MAX, BURST_MAX, difficultyFor} from './flight.js?v=3.12.21';
-import {scene,extraction,failureScene,project} from './render.js?v=3.12.21';
-import {dragTarget,equipmentButtonPosition} from './geometry.js?v=3.12.21';
-import {SoundEngine} from './audio.js?v=3.12.21';
-import {TrainingFlight,LESSONS} from './training.js?v=3.12.21';
-import {makeDemo,flyDemo} from './attract.js?v=3.12.21';
-import {drawArchiveRibbon} from './spectacle.js?v=3.12.21';
-import {SIGILS, ARCHIVE_ROOMS, CROWN_APPROACH, MOON_GIFTS, moonGiftName, archiveStoneIndex} from './expedition.js?v=3.12.21';
-import {OPERATIONS,TIDE_LENGTH,AID_SECONDS,DECK,TIDE,nextLeg,phaseOf,operationOf,operationBurstWindow} from './campaign.js?v=3.12.21';
-import {flightSnapshot,restoreFlight,putEntry} from './logbook.js?v=3.12.21';
-import {MUSIC} from './music.js?v=3.12.21';
-import {connectPwa} from './pwa.js?v=3.12.21';
+import {Flight, VERSION, SECTORS, ARMS, VIEWS, UPGRADES, FLAGSHIP_APPROACH, ESCORT_TIME, EFFECT_TIME, DIFFICULTIES, HULL_MAX, BURST_MAX, difficultyFor} from './flight.js?v=3.12.22';
+import {scene,extraction,failureScene,project} from './render.js?v=3.12.22';
+import {dragTarget,equipmentButtonPosition} from './geometry.js?v=3.12.22';
+import {SoundEngine} from './audio.js?v=3.12.22';
+import {TrainingFlight,LESSONS} from './training.js?v=3.12.22';
+import {makeDemo,flyDemo} from './attract.js?v=3.12.22';
+import {drawArchiveRibbon} from './spectacle.js?v=3.12.22';
+import {SIGILS, ARCHIVE_ROOMS, CROWN_APPROACH, MOON_GIFTS, moonGiftName, archiveStoneIndex} from './expedition.js?v=3.12.22';
+import {OPERATIONS,TIDE_LENGTH,AID_SECONDS,DECK,TIDE,nextLeg,phaseOf,operationOf,operationBurstWindow} from './campaign.js?v=3.12.22';
+import {flightSnapshot,restoreFlight,putEntry} from './logbook.js?v=3.12.22';
+import {MUSIC} from './music.js?v=3.12.22';
+import {connectPwa} from './pwa.js?v=3.12.22';
 const $=q=>document.getElementById(q);
 const RADIO_REVEAL_DELAY=.24;
 function setText(id,value){const el=$(id);if(el.textContent!==value)el.textContent=value;}

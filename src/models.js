@@ -1,7 +1,7 @@
-import {AIR,box,drum,loft} from './geometry.js?v=3.12.21';
-import {WALL_HALF_DEPTH,EFFECT_TIME} from './flight.js?v=3.12.21';
-import {railGroundDistance} from './landscape.js?v=3.12.21';
-import {sigil} from './spectacle.js?v=3.12.21';
+import {AIR,box,drum,loft,sideViewFraction} from './geometry.js?v=3.12.22';
+import {WALL_HALF_DEPTH,EFFECT_TIME} from './flight.js?v=3.12.22';
+import {railGroundDistance} from './landscape.js?v=3.12.22';
+import {sigil} from './spectacle.js?v=3.12.22';
 
 const turn=2*Math.PI;
 function front(g,x0,x1,lo,hi,z,ink,bias=-.0002){
@@ -18,12 +18,25 @@ function capPlate(g,x,z,sx,sz,y,ink){
   g.face([[x-sx+tip,y,z-sz],[x-sx,y,z-sz+tip],[x-sx,y,z+sz-tip],[x-sx+tip,y,z+sz],
     [x+sx-tip,y,z+sz],[x+sx,y,z+sz-tip],[x+sx,y,z-sz+tip],[x+sx-tip,y,z-sz]],ink,false,-.002);
 }
-export function bulkhead(g,b){
+const WALL_SECTION_TOP=.39;
+export function bulkhead(world,b){
+  // Side looks across the room. Show a shallow slice ending at the actual flight plane.
+  // Keeping the floor-to-roof height here would hide part of the opening behind its near panel.
+  const slice=sideViewFraction(world);
+  const g=slice?{
+    view:world.view,
+    face(points,...surface){
+      world.face(points.map(([x,y,z])=>{
+        const cut=AIR+(Math.min(y,WALL_SECTION_TOP+.04)-WALL_SECTION_TOP)*.16;
+        return [x,y+(cut-y)*slice,z];
+      }),...surface);
+    }
+  }:world;
   if(b.halfWidth!==undefined){
     // Short faces preserve the drawing order as the cockpit moves alongside the wall.
     const count=Math.ceil(b.halfDepth*2/.085);
     const length=b.halfDepth*2/count;
-    const top=g.view==='cockpit'?1.12:.39;
+    const top=g.view==='cockpit'?1.12:WALL_SECTION_TOP;
     for(let i=0;i<count;i++){
       const z=b.z-b.halfDepth+(i+.5)*length;
       box(g,b.x,z,b.halfWidth,length/2,0,top,'#586571','#a97e66','hull');
@@ -38,7 +51,7 @@ export function bulkhead(g,b){
   }
   const half=b.width/2,left=b.gap-half,right=b.gap+half;
   const z=b.z,d=WALL_HALF_DEPTH,near=z-d,far=z+d;
-  const inside=g.view==='cockpit',top=inside?3.7:.39,end=inside?9:1.13;
+  const inside=g.view==='cockpit',top=inside?3.7:WALL_SECTION_TOP,end=inside?9:1.13;
   for(const side of [-1,1]){
     const edge=side<0?left:right;
     // The long outer panels close the entire foundry. The overhead views section the upper decks.
