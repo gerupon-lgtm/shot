@@ -87,11 +87,17 @@ function archiveReinforcement(f,a){
   }
   a.reinforcementAt=null;
 }
+const MOON_RESERVES_AT=[2.4,4.9];
 function passageWave(f){
-  const a=f.archive,side=a.room===0?-1:1;
-  const leader=f.spawn('wing',side*.42,.91,{leader:true,hp:3,pattern:'cross'});
-  for(const dx of [-.22,.22])f.spawn('scout',leader.x+dx,1.01,{command:leader,pattern:'cross'});
+  const a=f.archive,towerGuard=Boolean(a.moonTrail),side=towerGuard?a.moonTrail.side:1;
+  const leader=f.spawn('wing',side*.42,.91,{leader:true,hp:3,pattern:'cross',towerGuard});
+  for(const dx of [-.22,.22])f.spawn('scout',leader.x+dx,1.01,{command:leader,pattern:'cross',towerGuard});
   a.passageLeader=leader;a.passageAt=f.t;
+}
+function moonReserve(f,index){
+  const side=f.archive.moonTrail.side*(index%2?-1:1),level=f.difficulty.id;
+  f.spawn('gun',side*.55,1.0,{pattern:'cross',speed:.155,shot:.63,towerGuard:true});
+  if(level==='hard'||(level==='normal'&&index===0))f.spawn('hunter',-side*.27,1.07,{pattern:'cross',speed:.17,shot:1.34,towerGuard:true});
 }
 function passage(f){
   const a=f.archive;
@@ -127,6 +133,10 @@ function moonPass(f,dt){
     signal(f,'月の塔を解読！　'+moonGiftName(f.moonGift)+(gift.seconds?' '+gift.seconds+'秒':''),4);
   }else signal(f,'月の塔を通過　次の書庫へ',2.4);
   passageWave(f);
+  // Both routes meet the same patrol. Start its clock when the pilot actually crosses.
+  trail.reservesSent=0;
+  f.archive.until=f.t+8;
+  f.spawn('gun',-trail.side*.55,.91,{pattern:'cross',speed:.13,shot:.60,towerGuard:true});
 }
 function archiveRun(f,dt){
   const a=f.archive;
@@ -140,7 +150,13 @@ function archiveRun(f,dt){
   }
   if(a.phase==='passage'){
     if(a.moonTrail)moonPass(f,dt);
-    if(f.t>=a.until||(a.passageLeader?.dead&&f.t>=a.passageAt+(a.moonTrail?3.2:1.6))){
+    const trail=a.moonTrail,patrol=trail?.reservesSent!=null;
+    if(patrol&&trail.reservesSent<MOON_RESERVES_AT.length&&f.t<a.until
+      &&f.t-a.passageAt>=MOON_RESERVES_AT[trail.reservesSent]){
+      moonReserve(f,trail.reservesSent++);
+    }
+    if(f.t>=a.until||(!patrol&&a.passageLeader?.dead&&f.t>=a.passageAt+(trail?3.2:1.6))){
+      if(patrol)f.hostile=f.hostile.filter(shot=>!shot.towerGuard);
       a.moonTrail=null;
       enterRoom(f,a.room+1);if(a.room===2){f.finalBeat=true;f.event('phaseAlert');}
     }

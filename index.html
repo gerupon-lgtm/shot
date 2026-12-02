@@ -2,8 +2,8 @@
 <html lang="ja" data-worker="./sw.js">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#090d14">
-<link rel="manifest" href="./manifest.webmanifest?v=3.12.20">
-<link rel="apple-touch-icon" href="./icons/flight-192.png?v=3.12.20">
+<link rel="manifest" href="./manifest.webmanifest?v=3.12.21">
+<link rel="apple-touch-icon" href="./icons/flight-192.png?v=3.12.21">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>弾幕駆動｜SIKUMI LAB</title>
 <meta name="description" content="4つの視点で同じ宙域へ。オリジナル音楽とともに飛ぶアーケードシューティング。">
@@ -611,7 +611,7 @@ body:not(.flying) .archiveHeading{justify-content:center}
 </head>
 <body>
 <header class="top"><div class="top-in">
-  <a class="brand" href="#deck" aria-label="弾幕駆動 フライトデッキ"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span><b>弾幕駆動</b><small class="buildTag">v3.12.20</small></a>
+  <a class="brand" href="#deck" aria-label="弾幕駆動 フライトデッキ"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span><b>弾幕駆動</b><small class="buildTag">v3.12.21</small></a>
   <nav aria-label="メインメニュー">
     <button class="nav on" data-open="deck"><span class="ico" data-icon="deck"></span>フライトデッキ</button>
     <button class="nav" data-open="hangar"><span class="ico" data-icon="gear"></span>格納庫</button>
@@ -681,7 +681,7 @@ body:not(.flying) .archiveHeading{justify-content:center}
       <button id="activate" class="controlFace equipTrigger" type="button" hidden><span class="attackFrame" aria-hidden="true"></span><span id="equipIcon" class="attackIcon" aria-hidden="true"></span><span id="equipFace" class="attackCopy">装備</span></button>
     </div>
   </section>
-  <footer><span><i class="foot-dot"></i>SIKUMI LAB <b>v3.12.20</b></span><button id="installGame" class="foothelp">ホーム画面に追加</button><button class="foothelp" data-open="guide"><span class="ico" data-icon="keyboard"></span>操作ガイド</button></footer>
+  <footer><span><i class="foot-dot"></i>SIKUMI LAB <b>v3.12.21</b></span><button id="installGame" class="foothelp">ホーム画面に追加</button><button class="foothelp" data-open="guide"><span class="ico" data-icon="keyboard"></span>操作ガイド</button></footer>
 </main>
 <dialog id="dialog"><div class="dialogtop"><div><span class="tag" id="modalTag"></span><h2 id="modalTitle"></h2></div><button id="close" class="close" aria-label="閉じる">×</button></div><div id="modalBody"></div>
 <section id="audioControls" hidden>
@@ -2928,11 +2928,17 @@ function archiveReinforcement(f,a){
   }
   a.reinforcementAt=null;
 }
+const MOON_RESERVES_AT=[2.4,4.9];
 function passageWave(f){
-  const a=f.archive,side=a.room===0?-1:1;
-  const leader=f.spawn('wing',side*.42,.91,{leader:true,hp:3,pattern:'cross'});
-  for(const dx of [-.22,.22])f.spawn('scout',leader.x+dx,1.01,{command:leader,pattern:'cross'});
+  const a=f.archive,towerGuard=Boolean(a.moonTrail),side=towerGuard?a.moonTrail.side:1;
+  const leader=f.spawn('wing',side*.42,.91,{leader:true,hp:3,pattern:'cross',towerGuard});
+  for(const dx of [-.22,.22])f.spawn('scout',leader.x+dx,1.01,{command:leader,pattern:'cross',towerGuard});
   a.passageLeader=leader;a.passageAt=f.t;
+}
+function moonReserve(f,index){
+  const side=f.archive.moonTrail.side*(index%2?-1:1),level=f.difficulty.id;
+  f.spawn('gun',side*.55,1.0,{pattern:'cross',speed:.155,shot:.63,towerGuard:true});
+  if(level==='hard'||(level==='normal'&&index===0))f.spawn('hunter',-side*.27,1.07,{pattern:'cross',speed:.17,shot:1.34,towerGuard:true});
 }
 function passage(f){
   const a=f.archive;
@@ -2968,6 +2974,10 @@ function moonPass(f,dt){
     signal(f,'月の塔を解読！　'+moonGiftName(f.moonGift)+(gift.seconds?' '+gift.seconds+'秒':''),4);
   }else signal(f,'月の塔を通過　次の書庫へ',2.4);
   passageWave(f);
+  // Both routes meet the same patrol. Start its clock when the pilot actually crosses.
+  trail.reservesSent=0;
+  f.archive.until=f.t+8;
+  f.spawn('gun',-trail.side*.55,.91,{pattern:'cross',speed:.13,shot:.60,towerGuard:true});
 }
 function archiveRun(f,dt){
   const a=f.archive;
@@ -2981,7 +2991,13 @@ function archiveRun(f,dt){
   }
   if(a.phase==='passage'){
     if(a.moonTrail)moonPass(f,dt);
-    if(f.t>=a.until||(a.passageLeader?.dead&&f.t>=a.passageAt+(a.moonTrail?3.2:1.6))){
+    const trail=a.moonTrail,patrol=trail?.reservesSent!=null;
+    if(patrol&&trail.reservesSent<MOON_RESERVES_AT.length&&f.t<a.until
+      &&f.t-a.passageAt>=MOON_RESERVES_AT[trail.reservesSent]){
+      moonReserve(f,trail.reservesSent++);
+    }
+    if(f.t>=a.until||(!patrol&&a.passageLeader?.dead&&f.t>=a.passageAt+(trail?3.2:1.6))){
+      if(patrol)f.hostile=f.hostile.filter(shot=>!shot.towerGuard);
       a.moonTrail=null;
       enterRoom(f,a.room+1);if(a.room===2){f.finalBeat=true;f.event('phaseAlert');}
     }
@@ -3062,7 +3078,7 @@ return {SIGILS,GATE_LANES,CROWN_APPROACH,MOON_GIFTS,moonGiftName,CAT_GREETING,mo
 const flightModule=(()=>{
 const {advanceExpedition,startArchive,CAT_GREETING,moonCatPose,moonCatPaw}=expeditionModule;
 const {DECK,newRun,setupOperation,advanceOperation,updateSupport,disruptOperation}=campaignModule;
-const VERSION = '3.12.20';
+const VERSION = '3.12.21';
 const DIFFICULTIES = [
   {id:'easy',name:'Easy',fireRate:1,projectileSpeed:1,lockTime:1,openingTime:1,escapeTime:90,nodeHP:22,plateHP:22,
     fireGain:.50,projectileGain:.24,fanPairsAt:[.46],volleyRest:2.6},
@@ -3581,7 +3597,9 @@ class Flight {
   }
   hostileShot(e,target,spread=0){
     const dx=target.x-e.x,dz=target.z-e.z,mag=Math.hypot(dx*.58,dz)||1,rate=.295+.018*Math.min(6,this.lap-1),speed=this.enemyProjectileSpeed;
-    this.hostile.push({x:e.x,z:e.z-.02,vx:(dx/mag*rate+spread)*speed,vz:dz/mag*rate*speed,life:7});
+    const shot={x:e.x,z:e.z-.02,vx:(dx/mag*rate+spread)*speed,vz:dz/mag*rate*speed,life:7};
+    if(e.towerGuard)shot.towerGuard=true;
+    this.hostile.push(shot);
   }
   get extraFanShots(){
     const [first,second=Infinity]=this.difficulty.fanPairsAt,pressure=this.combatPressure;
@@ -3812,6 +3830,11 @@ class Flight {
     this.updateGround(dt);
     for(const e of this.enemies){
       if(e.dead)continue;e.age+=dt;e.flash=Math.max(0,e.flash-dt);
+      if(e.towerGuard&&!this.archive?.moonTrail){
+        e.z+=dt*.85;
+        if(e.z>1.18)e.dead=true;
+        continue;
+      }
       if(e.kind==='bossNode'){
         e.x=e.parent.x+e.dx;e.z=e.parent.z+e.dz;
         if(e.parent.mode==='arrive'||this.t<e.parent.jammedUntil)continue;
@@ -6315,7 +6338,8 @@ function syncHud(){
   let archiveHint='';
   if(a){
     if(f.t<a.feedbackUntil)archiveHint=a.feedback;
-    else if(a.moonTrail)archiveHint=a.moonTrail.passed?'金色の隊長機を狙え':'月の塔のわきを通過';
+    else if(a.moonTrail)archiveHint=!a.moonTrail.passed?'月の塔のわきを通過':
+      a.passageLeader?.dead&&a.moonTrail.reservesSent!=null?'左右から守備隊が接近':'金色の隊長機を狙え';
     else if(a.room===2&&a.step===2&&!a.misses)archiveHint='隠し碑文「溜めた光を最後の門へ」';
     else archiveHint=ARCHIVE_ROOMS[a.room].hint;
   }

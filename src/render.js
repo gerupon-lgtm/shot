@@ -1,11 +1,11 @@
-import {drawVista, drawHero} from './art.js?v=3.12.20';
-import {ARMS,SECTORS,EFFECT_TIME,ESCORT_TIME,WALL_HALF_DEPTH,WALL_SCROLL_SPEED} from './flight.js?v=3.12.20';
-import {targetCallout,fieldTag,sweepDisplay,cockpitGlass,cockpitHitFrame,drawCockpitHitFrame} from './avionics.js?v=3.12.20';
-import {archiveScene,moonInscription} from './spectacle.js?v=3.12.20';
-import {landscape} from './landscape.js?v=3.12.20';
-import {AIR,NEAR,World,projectPoint,modelUnit} from './geometry.js?v=3.12.20';
-import {bulkhead,installation,mothership,batteryModel,weakPoint,aircraft,sweptFighter,moonLandmarks,ordnance,ruins,gatePosts,relayModel,railwayCar,deckBattery,operationLandscape,railLandmarks} from './models.js?v=3.12.20';
-import {drawMoonCat} from './mooncat.js?v=3.12.20';
+import {drawVista, drawHero} from './art.js?v=3.12.21';
+import {ARMS,SECTORS,EFFECT_TIME,ESCORT_TIME,WALL_HALF_DEPTH,WALL_SCROLL_SPEED} from './flight.js?v=3.12.21';
+import {targetCallout,fieldTag,sweepDisplay,cockpitGlass,cockpitHitFrame,drawCockpitHitFrame} from './avionics.js?v=3.12.21';
+import {archiveScene,moonInscription} from './spectacle.js?v=3.12.21';
+import {landscape} from './landscape.js?v=3.12.21';
+import {AIR,NEAR,World,projectPoint,modelUnit} from './geometry.js?v=3.12.21';
+import {bulkhead,installation,mothership,batteryModel,weakPoint,aircraft,sweptFighter,moonLandmarks,ordnance,ruins,gatePosts,relayModel,railwayCar,deckBattery,operationLandscape,railLandmarks} from './models.js?v=3.12.21';
+import {drawMoonCat} from './mooncat.js?v=3.12.21';
 const TAU=Math.PI*2;
 function path(c,pts,col,stroke){
   c.beginPath();pts.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));c.closePath();

@@ -48,6 +48,61 @@ test('the optional moon route pays exactly once, resumes the same draw, and skip
   }
   assert.equal(sides.size,2);assert.deepEqual([...kinds].sort(),['cat','guard','power','repair']);
 });
+test('the moon patrol covers the gift on both routes, even after a Burst, then leaves the next inscription clear',()=>{
+  for(const route of [-1,1]){
+    const f=reachMoonTower(49,HULL_MAX);
+    f.enemies=[];passTower(f,f.archive.moonTrail.side*route);
+    const start=f.t,until=f.archive.until;
+    assert.equal(until,start+8);assert.equal(Boolean(f.moonGift),route===1);
+    assert.equal(f.archive.moonTrail.reservesSent,0);
+    f.energy=200;f.burst();assert.ok(f.archive.passageLeader.dead);
+    f.t=start+2.3;f.advanceMission(0);assert.equal(f.archive.moonTrail.reservesSent,0);
+    f.t=start+2.41;f.advanceMission(0);assert.equal(f.archive.moonTrail.reservesSent,1);
+    const r=restoreFlight(new Flight(3),flightSnapshot(f));
+    for(const run of [f,r]){
+      run.t=start+4.8;run.advanceMission(0);
+      assert.equal(run.archive.phase,'passage');assert.equal(run.archive.moonTrail.reservesSent,1);
+      const before=run.id;run.t=start+4.91;run.advanceMission(0);run.advanceMission(0);
+      assert.equal(run.id,before+1);assert.equal(run.archive.moonTrail.reservesSent,2);
+      const last=run.enemies.at(-1);assert.ok(last.towerGuard);
+      run.hostileShot(last,run.p);run.hostileShot(run.p,run.p);
+      run.t=until;run.advanceMission(0);
+      assert.equal(run.archive.room,1);assert.equal(run.archive.phase,'read');
+      assert.equal(run.archive.until,until+8);assert.equal(run.hostile.length,1);
+      assert.ok(!run.hostile[0].towerGuard);
+      const z=last.z;last.shot=0;run.step(1/60);
+      assert.ok(last.z>z);assert.ok(!run.hostile.some(b=>b.towerGuard));
+    }
+    assert.deepEqual(flightSnapshot(r),flightSnapshot(f));
+  }
+});
+test('the guard gift intercepts real fire and both moon weapons hit the tower patrol',()=>{
+  for(const [roll,large] of [[0,false],[0,true],[.6,false],[.9,false]]){
+    const f=reachMoonTower(13,4),random=f.runeRng,side=f.archive.moonTrail.side;
+    f.enemies=[];f.p.inv=0;
+    const rolls=[roll,large?0:.5];f.runeRng=()=>rolls.shift();
+    passTower(f,side);f.runeRng=random;
+    const gift=f.moonGift,attackGroups=new Set(),pulse=f.pulse.bind(f),hit=f.hit.bind(f);
+    let hits=0;
+    f.pulse=(...args)=>{
+      const shot=pulse(...args);
+      if(['catBeam','starCannon'].includes(shot.kind))attackGroups.add(shot.group);
+      return shot;
+    };
+    f.hit=(e,amount,silent,charged,x,group)=>{
+      if(e.towerGuard&&attackGroups.has(group))hits++;
+      hit(e,amount,silent,charged,x,group);
+    };
+    let incoming=false;
+    const frames=Math.floor(gift.kind==='guard'?4.9*60:7.9*60);
+    for(let i=0;i<frames;i++){
+      f.step(1/60);
+      if(f.hostile.some(b=>b.towerGuard&&Math.hypot(b.x-f.p.x,b.z-f.p.z)<.08))incoming=true;
+    }
+    if(gift.kind==='guard'){assert.ok(incoming);assert.equal(f.hitsTaken,0);}
+    else {assert.ok(['cat','power'].includes(gift.kind));assert.ok(hits>0,large?'large cat':gift.kind);}
+  }
+});
 test('a rare tabby keeps one volley clock across camera changes and resume, including older small cats',()=>{
   for(const [roll,large] of [[.12499,true],[.125,false]]){
     const f=reachMoonTower(49,HULL_MAX),original=f.runeRng,draws=[0,roll];

@@ -1,15 +1,15 @@
-import {Flight, VERSION, SECTORS, ARMS, VIEWS, UPGRADES, FLAGSHIP_APPROACH, ESCORT_TIME, EFFECT_TIME, DIFFICULTIES, HULL_MAX, BURST_MAX, difficultyFor} from './flight.js?v=3.12.20';
-import {scene,extraction,failureScene,project} from './render.js?v=3.12.20';
-import {dragTarget,equipmentButtonPosition} from './geometry.js?v=3.12.20';
-import {SoundEngine} from './audio.js?v=3.12.20';
-import {TrainingFlight,LESSONS} from './training.js?v=3.12.20';
-import {makeDemo,flyDemo} from './attract.js?v=3.12.20';
-import {drawArchiveRibbon} from './spectacle.js?v=3.12.20';
-import {SIGILS, ARCHIVE_ROOMS, CROWN_APPROACH, MOON_GIFTS, moonGiftName, archiveStoneIndex} from './expedition.js?v=3.12.20';
-import {OPERATIONS,TIDE_LENGTH,AID_SECONDS,DECK,TIDE,nextLeg,phaseOf,operationOf,operationBurstWindow} from './campaign.js?v=3.12.20';
-import {flightSnapshot,restoreFlight,putEntry} from './logbook.js?v=3.12.20';
-import {MUSIC} from './music.js?v=3.12.20';
-import {connectPwa} from './pwa.js?v=3.12.20';
+import {Flight, VERSION, SECTORS, ARMS, VIEWS, UPGRADES, FLAGSHIP_APPROACH, ESCORT_TIME, EFFECT_TIME, DIFFICULTIES, HULL_MAX, BURST_MAX, difficultyFor} from './flight.js?v=3.12.21';
+import {scene,extraction,failureScene,project} from './render.js?v=3.12.21';
+import {dragTarget,equipmentButtonPosition} from './geometry.js?v=3.12.21';
+import {SoundEngine} from './audio.js?v=3.12.21';
+import {TrainingFlight,LESSONS} from './training.js?v=3.12.21';
+import {makeDemo,flyDemo} from './attract.js?v=3.12.21';
+import {drawArchiveRibbon} from './spectacle.js?v=3.12.21';
+import {SIGILS, ARCHIVE_ROOMS, CROWN_APPROACH, MOON_GIFTS, moonGiftName, archiveStoneIndex} from './expedition.js?v=3.12.21';
+import {OPERATIONS,TIDE_LENGTH,AID_SECONDS,DECK,TIDE,nextLeg,phaseOf,operationOf,operationBurstWindow} from './campaign.js?v=3.12.21';
+import {flightSnapshot,restoreFlight,putEntry} from './logbook.js?v=3.12.21';
+import {MUSIC} from './music.js?v=3.12.21';
+import {connectPwa} from './pwa.js?v=3.12.21';
 const $=q=>document.getElementById(q);
 const RADIO_REVEAL_DELAY=.24;
 function setText(id,value){const el=$(id);if(el.textContent!==value)el.textContent=value;}
@@ -369,7 +369,8 @@ function syncHud(){
   let archiveHint='';
   if(a){
     if(f.t<a.feedbackUntil)archiveHint=a.feedback;
-    else if(a.moonTrail)archiveHint=a.moonTrail.passed?'金色の隊長機を狙え':'月の塔のわきを通過';
+    else if(a.moonTrail)archiveHint=!a.moonTrail.passed?'月の塔のわきを通過':
+      a.passageLeader?.dead&&a.moonTrail.reservesSent!=null?'左右から守備隊が接近':'金色の隊長機を狙え';
     else if(a.room===2&&a.step===2&&!a.misses)archiveHint='隠し碑文「溜めた光を最後の門へ」';
     else archiveHint=ARCHIVE_ROOMS[a.room].hint;
   }

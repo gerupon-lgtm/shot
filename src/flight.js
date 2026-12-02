@@ -1,6 +1,6 @@
-import {advanceExpedition,startArchive,CAT_GREETING,moonCatPose,moonCatPaw} from './expedition.js?v=3.12.20';
-import {DECK,newRun,setupOperation,advanceOperation,updateSupport,disruptOperation} from './campaign.js?v=3.12.20';
-export const VERSION = '3.12.20';
+import {advanceExpedition,startArchive,CAT_GREETING,moonCatPose,moonCatPaw} from './expedition.js?v=3.12.21';
+import {DECK,newRun,setupOperation,advanceOperation,updateSupport,disruptOperation} from './campaign.js?v=3.12.21';
+export const VERSION = '3.12.21';
 export const DIFFICULTIES = [
   {id:'easy',name:'Easy',fireRate:1,projectileSpeed:1,lockTime:1,openingTime:1,escapeTime:90,nodeHP:22,plateHP:22,
     fireGain:.50,projectileGain:.24,fanPairsAt:[.46],volleyRest:2.6},
@@ -519,7 +519,9 @@ export class Flight {
   }
   hostileShot(e,target,spread=0){
     const dx=target.x-e.x,dz=target.z-e.z,mag=Math.hypot(dx*.58,dz)||1,rate=.295+.018*Math.min(6,this.lap-1),speed=this.enemyProjectileSpeed;
-    this.hostile.push({x:e.x,z:e.z-.02,vx:(dx/mag*rate+spread)*speed,vz:dz/mag*rate*speed,life:7});
+    const shot={x:e.x,z:e.z-.02,vx:(dx/mag*rate+spread)*speed,vz:dz/mag*rate*speed,life:7};
+    if(e.towerGuard)shot.towerGuard=true;
+    this.hostile.push(shot);
   }
   get extraFanShots(){
     const [first,second=Infinity]=this.difficulty.fanPairsAt,pressure=this.combatPressure;
@@ -750,6 +752,11 @@ export class Flight {
     this.updateGround(dt);
     for(const e of this.enemies){
       if(e.dead)continue;e.age+=dt;e.flash=Math.max(0,e.flash-dt);
+      if(e.towerGuard&&!this.archive?.moonTrail){
+        e.z+=dt*.85;
+        if(e.z>1.18)e.dead=true;
+        continue;
+      }
       if(e.kind==='bossNode'){
         e.x=e.parent.x+e.dx;e.z=e.parent.z+e.dz;
         if(e.parent.mode==='arrive'||this.t<e.parent.jammedUntil)continue;
