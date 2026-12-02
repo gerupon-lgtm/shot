@@ -27,17 +27,29 @@ export function projectPoint(view,x,z,w,h,pilot,y=AIR){
   }
   return {x:w*(.5+.445*x),y:h*(.915-.815*z)-lift*unit*topLift,s:.83};
 }
-export function equipmentButtonPosition(view,point,w,h,width,height){
-  const margin=8,gap=point.clearance+7,pilotX=point.x*w;
-  const left=pilotX-gap-width,right=pilotX+gap;
-  const maxX=Math.max(margin,w-width-margin),maxY=Math.max(margin,h-height-margin);
-  // The side view flies to the right. Put the button behind the ship whenever there is room.
-  const roomBehind=pilotX-margin-width>=point.clearance*.65;
-  const x=roomBehind&&(view==='flank'||right>maxX)?left:right;
-  const buttonX=Math.max(margin,Math.min(maxX,x));
-  const coversHull=point.hitTop!=null&&buttonX<pilotX+point.clearance&&buttonX+width>pilotX-point.clearance;
-  const y=coversHull?point.hitTop-height-7:point.y*h+2;
-  return {x:buttonX,y:Math.max(margin,Math.min(maxY,y))};
+export function equipmentButtonPosition(view,point,w,h,width,height,thumb=null){
+  const margin=8,px=point.x*w,py=point.y*h,gap=point.clearance+12;
+  const fit=(n,max)=>Math.max(margin,Math.min(max-margin,n));
+  const left=fit(px-gap-width,w-width),right=fit(px+gap,w-width);
+  const preferLeft=px-margin-width>=point.clearance*.65;
+  const above=fit(Math.min(py-16,point.hitTop??py)-height-6,h-height);
+  const below=fit(py+Math.max(20,point.clearance),h-height);
+  const xs=preferLeft?[left,right]:[right,left];
+  const first={x:xs[0],y:above};
+  if(!thumb)return first;
+  // A right thumb can cover the label from below even when its contact point misses the button.
+  function clearance({x,y}){
+    const dx=Math.max(x-thumb.x,thumb.x-x-width,0);
+    const dy=Math.max(y-thumb.y,thumb.y-y-height,0);
+    return Math.hypot(dx,dy);
+  }
+  let best=first,bestGap=clearance(first);
+  for(const y of [above,below])for(const x of xs){
+    const candidate={x,y},distance=clearance(candidate);
+    if(distance>=36)return candidate;
+    if(distance>bestGap){best=candidate;bestGap=distance;}
+  }
+  return best;
 }
 // Touch displacements are fractions of the field. Cockpit uses a relative control stick.
 export function dragTarget(view,x,z,dx,dy){

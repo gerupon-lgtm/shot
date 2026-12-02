@@ -1,7 +1,7 @@
-import {AIR,box,drum,loft} from './geometry.js?v=3.12.19';
-import {WALL_HALF_DEPTH,EFFECT_TIME} from './flight.js?v=3.12.19';
-import {railGroundDistance} from './landscape.js?v=3.12.19';
-import {sigil} from './spectacle.js?v=3.12.19';
+import {AIR,box,drum,loft} from './geometry.js?v=3.12.20';
+import {WALL_HALF_DEPTH,EFFECT_TIME} from './flight.js?v=3.12.20';
+import {railGroundDistance} from './landscape.js?v=3.12.20';
+import {sigil} from './spectacle.js?v=3.12.20';
 
 const turn=2*Math.PI;
 function front(g,x0,x1,lo,hi,z,ink,bias=-.0002){

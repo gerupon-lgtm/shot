@@ -183,3 +183,16 @@ test('cockpit proximity lights follow the nearest edge and fade on both screen o
     assert.deepEqual(cockpitEdgeGlow(frame,[]),[0,0,0,0]);
   }
 });
+
+test('the plate sits above the left wing and clears a steering thumb on its preferred spot',()=>{
+  for(const [w,h] of [[393,475],[504,270]])for(const {id} of VIEWS){
+    const point={x:.56,y:.58,clearance:23},width=96,height=48;
+    const locate=thumb=>equipmentButtonPosition(id,point,w,h,width,height,thumb);
+    const first=locate(null);
+    assert.ok(first.x+width<point.x*w&&first.y+height<point.y*h);
+    const thumb={x:first.x+width/2,y:first.y+height/2},next=locate(thumb);
+    const distance=Math.hypot(Math.max(next.x-thumb.x,thumb.x-next.x-width,0),Math.max(next.y-thumb.y,thumb.y-next.y-height,0));
+    assert.ok(distance>=36);
+    assert.ok(next.x>=8&&next.y>=8&&next.x+width<=w-8&&next.y+height<=h-8);
+  }
+});

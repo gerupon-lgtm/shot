@@ -1,6 +1,6 @@
-import {advanceExpedition,startArchive,CAT_GREETING,moonCatPose,moonCatPaw} from './expedition.js?v=3.12.19';
-import {DECK,newRun,setupOperation,advanceOperation,updateSupport,disruptOperation} from './campaign.js?v=3.12.19';
-export const VERSION = '3.12.19';
+import {advanceExpedition,startArchive,CAT_GREETING,moonCatPose,moonCatPaw} from './expedition.js?v=3.12.20';
+import {DECK,newRun,setupOperation,advanceOperation,updateSupport,disruptOperation} from './campaign.js?v=3.12.20';
+export const VERSION = '3.12.20';
 export const DIFFICULTIES = [
   {id:'easy',name:'Easy',fireRate:1,projectileSpeed:1,lockTime:1,openingTime:1,escapeTime:90,nodeHP:22,plateHP:22,
     fireGain:.50,projectileGain:.24,fanPairsAt:[.46],volleyRest:2.6},
@@ -496,7 +496,7 @@ export class Flight {
       if(g.hp<=0)continue;
       if(g.kind==='radar'&&!g.sent&&this.t>=g.sendAt){
         g.sent=true;this.alertSource=g;this.alertEnd=this.t+EFFECT_TIME.alert;
-        this.event('radar');this.popup('敵に位置が伝わった　レーダーを壊して速射を止めよう',3);
+        this.popup('敵に位置が伝わった　レーダーを壊して速射を止めよう',3);
       }
       if(g.kind!=='turret')continue;
       g.shot-=dt*this.enemyFireRate;

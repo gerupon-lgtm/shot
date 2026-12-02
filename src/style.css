@@ -127,17 +127,17 @@ footer .foothelp{color:var(--muted);background:none;border:0;min-height:32px}
 .flying #screen #activate{
   position:absolute;z-index:3;top:0;left:0;isolation:isolate;
   display:flex;align-items:center;justify-content:center;gap:4px;
-  min-width:82px;min-height:44px;margin:0;padding:0 7px;border:0;background:none;
+  min-width:96px;min-height:48px;margin:0;padding:0 10px;border:0;background:none;
   color:#ffe4ac;white-space:nowrap;touch-action:none;user-select:none;
-  font:700 12px/1.2 var(--body);
+  font:700 14px/1.2 var(--body);
 }
 .flying #screen #activate .attackFrame{
-  display:block;position:absolute;z-index:-1;inset:8px 0 9px;
+  display:block;position:absolute;z-index:-1;inset:3px 0;
   clip-path:none;pointer-events:none;border:1px solid #deab64;border-radius:5px;
   background:#211c17ed;box-shadow:0 2px 6px #0008;
 }
 .flying #screen #activate .attackFrame::after{display:none}
-.flying #screen #equipIcon{display:block;flex:none;width:16px;height:16px}
+.flying #screen #equipIcon{display:block;flex:none;width:20px;height:20px}
 @media (orientation:landscape) and (any-pointer:coarse),(orientation:landscape) and (max-width:1050px) and (max-height:620px){
   .flying .battlebar{display:grid;grid-template-columns:1fr;grid-template-rows:auto auto minmax(0,1fr) auto auto;grid-template-areas:"audio" "status" "." "charge" "burst";gap:4px}
   .flying .battlehead{grid-area:status;margin:0}.flying .battlekeys{display:contents}.flying #chargeBtn{grid-area:charge}.flying #burstBtn{grid-area:burst}
@@ -587,3 +587,13 @@ body:not(.flying) .archiveHeading{justify-content:center}
 .hullMeter.critical i:not(.off){background:#ff977d}
 #hullRecovery{display:block;width:max-content;margin-top:2px;padding:2px 5px;border-radius:3px;background:#102c27ed;color:#aaffdd;font-size:12px;font-weight:750}
 #hullRecovery[hidden]{display:none}
+
+.gearStrip span{width:24px;height:26px;grid-template-rows:1fr 3px;padding:1px 2px 2px;background:#14242ef2}
+.gearStrip svg{width:18px;height:18px}
+.gearStrip span.active:not(.capped){color:#302111;background:#ffdc91;border-color:#fff1c9;box-shadow:none}
+.gearLevel{display:flex;gap:2px;width:100%}.gearLevel i{height:3px;flex:1;background:#69777b}
+.gearStrip [data-level="1"] .gearLevel i:first-child,.gearStrip [data-level="2"] .gearLevel i{background:#b8eee1}
+.gearStrip .active:not(.capped) .gearLevel i{background:#ae905e}
+.gearStrip .active[data-level="1"] .gearLevel i:first-child{background:#4f371b}
+#gearStatus{display:block;width:max-content;margin:2px 0 0 auto;padding:2px 5px;border-radius:3px;background:#10232cf0;color:#d0e3df;font:700 12px/1.2 var(--body)}
+#gearStatus.ready{color:#ffe1a3;border-left:2px solid #ffcb68}

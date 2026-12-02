@@ -1,6 +1,6 @@
-import {MUSIC,OPENING_MUSIC} from './music.js?v=3.12.19';
-import {instrumentBank} from './instruments.js?v=3.12.19';
-import {TRACK_FRAMES,TRACK_GAIN,CUE_GAIN,CUES} from './soundtrack.js?v=3.12.19';
+import {MUSIC,OPENING_MUSIC} from './music.js?v=3.12.20';
+import {instrumentBank} from './instruments.js?v=3.12.20';
+import {TRACK_FRAMES,TRACK_GAIN,CUE_GAIN,CUES} from './soundtrack.js?v=3.12.20';
 const CUE_GAP = .30;
 const VIEW_FILTER = { orbit: 12200, dive: 9700, flank: 13400, cockpit: 10800 };
 const hz = midi => 440 * 2 ** ((midi - 69) / 12);
@@ -22,6 +22,7 @@ export class SoundEngine {
 
     this.ctx = null;
     this.muted = false;
+    this.radarAlarm=null;
     this.playing = false;
     this.level = 0;
     this.boss = false;
@@ -125,14 +126,36 @@ export class SoundEngine {
     return {label:this.ctx.currentTime-this.lastSignal<1?'BGM 出力中':'BGM 信号待ち',level:Math.min(1,Math.sqrt(rms)*2.2)};
   }
 
+  setRadarAlarm(active){
+    const ctx=this.ctx;
+    if(active&&ctx?.state==='running'&&!this.muted){
+      if(this.radarAlarm)return;
+      const oscillator=ctx.createOscillator(),sweep=ctx.createOscillator();
+      const depth=ctx.createGain(),level=ctx.createGain(),t=ctx.currentTime;
+      oscillator.type='triangle';oscillator.frequency.value=650;
+      sweep.frequency.value=1.1;depth.gain.value=170;
+      level.gain.setValueAtTime(0,t);level.gain.linearRampToValueAtTime(.105,t+.045);
+      sweep.connect(depth).connect(oscillator.frequency);oscillator.connect(level).connect(this.fx);
+      oscillator.onended=()=>{oscillator.disconnect();level.disconnect();depth.disconnect();sweep.disconnect();};
+      this.radarAlarm={oscillator,sweep,level};
+      oscillator.start(t);sweep.start(t);
+    }else if(this.radarAlarm){
+      const {oscillator,sweep,level}=this.radarAlarm,t=ctx.currentTime;
+      this.radarAlarm=null;
+      level.gain.cancelScheduledValues(t);level.gain.setTargetAtTime(0,t,.008);
+      oscillator.stop(t+.04);sweep.stop(t+.04);
+    }
+  }
   setMuted(value) {
     this.muted = !!value;
+    if(this.muted)this.setRadarAlarm(false);
     if (this.master) glide(this.master.gain, this.muted ? 0 : .72, this.ctx.currentTime);
     this.syncClock();
   }
 
   setPlaying(value) {
     value = !!value;
+    if(!value)this.setRadarAlarm(false);
     if (this.playing === value) return;
     this.playing = value;
     if (!value) this.stopTrack();
@@ -189,6 +212,13 @@ export class SoundEngine {
     return 'jingle-'+String(CUES[name]).padStart(2,'0');
   }
 
+  withdrawPhrase(at,bus){
+    for(const [i,note] of [63,58,55].entries()){
+      this.voice({at:at+i*.14,from:hz(note),dur:.22,amp:.19,type:'guitar',pan:(i-1)*.22,bus});
+    }
+    return at+.50;
+  }
+
   playCues(names, after = 0) {
     if(!this.soundtrackBase||!this.ctx||this.ctx.state!=='running'||this.muted||!names.length)
       return Promise.resolve(after);
@@ -199,8 +229,11 @@ export class SoundEngine {
       if(request!==this.cueRequest)return 0;
       let finish=end;
       for(const [index,buffer] of buffers.entries()){
-        if(!buffer)continue;
         const start=Math.max(this.ctx.currentTime+.015,finish+CUE_GAP,notBefore);
+        if(!buffer){
+          if(names[index]==='withdraw')finish=this.withdrawPhrase(start,this.cues);
+          continue;
+        }
         this.playClip(buffer,this.cues,start,CUE_GAIN[names[index]]);
         finish=start+buffer.duration;
       }
@@ -508,7 +541,7 @@ export class SoundEngine {
       case 'railClack':tone(120,61,.18,.26);hiss(.11,.13,1100);break;
       case 'railBreak':this.sceneTone='';this.liftBeat=Math.ceil(this.step/4)*4;tone(124,39,.35,.46);hiss(.23,.37,1720);break;
       case 'deckReady':phrase([62,69,74],.055,.11,.14);break;
-      case 'withdraw':phrase([63,58,55],.14,.22,.19);break;
+      case 'withdraw':if(!this.soundtrackBase)this.withdrawPhrase(now,this.fx);break;
       case 'transform': tone(191,762,.32,.26,'sawtooth',0,-.22,1650);tone(571,1142,.20,.19,'triangle',.16,.35);break;
       case 'revert': tone(688,344,.20,.17,'triangle');break;
       case 'radar': tone(440,452,.11,.18,'square',0,0,1200);tone(560,575,.15,.18,'square',.17,0,1250);break;

@@ -1,15 +1,15 @@
-import {Flight, VERSION, SECTORS, ARMS, VIEWS, UPGRADES, FLAGSHIP_APPROACH, ESCORT_TIME, EFFECT_TIME, DIFFICULTIES, HULL_MAX, BURST_MAX, difficultyFor} from './flight.js?v=3.12.19';
-import {scene,extraction,failureScene,project} from './render.js?v=3.12.19';
-import {dragTarget,equipmentButtonPosition} from './geometry.js?v=3.12.19';
-import {SoundEngine} from './audio.js?v=3.12.19';
-import {TrainingFlight,LESSONS} from './training.js?v=3.12.19';
-import {makeDemo,flyDemo} from './attract.js?v=3.12.19';
-import {drawArchiveRibbon} from './spectacle.js?v=3.12.19';
-import {SIGILS, ARCHIVE_ROOMS, CROWN_APPROACH, MOON_GIFTS, moonGiftName, archiveStoneIndex} from './expedition.js?v=3.12.19';
-import {OPERATIONS,TIDE_LENGTH,AID_SECONDS,DECK,TIDE,nextLeg,phaseOf,operationOf,operationBurstWindow} from './campaign.js?v=3.12.19';
-import {flightSnapshot,restoreFlight,putEntry} from './logbook.js?v=3.12.19';
-import {MUSIC} from './music.js?v=3.12.19';
-import {connectPwa} from './pwa.js?v=3.12.19';
+import {Flight, VERSION, SECTORS, ARMS, VIEWS, UPGRADES, FLAGSHIP_APPROACH, ESCORT_TIME, EFFECT_TIME, DIFFICULTIES, HULL_MAX, BURST_MAX, difficultyFor} from './flight.js?v=3.12.20';
+import {scene,extraction,failureScene,project} from './render.js?v=3.12.20';
+import {dragTarget,equipmentButtonPosition} from './geometry.js?v=3.12.20';
+import {SoundEngine} from './audio.js?v=3.12.20';
+import {TrainingFlight,LESSONS} from './training.js?v=3.12.20';
+import {makeDemo,flyDemo} from './attract.js?v=3.12.20';
+import {drawArchiveRibbon} from './spectacle.js?v=3.12.20';
+import {SIGILS, ARCHIVE_ROOMS, CROWN_APPROACH, MOON_GIFTS, moonGiftName, archiveStoneIndex} from './expedition.js?v=3.12.20';
+import {OPERATIONS,TIDE_LENGTH,AID_SECONDS,DECK,TIDE,nextLeg,phaseOf,operationOf,operationBurstWindow} from './campaign.js?v=3.12.20';
+import {flightSnapshot,restoreFlight,putEntry} from './logbook.js?v=3.12.20';
+import {MUSIC} from './music.js?v=3.12.20';
+import {connectPwa} from './pwa.js?v=3.12.20';
 const $=q=>document.getElementById(q);
 const RADIO_REVEAL_DELAY=.24;
 function setText(id,value){const el=$(id);if(el.textContent!==value)el.textContent=value;}
@@ -137,7 +137,7 @@ function archiveHud(f){
   drawArchiveRibbon($('inscription'),a);
 }
 $('routeSelect').onchange=e=>{if(!f){launchMode=e.target.value==='normal'?'normal':'free';selected=launchMode==='normal'?0:Number(e.target.value);syncDeck();previewLoadout();}};
-$('powergauge').innerHTML=UPGRADES.map((name,i)=>'<span title="'+name+'" aria-label="'+name+'">'+icon(gearKeys[i])+'</span>').join('');
+$('powergauge').innerHTML=UPGRADES.map((name,i)=>'<span title="'+name+'" aria-label="'+name+'">'+icon(gearKeys[i])+'<i class="gearLevel" aria-hidden="true"><i></i><i></i></i></span>').join('');
 for(const level of DIFFICULTIES){
   $('level-'+level.id).onchange=event=>{
     if(f||!event.target.checked)return;
@@ -252,8 +252,15 @@ function syncControls(){
   for(const [i,c] of [...$('powergauge').children].entries()){
     const level=f.equipmentLevel(i),max=f.equipmentFull(i);
     c.classList.toggle('active',i===f.slot);c.classList.toggle('capped',max);
+    if(c.dataset.level!==String(level))c.dataset.level=String(level);
     const label=UPGRADES[i]+' '+level+'/2'+(max?' 上限':'');
     if(c.title!==label){c.title=label;c.setAttribute('aria-label',label);}
+  }
+  const indicator=$('gearStatus');
+  indicator.hidden=!allowed('equip')||(!equip&&!installed);
+  if(!indicator.hidden){
+    setText('gearStatus',equip?UPGRADES[f.slot]+(full?'　上限':'　装備可'):UPGRADES[f.lastEquip.slot]+'　装着');
+    indicator.classList.toggle('ready',canEquip);
   }
   $('activate').classList.toggle('capped',full);
 }
@@ -425,7 +432,7 @@ function guideBody(){
   return '<h3>出撃と航行記録</h3><p>通常出撃は第1面から4作戦8面を巡ります。自由出撃は選んだ作戦の冒頭から。成績は難易度・出撃方法別です。任務に失敗しても生還すれば次へ進み、達成時だけ耐久が1回復します。作戦の区切りで帰還して通しの記録を確定できます。</p><h3>まずは飛んでみる</h3><p>戦場を押し続けて連射、そのままドラッグで移動します。横置きでは左のパッドでも操縦できます。PCはZ長押しで射撃。「自動連射」（F）をONにすると、指を離しても連射します。機雷は撃つと周囲を巻き込んで連鎖します。橙の敵弾と隔壁を避け、宙域ごとの任務を達成してください。</p>'+
     '<div class="helpRow"><span>移動</span><span>WASD / 矢印<br>スマホは画面をドラッグ</span></div><div class="helpRow"><span>Charge Shot</span><span>Space長押し → 離して発射</span></div><div class="helpRow"><span>視点 / Burst / ポーズ</span><span>V / X / P</span></div>'+
     '<h3>難易度</h3><p>出撃前に選べます。Easyは敵弾が遅く、砲撃をかわす時間と反撃の隙が長め。Hardは敵弾が速く、回避と反撃の判断が早く求められます。練習飛行は全員共通です。</p>'+ 
-    '<h3>装備を育てる</h3><p>橙の「P」で次の装備が点灯します。スマホでは自機のそばの装備名に指が触れた瞬間に装着します。移動中は別の指で戦場を軽くタップしても装着できます。PCでは装備ボタンか C キーで装着。緑の番号チップは主砲を切り替え、同じ番号ならレベルが上がります。上限の装備は灰色の鍵付きです。シールドがない状態で被弾すると、最も育った装備が1段階損傷します。装備がなければ使用中の主砲が1段階下がります。Pや同じ番号のチップで再強化できます。</p>'+
+    '<h3>装備を育てる</h3><p>橙の「P」で次の装備が点灯します。右上の装備表示に装備名と「装備可」が出ます。スマホでは自機の左上を基本に装備ボタンが現れ、触れた瞬間に装着します。移動中は別の指で戦場を軽くタップしても装着できます。PCでは装備ボタンか C キーで装着。緑の番号チップは主砲を切り替え、同じ番号ならレベルが上がります。上限の装備は灰色の鍵付きです。シールドがない状態で被弾すると、最も育った装備が1段階損傷します。装備がなければ使用中の主砲が1段階下がります。Pや同じ番号のチップで再強化できます。</p>'+
     '<div class="gearLegend">'+UPGRADES.map((n,i)=>'<span>'+icon(gearKeys[i])+n+'</span>').join('')+'</div><h3>Cockpitと巨大旗艦</h3><p>Cockpitでは機首から前方を見ます。横移動して敵を中央の照準に合わせます。画面下の水色の四隅が、敵弾の当たる範囲です。敵弾が近づくと、その側の辺が光ります。弾の中心が四隅の内側に入ると命中します。左下のレーダーは上が前方、下が後方。旗艦では照準枠が示す部位を①→②→③の順に破壊し、時間内に中央装甲を3枚破壊してください。</p><h3>敵の大砲を逆手に取る</h3><p>砲台の点線は自機を追います。線が止まったら帯の外へ。砲撃が終わったら、光る放熱口を正面に0.5秒捉えると通常弾が通ります。Ⅱ以上のCharge Shotで装甲が割れると、3秒間は通常弾で追撃できます。旗艦の斉射直前にBurstを放つと、敵弾が消え、敵砲が3秒停止します。無傷でかわして放熱口を壊すと、砲列の弾が消え、周囲の敵も爆発に巻き込まれます。敵弾をかすめたり砲座を破壊したりするとBurstが充填されます。最大2回分を貯められ、1回ずつ使えます。</p>'+
     '<h3>宙域ごとの攻め方</h3><p>迎撃では金色の輪が隊長機の印です。先に撃墜すると、線でつながった僚機に爆発が伝わります。鋳造炉では青緑の誘導灯に沿って隔壁を回り、炉心の左右の冷却弁を撃ってください。両方を壊すと装甲が5秒間開きます。護衛ではミラへ向かう赤い魚雷を遠くで落とすと盾を1枚獲得します。盾は2枚までで、1枚につき攻撃を1回防ぎます。</p>'+
     '<h3>地上への投弾</h3><p>地上砲座や燃料庫が接近すると自機の前に丸い照準が出ます。施設に重なって金色になったら連射で投弾。燃料庫に命中すると隣の砲座やレーダーも誘爆します。</p>'+ 
@@ -799,7 +806,7 @@ function end(){
   $('resultActions').replaceChildren();
   if(!stop&&!transfer){
     if(leg.summary){
-      if(!soundtrackBase)sound.effect('lapComplete');
+      if(!soundtrackBase&&won)sound.effect('lapComplete');
       lapWeapons($('resultActions'),nextEntry,()=>queueDeparture(launchNext,0,nextName));
     }else{
       const nextOperation=OPERATIONS[operationOf(leg.next)].name;
@@ -896,15 +903,17 @@ chargeButton.addEventListener('click',e=>{
 });
 function dragOrigin(e){
   const {pointerId:id,clientX:px,clientY:py}=e;
+  const thumb=e.pointerType==='touch'?{x:px,y:py}:null;
   if(f.tide){
     const width=$('screen').clientWidth;
     const radius=Math.max(35,Math.min(53,width*.14))*padFeels[padFeel].radius;
-    return {id,px,py,steer:{x:px,y:py,h:0,v:0,radius}};
+    return {id,px,py,thumb,steer:{x:px,y:py,h:0,v:0,radius}};
   }
-  return {id,px,py,x:f.p.x,z:f.p.z,tx:f.p.x,tz:f.p.z};
+  return {id,px,py,thumb,x:f.p.x,z:f.p.z,tx:f.p.x,tz:f.p.z};
 }
 function moveDrag(e){
   if(!live()||drag?.id!==e.pointerId)return;e.preventDefault();
+  if(drag.thumb){drag.thumb.x=e.clientX;drag.thumb.y=e.clientY;}
   if(drag.steer){updateSteering(drag.steer,e);return;}
   const r=$('screen').getBoundingClientRect(),dx=(e.clientX-drag.px)/r.width,dy=(e.clientY-drag.py)/r.height;
   const gain=e.pointerType==='touch'?1.45:1;
@@ -1048,8 +1057,10 @@ function drawFlight(){
     cue.classList.toggle('left',point.x>.50);
   }
   if(controlLayout!=='desktop'&&!gearButton.hidden){
+    const rect=screen.getBoundingClientRect(),finger=drag?.thumb;
+    const thumb=finger?{x:finger.x-rect.left,y:finger.y-rect.top}:null;
     const position=equipmentButtonPosition(f.view,point,screen.clientWidth,screen.clientHeight,
-      gearButton.offsetWidth,gearButton.offsetHeight);
+      gearButton.offsetWidth,gearButton.offsetHeight,thumb);
     gearButton.style.transform='translate('+position.x+'px,'+position.y+'px)';
   }
 }
@@ -1073,6 +1084,7 @@ function tick(now){
       if(now>=hudAfter){syncHud();hudAfter=now+90;}
       if(f.state==='flying')drawFlight();
     }
+    sound.setRadarAlarm(Boolean(live()&&f.radarAlert&&f.alertSource?.hp>0));
     sound.sceneTone=f.rail?.phase==='coupling'?'station':f.archive?.phase==='read'&&(!f.archive.welcomed||f.t>=15)?'read':'';
     const flown=f,events=f.events.splice(0);
     if(live()&&!isPractice()&&f.t>=checkpointAt){saveCheckpoint();checkpointAt=f.t+5;}

@@ -79,3 +79,24 @@ test('acoustic instruments produce finite waveforms and distinct touch layers',(
     assert.notDeepEqual(soft.buffer.getChannelData(0).slice(0,1200),firm.buffer.getChannelData(0).slice(0,1200));
   }
 });
+
+test('a withdrawal plays only its recorded cue or the standalone three-note alternative',()=>{
+  for(const recorded of [true,false]){
+    const sound=new SoundEngine(recorded?'soundtrack/':null);
+    sound.ctx={state:'running',currentTime:1};
+    const notes=[];sound.voice=note=>notes.push(note);
+    sound.effect('withdraw');
+    assert.equal(notes.length,recorded?0:3);
+  }
+});
+
+test('a missing recorded withdrawal falls back to one timed phrase',async()=>{
+  const sound=new SoundEngine('soundtrack/');
+  sound.ctx={state:'running',currentTime:1};sound.cues={};
+  sound.loadClip=async()=>{throw Error('clip unavailable')};
+  const notes=[];sound.voice=note=>notes.push(note);
+  const finish=await sound.playCues(['withdraw']);
+  sound.effect('withdraw');
+  assert.equal(notes.length,3);
+  assert.ok(notes.every(note=>note.bus===sound.cues&&note.at+note.dur<finish));
+});
