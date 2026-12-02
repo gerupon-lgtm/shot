@@ -1,7 +1,9 @@
-import {AIR,box,drum,loft,sideViewFraction} from './geometry.js?v=3.12.22';
-import {WALL_HALF_DEPTH,EFFECT_TIME} from './flight.js?v=3.12.22';
-import {railGroundDistance} from './landscape.js?v=3.12.22';
-import {sigil} from './spectacle.js?v=3.12.22';
+import {FLIGHT_EDGE,RELAY_HALF,RELAY_INLET,MOON_EDGE} from './gates.js?v=3.12.23';
+import {AIR,box,drum,loft,sideViewFraction} from './geometry.js?v=3.12.23';
+import {WALL_HALF_DEPTH,EFFECT_TIME,TRAIN_VENT_OFFSET} from './flight.js?v=3.12.23';
+import {railGroundDistance} from './landscape.js?v=3.12.23';
+import {TIDE_LENGTH} from './campaign.js?v=3.12.23';
+import {sigil} from './spectacle.js?v=3.12.23';
 
 const turn=2*Math.PI;
 function front(g,x0,x1,lo,hi,z,ink,bias=-.0002){
@@ -384,6 +386,10 @@ export function moonLandmarks(world,trail,t){
     moonMark(g,stoneX,stoneZ,.019,.018);
   }
   if(t-trail.at<1.6||towerZ<-.16||towerZ>1.18)return;
+  for(const side of [-1,1]){
+    const edge=towerX+side*MOON_EDGE;
+    ribbon(world,edge,towerZ,edge+side*.055,towerZ,.006,AIR,'#b0d9ca');
+  }
   const g=world.model(towerX,towerZ,0);
   drum(g,towerX,towerZ,.108,0,.030,'#43535c','#798e93',10);
   drum(g,towerX,towerZ,.078,.030,.122,'#536974','#8eabb0',8,.067);
@@ -431,19 +437,29 @@ function ribbon(g,x1,z1,x2,z2,width,y,color){
   g.face([[x1-a,y,z1-b],[x2-a,y,z2-b],[x2+a,y,z2+b],[x1+a,y,z1+b]],color,false);
 }
 export function relayModel(world,it,t){
-  const {x,z,inlet}=it,level=.025+(x+.62)*.02;
-  const points=[[inlet,z-.235],[inlet,z-.183],[x,z-.072],[x,z]];
+  const {x,z,inlet}=it,sourceZ=z-RELAY_INLET;
+  const points=[[inlet,sourceZ],[inlet,z-.183],[x,z-.072],[x,z]];
   for(let i=1;i<points.length;i++){
     const [a,b]=points[i-1],[c,d]=points[i];
-    ribbon(world,a,b,c,d,.012,level,'#365360');ribbon(world,a,b,c,d,.005,level+.003,'#99b7af');
+    // Short strokes keep a crossing wire from hiding the pulse near either end.
+    const count=Math.ceil(Math.hypot(c-a,d-b)/.08);
+    for(let j=0;j<count;j++){
+      const u=j/count,v=(j+1)/count;
+      ribbon(world,a+(c-a)*u,b+(d-b)*u,a+(c-a)*v,b+(d-b)*v,.006,AIR,'#a8c9c5');
+    }
   }
-  gatePosts(world,x,z,.20,'#83e0d2');
-  const g=world.model(inlet,z-.235,0);
-  box(g,inlet,z-.235,.063,.049,.003,.046,'#3e505c',it.powered?'#dcaa67':'#74858a');
+  gatePosts(world,x,z,RELAY_HALF,'#83e0d2');
+  const g=world.model(inlet,sourceZ,AIR);
+  box(g,inlet,sourceZ,.049,.035,AIR-.035,AIR,'#3e505c',it.powered?'#dcaa67':'#74858a');
   if(it.powered){
-    drum(g,inlet,z-.235,.033,.047,.072,'#b88148','#ffe9a4',8);
+    drum(g,inlet,sourceZ,.026,AIR,AIR+.016,'#b88148','#ffe9a4',8);
     const u=t*1.1%1,k=Math.floor(u*3),v=u*3-k,[a,b]=points[k],[c,d]=points[k+1];
-    capPlate(world,a+(c-a)*v,b+(d-b)*v,.013,.008,level+.006,'#ffe1a0');
+    const px=a+(c-a)*v,pz=b+(d-b)*v;
+    world.at(px,pz,AIR,()=>{
+      const ctx=world.c,q=world.project(px,pz,AIR),r=Math.max(3,Math.min(5,q.s*4));
+      ctx.beginPath();ctx.arc(q.x,q.y,r,0,turn);ctx.fillStyle='#ffe1a0';ctx.fill();
+      ctx.strokeStyle='#825a33';ctx.lineWidth=1;ctx.stroke();
+    },-.045);
   }
 }
 export function deckBattery(world,e,volley,t){
@@ -486,7 +502,10 @@ export function railwayCar(world,e,t,recoil,ventSide){
     front(g,x-.070,x+.070,AIR+.034,AIR+.063,z-.009,'#8ce8db');
     for(const side of [-1,1]){
       const open=recoil&&(ventSide==null||ventSide===side);
-      for(let i=0;i<4;i++)box(g,x+side*.091,z-.075+i*.025,.025,.007,AIR+.023,AIR+(open?.055:.034),'#454951',open?'#8ffff0':'#5b616b');
+      const vx=x+side*TRAIN_VENT_OFFSET,port=world.model(vx,z,AIR);
+      const collar=world.joint(g,port,x+side*.063,z,vx,z);
+      box(collar,(x+side*.063+vx)/2,z,Math.abs(vx-x-side*.063)/2,.039,AIR-.019,AIR,'#454951','#687d84');
+      for(let i=0;i<4;i++)box(port,vx,z+(i-1.5)*.018,.020,.005,AIR-.012,AIR,'#454951',open?'#8ffff0':'#5b616b');
       box(g,x+side*.110,z-.075,.010,.045,AIR+.021,AIR+.050,'#526170',t-e.firedAt<.16?'#ffe697':'#c49870');
     }
   }else{
@@ -551,18 +570,18 @@ export function operationLandscape(world,f){
   if(f.tide){
     const u=f.tide,sign=u.direction??1,width=u.width??.32,center=u.center;
     const left=center-width,right=center+width;
-    ribbon(world,center,-.15,center,1.46,width,.012,'#2d85842a');
+    ribbon(world,center,-.15,center,1.46,width,AIR,'#2d85842a');
     for(const edge of [left,right]){
-      ribbon(world,edge,-.15,edge,1.46,.008,.019,'#3b827e72');
+      ribbon(world,edge,-.15,edge,1.46,.008,AIR,'#3b827e72');
     }
     for(let i=0;i<10;i++){
       const z=1.44-((i*.16+f.t*.23)%1.6);
       for(const edge of [left,right]){
-        ribbon(world,edge,z,edge,z+.067,.008,.023,'#8edbd4a8');
+        ribbon(world,edge,z,edge,z+.067,.008,AIR,'#8edbd4a8');
       }
       const tip=center+sign*.060;
       for(const tail of [-.029,.029]){
-        ribbon(world,center-sign*.028,z+tail,tip,z,.008,.026,'#a9e7d4d0');
+        ribbon(world,center-sign*.028,z+tail,tip,z,.008,AIR,'#a9e7d4d0');
       }
     }
     // Low-contrast traces drift across the whole viewport, including outside the fast lane.
@@ -574,7 +593,7 @@ export function operationLandscape(world,f){
       ribbon(world,x-sign*.106,z-.012,x+sign*.039,z+.011,.005,.027,color);
       if(!inStream)ribbon(world,x+sign*.039,z+.011,x+sign*.004,z+.030,.005,.027,color);
     }
-    if(u.distance>89)gatePosts(world,0,1.55-(u.distance-89)*.078,.30,'#bcffe9');
+    if(u.distance>89)gatePosts(world,0,f.p.z+(TIDE_LENGTH-u.distance)*.078,FLIGHT_EDGE,'#bcffe9');
   }
   if(f.sector===1&&f.t>122){
     const close=Math.min(1,(f.t-122)/22),gap=1-close,z=1.01;
@@ -585,10 +604,11 @@ export function operationLandscape(world,f){
   }
 }
 export function gatePosts(world,x,z,half,color){
+  // The illuminated threshold and its two inner edges use the same route projection as the pilot.
+  ribbon(world,x-half,z,x+half,z,.004,AIR,color+'99');
   for(const side of [-1,1]){
-    const px=x+side*half;
-    const g=world.model(px,z,0);
-    box(g,px,z,.017,.033,0,AIR+.053,'#345963','#94b8af');
-    front(g,px-.006,px+.006,.046,AIR+.042,z-.034,color);
+    const edge=x+side*half,px=edge+side*.012;
+    box(world,px,z,.012,.023,AIR-.040,AIR,'#345963','#94b8af');
+    ribbon(world,edge,z-.024,edge,z+.024,.003,AIR,color);
   }
 }

@@ -1,6 +1,7 @@
-import {advanceExpedition,startArchive,CAT_GREETING,moonCatPose,moonCatPaw} from './expedition.js?v=3.12.22';
-import {DECK,newRun,setupOperation,advanceOperation,updateSupport,disruptOperation} from './campaign.js?v=3.12.22';
-export const VERSION = '3.12.22';
+import {FLIGHT_EDGE,RELAY_HALF,crossingX} from './gates.js?v=3.12.23';
+import {advanceExpedition,startArchive,CAT_GREETING,moonCatPose,moonCatPaw} from './expedition.js?v=3.12.23';
+import {DECK,newRun,setupOperation,advanceOperation,updateSupport,disruptOperation} from './campaign.js?v=3.12.23';
+export const VERSION = '3.12.23';
 export const DIFFICULTIES = [
   {id:'easy',name:'Easy',fireRate:1,projectileSpeed:1,lockTime:1,openingTime:1,escapeTime:90,nodeHP:22,plateHP:22,
     fireGain:.50,projectileGain:.24,fanPairsAt:[.46],volleyRest:2.6},
@@ -14,6 +15,9 @@ export const ESCORT_TIME = 112;
 export const WALL_HALF_DEPTH=.014;
 export const WALL_SCROLL_SPEED=.145;
 export const HULL_MAX=5;
+export const BOMB_LOCK={x:.105,z:.075};
+export const MINE_BLAST={x:.42,z:.20};
+export const TRAIN_VENT_OFFSET=.103;
 export const PILOT_BULLET_BOX={halfWidth:.045,halfDepth:.026};
 export const BURST_UNIT=100;
 export const BURST_MAX=2;
@@ -163,6 +167,7 @@ export class Flight {
   get radarAlert(){return this.t<this.alertEnd;}
   get escortProgress(){return Math.min(1,this.t/ESCORT_TIME);}
   get exitGate(){return {x:0,z:.79};}
+  lockedGround(sight){return this.ground.some(g=>g.hp>0&&near(g,sight,BOMB_LOCK.x,BOMB_LOCK.z));}
   get bombSight(){return {x:this.p.x,z:Math.min(1,this.p.z+.25)};}
   popup(s,time=3){this.notice=s;this.noticeTime=time;}
   transmit(sender,message,duration=4){
@@ -251,7 +256,8 @@ export class Flight {
     e.valves=[-1,1].map(side=>this.spawn('valve',e.x+side*.29,e.z-.10,{parent:e,side,hp:12,max:12,speed:0}));
   }
   nodeOpen(e){return e.order===e.parent.nodeIndex&&this.t>=e.parent.nextNodeAt;}
-  targetX(e){return e.kind==='engine'&&this.rail?.phase==='sprint'?e.x+this.rail.ventSide*.103:e.x;}
+  onTrainVent(e,x,charged){return Math.abs(x-this.targetX(e))<=(charged?.155:.087);}
+  targetX(e){return e.kind==='engine'&&this.rail?.phase==='sprint'?e.x+this.rail.ventSide*TRAIN_VENT_OFFSET:e.x;}
   fireLanes(e){
     const secondary=e.kind==='boss'&&e.plates===2||e.kind==='core'&&this.cores===1||this.lap>1&&e.cycle%2===0;
     return secondary?[e.lockX,e.lockX+(e.lockX>0?-.50:.50)]:[e.lockX];
@@ -505,7 +511,7 @@ export class Flight {
       }
     }
     this.bombReady=Math.max(0,this.bombReady-dt);
-    if(this.firing&&this.bombReady===0&&this.ground.some(g=>g.hp>0&&near(g,sight,.105,.075))){
+    if(this.firing&&this.bombReady===0&&this.lockedGround(sight)){
       this.bombs.push({x:this.p.x,from:this.p.z,z:sight.z,age:0});this.bombReady=.49;this.event('bombDrop');
     }
     for(const bomb of this.bombs){
@@ -587,7 +593,7 @@ export class Flight {
     if(e.dead||this.state!=='flying')return;
     if(e.kind==='bossNode'&&!this.nodeOpen(e))return;
     const train=e.kind==='engine'?this.rail:null;
-    const missesVent=train?.phase==='sprint'&&impactX!=null&&Math.abs(impactX-e.x-train.ventSide*.103)>(charged?.155:.087);
+    const missesVent=train?.phase==='sprint'&&impactX!=null&&!this.onTrainVent(e,impactX,charged);
     if(train&&(train.phase==='coupling'||train.phase==='sprint'&&(!(this.t<train.recoilUntil)||missesVent))){
       if(this.t>(e.lastDeflect??-1)+.24){e.lastDeflect=this.t;this.emit(e.x,e.z,'#adc6d8',4);this.event('deflect');}
       return;
@@ -650,7 +656,7 @@ export class Flight {
       this.items.push({x:e.x,z:e.z,type:'chip',arm:id,life:14});
     }else if(this.kills%5===1||e.kind==='gun')this.capsule(e.x,e.z);
     if(e.kind==='mine'){
-      for(const other of this.enemies)if(!other.dead && other!==e && near(e,other,.42,.20))
+      for(const other of this.enemies)if(!other.dead && other!==e && near(e,other,MINE_BLAST.x,MINE_BLAST.z))
         this.pendingHits.push({target:other,when:this.t+.072,damage:other.kind==='boss'?2:4,group});
       this.hostile=this.hostile.filter(b=>!near(e,b,.41,.20));
       if(!chain){this.chargeBurst(6);this.popup('機雷誘爆',1.3);}
@@ -663,9 +669,9 @@ export class Flight {
     this.endPoint={x:target.x,z:target.z};
     if(win)this.score+=1000+this.p.hp*200;this.event(win?'clear':this.state==='withdrawn'?'withdraw':'lose');
   }
-  advanceMission(dt){
+  advanceMission(dt,previousX=this.p.x,previousZ=this.p.z){
     if(this.sector>=DECK){advanceOperation(this,dt);return;}
-    if(this.sector>=3){advanceExpedition(this,dt);return;}
+    if(this.sector>=3){advanceExpedition(this,dt,previousX,previousZ);return;}
     const p=this.p;
     const bossTime=FLAGSHIP_APPROACH;
     if(this.t>=this.nextSurfaceTime)this.surfaceSite();
@@ -727,7 +733,7 @@ export class Flight {
     this.pitch+=(dz-this.pitch)*Math.min(1,dt*6);
     const speed=1.12+this.gear.speed*.23;
     const previousX=p.x,previousZ=p.z;
-    p.x=clamp(p.x+dx*speed*dt,-.94,.94);const forwardLimit=this.view==='cockpit'?Math.max(.55,p.z):.71;
+    p.x=clamp(p.x+dx*speed*dt,-FLIGHT_EDGE,FLIGHT_EDGE);const forwardLimit=this.view==='cockpit'?Math.max(.55,p.z):.71;
     p.z=clamp(p.z+dz*speed*.60*dt,MIN_FLIGHT_Z,forwardLimit);
     for(const wall of this.walls){
       if(wall.halfWidth!==undefined&&blockLengthwiseWall(wall,p,previousX,previousZ,WALL_SCROLL_SPEED*dt,forwardLimit)){
@@ -735,7 +741,7 @@ export class Flight {
         this.wallContactAt=this.t;
       }
     }
-    this.advanceMission(dt);
+    this.advanceMission(dt,previousX,previousZ);
     if(!this.lesson&&this.state==='flying')updateSupport(this,dt);
     if(this.state!=='flying')return;
     if(this.fire<=0&&this.firing)this.shoot();
@@ -799,7 +805,10 @@ export class Flight {
       const prev=b.z;b.x+=b.vx*dt;b.z+=b.vz*dt;b.life-=dt;
       for(const e of this.enemies){
         if(e.dead||b.seen.has(e.id))continue;const big=['boss','core','engine','railgun'].includes(e.kind);
-        if(Math.abs(b.x-e.x)<(big?.16:.084)+(b.grade||0)*.038&&prev<=e.z+.047&&b.z>=e.z-.047){
+        if(prev>e.z+.047||b.z<e.z-.047)continue;
+        const onBody=Math.abs(b.x-e.x)<(big?.16:.084)+(b.grade||0)*.038;
+        const vent=e.kind==='engine'&&this.rail?.phase==='sprint'&&this.onTrainVent(e,b.x,(b.grade||0)>=2);
+        if(onBody||vent){
           b.seen.add(e.id);
           const main=b.kind==='fan'||b.kind==='lance'||b.kind==='seek';
           const overlap=main&&b.volley?.has(e.id);
@@ -825,9 +834,15 @@ export class Flight {
       if(!wall.touching&&touchesWall(wall,previousX,startZ,p.x,endZ))this.hurt(this.difficulty.id==='easy'?1:2);
       wall.touching=touchesWall(wall,p.x,endZ,p.x,endZ);
     }
-    for(const it of this.items){if(it.life<=0)continue;it.life-=dt;it.z-=(it.type==='rune'?.145:.16)*dt;
+    for(const it of this.items){
+      if(it.life<=0)continue;
+      const oldZ=it.z;
+      it.life-=dt;it.z-=(it.type==='rune'?.145:.16)*dt;
       if(it.type==='cap'&&near(it,p,.37,.23)){it.x+=(p.x-it.x)*dt*3.9;it.z+=(p.z-it.z)*dt*3.9;}
-      if(!near(it,p,it.type==='rune'?.20:.12,it.type==='rune'?.062:.073))continue;
+      if(it.type==='rune'){
+        const x=crossingX(previousX,p.x,previousZ-oldZ,p.z-it.z);
+        if(x===null||Math.abs(x-it.x)>RELAY_HALF)continue;
+      }else if(!near(it,p,.12,.073))continue;
       if(it.type==='chip'){it.life=0;this.chip(it.arm);}
       else if(it.type==='cap'){it.life=0;this.lastEquip=null;this.slot=(this.slot+1)%UPGRADES.length;this.score+=80;this.event('pickup');}
       else if(it.type==='repair'){if(this.repairHull(1)>0){it.life=0;this.event('pickup');}}

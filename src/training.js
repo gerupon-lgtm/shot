@@ -1,4 +1,4 @@
-import {Flight, UPGRADES, EFFECT_TIME, WALL_SCROLL_SPEED, HULL_MAX} from './flight.js?v=3.12.22';
+import {Flight, UPGRADES, EFFECT_TIME, WALL_SCROLL_SPEED, HULL_MAX} from './flight.js?v=3.12.23';
 
 export const LESSONS=[
   {id:'flight',title:'動いて撃つ',success:'正面の敵に連射が命中しました。自動連射は飛行中にも切り替えられます。'},
@@ -74,6 +74,15 @@ export class TrainingFlight extends Flight{
         break;
     }
   }
+  get markerRange(){
+    if(this.lesson.id==='flight')return {x:.15,z:.15/1.7};
+    if(this.lesson.id==='radar')return {x:.12,z:.12/1.6};
+    return null;
+  }
+  reachedMarker(){
+    const range=this.markerRange,m=this.marker;
+    return m&&range&&Math.hypot((this.p.x-m.x)/range.x,(this.p.z-m.z)/range.z)<1;
+  }
   get done(){return this.outcome==='passed';}
   get nextIndex(){
     if(this.outcome==='retry')return this.index;
@@ -142,7 +151,7 @@ export class TrainingFlight extends Flight{
     if(id==='bulkhead'){
       if(this.p.z+this.t*WALL_SCROLL_SPEED-this.bulkheadOffset>bulkheadExit.z+.045)this.endLesson();
     }else if(id==='flight'){
-      if(this.marker&&Math.hypot(this.p.x-this.marker.x,(this.p.z-this.marker.z)*1.7)<.15){
+      if(this.reachedMarker()){
         this.stationary('scout',this.marker.x,.76);this.marker=null;this.phase='aim';
       }
       if(this.kills>0)this.endLesson();
@@ -176,7 +185,7 @@ export class TrainingFlight extends Flight{
       if(this.phase==='scan'&&this.transformed){
         this.phase='approach';this.marker={x:this.p.x<0?.26:-.26,z:.52,label:'ここへ'};
       }else if(this.phase==='approach'&&!this.transformed)this.practiceRadar();
-      else if(this.phase==='approach'&&Math.hypot(this.p.x-this.marker.x,(this.p.z-this.marker.z)*1.6)<.12){
+      else if(this.phase==='approach'&&this.reachedMarker()){
         this.phase='sweep';this.marker=null;this.retry='';
         const z=Math.max(.06,this.p.z-.12);
         this.wingTargets=[this.stationary('wing',Math.max(-.92,this.p.x-.35),z),this.stationary('wing',Math.min(.92,this.p.x+.35),z)];

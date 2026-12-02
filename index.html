@@ -2,8 +2,8 @@
 <html lang="ja" data-worker="./sw.js">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#090d14">
-<link rel="manifest" href="./manifest.webmanifest?v=3.12.22">
-<link rel="apple-touch-icon" href="./icons/flight-192.png?v=3.12.22">
+<link rel="manifest" href="./manifest.webmanifest?v=3.12.23">
+<link rel="apple-touch-icon" href="./icons/flight-192.png?v=3.12.23">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>弾幕駆動｜SIKUMI LAB</title>
 <meta name="description" content="4つの視点で同じ宙域へ。オリジナル音楽とともに飛ぶアーケードシューティング。">
@@ -611,7 +611,7 @@ body:not(.flying) .archiveHeading{justify-content:center}
 </head>
 <body>
 <header class="top"><div class="top-in">
-  <a class="brand" href="#deck" aria-label="弾幕駆動 フライトデッキ"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span><b>弾幕駆動</b><small class="buildTag">v3.12.22</small></a>
+  <a class="brand" href="#deck" aria-label="弾幕駆動 フライトデッキ"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span><b>弾幕駆動</b><small class="buildTag">v3.12.23</small></a>
   <nav aria-label="メインメニュー">
     <button class="nav on" data-open="deck"><span class="ico" data-icon="deck"></span>フライトデッキ</button>
     <button class="nav" data-open="hangar"><span class="ico" data-icon="gear"></span>格納庫</button>
@@ -681,7 +681,7 @@ body:not(.flying) .archiveHeading{justify-content:center}
       <button id="activate" class="controlFace equipTrigger" type="button" hidden><span class="attackFrame" aria-hidden="true"></span><span id="equipIcon" class="attackIcon" aria-hidden="true"></span><span id="equipFace" class="attackCopy">装備</span></button>
     </div>
   </section>
-  <footer><span><i class="foot-dot"></i>SIKUMI LAB <b>v3.12.22</b></span><button id="installGame" class="foothelp">ホーム画面に追加</button><button class="foothelp" data-open="guide"><span class="ico" data-icon="keyboard"></span>操作ガイド</button></footer>
+  <footer><span><i class="foot-dot"></i>SIKUMI LAB <b>v3.12.23</b></span><button id="installGame" class="foothelp">ホーム画面に追加</button><button class="foothelp" data-open="guide"><span class="ico" data-icon="keyboard"></span>操作ガイド</button></footer>
 </main>
 <dialog id="dialog"><div class="dialogtop"><div><span class="tag" id="modalTag"></span><h2 id="modalTitle"></h2></div><button id="close" class="close" aria-label="閉じる">×</button></div><div id="modalBody"></div>
 <section id="audioControls" hidden>
@@ -1049,6 +1049,28 @@ function drawHero(ctx, x, y, scale = 1, t = 0) {
 }
 
 return {drawVista,drawHero};
+})();
+const gatesModule=(()=>{
+// Gate widths and crossings are measured in the same x/z plane as the pilot.
+const FLIGHT_EDGE=.94;
+const RELAY_HALF=.20;
+const RELAY_INLET=.235;
+const ARCHIVE_HALF=.25;
+const RETREAT_EDGE=.89;
+const MOON_EDGE=.105;
+
+// Signed distances are pilot.z minus the moving gate's z at the ends of a step.
+function crossingX(x0,x1,d0,d1){
+  if(d0*d1>0)return null;
+  if(d0===d1)return d0===0?x1:null;
+  return x0+(x1-x0)*d0/(d0-d1);
+}
+
+function archiveGateZ(row){
+  return row.z-.025;
+}
+
+return {FLIGHT_EDGE,RELAY_HALF,RELAY_INLET,ARCHIVE_HALF,RETREAT_EDGE,MOON_EDGE,crossingX,archiveGateZ};
 })();
 const geometryModule=(()=>{
 // World coordinates are x (across the route), y (height), z (along the route).
@@ -2843,6 +2865,7 @@ function putEntry(log,entry){
 return {flightSnapshot,restoreFlight,putEntry};
 })();
 const expeditionModule=(()=>{
+const {archiveGateZ,ARCHIVE_HALF,RETREAT_EDGE,MOON_EDGE,crossingX}=gatesModule;
 const SIGILS=['月','翼','星'];
 const GATE_LANES=[-.64,0,.64];
 const CROWN_APPROACH=50;
@@ -2958,15 +2981,17 @@ function passage(f){
   }
   f.chargeBurst(25);f.event('break');
 }
-function moonPass(f,dt){
+function moonPass(f,dt,previousX,previousZ){
   const trail=f.archive.moonTrail;
+  const oldZ=trail.towerZ;
   trail.stoneZ-=dt*.17;trail.towerZ-=dt*.17;
   if(trail.readAt===null&&trail.stoneZ<=f.p.z+.18){
     trail.readAt=f.t;f.event('radar');
   }
   if(trail.passed||trail.towerZ>f.p.z)return;
   trail.passed=true;
-  if((f.p.x-trail.towerX)*trail.side>.105){
+  const x=crossingX(previousX,f.p.x,previousZ-oldZ,f.p.z-trail.towerZ)??f.p.x;
+  if((x-trail.towerX)*trail.side>MOON_EDGE){
     const pool=Object.keys(MOON_GIFTS).filter(kind=>kind!=='repair'||f.p.hp<f.maxHull);
     const kind=pool[Math.floor(f.runeRng()*pool.length)],gift=MOON_GIFTS[kind];
     const largeCat=kind==='cat'&&f.runeRng()<1/8;
@@ -2983,7 +3008,7 @@ function moonPass(f,dt){
   f.archive.until=f.t+8;
   f.spawn('gun',-trail.side*.55,.91,{pattern:'cross',speed:.13,shot:.60,towerGuard:true});
 }
-function archiveRun(f,dt){
+function archiveRun(f,dt,previousX,previousZ){
   const a=f.archive;
   if(f.t<15&&!f.lesson&&f.run.visited.includes(2)){
     if(!a.welcomed){a.welcomed=true;f.deployBattery('gun',0,1.04);for(const side of [-1,1])f.spawn('wing',side*.7,.91,{pattern:'v'});a.until=18;}
@@ -2994,7 +3019,7 @@ function archiveRun(f,dt){
     if(f.armor?.kind==='gun'){f.armor.dead=true;f.armor=null;}
   }
   if(a.phase==='passage'){
-    if(a.moonTrail)moonPass(f,dt);
+    if(a.moonTrail)moonPass(f,dt,previousX,previousZ);
     const trail=a.moonTrail,patrol=trail?.reservesSent!=null;
     if(patrol&&trail.reservesSent<MOON_RESERVES_AT.length&&f.t<a.until
       &&f.t-a.passageAt>=MOON_RESERVES_AT[trail.reservesSent]){
@@ -3012,12 +3037,15 @@ function archiveRun(f,dt){
     return;
   }
   if(a.reinforcementAt!=null&&f.t>=a.reinforcementAt)archiveReinforcement(f,a);
+  const oldZ=archiveGateZ(a.row);
   a.row.z-=dt*[.123,.133,.149][a.room];
-  if(a.row.z>f.p.z+.025)return;
-  const slot=GATE_LANES.findIndex(x=>Math.abs(x-f.p.x)<.25);
-  if(a.misses-a.missesAtEntry>=2&&f.p.x>.89){f.finish(false,'書庫は未解読　退避路から離脱',true);return;}
+  const gateZ=archiveGateZ(a.row);
+  if(gateZ>f.p.z)return;
+  const x=crossingX(previousX,f.p.x,previousZ-oldZ,f.p.z-gateZ)??f.p.x;
+  const slot=GATE_LANES.findIndex(lane=>Math.abs(lane-x)<=ARCHIVE_HALF);
+  if(a.misses-a.missesAtEntry>=2&&x>RETREAT_EDGE){f.finish(false,'書庫は未解読　退避路から離脱',true);return;}
   const correct=slot>=0&&a.row.signs[slot]===archiveAnswer(a);
-  a.contact={x:slot<0?f.p.x:GATE_LANES[slot],z:a.row.z,at:f.t,correct,missed:slot<0};
+  a.contact={x:slot<0?x:GATE_LANES[slot],z:gateZ,at:f.t,correct,missed:slot<0};
   a.row=null;
   if(correct){
     a.step++;f.event('gate');f.emit(f.p.x,f.p.z,'#aaffde',18);
@@ -3034,7 +3062,7 @@ function archiveRun(f,dt){
   }else{
     a.misses++;f.event('deflect');
     if(slot>=0)a.step=0;
-    signal(f,a.misses-a.missesAtEntry>=2?'再挑戦は印の門へ　右端は退避路':slot<0?'門を通過できず　同じ一手をもう一度':'違う印！　この書庫の一手目へ',3);
+    signal(f,a.misses-a.missesAtEntry>=2?'再挑戦は印の門へ　退避は端の灯へ':slot<0?'門を通過できず　同じ一手をもう一度':'違う印！　この書庫の一手目へ',3);
   }
   a.phase='read';a.until=f.t+(correct?1.85:3.5);
 }
@@ -3073,16 +3101,17 @@ function ringRun(f){
     b.salvoAt=f.t+(4.2+.42*b.nodeIndex)/f.enemyFireRate;
   }
 }
-function advanceExpedition(f,dt){
-  if(f.sector===3)archiveRun(f,dt);else ringRun(f);
+function advanceExpedition(f,dt,previousX,previousZ){
+  if(f.sector===3)archiveRun(f,dt,previousX,previousZ);else ringRun(f);
 }
 
 return {SIGILS,GATE_LANES,CROWN_APPROACH,MOON_GIFTS,moonGiftName,CAT_GREETING,moonCatPose,moonCatPaw,ARCHIVE_ROOMS,startArchive,archiveStoneIndex,archiveAnswer,advanceExpedition};
 })();
 const flightModule=(()=>{
+const {FLIGHT_EDGE,RELAY_HALF,crossingX}=gatesModule;
 const {advanceExpedition,startArchive,CAT_GREETING,moonCatPose,moonCatPaw}=expeditionModule;
 const {DECK,newRun,setupOperation,advanceOperation,updateSupport,disruptOperation}=campaignModule;
-const VERSION = '3.12.22';
+const VERSION = '3.12.23';
 const DIFFICULTIES = [
   {id:'easy',name:'Easy',fireRate:1,projectileSpeed:1,lockTime:1,openingTime:1,escapeTime:90,nodeHP:22,plateHP:22,
     fireGain:.50,projectileGain:.24,fanPairsAt:[.46],volleyRest:2.6},
@@ -3096,6 +3125,9 @@ const ESCORT_TIME = 112;
 const WALL_HALF_DEPTH=.014;
 const WALL_SCROLL_SPEED=.145;
 const HULL_MAX=5;
+const BOMB_LOCK={x:.105,z:.075};
+const MINE_BLAST={x:.42,z:.20};
+const TRAIN_VENT_OFFSET=.103;
 const PILOT_BULLET_BOX={halfWidth:.045,halfDepth:.026};
 const BURST_UNIT=100;
 const BURST_MAX=2;
@@ -3245,6 +3277,7 @@ class Flight {
   get radarAlert(){return this.t<this.alertEnd;}
   get escortProgress(){return Math.min(1,this.t/ESCORT_TIME);}
   get exitGate(){return {x:0,z:.79};}
+  lockedGround(sight){return this.ground.some(g=>g.hp>0&&near(g,sight,BOMB_LOCK.x,BOMB_LOCK.z));}
   get bombSight(){return {x:this.p.x,z:Math.min(1,this.p.z+.25)};}
   popup(s,time=3){this.notice=s;this.noticeTime=time;}
   transmit(sender,message,duration=4){
@@ -3333,7 +3366,8 @@ class Flight {
     e.valves=[-1,1].map(side=>this.spawn('valve',e.x+side*.29,e.z-.10,{parent:e,side,hp:12,max:12,speed:0}));
   }
   nodeOpen(e){return e.order===e.parent.nodeIndex&&this.t>=e.parent.nextNodeAt;}
-  targetX(e){return e.kind==='engine'&&this.rail?.phase==='sprint'?e.x+this.rail.ventSide*.103:e.x;}
+  onTrainVent(e,x,charged){return Math.abs(x-this.targetX(e))<=(charged?.155:.087);}
+  targetX(e){return e.kind==='engine'&&this.rail?.phase==='sprint'?e.x+this.rail.ventSide*TRAIN_VENT_OFFSET:e.x;}
   fireLanes(e){
     const secondary=e.kind==='boss'&&e.plates===2||e.kind==='core'&&this.cores===1||this.lap>1&&e.cycle%2===0;
     return secondary?[e.lockX,e.lockX+(e.lockX>0?-.50:.50)]:[e.lockX];
@@ -3587,7 +3621,7 @@ class Flight {
       }
     }
     this.bombReady=Math.max(0,this.bombReady-dt);
-    if(this.firing&&this.bombReady===0&&this.ground.some(g=>g.hp>0&&near(g,sight,.105,.075))){
+    if(this.firing&&this.bombReady===0&&this.lockedGround(sight)){
       this.bombs.push({x:this.p.x,from:this.p.z,z:sight.z,age:0});this.bombReady=.49;this.event('bombDrop');
     }
     for(const bomb of this.bombs){
@@ -3669,7 +3703,7 @@ class Flight {
     if(e.dead||this.state!=='flying')return;
     if(e.kind==='bossNode'&&!this.nodeOpen(e))return;
     const train=e.kind==='engine'?this.rail:null;
-    const missesVent=train?.phase==='sprint'&&impactX!=null&&Math.abs(impactX-e.x-train.ventSide*.103)>(charged?.155:.087);
+    const missesVent=train?.phase==='sprint'&&impactX!=null&&!this.onTrainVent(e,impactX,charged);
     if(train&&(train.phase==='coupling'||train.phase==='sprint'&&(!(this.t<train.recoilUntil)||missesVent))){
       if(this.t>(e.lastDeflect??-1)+.24){e.lastDeflect=this.t;this.emit(e.x,e.z,'#adc6d8',4);this.event('deflect');}
       return;
@@ -3732,7 +3766,7 @@ class Flight {
       this.items.push({x:e.x,z:e.z,type:'chip',arm:id,life:14});
     }else if(this.kills%5===1||e.kind==='gun')this.capsule(e.x,e.z);
     if(e.kind==='mine'){
-      for(const other of this.enemies)if(!other.dead && other!==e && near(e,other,.42,.20))
+      for(const other of this.enemies)if(!other.dead && other!==e && near(e,other,MINE_BLAST.x,MINE_BLAST.z))
         this.pendingHits.push({target:other,when:this.t+.072,damage:other.kind==='boss'?2:4,group});
       this.hostile=this.hostile.filter(b=>!near(e,b,.41,.20));
       if(!chain){this.chargeBurst(6);this.popup('機雷誘爆',1.3);}
@@ -3745,9 +3779,9 @@ class Flight {
     this.endPoint={x:target.x,z:target.z};
     if(win)this.score+=1000+this.p.hp*200;this.event(win?'clear':this.state==='withdrawn'?'withdraw':'lose');
   }
-  advanceMission(dt){
+  advanceMission(dt,previousX=this.p.x,previousZ=this.p.z){
     if(this.sector>=DECK){advanceOperation(this,dt);return;}
-    if(this.sector>=3){advanceExpedition(this,dt);return;}
+    if(this.sector>=3){advanceExpedition(this,dt,previousX,previousZ);return;}
     const p=this.p;
     const bossTime=FLAGSHIP_APPROACH;
     if(this.t>=this.nextSurfaceTime)this.surfaceSite();
@@ -3809,7 +3843,7 @@ class Flight {
     this.pitch+=(dz-this.pitch)*Math.min(1,dt*6);
     const speed=1.12+this.gear.speed*.23;
     const previousX=p.x,previousZ=p.z;
-    p.x=clamp(p.x+dx*speed*dt,-.94,.94);const forwardLimit=this.view==='cockpit'?Math.max(.55,p.z):.71;
+    p.x=clamp(p.x+dx*speed*dt,-FLIGHT_EDGE,FLIGHT_EDGE);const forwardLimit=this.view==='cockpit'?Math.max(.55,p.z):.71;
     p.z=clamp(p.z+dz*speed*.60*dt,MIN_FLIGHT_Z,forwardLimit);
     for(const wall of this.walls){
       if(wall.halfWidth!==undefined&&blockLengthwiseWall(wall,p,previousX,previousZ,WALL_SCROLL_SPEED*dt,forwardLimit)){
@@ -3817,7 +3851,7 @@ class Flight {
         this.wallContactAt=this.t;
       }
     }
-    this.advanceMission(dt);
+    this.advanceMission(dt,previousX,previousZ);
     if(!this.lesson&&this.state==='flying')updateSupport(this,dt);
     if(this.state!=='flying')return;
     if(this.fire<=0&&this.firing)this.shoot();
@@ -3881,7 +3915,10 @@ class Flight {
       const prev=b.z;b.x+=b.vx*dt;b.z+=b.vz*dt;b.life-=dt;
       for(const e of this.enemies){
         if(e.dead||b.seen.has(e.id))continue;const big=['boss','core','engine','railgun'].includes(e.kind);
-        if(Math.abs(b.x-e.x)<(big?.16:.084)+(b.grade||0)*.038&&prev<=e.z+.047&&b.z>=e.z-.047){
+        if(prev>e.z+.047||b.z<e.z-.047)continue;
+        const onBody=Math.abs(b.x-e.x)<(big?.16:.084)+(b.grade||0)*.038;
+        const vent=e.kind==='engine'&&this.rail?.phase==='sprint'&&this.onTrainVent(e,b.x,(b.grade||0)>=2);
+        if(onBody||vent){
           b.seen.add(e.id);
           const main=b.kind==='fan'||b.kind==='lance'||b.kind==='seek';
           const overlap=main&&b.volley?.has(e.id);
@@ -3907,9 +3944,15 @@ class Flight {
       if(!wall.touching&&touchesWall(wall,previousX,startZ,p.x,endZ))this.hurt(this.difficulty.id==='easy'?1:2);
       wall.touching=touchesWall(wall,p.x,endZ,p.x,endZ);
     }
-    for(const it of this.items){if(it.life<=0)continue;it.life-=dt;it.z-=(it.type==='rune'?.145:.16)*dt;
+    for(const it of this.items){
+      if(it.life<=0)continue;
+      const oldZ=it.z;
+      it.life-=dt;it.z-=(it.type==='rune'?.145:.16)*dt;
       if(it.type==='cap'&&near(it,p,.37,.23)){it.x+=(p.x-it.x)*dt*3.9;it.z+=(p.z-it.z)*dt*3.9;}
-      if(!near(it,p,it.type==='rune'?.20:.12,it.type==='rune'?.062:.073))continue;
+      if(it.type==='rune'){
+        const x=crossingX(previousX,p.x,previousZ-oldZ,p.z-it.z);
+        if(x===null||Math.abs(x-it.x)>RELAY_HALF)continue;
+      }else if(!near(it,p,.12,.073))continue;
       if(it.type==='chip'){it.life=0;this.chip(it.arm);}
       else if(it.type==='cap'){it.life=0;this.lastEquip=null;this.slot=(this.slot+1)%UPGRADES.length;this.score+=80;this.event('pickup');}
       else if(it.type==='repair'){if(this.repairHull(1)>0){it.life=0;this.event('pickup');}}
@@ -3932,7 +3975,7 @@ class Flight {
   }
 }
 
-return {VERSION,DIFFICULTIES,difficultyFor,ESCORT_TIME,WALL_HALF_DEPTH,WALL_SCROLL_SPEED,HULL_MAX,PILOT_BULLET_BOX,BURST_UNIT,BURST_MAX,FLAGSHIP_APPROACH,SWEEP_RANGE,EFFECT_TIME,SECTORS,VIEWS,ARMS,UPGRADES,Flight};
+return {VERSION,DIFFICULTIES,difficultyFor,ESCORT_TIME,WALL_HALF_DEPTH,WALL_SCROLL_SPEED,HULL_MAX,BOMB_LOCK,MINE_BLAST,TRAIN_VENT_OFFSET,PILOT_BULLET_BOX,BURST_UNIT,BURST_MAX,FLAGSHIP_APPROACH,SWEEP_RANGE,EFFECT_TIME,SECTORS,VIEWS,ARMS,UPGRADES,Flight};
 })();
 const trainingModule=(()=>{
 const {Flight, UPGRADES, EFFECT_TIME, WALL_SCROLL_SPEED, HULL_MAX}=flightModule;
@@ -4011,6 +4054,15 @@ class TrainingFlight extends Flight{
         break;
     }
   }
+  get markerRange(){
+    if(this.lesson.id==='flight')return {x:.15,z:.15/1.7};
+    if(this.lesson.id==='radar')return {x:.12,z:.12/1.6};
+    return null;
+  }
+  reachedMarker(){
+    const range=this.markerRange,m=this.marker;
+    return m&&range&&Math.hypot((this.p.x-m.x)/range.x,(this.p.z-m.z)/range.z)<1;
+  }
   get done(){return this.outcome==='passed';}
   get nextIndex(){
     if(this.outcome==='retry')return this.index;
@@ -4079,7 +4131,7 @@ class TrainingFlight extends Flight{
     if(id==='bulkhead'){
       if(this.p.z+this.t*WALL_SCROLL_SPEED-this.bulkheadOffset>bulkheadExit.z+.045)this.endLesson();
     }else if(id==='flight'){
-      if(this.marker&&Math.hypot(this.p.x-this.marker.x,(this.p.z-this.marker.z)*1.7)<.15){
+      if(this.reachedMarker()){
         this.stationary('scout',this.marker.x,.76);this.marker=null;this.phase='aim';
       }
       if(this.kills>0)this.endLesson();
@@ -4113,7 +4165,7 @@ class TrainingFlight extends Flight{
       if(this.phase==='scan'&&this.transformed){
         this.phase='approach';this.marker={x:this.p.x<0?.26:-.26,z:.52,label:'ここへ'};
       }else if(this.phase==='approach'&&!this.transformed)this.practiceRadar();
-      else if(this.phase==='approach'&&Math.hypot(this.p.x-this.marker.x,(this.p.z-this.marker.z)*1.6)<.12){
+      else if(this.phase==='approach'&&this.reachedMarker()){
         this.phase='sweep';this.marker=null;this.retry='';
         const z=Math.max(.06,this.p.z-.12);
         this.wingTargets=[this.stationary('wing',Math.max(-.92,this.p.x-.35),z),this.stationary('wing',Math.min(.92,this.p.x+.35),z)];
@@ -4462,6 +4514,7 @@ function cockpitGlass(c,w,h,f,bank=0,pitch=0){
 return {fieldTag,targetCallout,sweepDisplay,cockpitHitFrame,cockpitEdgeGlow,drawCockpitHitFrame,cockpitGlass};
 })();
 const spectacleModule=(()=>{
+const {archiveGateZ,ARCHIVE_HALF}=gatesModule;
 const {GATE_LANES,SIGILS,ARCHIVE_ROOMS,archiveStoneIndex}=expeditionModule;
 const tau=Math.PI*2;
 function face(c,pts,fill,edge){
@@ -4516,7 +4569,7 @@ function archiveScene(c,P,f,w,h){
   }
   if(a.row){
     for(const [i,x] of GATE_LANES.entries()){
-      const z=a.row.z,pt=(dx,dz)=>P(x+dx,z+dz),p=pt(0,0),left=pt(-.245,0),right=pt(.245,0);
+      const z=archiveGateZ(a.row),pt=(dx,dz)=>P(x+dx,z+dz),p=pt(0,0),left=pt(-ARCHIVE_HALF,0),right=pt(ARCHIVE_HALF,0);
       const mark=a.row.signs[i],color=['#ffce84','#91e4e6','#c2b4ff'][mark];
       const r=Math.max(9,Math.min(24,w*.033*p.s));
       ray(c,left,right,color+'6e',3);
@@ -4662,9 +4715,11 @@ function drawMoonCat(world,f){
 return {drawMoonCat};
 })();
 const modelsModule=(()=>{
+const {FLIGHT_EDGE,RELAY_HALF,RELAY_INLET,MOON_EDGE}=gatesModule;
 const {AIR,box,drum,loft,sideViewFraction}=geometryModule;
-const {WALL_HALF_DEPTH,EFFECT_TIME}=flightModule;
+const {WALL_HALF_DEPTH,EFFECT_TIME,TRAIN_VENT_OFFSET}=flightModule;
 const {railGroundDistance}=landscapeModule;
+const {TIDE_LENGTH}=campaignModule;
 const {sigil}=spectacleModule;
 
 const turn=2*Math.PI;
@@ -5048,6 +5103,10 @@ function moonLandmarks(world,trail,t){
     moonMark(g,stoneX,stoneZ,.019,.018);
   }
   if(t-trail.at<1.6||towerZ<-.16||towerZ>1.18)return;
+  for(const side of [-1,1]){
+    const edge=towerX+side*MOON_EDGE;
+    ribbon(world,edge,towerZ,edge+side*.055,towerZ,.006,AIR,'#b0d9ca');
+  }
   const g=world.model(towerX,towerZ,0);
   drum(g,towerX,towerZ,.108,0,.030,'#43535c','#798e93',10);
   drum(g,towerX,towerZ,.078,.030,.122,'#536974','#8eabb0',8,.067);
@@ -5095,19 +5154,29 @@ function ribbon(g,x1,z1,x2,z2,width,y,color){
   g.face([[x1-a,y,z1-b],[x2-a,y,z2-b],[x2+a,y,z2+b],[x1+a,y,z1+b]],color,false);
 }
 function relayModel(world,it,t){
-  const {x,z,inlet}=it,level=.025+(x+.62)*.02;
-  const points=[[inlet,z-.235],[inlet,z-.183],[x,z-.072],[x,z]];
+  const {x,z,inlet}=it,sourceZ=z-RELAY_INLET;
+  const points=[[inlet,sourceZ],[inlet,z-.183],[x,z-.072],[x,z]];
   for(let i=1;i<points.length;i++){
     const [a,b]=points[i-1],[c,d]=points[i];
-    ribbon(world,a,b,c,d,.012,level,'#365360');ribbon(world,a,b,c,d,.005,level+.003,'#99b7af');
+    // Short strokes keep a crossing wire from hiding the pulse near either end.
+    const count=Math.ceil(Math.hypot(c-a,d-b)/.08);
+    for(let j=0;j<count;j++){
+      const u=j/count,v=(j+1)/count;
+      ribbon(world,a+(c-a)*u,b+(d-b)*u,a+(c-a)*v,b+(d-b)*v,.006,AIR,'#a8c9c5');
+    }
   }
-  gatePosts(world,x,z,.20,'#83e0d2');
-  const g=world.model(inlet,z-.235,0);
-  box(g,inlet,z-.235,.063,.049,.003,.046,'#3e505c',it.powered?'#dcaa67':'#74858a');
+  gatePosts(world,x,z,RELAY_HALF,'#83e0d2');
+  const g=world.model(inlet,sourceZ,AIR);
+  box(g,inlet,sourceZ,.049,.035,AIR-.035,AIR,'#3e505c',it.powered?'#dcaa67':'#74858a');
   if(it.powered){
-    drum(g,inlet,z-.235,.033,.047,.072,'#b88148','#ffe9a4',8);
+    drum(g,inlet,sourceZ,.026,AIR,AIR+.016,'#b88148','#ffe9a4',8);
     const u=t*1.1%1,k=Math.floor(u*3),v=u*3-k,[a,b]=points[k],[c,d]=points[k+1];
-    capPlate(world,a+(c-a)*v,b+(d-b)*v,.013,.008,level+.006,'#ffe1a0');
+    const px=a+(c-a)*v,pz=b+(d-b)*v;
+    world.at(px,pz,AIR,()=>{
+      const ctx=world.c,q=world.project(px,pz,AIR),r=Math.max(3,Math.min(5,q.s*4));
+      ctx.beginPath();ctx.arc(q.x,q.y,r,0,turn);ctx.fillStyle='#ffe1a0';ctx.fill();
+      ctx.strokeStyle='#825a33';ctx.lineWidth=1;ctx.stroke();
+    },-.045);
   }
 }
 function deckBattery(world,e,volley,t){
@@ -5150,7 +5219,10 @@ function railwayCar(world,e,t,recoil,ventSide){
     front(g,x-.070,x+.070,AIR+.034,AIR+.063,z-.009,'#8ce8db');
     for(const side of [-1,1]){
       const open=recoil&&(ventSide==null||ventSide===side);
-      for(let i=0;i<4;i++)box(g,x+side*.091,z-.075+i*.025,.025,.007,AIR+.023,AIR+(open?.055:.034),'#454951',open?'#8ffff0':'#5b616b');
+      const vx=x+side*TRAIN_VENT_OFFSET,port=world.model(vx,z,AIR);
+      const collar=world.joint(g,port,x+side*.063,z,vx,z);
+      box(collar,(x+side*.063+vx)/2,z,Math.abs(vx-x-side*.063)/2,.039,AIR-.019,AIR,'#454951','#687d84');
+      for(let i=0;i<4;i++)box(port,vx,z+(i-1.5)*.018,.020,.005,AIR-.012,AIR,'#454951',open?'#8ffff0':'#5b616b');
       box(g,x+side*.110,z-.075,.010,.045,AIR+.021,AIR+.050,'#526170',t-e.firedAt<.16?'#ffe697':'#c49870');
     }
   }else{
@@ -5215,18 +5287,18 @@ function operationLandscape(world,f){
   if(f.tide){
     const u=f.tide,sign=u.direction??1,width=u.width??.32,center=u.center;
     const left=center-width,right=center+width;
-    ribbon(world,center,-.15,center,1.46,width,.012,'#2d85842a');
+    ribbon(world,center,-.15,center,1.46,width,AIR,'#2d85842a');
     for(const edge of [left,right]){
-      ribbon(world,edge,-.15,edge,1.46,.008,.019,'#3b827e72');
+      ribbon(world,edge,-.15,edge,1.46,.008,AIR,'#3b827e72');
     }
     for(let i=0;i<10;i++){
       const z=1.44-((i*.16+f.t*.23)%1.6);
       for(const edge of [left,right]){
-        ribbon(world,edge,z,edge,z+.067,.008,.023,'#8edbd4a8');
+        ribbon(world,edge,z,edge,z+.067,.008,AIR,'#8edbd4a8');
       }
       const tip=center+sign*.060;
       for(const tail of [-.029,.029]){
-        ribbon(world,center-sign*.028,z+tail,tip,z,.008,.026,'#a9e7d4d0');
+        ribbon(world,center-sign*.028,z+tail,tip,z,.008,AIR,'#a9e7d4d0');
       }
     }
     // Low-contrast traces drift across the whole viewport, including outside the fast lane.
@@ -5238,7 +5310,7 @@ function operationLandscape(world,f){
       ribbon(world,x-sign*.106,z-.012,x+sign*.039,z+.011,.005,.027,color);
       if(!inStream)ribbon(world,x+sign*.039,z+.011,x+sign*.004,z+.030,.005,.027,color);
     }
-    if(u.distance>89)gatePosts(world,0,1.55-(u.distance-89)*.078,.30,'#bcffe9');
+    if(u.distance>89)gatePosts(world,0,f.p.z+(TIDE_LENGTH-u.distance)*.078,FLIGHT_EDGE,'#bcffe9');
   }
   if(f.sector===1&&f.t>122){
     const close=Math.min(1,(f.t-122)/22),gap=1-close,z=1.01;
@@ -5249,24 +5321,27 @@ function operationLandscape(world,f){
   }
 }
 function gatePosts(world,x,z,half,color){
+  // The illuminated threshold and its two inner edges use the same route projection as the pilot.
+  ribbon(world,x-half,z,x+half,z,.004,AIR,color+'99');
   for(const side of [-1,1]){
-    const px=x+side*half;
-    const g=world.model(px,z,0);
-    box(g,px,z,.017,.033,0,AIR+.053,'#345963','#94b8af');
-    front(g,px-.006,px+.006,.046,AIR+.042,z-.034,color);
+    const edge=x+side*half,px=edge+side*.012;
+    box(world,px,z,.012,.023,AIR-.040,AIR,'#345963','#94b8af');
+    ribbon(world,edge,z-.024,edge,z+.024,.003,AIR,color);
   }
 }
 
 return {bulkhead,installation,mothership,batteryModel,weakPoint,aircraft,sweptFighter,moonLandmarks,ordnance,ruins,relayModel,deckBattery,railwayCar,railLandmarks,operationLandscape,gatePosts};
 })();
 const renderModule=(()=>{
+const {archiveGateZ,FLIGHT_EDGE,RELAY_INLET,ARCHIVE_HALF,RETREAT_EDGE}=gatesModule;
 const {drawVista, drawHero}=artModule;
-const {ARMS,SECTORS,EFFECT_TIME,ESCORT_TIME,WALL_HALF_DEPTH,WALL_SCROLL_SPEED}=flightModule;
+const {ARMS,SECTORS,EFFECT_TIME,ESCORT_TIME,BOMB_LOCK,MINE_BLAST,WALL_HALF_DEPTH,WALL_SCROLL_SPEED}=flightModule;
 const {targetCallout,fieldTag,sweepDisplay,cockpitGlass,cockpitHitFrame,drawCockpitHitFrame}=avionicsModule;
 const {archiveScene,moonInscription}=spectacleModule;
 const {landscape}=landscapeModule;
-const {AIR,NEAR,World,projectPoint,modelUnit,sideViewFraction}=geometryModule;
+const {AIR,NEAR,World,projectPoint,modelUnit}=geometryModule;
 const {bulkhead,installation,mothership,batteryModel,weakPoint,aircraft,sweptFighter,moonLandmarks,ordnance,ruins,gatePosts,relayModel,railwayCar,deckBattery,operationLandscape,railLandmarks}=modelsModule;
+const {GATE_LANES}=expeditionModule;
 const {drawMoonCat}=mooncatModule;
 const TAU=Math.PI*2;
 function path(c,pts,col,stroke){
@@ -5275,7 +5350,7 @@ function path(c,pts,col,stroke){
 }
 function line(c,a,b,color,width=1){c.lineWidth=width;c.strokeStyle=color;c.beginPath();c.moveTo(a.x,a.y);c.lineTo(b.x,b.y);c.stroke();}
 function routeGuides(world,route,travel){
-  const floor=.012,y=floor+(AIR-floor)*sideViewFraction(world);
+  const y=AIR;
   for(let i=1;i<route.length;i++){
     const [x0,z0]=route[i-1],[x1,z1]=route[i];
     const dx=x1-x0,dz=z1-z0,distance=Math.hypot(dx,dz);
@@ -5389,7 +5464,7 @@ function surface(c,f,P,unit,world,labels,pilot){
     for(const site of f.surfaceLayout(ahead))installation(world,f,site);
   }
   if(!f.ground.length)return;
-  const sight=f.bombSight,armed=f.ground.some(g=>g.hp>0&&Math.abs(sight.x-g.x)<.105&&Math.abs(sight.z-g.z)<.075);
+  const sight=f.bombSight,armed=f.lockedGround(sight);
   for(const g of f.ground){
     const base=installation(world,f,g);
     if(g.kind==='radar'&&g.hp>0){
@@ -5405,8 +5480,11 @@ function surface(c,f,P,unit,world,labels,pilot){
   }
   world.at(sight.x,sight.z,.02,()=>{
     const q=P(sight.x,sight.z,.018),r=Math.max(6,unit*q.s*.79),color=armed?'#ffe098':'#aaceb9bd';
-    c.lineWidth=1.6;c.setLineDash(armed?[]:[3,4]);oval(c,q.x,q.y,r,r*.72,null,color);c.setLineDash([]);
-    for(const side of [-1,1])line(c,{x:q.x+side*r*.58,y:q.y},{x:q.x+side*r*1.34,y:q.y},color,1.4);
+    c.lineWidth=1.4;c.setLineDash(armed?[]:[3,4]);
+    const corners=[[-1,-1],[1,-1],[1,1],[-1,1]].map(([x,z])=>P(sight.x+x*BOMB_LOCK.x,sight.z+z*BOMB_LOCK.z,.018));
+    path(c,corners.map(p=>[p.x,p.y]),null,color);c.setLineDash([]);
+    line(c,{x:q.x-3,y:q.y},{x:q.x+3,y:q.y},color,1.4);
+    line(c,{x:q.x,y:q.y-3},{x:q.x,y:q.y+3},color,1.4);
     if(armed){c.textAlign='center';c.font='bold 10px sans-serif';c.fillStyle=color;c.fillText(f.firing?'投弾':'射撃で投弾',q.x,q.y-r-3);}
   },-.016);
   for(const b of f.bombs){
@@ -5482,10 +5560,10 @@ function scene(canvas,f,departure=0){
       c.fillStyle='#ffebac';c.fillText({guard:'◇',repair:'+',power:'✦'}[gift.kind],q.x,q.y);
     });
   }
-  if(f.archive?.row)for(const [i,x] of [-.64,0,.64].entries())gatePosts(world,x,f.archive.row.z,.235,['#f4c887','#8eddd8','#baa8ef'][f.archive.row.signs[i]]);
+  if(f.archive?.row)for(const [i,x] of GATE_LANES.entries())gatePosts(world,x,archiveGateZ(f.archive.row),ARCHIVE_HALF,['#f4c887','#8eddd8','#baa8ef'][f.archive.row.signs[i]]);
   if(f.sector===2&&f.t>=ESCORT_TIME-14)gatePosts(world,f.exitGate.x,f.exitGate.z,.24,'#b1ffde');
   if(f.ark)world.at(f.exitGate.x,f.exitGate.z,AIR,()=>exitBeacon(c,f,P,unit,w,h,pilot));
-  if(f.archive)world.at(0,f.archive.row?.z??f.p.z,AIR,()=>archiveScene(c,P,f,w,h));
+  if(f.archive)world.at(0,f.archive.row?archiveGateZ(f.archive.row):f.p.z,AIR,()=>archiveScene(c,P,f,w,h));
   let bossBounds=null;
   if(f.boss&&!f.boss.dead){
     const start=world.layers.length;
@@ -5501,7 +5579,16 @@ function scene(canvas,f,departure=0){
   if(f.transformed)sweepDisplay(c,P,f,unit);
   if(f.marker){
     const q=P(f.marker.x,f.marker.z),radius=Math.max(12,unit*.90);
-    c.lineWidth=2;c.setLineDash([5,4]);oval(c,q.x,q.y,radius,radius,null,'#83ffe1');c.setLineDash([]);
+    c.lineWidth=2;c.setLineDash([5,4]);
+    const range=f.markerRange;
+    if(range){
+      const outline=Array.from({length:36},(_,i)=>{
+        const angle=i*TAU/36,p=P(f.marker.x+range.x*Math.cos(angle),f.marker.z+range.z*Math.sin(angle));
+        return [p.x,p.y];
+      });
+      path(c,outline,null,'#83ffe1');
+    }else oval(c,q.x,q.y,radius,radius,null,'#83ffe1');
+    c.setLineDash([]);
     fieldTag(c,q,w,h,f.marker.label,'#a5ffe4',pilot,{width:60,radius:radius+4});
   }
   const battery=f.armor;
@@ -5525,10 +5612,10 @@ function scene(canvas,f,departure=0){
   }
   for(const it of f.items)if(it.type==='rune'){
     relayModel(world,it,t);
-    if(it.powered)world.at(it.inlet,it.z-.235,.07,()=>{const q=P(it.inlet,it.z-.235,.07);c.fillStyle='#ffdd8e';c.font='bold 10px sans-serif';c.textAlign='center';c.fillText('電源',q.x,q.y-5);});
+    if(it.powered)world.at(it.inlet,it.z-RELAY_INLET,AIR,()=>{const q=P(it.inlet,it.z-RELAY_INLET);c.fillStyle='#ffdd8e';c.font='bold 10px sans-serif';c.textAlign='center';c.fillText('電源',q.x,q.y-5);});
   }
   const retreat=f.archive?.row&&f.archive.misses-f.archive.missesAtEntry>=2;
-  if(retreat){const z=f.archive.row.z;gatePosts(world,.915,z,.065,'#ffcb8d');world.at(.90,z,AIR,()=>{const q=P(.90,z);c.fillStyle='#ffdb9a';c.textAlign='right';c.font='bold 11px sans-serif';c.fillText('退避',q.x,q.y-8);});}
+  if(retreat){const z=archiveGateZ(f.archive.row),x=(RETREAT_EDGE+FLIGHT_EDGE)/2;gatePosts(world,x,z,(FLIGHT_EDGE-RETREAT_EDGE)/2,'#ffcb8d');world.at(x,z,AIR,()=>{const q=P(x,z);c.fillStyle='#ffdb9a';c.textAlign='right';c.font='bold 11px sans-serif';c.fillText('退避',q.x,q.y-8);});}
   if(f.aid?.arrived&&!f.aid.departed){
     const a=f.aid,x=a.joined?f.p.x+.074:a.x,z=a.joined?f.p.z:a.z;
     aircraft(world,{kind:'player',x,z},t,true);
@@ -5546,8 +5633,8 @@ function scene(canvas,f,departure=0){
     world.face([[x-.092,AIR,0],[x+.092,AIR,0],[x+.092,AIR,1.33],[x-.092,AIR,1.33]],on?'#ffc57cba':'#ffab684d',false);
   }
   if(v==='orbit'){
-    for(const e of f.enemies){if(e.kind!=='mine')continue;const q=P(e.x,e.z),r=P(e.x+.40,e.z+.18);
-      c.lineWidth=1;c.setLineDash([3,5]);oval(c,q.x,q.y,Math.abs(q.x-r.x),Math.abs(q.y-r.y),null,'#e1b07d48');c.setLineDash([]);}
+    for(const e of f.enemies){if(e.kind!=='mine')continue;const corners=[[-1,-1],[1,-1],[1,1],[-1,1]].map(([x,z])=>P(e.x+x*MINE_BLAST.x,e.z+z*MINE_BLAST.z));
+      c.lineWidth=1;c.setLineDash([3,5]);path(c,corners.map(p=>[p.x,p.y]),null,'#e1b07d48');c.setLineDash([]);}
   }else if(v==='dive'){
     const aim=f.enemies.filter(e=>e.z>f.p.z+.07&&Math.abs(e.x-f.p.x)<.12).sort((a,b)=>a.z-b.z)[0];
     if(aim){const q=P(aim.x,aim.z),r=unit*q.s*1.5;
@@ -5570,11 +5657,7 @@ function scene(canvas,f,departure=0){
   for(const it of f.items)if(it.type!=='rune')inAir(it,()=>{const p=P(it.x,it.z),r=Math.max(8,unit*p.s*.87);
     const color=it.type==='repair'?'#aaffcf':it.type==='chip'?'#8bf6cc':'#ffc567';
     c.save();c.translate(p.x,p.y);c.lineWidth=1.5;
-    if(it.type==='rune'){
-      c.lineWidth=2.4;c.strokeStyle='#a7d3cf';c.beginPath();c.moveTo(-r,r*.83);c.lineTo(-r,-r*.8);c.lineTo(r,-r*.8);c.lineTo(r,r*.83);c.stroke();
-      c.fillStyle='#8cd2ca';c.fillRect(-r-2,r*.7,5,3);c.fillRect(r-2,r*.7,5,3);c.restore();return;
-    }
-    else{path(c,[[-r,-r*.52],[-r*.65,-r*.84],[r*.68,-r*.84],[r,-r*.48],[r,r*.5],[r*.65,r*.84],[-r*.7,r*.84],[-r,r*.52]],'#222c39',color);}
+    path(c,[[-r,-r*.52],[-r*.65,-r*.84],[r*.68,-r*.84],[r,-r*.48],[r,r*.5],[r*.65,r*.84],[-r*.7,r*.84],[-r,r*.52]],'#222c39',color);
     c.textAlign='center';c.textBaseline='middle';c.font='bold '+Math.round(r*1.45)+'px monospace';c.fillStyle=color;
     c.fillText(it.type==='repair'?'+':it.type==='chip'?String(ARMS.findIndex(a=>a.id===it.arm)+1):'P',0,1);c.restore();});
   for(const e of f.enemies){
@@ -5592,7 +5675,7 @@ function scene(canvas,f,departure=0){
       if(['engine','railgun','observer','commander','deckFlak','tideFlak'].includes(e.kind)){
         const open=e.kind==='engine'&&(f.rail.recoilUntil>t||f.rail.phase==='chase'&&f.rail.gun.dead);
         if(e.kind==='engine'&&f.rail.phase==='sprint'&&open){
-          const q=P(e.x+f.rail.ventSide*.103,e.z,AIR+.036);
+          const q=P(f.targetX(e),e.z);
           c.lineWidth=1.6;oval(c,q.x,q.y,Math.max(8,s*.46),Math.max(8,s*.46),null,'#a5ffe7');
         }
         const name={engine:open?'放熱口 OPEN':'機関車・装甲',railgun:f.rail?.phase==='sprint'?'切離済':'列車砲',observer:'観測機',commander:'指揮機',deckFlak:'砲座',tideFlak:'潮流砲台'}[e.kind];
@@ -6366,7 +6449,7 @@ function syncHud(){
     volley?(f.deck?'甲板の集中砲火':f.tide?'回廊の固定砲台':'側砲の斉射')+'　照準から離脱':
     f.rail?.phase==='sprint'?(f.rail.recoilUntil>f.t?'放熱口が開いた　機関車を撃て':'側砲の発射後、緑の放熱口を狙え'):'';
   if(a?.welcomed&&f.t<15)archiveHint=f.aid?(f.t<5.5?'こちらミラ。今度はこちらが援護します':f.aid.joined?'合体　正面へ集中射撃':'僚機の翼灯に並ぶと合体'):'迎撃隊を突破して書庫へ';
-  if(a?.row&&a.misses-a.missesAtEntry>=2)archiveHint='印の門で再挑戦　右端の灯は退避路';
+  if(a?.row&&a.misses-a.missesAtEntry>=2)archiveHint='印の門で再挑戦　退避は端の灯へ';
   const hint=urgent||archiveHint|| (f.t<f.echoEnd?'緑のひし形に近づいて回収':(phase==='lock'||phase==='fire')?prompt:tactical||prompt||(f.noticeTime>0?f.notice:''));
   const radio=f.radio;
   const hasCall=radio&&f.t>=radio.at+RADIO_REVEAL_DELAY&&f.t<radio.until&&!paused&&f.state==='flying';
@@ -6425,9 +6508,9 @@ function guideBody(){
     '<h3>宙域ごとの攻め方</h3><p>迎撃では金色の輪が隊長機の印です。先に撃墜すると、線でつながった僚機に爆発が伝わります。鋳造炉では青緑の誘導灯に沿って隔壁を回り、炉心の左右の冷却弁を撃ってください。両方を壊すと装甲が5秒間開きます。護衛ではミラへ向かう赤い魚雷を遠くで落とすと盾を1枚獲得します。盾は2枚までで、1枚につき攻撃を1回防ぎます。</p>'+
     '<h3>地上への投弾</h3><p>地上砲座や燃料庫が接近すると自機の前に丸い照準が出ます。施設に重なって金色になったら連射で投弾。燃料庫に命中すると隣の砲座やレーダーも誘爆します。</p>'+ 
     '<h3>レーダー送信と遊撃形態</h3><p>送信前にレーダー基地を破壊すると、サイベリアンが12秒間、後退翼の遊撃形態に変形します。射撃中は前方へ左右交互に連射し、近くの敵には左右各1機までWing Beamも照射します。水色の点線が射程です。枠が付いた敵は、機首を向け直さず後方にも撃てます。射撃を押すか自動連射をONにして、敵の間へ飛び込んでください。Charge Shotと地上への投弾も使えます。送信されると敵機が8秒間速射します。その間に送信元を壊せば解除できます。</p>'+
-    '<h3>探査宙域</h3><p>碑文には月・翼・星の3種類の印があります。第一書庫は左から、第二は右から読み、欠けた石には残る1種類を補います。第三は各石に刻まれていない印を、中央→左→右の順に選びます。門の中央を通ると判定。別の門なら今の書庫の一手目へ、門に入らなければその一手をやり直します。第一・第二書庫を一度も間違えずに抜けると耐久が1回復します。第一書庫の出口では、小さな石板に月と矢印が浮かびます。矢印の側で月の塔を通ると、隠れ猫の援護機、耐久全回復、無敵、三連星砲のどれかが自動で発動します。耐久満タンなら全回復は抽選されません。猫は8秒間並走し、合流時にこちらを振り向いてから前足で撃ちます。隠れ猫を引いたときの8分の1で大きな猫が現れ、前方3方向へ援護射撃します。環蝕の天蓋では、外環・中環・内環の回転軸を順に撃ち、中心核を狙ってください。書庫は鏡潮航路の中で訪れます。連続して誤ると、右端の退避路も選べます。</p>'+
+    '<h3>探査宙域</h3><p>碑文には月・翼・星の3種類の印があります。第一書庫は左から、第二は右から読み、欠けた石には残る1種類を補います。第三は各石に刻まれていない印を、中央→左→右の順に選びます。門の中央を通ると判定。別の門なら今の書庫の一手目へ、門に入らなければその一手をやり直します。第一・第二書庫を一度も間違えずに抜けると耐久が1回復します。第一書庫の出口では、小さな石板に月と矢印が浮かびます。矢印の側で月の塔を通ると、隠れ猫の援護機、耐久全回復、無敵、三連星砲のどれかが自動で発動します。耐久満タンなら全回復は抽選されません。猫は8秒間並走し、合流時にこちらを振り向いてから前足で撃ちます。隠れ猫を引いたときの8分の1で大きな猫が現れ、前方3方向へ援護射撃します。環蝕の天蓋では、外環・中環・内環の回転軸を順に撃ち、中心核を狙ってください。書庫は鏡潮航路の中で訪れます。連続して誤ると、端に「退避」の灯が現れます。</p>'+
     '<h3>隔壁</h3><p>背景の岩壁や地上施設には、機体が重なっても通れます。赤橙の斜線部分は、機体の中心が前・後ろ・横のどこから触れても被弾します。緑の矢印と「通過口」のある隙間に機体の中心を合わせてください。</p>'+
-    '<h3>任意の中継回路</h3><p>「電源」から伸びる線をたどり、つながっている門に機体を通してください。3灯点けば通電完了。8秒間だけ、敵弾が近づいて回収できる緑の星に変わります。ほかの門を選んでも、次の回路で続きを狙えます。</p>'+
+    '<h3>任意の中継回路</h3><p>金色の光が電源からどの門へ届くかを見て、その門の青緑の線を機体の中心で横切ってください。3灯点けば通電完了。8秒間だけ、敵弾が近づいて回収できる緑の星に変わります。ほかの門を選んでも、次の回路で続きを狙えます。</p>'+
     '<p class="note">視点は自由に変更できます。スマホでは片方の指で画面をドラッグしながら、もう片方で下のボタンを操作できます。</p>';
 }
 function recordsBody(){

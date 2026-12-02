@@ -1,3 +1,4 @@
+import {archiveGateZ,ARCHIVE_HALF,RETREAT_EDGE,MOON_EDGE,crossingX} from './gates.js?v=3.12.23';
 export const SIGILS=['月','翼','星'];
 export const GATE_LANES=[-.64,0,.64];
 export const CROWN_APPROACH=50;
@@ -113,15 +114,17 @@ function passage(f){
   }
   f.chargeBurst(25);f.event('break');
 }
-function moonPass(f,dt){
+function moonPass(f,dt,previousX,previousZ){
   const trail=f.archive.moonTrail;
+  const oldZ=trail.towerZ;
   trail.stoneZ-=dt*.17;trail.towerZ-=dt*.17;
   if(trail.readAt===null&&trail.stoneZ<=f.p.z+.18){
     trail.readAt=f.t;f.event('radar');
   }
   if(trail.passed||trail.towerZ>f.p.z)return;
   trail.passed=true;
-  if((f.p.x-trail.towerX)*trail.side>.105){
+  const x=crossingX(previousX,f.p.x,previousZ-oldZ,f.p.z-trail.towerZ)??f.p.x;
+  if((x-trail.towerX)*trail.side>MOON_EDGE){
     const pool=Object.keys(MOON_GIFTS).filter(kind=>kind!=='repair'||f.p.hp<f.maxHull);
     const kind=pool[Math.floor(f.runeRng()*pool.length)],gift=MOON_GIFTS[kind];
     const largeCat=kind==='cat'&&f.runeRng()<1/8;
@@ -138,7 +141,7 @@ function moonPass(f,dt){
   f.archive.until=f.t+8;
   f.spawn('gun',-trail.side*.55,.91,{pattern:'cross',speed:.13,shot:.60,towerGuard:true});
 }
-function archiveRun(f,dt){
+function archiveRun(f,dt,previousX,previousZ){
   const a=f.archive;
   if(f.t<15&&!f.lesson&&f.run.visited.includes(2)){
     if(!a.welcomed){a.welcomed=true;f.deployBattery('gun',0,1.04);for(const side of [-1,1])f.spawn('wing',side*.7,.91,{pattern:'v'});a.until=18;}
@@ -149,7 +152,7 @@ function archiveRun(f,dt){
     if(f.armor?.kind==='gun'){f.armor.dead=true;f.armor=null;}
   }
   if(a.phase==='passage'){
-    if(a.moonTrail)moonPass(f,dt);
+    if(a.moonTrail)moonPass(f,dt,previousX,previousZ);
     const trail=a.moonTrail,patrol=trail?.reservesSent!=null;
     if(patrol&&trail.reservesSent<MOON_RESERVES_AT.length&&f.t<a.until
       &&f.t-a.passageAt>=MOON_RESERVES_AT[trail.reservesSent]){
@@ -167,12 +170,15 @@ function archiveRun(f,dt){
     return;
   }
   if(a.reinforcementAt!=null&&f.t>=a.reinforcementAt)archiveReinforcement(f,a);
+  const oldZ=archiveGateZ(a.row);
   a.row.z-=dt*[.123,.133,.149][a.room];
-  if(a.row.z>f.p.z+.025)return;
-  const slot=GATE_LANES.findIndex(x=>Math.abs(x-f.p.x)<.25);
-  if(a.misses-a.missesAtEntry>=2&&f.p.x>.89){f.finish(false,'書庫は未解読　退避路から離脱',true);return;}
+  const gateZ=archiveGateZ(a.row);
+  if(gateZ>f.p.z)return;
+  const x=crossingX(previousX,f.p.x,previousZ-oldZ,f.p.z-gateZ)??f.p.x;
+  const slot=GATE_LANES.findIndex(lane=>Math.abs(lane-x)<=ARCHIVE_HALF);
+  if(a.misses-a.missesAtEntry>=2&&x>RETREAT_EDGE){f.finish(false,'書庫は未解読　退避路から離脱',true);return;}
   const correct=slot>=0&&a.row.signs[slot]===archiveAnswer(a);
-  a.contact={x:slot<0?f.p.x:GATE_LANES[slot],z:a.row.z,at:f.t,correct,missed:slot<0};
+  a.contact={x:slot<0?x:GATE_LANES[slot],z:gateZ,at:f.t,correct,missed:slot<0};
   a.row=null;
   if(correct){
     a.step++;f.event('gate');f.emit(f.p.x,f.p.z,'#aaffde',18);
@@ -189,7 +195,7 @@ function archiveRun(f,dt){
   }else{
     a.misses++;f.event('deflect');
     if(slot>=0)a.step=0;
-    signal(f,a.misses-a.missesAtEntry>=2?'再挑戦は印の門へ　右端は退避路':slot<0?'門を通過できず　同じ一手をもう一度':'違う印！　この書庫の一手目へ',3);
+    signal(f,a.misses-a.missesAtEntry>=2?'再挑戦は印の門へ　退避は端の灯へ':slot<0?'門を通過できず　同じ一手をもう一度':'違う印！　この書庫の一手目へ',3);
   }
   a.phase='read';a.until=f.t+(correct?1.85:3.5);
 }
@@ -228,6 +234,6 @@ function ringRun(f){
     b.salvoAt=f.t+(4.2+.42*b.nodeIndex)/f.enemyFireRate;
   }
 }
-export function advanceExpedition(f,dt){
-  if(f.sector===3)archiveRun(f,dt);else ringRun(f);
+export function advanceExpedition(f,dt,previousX,previousZ){
+  if(f.sector===3)archiveRun(f,dt,previousX,previousZ);else ringRun(f);
 }

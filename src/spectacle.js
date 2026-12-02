@@ -1,4 +1,5 @@
-import {GATE_LANES,SIGILS,ARCHIVE_ROOMS,archiveStoneIndex} from './expedition.js?v=3.12.22';
+import {archiveGateZ,ARCHIVE_HALF} from './gates.js?v=3.12.23';
+import {GATE_LANES,SIGILS,ARCHIVE_ROOMS,archiveStoneIndex} from './expedition.js?v=3.12.23';
 const tau=Math.PI*2;
 function face(c,pts,fill,edge){
   c.beginPath();pts.forEach((p,i)=>i?c.lineTo(p.x,p.y):c.moveTo(p.x,p.y));c.closePath();
@@ -52,7 +53,7 @@ export function archiveScene(c,P,f,w,h){
   }
   if(a.row){
     for(const [i,x] of GATE_LANES.entries()){
-      const z=a.row.z,pt=(dx,dz)=>P(x+dx,z+dz),p=pt(0,0),left=pt(-.245,0),right=pt(.245,0);
+      const z=archiveGateZ(a.row),pt=(dx,dz)=>P(x+dx,z+dz),p=pt(0,0),left=pt(-ARCHIVE_HALF,0),right=pt(ARCHIVE_HALF,0);
       const mark=a.row.signs[i],color=['#ffce84','#91e4e6','#c2b4ff'][mark];
       const r=Math.max(9,Math.min(24,w*.033*p.s));
       ray(c,left,right,color+'6e',3);

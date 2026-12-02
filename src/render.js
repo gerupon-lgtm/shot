@@ -1,11 +1,13 @@
-import {drawVista, drawHero} from './art.js?v=3.12.22';
-import {ARMS,SECTORS,EFFECT_TIME,ESCORT_TIME,WALL_HALF_DEPTH,WALL_SCROLL_SPEED} from './flight.js?v=3.12.22';
-import {targetCallout,fieldTag,sweepDisplay,cockpitGlass,cockpitHitFrame,drawCockpitHitFrame} from './avionics.js?v=3.12.22';
-import {archiveScene,moonInscription} from './spectacle.js?v=3.12.22';
-import {landscape} from './landscape.js?v=3.12.22';
-import {AIR,NEAR,World,projectPoint,modelUnit,sideViewFraction} from './geometry.js?v=3.12.22';
-import {bulkhead,installation,mothership,batteryModel,weakPoint,aircraft,sweptFighter,moonLandmarks,ordnance,ruins,gatePosts,relayModel,railwayCar,deckBattery,operationLandscape,railLandmarks} from './models.js?v=3.12.22';
-import {drawMoonCat} from './mooncat.js?v=3.12.22';
+import {archiveGateZ,FLIGHT_EDGE,RELAY_INLET,ARCHIVE_HALF,RETREAT_EDGE} from './gates.js?v=3.12.23';
+import {drawVista, drawHero} from './art.js?v=3.12.23';
+import {ARMS,SECTORS,EFFECT_TIME,ESCORT_TIME,BOMB_LOCK,MINE_BLAST,WALL_HALF_DEPTH,WALL_SCROLL_SPEED} from './flight.js?v=3.12.23';
+import {targetCallout,fieldTag,sweepDisplay,cockpitGlass,cockpitHitFrame,drawCockpitHitFrame} from './avionics.js?v=3.12.23';
+import {archiveScene,moonInscription} from './spectacle.js?v=3.12.23';
+import {landscape} from './landscape.js?v=3.12.23';
+import {AIR,NEAR,World,projectPoint,modelUnit} from './geometry.js?v=3.12.23';
+import {bulkhead,installation,mothership,batteryModel,weakPoint,aircraft,sweptFighter,moonLandmarks,ordnance,ruins,gatePosts,relayModel,railwayCar,deckBattery,operationLandscape,railLandmarks} from './models.js?v=3.12.23';
+import {GATE_LANES} from './expedition.js?v=3.12.23';
+import {drawMoonCat} from './mooncat.js?v=3.12.23';
 const TAU=Math.PI*2;
 function path(c,pts,col,stroke){
   c.beginPath();pts.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));c.closePath();
@@ -13,7 +15,7 @@ function path(c,pts,col,stroke){
 }
 function line(c,a,b,color,width=1){c.lineWidth=width;c.strokeStyle=color;c.beginPath();c.moveTo(a.x,a.y);c.lineTo(b.x,b.y);c.stroke();}
 export function routeGuides(world,route,travel){
-  const floor=.012,y=floor+(AIR-floor)*sideViewFraction(world);
+  const y=AIR;
   for(let i=1;i<route.length;i++){
     const [x0,z0]=route[i-1],[x1,z1]=route[i];
     const dx=x1-x0,dz=z1-z0,distance=Math.hypot(dx,dz);
@@ -127,7 +129,7 @@ function surface(c,f,P,unit,world,labels,pilot){
     for(const site of f.surfaceLayout(ahead))installation(world,f,site);
   }
   if(!f.ground.length)return;
-  const sight=f.bombSight,armed=f.ground.some(g=>g.hp>0&&Math.abs(sight.x-g.x)<.105&&Math.abs(sight.z-g.z)<.075);
+  const sight=f.bombSight,armed=f.lockedGround(sight);
   for(const g of f.ground){
     const base=installation(world,f,g);
     if(g.kind==='radar'&&g.hp>0){
@@ -143,8 +145,11 @@ function surface(c,f,P,unit,world,labels,pilot){
   }
   world.at(sight.x,sight.z,.02,()=>{
     const q=P(sight.x,sight.z,.018),r=Math.max(6,unit*q.s*.79),color=armed?'#ffe098':'#aaceb9bd';
-    c.lineWidth=1.6;c.setLineDash(armed?[]:[3,4]);oval(c,q.x,q.y,r,r*.72,null,color);c.setLineDash([]);
-    for(const side of [-1,1])line(c,{x:q.x+side*r*.58,y:q.y},{x:q.x+side*r*1.34,y:q.y},color,1.4);
+    c.lineWidth=1.4;c.setLineDash(armed?[]:[3,4]);
+    const corners=[[-1,-1],[1,-1],[1,1],[-1,1]].map(([x,z])=>P(sight.x+x*BOMB_LOCK.x,sight.z+z*BOMB_LOCK.z,.018));
+    path(c,corners.map(p=>[p.x,p.y]),null,color);c.setLineDash([]);
+    line(c,{x:q.x-3,y:q.y},{x:q.x+3,y:q.y},color,1.4);
+    line(c,{x:q.x,y:q.y-3},{x:q.x,y:q.y+3},color,1.4);
     if(armed){c.textAlign='center';c.font='bold 10px sans-serif';c.fillStyle=color;c.fillText(f.firing?'投弾':'射撃で投弾',q.x,q.y-r-3);}
   },-.016);
   for(const b of f.bombs){
@@ -220,10 +225,10 @@ export function scene(canvas,f,departure=0){
       c.fillStyle='#ffebac';c.fillText({guard:'◇',repair:'+',power:'✦'}[gift.kind],q.x,q.y);
     });
   }
-  if(f.archive?.row)for(const [i,x] of [-.64,0,.64].entries())gatePosts(world,x,f.archive.row.z,.235,['#f4c887','#8eddd8','#baa8ef'][f.archive.row.signs[i]]);
+  if(f.archive?.row)for(const [i,x] of GATE_LANES.entries())gatePosts(world,x,archiveGateZ(f.archive.row),ARCHIVE_HALF,['#f4c887','#8eddd8','#baa8ef'][f.archive.row.signs[i]]);
   if(f.sector===2&&f.t>=ESCORT_TIME-14)gatePosts(world,f.exitGate.x,f.exitGate.z,.24,'#b1ffde');
   if(f.ark)world.at(f.exitGate.x,f.exitGate.z,AIR,()=>exitBeacon(c,f,P,unit,w,h,pilot));
-  if(f.archive)world.at(0,f.archive.row?.z??f.p.z,AIR,()=>archiveScene(c,P,f,w,h));
+  if(f.archive)world.at(0,f.archive.row?archiveGateZ(f.archive.row):f.p.z,AIR,()=>archiveScene(c,P,f,w,h));
   let bossBounds=null;
   if(f.boss&&!f.boss.dead){
     const start=world.layers.length;
@@ -239,7 +244,16 @@ export function scene(canvas,f,departure=0){
   if(f.transformed)sweepDisplay(c,P,f,unit);
   if(f.marker){
     const q=P(f.marker.x,f.marker.z),radius=Math.max(12,unit*.90);
-    c.lineWidth=2;c.setLineDash([5,4]);oval(c,q.x,q.y,radius,radius,null,'#83ffe1');c.setLineDash([]);
+    c.lineWidth=2;c.setLineDash([5,4]);
+    const range=f.markerRange;
+    if(range){
+      const outline=Array.from({length:36},(_,i)=>{
+        const angle=i*TAU/36,p=P(f.marker.x+range.x*Math.cos(angle),f.marker.z+range.z*Math.sin(angle));
+        return [p.x,p.y];
+      });
+      path(c,outline,null,'#83ffe1');
+    }else oval(c,q.x,q.y,radius,radius,null,'#83ffe1');
+    c.setLineDash([]);
     fieldTag(c,q,w,h,f.marker.label,'#a5ffe4',pilot,{width:60,radius:radius+4});
   }
   const battery=f.armor;
@@ -263,10 +277,10 @@ export function scene(canvas,f,departure=0){
   }
   for(const it of f.items)if(it.type==='rune'){
     relayModel(world,it,t);
-    if(it.powered)world.at(it.inlet,it.z-.235,.07,()=>{const q=P(it.inlet,it.z-.235,.07);c.fillStyle='#ffdd8e';c.font='bold 10px sans-serif';c.textAlign='center';c.fillText('電源',q.x,q.y-5);});
+    if(it.powered)world.at(it.inlet,it.z-RELAY_INLET,AIR,()=>{const q=P(it.inlet,it.z-RELAY_INLET);c.fillStyle='#ffdd8e';c.font='bold 10px sans-serif';c.textAlign='center';c.fillText('電源',q.x,q.y-5);});
   }
   const retreat=f.archive?.row&&f.archive.misses-f.archive.missesAtEntry>=2;
-  if(retreat){const z=f.archive.row.z;gatePosts(world,.915,z,.065,'#ffcb8d');world.at(.90,z,AIR,()=>{const q=P(.90,z);c.fillStyle='#ffdb9a';c.textAlign='right';c.font='bold 11px sans-serif';c.fillText('退避',q.x,q.y-8);});}
+  if(retreat){const z=archiveGateZ(f.archive.row),x=(RETREAT_EDGE+FLIGHT_EDGE)/2;gatePosts(world,x,z,(FLIGHT_EDGE-RETREAT_EDGE)/2,'#ffcb8d');world.at(x,z,AIR,()=>{const q=P(x,z);c.fillStyle='#ffdb9a';c.textAlign='right';c.font='bold 11px sans-serif';c.fillText('退避',q.x,q.y-8);});}
   if(f.aid?.arrived&&!f.aid.departed){
     const a=f.aid,x=a.joined?f.p.x+.074:a.x,z=a.joined?f.p.z:a.z;
     aircraft(world,{kind:'player',x,z},t,true);
@@ -284,8 +298,8 @@ export function scene(canvas,f,departure=0){
     world.face([[x-.092,AIR,0],[x+.092,AIR,0],[x+.092,AIR,1.33],[x-.092,AIR,1.33]],on?'#ffc57cba':'#ffab684d',false);
   }
   if(v==='orbit'){
-    for(const e of f.enemies){if(e.kind!=='mine')continue;const q=P(e.x,e.z),r=P(e.x+.40,e.z+.18);
-      c.lineWidth=1;c.setLineDash([3,5]);oval(c,q.x,q.y,Math.abs(q.x-r.x),Math.abs(q.y-r.y),null,'#e1b07d48');c.setLineDash([]);}
+    for(const e of f.enemies){if(e.kind!=='mine')continue;const corners=[[-1,-1],[1,-1],[1,1],[-1,1]].map(([x,z])=>P(e.x+x*MINE_BLAST.x,e.z+z*MINE_BLAST.z));
+      c.lineWidth=1;c.setLineDash([3,5]);path(c,corners.map(p=>[p.x,p.y]),null,'#e1b07d48');c.setLineDash([]);}
   }else if(v==='dive'){
     const aim=f.enemies.filter(e=>e.z>f.p.z+.07&&Math.abs(e.x-f.p.x)<.12).sort((a,b)=>a.z-b.z)[0];
     if(aim){const q=P(aim.x,aim.z),r=unit*q.s*1.5;
@@ -308,11 +322,7 @@ export function scene(canvas,f,departure=0){
   for(const it of f.items)if(it.type!=='rune')inAir(it,()=>{const p=P(it.x,it.z),r=Math.max(8,unit*p.s*.87);
     const color=it.type==='repair'?'#aaffcf':it.type==='chip'?'#8bf6cc':'#ffc567';
     c.save();c.translate(p.x,p.y);c.lineWidth=1.5;
-    if(it.type==='rune'){
-      c.lineWidth=2.4;c.strokeStyle='#a7d3cf';c.beginPath();c.moveTo(-r,r*.83);c.lineTo(-r,-r*.8);c.lineTo(r,-r*.8);c.lineTo(r,r*.83);c.stroke();
-      c.fillStyle='#8cd2ca';c.fillRect(-r-2,r*.7,5,3);c.fillRect(r-2,r*.7,5,3);c.restore();return;
-    }
-    else{path(c,[[-r,-r*.52],[-r*.65,-r*.84],[r*.68,-r*.84],[r,-r*.48],[r,r*.5],[r*.65,r*.84],[-r*.7,r*.84],[-r,r*.52]],'#222c39',color);}
+    path(c,[[-r,-r*.52],[-r*.65,-r*.84],[r*.68,-r*.84],[r,-r*.48],[r,r*.5],[r*.65,r*.84],[-r*.7,r*.84],[-r,r*.52]],'#222c39',color);
     c.textAlign='center';c.textBaseline='middle';c.font='bold '+Math.round(r*1.45)+'px monospace';c.fillStyle=color;
     c.fillText(it.type==='repair'?'+':it.type==='chip'?String(ARMS.findIndex(a=>a.id===it.arm)+1):'P',0,1);c.restore();});
   for(const e of f.enemies){
@@ -330,7 +340,7 @@ export function scene(canvas,f,departure=0){
       if(['engine','railgun','observer','commander','deckFlak','tideFlak'].includes(e.kind)){
         const open=e.kind==='engine'&&(f.rail.recoilUntil>t||f.rail.phase==='chase'&&f.rail.gun.dead);
         if(e.kind==='engine'&&f.rail.phase==='sprint'&&open){
-          const q=P(e.x+f.rail.ventSide*.103,e.z,AIR+.036);
+          const q=P(f.targetX(e),e.z);
           c.lineWidth=1.6;oval(c,q.x,q.y,Math.max(8,s*.46),Math.max(8,s*.46),null,'#a5ffe7');
         }
         const name={engine:open?'放熱口 OPEN':'機関車・装甲',railgun:f.rail?.phase==='sprint'?'切離済':'列車砲',observer:'観測機',commander:'指揮機',deckFlak:'砲座',tideFlak:'潮流砲台'}[e.kind];
