@@ -1,15 +1,15 @@
-import {Flight, VERSION, SECTORS, ARMS, VIEWS, UPGRADES, FLAGSHIP_APPROACH, ESCORT_TIME, EFFECT_TIME, DIFFICULTIES, HULL_MAX, BURST_MAX, difficultyFor} from './flight.js?v=3.12.31';
-import {scene,extraction,failureScene,project} from './render.js?v=3.12.31';
-import {dragTarget} from './geometry.js?v=3.12.31';
-import {SoundEngine,DEFAULT_BGM_VOLUME,DEFAULT_FX_VOLUME} from './audio.js?v=3.12.31';
-import {TrainingFlight,LESSONS} from './training.js?v=3.12.31';
-import {makeDemo,flyDemo} from './attract.js?v=3.12.31';
-import {drawArchiveRibbon} from './spectacle.js?v=3.12.31';
-import {SIGILS, ARCHIVE_ROOMS, CROWN_APPROACH, moonGiftName, archiveStoneIndex} from './expedition.js?v=3.12.31';
-import {OPERATIONS,TIDE_LENGTH,AID_SECONDS,DECK,TIDE,nextLeg,phaseOf,operationOf,operationBurstWindow} from './campaign.js?v=3.12.31';
-import {flightSnapshot,restoreFlight,putEntry} from './logbook.js?v=3.12.31';
-import {MUSIC} from './music.js?v=3.12.31';
-import {connectPwa} from './pwa.js?v=3.12.31';
+import {Flight, VERSION, SECTORS, ARMS, VIEWS, UPGRADES, FLAGSHIP_APPROACH, ESCORT_TIME, EFFECT_TIME, DIFFICULTIES, HULL_MAX, BURST_MAX, difficultyFor} from './flight.js?v=3.12.32';
+import {scene,extraction,failureScene,project} from './render.js?v=3.12.32';
+import {dragTarget} from './geometry.js?v=3.12.32';
+import {SoundEngine,DEFAULT_BGM_VOLUME,DEFAULT_FX_VOLUME} from './audio.js?v=3.12.32';
+import {TrainingFlight,LESSONS} from './training.js?v=3.12.32';
+import {makeDemo,flyDemo} from './attract.js?v=3.12.32';
+import {drawArchiveRibbon} from './spectacle.js?v=3.12.32';
+import {SIGILS, ARCHIVE_ROOMS, CROWN_APPROACH, moonGiftName, archiveStoneIndex} from './expedition.js?v=3.12.32';
+import {OPERATIONS,TIDE_LENGTH,AID_SECONDS,DECK,TIDE,nextLeg,phaseOf,operationOf,operationBurstWindow} from './campaign.js?v=3.12.32';
+import {flightSnapshot,restoreFlight,putEntry} from './logbook.js?v=3.12.32';
+import {MUSIC} from './music.js?v=3.12.32';
+import {connectPwa} from './pwa.js?v=3.12.32';
 const $=q=>document.getElementById(q);
 const RADIO_REVEAL_DELAY=.24;
 function setText(id,value){const el=$(id);if(el.textContent!==value)el.textContent=value;}
@@ -55,7 +55,7 @@ let selected=0,lap=1,view=VIEWS.some(x=>x.id===book.view)?book.view:'orbit',arm=
 let f=null,paused=false,tracked=false,last=performance.now(),acc=0,lastPoster=-1,drag=null,hudAfter=0;
 let chargePointer=null;
 let departure=null,lossTime=0,lastShownRadio=null;
-let autoFire=book.autoFire===true,stick=null,gearTap=null,gearPress=null;
+let autoFire=book.autoFire!==false,stick=null,gearTap=null,gearPress=null;
 const padFeels=[{name:'精密',radius:1.17},{name:'標準',radius:1},{name:'機敏',radius:.79}];
 let padFeel=Number.isInteger(book.padFeel)&&padFeels[book.padFeel]?book.padFeel:1;
 let dialogPage='',preview=null,signalAfter=0;
@@ -439,7 +439,7 @@ function armsBody(){
   return '<p>出撃時の主砲を選択。同じ番号のチップを取ると、最大Lv.4まで育ちます。</p>'+ARMS.map((a,i)=>'<button data-arm="'+a.id+'" aria-pressed="'+(arm===a.id)+'" class="armChoice '+(arm===a.id?'selected':'')+'"><svg class="weaponart" viewBox="0 0 50 36" fill="none" stroke="currentColor" stroke-width="2">'+graphic[i]+'</svg><span><strong>'+String(i+1).padStart(2,'0')+'　'+a.name+'</strong><small>'+a.detail+'</small></span></button>').join('');
 }
 function guideBody(){
-  return '<h3>出撃と航行記録</h3><p>通常出撃は第1面から4作戦8面を巡ります。自由出撃は選んだ作戦の冒頭から。成績は難易度・出撃方法別です。任務に失敗しても生還すれば次へ進み、達成時だけ耐久が1回復します。作戦の区切りで帰還して通しの記録を確定できます。</p><h3>まずは飛んでみる</h3><p>戦場を押し続けて連射、そのままドラッグで移動します。横置きでは左のパッドでも操縦できます。PCはZ長押しで射撃。「自動連射」（F）をONにすると、指を離しても連射します。機雷は撃つと周囲を巻き込んで連鎖します。橙の敵弾と隔壁を避け、宙域ごとの任務を達成してください。</p>'+
+  return '<h3>出撃と航行記録</h3><p>通常出撃は第1面から4作戦8面を巡ります。自由出撃は選んだ作戦の冒頭から。成績は難易度・出撃方法別です。任務に失敗しても生還すれば次へ進み、達成時だけ耐久が1回復します。作戦の区切りで帰還して通しの記録を確定できます。</p><h3>まずは飛んでみる</h3><p>初期設定では出撃すると自動で連射します。「自動連射」ボタン（PCはFキー）で切り替えられ、選んだ設定は次の出撃にも引き継がれます。OFFのときは戦場を押し続けるか、PCでZキーを押し続けると射撃します。移動はドラッグ、横置きでは左のパッドでも操縦できます。機雷は撃つと周囲を巻き込んで連鎖します。橙の敵弾と隔壁を避け、宙域ごとの任務を達成してください。</p>'+
     '<div class="helpRow"><span>移動</span><span>WASD / 矢印<br>スマホは画面をドラッグ</span></div><div class="helpRow"><span>Charge Shot</span><span>Space長押し → 離して発射</span></div><div class="helpRow"><span>視点 / Burst / ポーズ</span><span>V / X / P</span></div>'+
     '<h3>難易度</h3><p>出撃前に選べます。Easyは敵弾が遅く、砲撃をかわす時間と反撃の隙が長め。Hardは敵弾が速く、回避と反撃の判断が早く求められます。練習飛行は全員共通です。</p>'+ 
     '<h3>装備を育てる</h3><p>橙の「P」で次の装備が点灯します。右上の装備表示に装備名と「装備可」が出ます。スマホでは戦闘画面の右下と自機の左上に同じ装備名が出ます。どちらかに触れると装着します。移動中は別の指で戦場を軽くタップしても装着できます。PCでは装備ボタンか C キーで装着。緑の番号チップは主砲を切り替え、同じ番号ならレベルが上がります。上限の装備は灰色の鍵付きです。シールドがない状態で被弾すると、最も育った装備が1段階損傷します。装備がなければ使用中の主砲が1段階下がります。Pや同じ番号のチップで再強化できます。</p>'+
