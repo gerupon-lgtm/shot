@@ -100,3 +100,42 @@ test('a missing recorded withdrawal falls back to one timed phrase',async()=>{
   assert.equal(notes.length,3);
   assert.ok(notes.every(note=>note.bus===sound.cues&&note.at+note.dur<finish));
 });
+
+test('an interrupted start retains the stage music and discards a late launch cue',()=>{
+  const sound=new SoundEngine('soundtrack/'),intros=[];
+  sound.ctx={state:'suspended',currentTime:0};
+  sound.playCues=names=>{intros.push(...names);return Promise.resolve(0);};
+  const music=[];sound.startTrack=()=>music.push(sound.level);
+  sound.level=3;sound.startRoute();
+  assert.equal(sound.playing,true);
+  sound.routeIntro.deadline=performance.now()-1;
+  sound.ctx.state='running';sound.syncClock();
+  assert.deepEqual(intros,[]);assert.deepEqual(music,[3]);
+  sound.setPlaying(false);sound.startRoute();
+  assert.deepEqual(intros,['launch']);
+});
+
+test('muting drops an intro still decoding, and a new music request can start immediately',async()=>{
+  const sound=new SoundEngine('soundtrack/');
+  sound.ctx={state:'running',currentTime:1};sound.cues={};
+  let ready;
+  sound.loadClip=()=>new Promise(resolve=>{ready=resolve;});
+  const played=[];sound.playClip=(...args)=>played.push(args);
+  const queued=sound.playCues(['launch']);
+  sound.trackPending=17;sound.setMuted(true);
+  assert.equal(sound.trackPending,0);
+  sound.setMuted(false);
+  ready({duration:1});await queued;
+  assert.deepEqual(played,[]);
+});
+
+test('an unread launch clip only holds the stage track until the intro deadline',async()=>{
+  const sound=new SoundEngine('soundtrack/');
+  sound.ctx={state:'running',currentTime:1};
+  let ready;sound.loadClip=()=>new Promise(resolve=>{ready=resolve;});
+  const played=[];sound.playClip=(...args)=>played.push(args);
+  const queued=sound.playCues(['launch'],0,performance.now()+16);
+  assert.equal(await queued,0);
+  ready({duration:1});await Promise.resolve();
+  assert.deepEqual(played,[]);
+});

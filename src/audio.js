@@ -1,7 +1,8 @@
-import {MUSIC,OPENING_MUSIC} from './music.js?v=3.12.24';
-import {instrumentBank} from './instruments.js?v=3.12.24';
-import {TRACK_FRAMES,TRACK_GAIN,CUE_GAIN,CUES} from './soundtrack.js?v=3.12.24';
+import {MUSIC,OPENING_MUSIC} from './music.js?v=3.12.25';
+import {instrumentBank} from './instruments.js?v=3.12.25';
+import {TRACK_FRAMES,TRACK_GAIN,CUE_GAIN,CUES} from './soundtrack.js?v=3.12.25';
 const CUE_GAP = .30;
+const INTRO_WINDOW_MS = 1500;
 const VIEW_FILTER = { orbit: 12200, dive: 9700, flank: 13400, cockpit: 10800 };
 const hz = midi => 440 * 2 ** ((midi - 69) / 12);
 function glide(param, target, now, rate = .025) {
@@ -87,14 +88,12 @@ export class SoundEngine {
           seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
           buf[i] = seed / 2147483648 - 1;
         }
-        ctx.onstatechange = () => this.syncClock();
+        ctx.onstatechange = () => {
+          if(ctx.state!=='running'&&!this.routeIntro)this.silenceCue();
+          this.syncClock();
+        };
       }
       if (this.ctx.state !== 'running') await this.ctx.resume();
-      if(this.soundtrackBase&&!this.warmed){
-        this.warmed=true;
-        this.loadClip('00').catch(()=>{});
-        for(const name of Object.keys(CUES))this.loadClip(this.cueKey(name)).catch(()=>{});
-      }
       this.syncClock();
       this.failed=false;return this.ctx.state === 'running';
     } catch {
@@ -147,6 +146,7 @@ export class SoundEngine {
     }
   }
   setMuted(value) {
+    if(value&&!this.muted)this.silenceCue();
     this.muted = !!value;
     if(this.muted)this.setRadarAlarm(false);
     if (this.master) glide(this.master.gain, this.muted ? 0 : .72, this.ctx.currentTime);
@@ -203,9 +203,12 @@ export class SoundEngine {
     if(encoded)return Uint8Array.from(atob(encoded),byte=>byte.charCodeAt(0)).buffer;
     const url=new URL(key+'.mp3',this.soundtrackBase);
     if(this.soundtrackVersion)url.searchParams.set('v',this.soundtrackVersion);
-    const response=await fetch(url);
-    if(!response.ok)throw new Error('Soundtrack HTTP '+response.status);
-    return response.arrayBuffer();
+    const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),8000);
+    try{
+      const response=await fetch(url,{signal:controller.signal});
+      if(!response.ok)throw new Error('Soundtrack HTTP '+response.status);
+      return await response.arrayBuffer();
+    }finally{clearTimeout(timeout);}
   }
 
   cueKey(name) {
@@ -219,14 +222,21 @@ export class SoundEngine {
     return at+.50;
   }
 
-  playCues(names, after = 0) {
+  playCues(names, after = 0, deadline = Infinity) {
     if(!this.soundtrackBase||!this.ctx||this.ctx.state!=='running'||this.muted||!names.length)
       return Promise.resolve(after);
     const request=this.cueRequest;
     const notBefore=Math.max(after,this.ctx.currentTime+CUE_GAP);
     const ready=Promise.all(names.map(name=>this.loadClip(this.cueKey(name)).catch(()=>null)));
-    this.cueQueue=Promise.all([this.cueQueue,ready]).then(([end,buffers])=>{
-      if(request!==this.cueRequest)return 0;
+    let loaded=Promise.all([this.cueQueue,ready]);
+    if(Number.isFinite(deadline)){
+      let timeout;
+      const expired=new Promise(resolve=>{timeout=setTimeout(()=>resolve(null),Math.max(0,deadline-performance.now()));});
+      loaded=Promise.race([loaded,expired]).finally(()=>clearTimeout(timeout));
+    }
+    this.cueQueue=loaded.then(result=>{
+      if(!result||performance.now()>deadline||request!==this.cueRequest||this.muted||this.ctx.state!=='running')return 0;
+      const [end,buffers]=result;
       let finish=end;
       for(const [index,buffer] of buffers.entries()){
         const start=Math.max(this.ctx.currentTime+.015,finish+CUE_GAP,notBefore);
@@ -274,7 +284,7 @@ export class SoundEngine {
   }
 
   stopTrack() {
-    this.trackRequest++;
+    this.trackRequest++;this.trackPending=0;
     if(!this.track)return;
     const {source,gain,start,offset,length}=this.track;
     const time=this.ctx.currentTime;
@@ -303,10 +313,7 @@ export class SoundEngine {
       this.trackFallback=true;
       this.syncClock();
     }).finally(()=>{
-      if(this.trackPending===request){
-        this.trackPending=0;
-        if(request!==this.trackRequest)this.syncClock();
-      }
+      if(this.trackPending===request)this.trackPending=0;
     });
   }
 
@@ -316,6 +323,14 @@ export class SoundEngine {
       this.timer = null;
       this.stopTrack();
       return;
+    }
+    const intro=this.routeIntro;
+    if(intro){
+      this.routeIntro=null;
+      if(performance.now()<=intro.deadline){
+        if(this.soundtrackBase)this.trackReady=this.playCues(intro.cues,0,intro.deadline);
+        else if(intro.cues.includes('launch'))this.musicEntry=this.jingle('launch')||0;
+      }
     }
     if(this.soundtrackBase&&!this.trackFallback&&this.useRecordedTrack!==false){
       this.startTrack();
@@ -459,6 +474,7 @@ export class SoundEngine {
   }
 
   silenceCue(){
+    this.routeIntro=null;this.trackReady=null;this.musicEntry=0;
     this.cueRequest++;
     this.cueQueue=Promise.resolve(0);
     if(this.ctx&&this.cues){
@@ -501,14 +517,7 @@ export class SoundEngine {
     return this.cueEnd;
   }
   startRoute(cues=['launch']){
-    if(this.ctx&&this.ctx.state==='running'){
-      if(this.soundtrackBase){
-        this.trackReady=this.playCues(cues);
-      }else{
-        this.musicEntry=cues.includes('launch')?this.jingle('launch')||0:0;
-      }
-      this.nextBeat=this.musicEntry;
-    }
+    this.routeIntro=cues.length&&!this.muted?{cues,deadline:performance.now()+INTRO_WINDOW_MS}:null;
     this.setPlaying(true);
   }
 

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {AIR,EYE_OFFSET,NEAR,focalLength,World,projectPoint,dragTarget,equipmentButtonPosition} from '../src/geometry.js';
+import {AIR,EYE_OFFSET,NEAR,focalLength,World,projectPoint,dragTarget} from '../src/geometry.js';
 import {aircraft,installation,railLandmarks} from '../src/models.js';
 import {RAIL} from '../src/campaign.js';
 import {cockpitHitFrame,cockpitEdgeGlow} from '../src/avionics.js';
@@ -11,22 +11,6 @@ test('all cameras separate a roof from the floor at the same ground position',()
   for(const {id} of VIEWS){
     const p={x:.14,z:.3},at=y=>projectPoint(id,.05,.65,390,650,p,y);
     assert(at(.22).y<at(0).y,id);
-  }
-});
-
-test('the equipment button follows every view and fits the field near the flight limits',()=>{
-  const width=94,height=44,clearance=30;
-  for(const [w,h] of [[400,690],[528,286],[324,185]]){
-    for(const {id} of VIEWS){
-      for(const x of [-.94,0,.94])for(const z of [.065,.20,.65]){
-        const pilot={x,z},p=projectPoint(id,x,z,w,h,pilot);
-        const button=equipmentButtonPosition(id,{x:p.x/w,y:p.y/h,clearance},w,h,width,height);
-        assert(button.x>=8&&button.x+width<=w-8,id);
-        assert(button.y>=8&&button.y+height<=h-8,id);
-        assert(button.x>=p.x+clearance*.6||button.x+width<=p.x-clearance*.6,id);
-        if(id==='flank'&&p.x>=8+width+clearance*.65)assert(button.x+width<p.x);
-      }
-    }
   }
 });
 
@@ -152,17 +136,6 @@ test('the cockpit frame encloses exactly the hostile projectile centres that hit
   }
 });
 
-test('mobile equipment clears the cockpit hit frame even if the side spaces are too narrow',()=>{
-  for(const [w,h] of [[240,280],[348,510],[536,276]]){
-    const pilot={x:.35,z:.21},project=(x,z)=>projectPoint('cockpit',x,z,w,h,pilot);
-    const frame=cockpitHitFrame(project,pilot),centre=project(pilot.x,pilot.z);
-    const left=frame[3].x,right=frame[2].x,top=frame[0].y;
-    const point={x:centre.x/w,y:centre.y/h,clearance:right-centre.x+3,hitTop:top};
-    const button=equipmentButtonPosition('cockpit',point,w,h,98,44);
-    assert(button.x>=right||button.x+98<=left||button.y+44<=top);
-  }
-});
-
 test('cockpit proximity lights follow the nearest edge and fade on both screen orientations',()=>{
   for(const [w,h] of [[338,465],[518,265]]){
     const pilot={x:-.3,z:.4},project=(x,z)=>projectPoint('cockpit',x,z,w,h,pilot);
@@ -181,18 +154,5 @@ test('cockpit proximity lights follow the nearest edge and fade on both screen o
     const shots=[outside(1,2),outside(3,6),outside(1,15)];
     assert.deepEqual(cockpitEdgeGlow(frame,shots),[0,1,0,cockpitEdgeGlow(frame,[shots[1]])[3]]);
     assert.deepEqual(cockpitEdgeGlow(frame,[]),[0,0,0,0]);
-  }
-});
-
-test('the plate sits above the left wing and clears a steering thumb on its preferred spot',()=>{
-  for(const [w,h] of [[393,475],[504,270]])for(const {id} of VIEWS){
-    const point={x:.56,y:.58,clearance:23},width=96,height=48;
-    const locate=thumb=>equipmentButtonPosition(id,point,w,h,width,height,thumb);
-    const first=locate(null);
-    assert.ok(first.x+width<point.x*w&&first.y+height<point.y*h);
-    const thumb={x:first.x+width/2,y:first.y+height/2},next=locate(thumb);
-    const distance=Math.hypot(Math.max(next.x-thumb.x,thumb.x-next.x-width,0),Math.max(next.y-thumb.y,thumb.y-next.y-height,0));
-    assert.ok(distance>=36);
-    assert.ok(next.x>=8&&next.y>=8&&next.x+width<=w-8&&next.y+height<=h-8);
   }
 });

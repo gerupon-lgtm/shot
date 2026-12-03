@@ -1,7 +1,7 @@
-import {FLIGHT_EDGE,RELAY_HALF,crossingX} from './gates.js?v=3.12.24';
-import {advanceExpedition,startArchive,CAT_GREETING,moonCatPose,moonCatPaw} from './expedition.js?v=3.12.24';
-import {DECK,newRun,setupOperation,advanceOperation,updateSupport,disruptOperation} from './campaign.js?v=3.12.24';
-export const VERSION = '3.12.24';
+import {FLIGHT_EDGE,RELAY_HALF,crossingX} from './gates.js?v=3.12.25';
+import {advanceExpedition,startArchive,CAT_GREETING,moonCatPose,moonCatPaw} from './expedition.js?v=3.12.25';
+import {DECK,newRun,setupOperation,advanceOperation,updateSupport,disruptOperation} from './campaign.js?v=3.12.25';
+export const VERSION = '3.12.25';
 export const DIFFICULTIES = [
   {id:'easy',name:'Easy',fireRate:1,projectileSpeed:1,lockTime:1,openingTime:1,escapeTime:90,nodeHP:22,plateHP:22,
     fireGain:.50,projectileGain:.24,fanPairsAt:[.46],volleyRest:2.6},
@@ -167,7 +167,7 @@ export class Flight {
   get radarAlert(){return this.t<this.alertEnd;}
   get escortProgress(){return Math.min(1,this.t/ESCORT_TIME);}
   get exitGate(){return {x:0,z:.79};}
-  lockedGround(sight){return this.ground.some(g=>g.hp>0&&near(g,sight,BOMB_LOCK.x,BOMB_LOCK.z));}
+  lockedGround(sight,sites=this.ground){return sites.some(g=>g.hp>0&&near(g,sight,BOMB_LOCK.x,BOMB_LOCK.z));}
   get bombSight(){return {x:this.p.x,z:Math.min(1,this.p.z+.25)};}
   popup(s,time=3){this.notice=s;this.noticeTime=time;}
   transmit(sender,message,duration=4){
