@@ -1,15 +1,15 @@
-import {Flight, VERSION, SECTORS, BRIEFING_TIME, ARMS, VIEWS, UPGRADES, FLAGSHIP_APPROACH, ESCORT_TIME, EFFECT_TIME, DIFFICULTIES, HULL_MAX, BURST_MAX, difficultyFor} from './flight.js?v=3.12.39';
-import {scene,extraction,failureScene,project} from './render.js?v=3.12.39';
-import {dragTarget} from './geometry.js?v=3.12.39';
-import {SoundEngine,DEFAULT_BGM_VOLUME,DEFAULT_FX_VOLUME} from './audio.js?v=3.12.39';
-import {TrainingFlight,LESSONS} from './training.js?v=3.12.39';
-import {makeDemo,flyDemo} from './attract.js?v=3.12.39';
-import {drawArchiveRibbon} from './spectacle.js?v=3.12.39';
-import {SIGILS, ARCHIVE_ROOMS, CROWN_APPROACH, moonGiftName, archiveStoneIndex} from './expedition.js?v=3.12.39';
-import {OPERATIONS,TIDE_LENGTH,AID_SECONDS,DECK,TIDE,nextLeg,phaseOf,operationOf,operationBurstWindow} from './campaign.js?v=3.12.39';
-import {flightSnapshot,restoreFlight,putEntry} from './logbook.js?v=3.12.39';
-import {MUSIC} from './music.js?v=3.12.39';
-import {connectPwa} from './pwa.js?v=3.12.39';
+import {Flight, VERSION, SECTORS, BRIEFING_TIME, ARMS, VIEWS, UPGRADES, FLAGSHIP_APPROACH, ESCORT_TIME, EFFECT_TIME, DIFFICULTIES, HULL_MAX, BURST_MAX, difficultyFor} from './flight.js?v=3.12.40';
+import {scene,extraction,failureScene,project} from './render.js?v=3.12.40';
+import {dragTarget} from './geometry.js?v=3.12.40';
+import {SoundEngine,DEFAULT_BGM_VOLUME,DEFAULT_FX_VOLUME} from './audio.js?v=3.12.40';
+import {TrainingFlight,LESSONS} from './training.js?v=3.12.40';
+import {makeDemo,flyDemo} from './attract.js?v=3.12.40';
+import {drawArchiveRibbon} from './spectacle.js?v=3.12.40';
+import {SIGILS, ARCHIVE_ROOMS, CROWN_APPROACH, moonGiftName, archiveStoneIndex} from './expedition.js?v=3.12.40';
+import {OPERATIONS,TIDE_LENGTH,AID_SECONDS,DECK,TIDE,nextLeg,phaseOf,operationOf,operationBurstWindow} from './campaign.js?v=3.12.40';
+import {flightSnapshot,restoreFlight,putEntry} from './logbook.js?v=3.12.40';
+import {MUSIC} from './music.js?v=3.12.40';
+import {connectPwa} from './pwa.js?v=3.12.40';
 const $=q=>document.getElementById(q);
 const RADIO_REVEAL_DELAY=.24;
 function setText(id,value){const el=$(id);if(el.textContent!==value)el.textContent=value;}
@@ -317,24 +317,30 @@ function syncEffectTimes(){
   for(const [id,row] of timerRows)if(!seen.has(id))row.hidden=true;
   parent.hidden=!seen.size||f.state!=='flying';
 }
-function flashFlightInfo(delay=0){
+function flashFlightInfo(briefing=false){
   const info=$('flightInfo');
   radioFlash?.cancel();
-  const lit={backgroundColor:'#28636d',boxShadow:'inset 0 0 0 3px #a5f6e7'};
+  const lit=briefing
+    ?{backgroundColor:'#2c6676',boxShadow:'inset 0 0 0 4px #a5f6e7'}
+    :{backgroundColor:'#28636d',boxShadow:'inset 0 0 0 3px #a5f6e7'};
   if(matchMedia('(prefers-reduced-motion: reduce)').matches){
-    radioFlash=info.animate?.([lit,lit],{duration:720,delay});
+    radioFlash=info.animate?.([lit,lit],{duration:720});
     return;
   }
-  const idle={backgroundColor:'#10232e',boxShadow:'inset 0 0 0 3px #a5f6e700'};
-  radioFlash=info.animate?.([
-    {...lit,offset:0},
-    {...lit,offset:.18,easing:'ease-out'},
-    {...idle,offset:.38},
-    {...idle,offset:.48},
-    {...lit,offset:.52},
-    {...lit,offset:.70,easing:'ease-out'},
-    {...idle,offset:1}
-  ],{duration:720,delay});
+  const idle={backgroundColor:'#10232e',boxShadow:'inset 0 0 0 0 #a5f6e700'};
+  // Separate the two flashes with a fully dark interval.
+  const pulse=(on,off)=>[
+    {...on,offset:0},
+    {...on,offset:.17,easing:'ease-out'},
+    {...off,offset:.32},
+    {...off,offset:.49},
+    {...on,offset:.54},
+    {...on,offset:.74,easing:'ease-out'},
+    {...off,offset:1}
+  ];
+  const timing={duration:briefing?1160:720};
+  radioFlash=info.animate?.(pulse(lit,idle),timing);
+  if(briefing)$('briefingBeacon').animate?.(pulse({opacity:1},{opacity:0}),timing);
 }
 function syncHud(){
   if(!f)return;
@@ -427,8 +433,8 @@ function syncHud(){
   $('entryCard').classList.toggle('missionBriefing',f.briefingRemaining>0);
   if(bossArrival){setText('entrySector','BOSS BATTLE');setText('entryName',f.boss.ringed?'環蝕機アステリオン':'旗艦ヴェスパー');setText('entryGoal',f.boss.ringed?'回転する外環・中環・内環を破壊し、中心核を撃て':'① → ② → ③ を破壊し、中央の放熱口を開け');}
   $('entryCard').hidden=!entry;
-  if(entry&&f.briefingRemaining>0&&lastBriefingFlight!==f){
-    lastBriefingFlight=f;flashFlightInfo(180);
+  if(entry&&f.briefingRemaining>0&&BRIEFING_TIME-f.briefingRemaining>=.6&&lastBriefingFlight!==f){
+    lastBriefingFlight=f;flashFlightInfo(true);
   }
   $('notice').hidden=f.recovering?paused:!hint||!flying||entry||(hasCall&&!urgent);
   const recoveryHint=f.items.length?'作戦完了　アイテム回収中':'作戦完了　まもなく離脱';
