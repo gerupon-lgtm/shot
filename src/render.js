@@ -1,13 +1,13 @@
-import {archiveGateZ,FLIGHT_EDGE,RELAY_INLET,ARCHIVE_HALF,RETREAT_EDGE} from './gates.js?v=3.12.28';
-import {drawVista, drawHero} from './art.js?v=3.12.28';
-import {ARMS,SECTORS,EFFECT_TIME,ESCORT_TIME,BOMB_LOCK,MINE_BLAST,WALL_HALF_DEPTH,WALL_SCROLL_SPEED} from './flight.js?v=3.12.28';
-import {targetCallout,fieldTag,sweepDisplay,cockpitGlass,cockpitHitFrame,drawCockpitHitFrame} from './avionics.js?v=3.12.28';
-import {archiveScene,moonInscription} from './spectacle.js?v=3.12.28';
-import {landscape} from './landscape.js?v=3.12.28';
-import {AIR,NEAR,World,projectPoint,modelUnit} from './geometry.js?v=3.12.28';
-import {bulkhead,installation,mothership,batteryModel,weakPoint,aircraft,sweptFighter,moonLandmarks,ordnance,ruins,gatePosts,relayModel,railwayCar,deckBattery,operationLandscape,railLandmarks} from './models.js?v=3.12.28';
-import {GATE_LANES} from './expedition.js?v=3.12.28';
-import {drawMoonCat} from './mooncat.js?v=3.12.28';
+import {archiveGateZ,FLIGHT_EDGE,RELAY_INLET,ARCHIVE_HALF,RETREAT_EDGE} from './gates.js?v=3.12.29';
+import {drawVista, drawHero} from './art.js?v=3.12.29';
+import {ARMS,SECTORS,EFFECT_TIME,ESCORT_TIME,BOMB_LOCK,MINE_BLAST,WALL_HALF_DEPTH,WALL_SCROLL_SPEED} from './flight.js?v=3.12.29';
+import {targetCallout,fieldTag,sweepDisplay,cockpitGlass,cockpitHitFrame,drawCockpitHitFrame} from './avionics.js?v=3.12.29';
+import {archiveScene,moonInscription} from './spectacle.js?v=3.12.29';
+import {landscape} from './landscape.js?v=3.12.29';
+import {AIR,NEAR,World,projectPoint,modelUnit} from './geometry.js?v=3.12.29';
+import {bulkhead,installation,mothership,batteryModel,weakPoint,aircraft,sweptFighter,moonLandmarks,ordnance,ruins,gatePosts,relayModel,railwayCar,deckBattery,operationLandscape,railLandmarks} from './models.js?v=3.12.29';
+import {CAT_EXIT,GATE_LANES} from './expedition.js?v=3.12.29';
+import {drawMoonCat} from './mooncat.js?v=3.12.29';
 const TAU=Math.PI*2;
 function path(c,pts,col,stroke){
   c.beginPath();pts.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));c.closePath();
@@ -206,7 +206,7 @@ function catBeamPoints(world,P,b){
   }
   return [point(Math.max(b.launchZ,b.z-.12)),point(b.z)];
 }
-export function scene(canvas,f,departure=0){
+export function scene(canvas,f,departure=f.recovering?f.t-f.clearAt:0){
   const {c,w,h}=fit(canvas), t=f.t,v=f.view;
   const progress=f.oldView?Math.min(1,(t-f.shiftAt)/.42):1,blend=progress*progress*(3-2*progress);
   const P=(x,z,y=AIR)=>{const b=project(v,x,z,w,h,f.p,y);if(blend>=1)return b;const a=project(f.oldView,x,z,w,h,f.p,y);return {x:a.x+(b.x-a.x)*blend,y:a.y+(b.y-a.y)*blend,s:a.s+(b.s-a.s)*blend};};
@@ -233,7 +233,7 @@ export function scene(canvas,f,departure=0){
   operationLandscape(world,f);ruins(world,f);surface(c,f,P,unit,world,labels,pilot);
   if(f.archive?.moonTrail)moonLandmarks(world,f.archive.moonTrail,t);
   const gift=f.moonGift,activeGift=gift&&gift.end>t?gift.kind:'';
-  const catBounds=activeGift==='cat'?drawMoonCat(world,f):null;
+  const catBounds=gift?.kind==='cat'&&t<gift.end+(gift.largeCat?CAT_EXIT:0)?drawMoonCat(world,f):null;
   if(gift&&t-gift.at<.62&&gift.kind!=='cat'){
     const u=(t-gift.at)/.62,q=P(gift.fromX+(f.p.x-gift.fromX)*u,gift.fromZ+(f.p.z-gift.fromZ)*u,AIR+.035);
     labels.push(()=>{
@@ -487,6 +487,7 @@ export function scene(canvas,f,departure=0){
   if(f.burstFx>0){const r=(.66-f.burstFx)*Math.max(w,h)*2;c.lineWidth=3+f.burstFx*5;oval(c,pl.x,pl.y,r,r,null,'#9bfff5');}
   if(f.chargeGlow>0){c.fillStyle='rgba(126,241,223,'+f.chargeGlow*.46+')';c.fillRect(0,0,w,h);}
   if(f.state==='flying'&&f.counterFx>0){const r=(.71-f.counterFx)*Math.max(w,h)*1.7;c.lineWidth=2+f.counterFx*3;oval(c,P(0,.80).x,P(0,.80).y,r,r*.66,null,'#ffd998');}
+  if(f.recovering&&t-f.clearAt<1.46)clearEffects(c,w,h,f,t-f.clearAt);
   if(hitFrame)drawCockpitHitFrame(c,hitFrame,pl,blend,cockpitShots);
   return {x:pl.x/w,y:pl.y/h,clearance};
 }
@@ -536,22 +537,25 @@ export function failureScene(canvas,f,t){
   c.fillStyle='rgba(19,6,18,'+Math.min(.52,t*.29)+')';c.fillRect(0,0,w,h);
   wreck(c,q,Math.min(w,h),t,ark?'ark':'player',f.view==='flank'?Math.PI/2:0,matchMedia('(prefers-reduced-motion: reduce)').matches);
 }
+function clearEffects(c,w,h,f,elapsed){
+  if(f.ark)return;
+  const target=f.endPoint||f.boss||{x:0,z:.84},q=project(f.view,target.x,target.z,w,h,f.p);
+  if(f.boss){
+    const lens=(x,z,y)=>project(f.view,x,z,w,h,f.p,y),world=new World(c,f.view,f.p,w,h,lens);
+    c.save();c.globalAlpha=Math.max(0,1-elapsed/1.1);mothership(world,f.boss,(f.clearAt??f.t)+elapsed);
+    world.breakApart(q,Math.min(1,elapsed/1.1)*(matchMedia('(prefers-reduced-motion: reduce)').matches?.25:1));
+    world.flush();c.restore();
+  }
+  if(f.archive){const radius=Math.min(w,h)*(.08+elapsed*.64);for(let i=0;i<4;i++)oval(c,q.x,q.y,radius*(1-i*.12),radius*(1-i*.12),null,['#9dffee','#81a5ff','#ddb5ff','#ffcd8c'][i]);}
+  else if(f.boss||f.sector===1)wreck(c,q,Math.min(w,h),elapsed,f.boss?'boss':'core',f.view==='flank'?Math.PI*1.5:Math.PI,matchMedia('(prefers-reduced-motion: reduce)').matches);
+}
 export function extraction(canvas,f,elapsed){
+  if(f.clearAt!=null)elapsed+=1.46;
   const {c,w,h}=fit(canvas);
   if(elapsed<1.46&&f.state==='withdrawn'){scene(canvas,f,f.escaped?elapsed:0);return;}
   if(elapsed<1.46){
     scene(canvas,f,f.ark?elapsed:0);
-    if(!f.ark){
-      const target=f.endPoint||f.boss||{x:0,z:.84},q=project(f.view,target.x,target.z,w,h,f.p);
-      if(f.boss){
-        const lens=(x,z,y)=>project(f.view,x,z,w,h,f.p,y),world=new World(c,f.view,f.p,w,h,lens);
-        c.save();c.globalAlpha=Math.max(0,1-elapsed/1.1);mothership(world,f.boss,f.t+elapsed);
-        world.breakApart(q,Math.min(1,elapsed/1.1)*(matchMedia('(prefers-reduced-motion: reduce)').matches?.25:1));
-        world.flush();c.restore();
-      }
-      if(f.archive){const radius=Math.min(w,h)*(.08+elapsed*.64);for(let i=0;i<4;i++)oval(c,q.x,q.y,radius*(1-i*.12),radius*(1-i*.12),null,['#9dffee','#81a5ff','#ddb5ff','#ffcd8c'][i]);}
-      else if(f.boss||f.sector===1)wreck(c,q,Math.min(w,h),elapsed,f.boss?'boss':'core',f.view==='flank'?Math.PI*1.5:Math.PI,matchMedia('(prefers-reduced-motion: reduce)').matches);
-    }
+    clearEffects(c,w,h,f,elapsed);
     return;
   }
   drawVista(c,w,h,elapsed,f.sector);

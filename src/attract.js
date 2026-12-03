@@ -1,5 +1,5 @@
-import {Flight,FLAGSHIP_APPROACH} from './flight.js?v=3.12.28';
-import {archiveAnswer,GATE_LANES,CROWN_APPROACH} from './expedition.js?v=3.12.28';
+import {Flight,FLAGSHIP_APPROACH} from './flight.js?v=3.12.29';
+import {archiveAnswer,GATE_LANES,CROWN_APPROACH} from './expedition.js?v=3.12.29';
 const steer=(d,gain)=>Math.max(-1,Math.min(1,d*gain));
 export function makeDemo(sector,view,arm){
   const f=new Flight(sector,view,arm,1,97311,null,'normal');
@@ -14,6 +14,7 @@ export function makeDemo(sector,view,arm){
 }
 export function flyDemo(d,dt){
   const f=d.f;d.age+=dt;
+  if(f.recovering){f.step(dt);f.events.length=0;return;}
   if(f.state!=='flying'){d.outro+=dt;return;}
   const b=f.boss||f.armor;
   let x=.52*Math.sin(d.age*.68),z=.22+.055*Math.sin(d.age*.9);

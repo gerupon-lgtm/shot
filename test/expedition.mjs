@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {Flight,VIEWS,ARMS,HULL_MAX} from '../src/flight.js';
 import {flightSnapshot,restoreFlight} from '../src/logbook.js';
 import {makeDemo,flyDemo} from '../src/attract.js';
-import {archiveAnswer,GATE_LANES,CAT_GREETING,moonCatPose,moonCatPaw} from '../src/expedition.js';
+import {archiveAnswer,GATE_LANES,CAT_EXIT,CAT_GREETING,moonCatPose,moonCatPaw} from '../src/expedition.js';
 import {MUSIC} from '../src/music.js';
 import {World,projectPoint} from '../src/geometry.js';
 import {drawMoonCat} from '../src/mooncat.js';
@@ -277,5 +277,29 @@ test('new scores have independently scored routes and both boss fights are beata
     const f=new Flight(4,'cockpit',arm,1,654,null,difficulty),d={f,age:0,outro:0};
     while(f.state==='flying'&&f.t<130)flyDemo(d,1/60);
     assert.equal(f.state,'clear',difficulty+' '+arm);
+  }
+});
+
+test('the giant tabby enters from behind and keeps running beyond every camera after its last volley',()=>{
+  const f=reachMoonTower(49,2);passTower(f,f.archive.moonTrail.side);
+  const gift=f.moonGift,c={createLinearGradient:()=>({addColorStop(){}})};
+  const poseAt=age=>{f.t=gift.at+age;return moonCatPose(f);};
+  const size=poseAt(2).scale;
+  gift.largeCat=false;assert.ok(size>=5*poseAt(2).scale);gift.largeCat=true;
+  for(const side of [-1,1]){
+    gift.side=side;
+    for(const view of VIEWS)for(const [w,h] of [[385,575],[545,317]]){
+      const visible=age=>{
+        poseAt(age);
+        const project=(x,z,y)=>projectPoint(view.id,x,z,w,h,f.p,y);
+        const box=drawMoonCat(new World(c,view.id,f.p,w,h,project),f);
+        return Number.isFinite(box.left);
+      };
+      assert.ok(poseAt(0).z<f.p.z && poseAt(.9).z>f.p.z);
+      assert.equal(visible(0),false,view.id);
+      assert.ok(visible(2)&&visible(8),view.id);
+      assert.ok(poseAt(8.4).z>poseAt(8).z);
+      assert.equal(visible(8+CAT_EXIT-.01),false,view.id);
+    }
   }
 });

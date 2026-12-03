@@ -2,8 +2,8 @@
 <html lang="ja" data-worker="./sw.js">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#090d14">
-<link rel="manifest" href="./manifest.webmanifest?v=3.12.28">
-<link rel="apple-touch-icon" href="./icons/flight-192.png?v=3.12.28">
+<link rel="manifest" href="./manifest.webmanifest?v=3.12.29">
+<link rel="apple-touch-icon" href="./icons/flight-192.png?v=3.12.29">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>弾幕駆動｜SIKUMI LAB</title>
 <meta name="description" content="4つの視点で同じ宙域へ。オリジナル音楽とともに飛ぶアーケードシューティング。">
@@ -620,7 +620,7 @@ body:not(.flying) .archiveHeading{justify-content:center}
 </head>
 <body>
 <header class="top"><div class="top-in">
-  <a class="brand" href="#deck" aria-label="弾幕駆動 フライトデッキ"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span><b>弾幕駆動</b><small class="buildTag">v3.12.28</small></a>
+  <a class="brand" href="#deck" aria-label="弾幕駆動 フライトデッキ"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span><b>弾幕駆動</b><small class="buildTag">v3.12.29</small></a>
   <nav aria-label="メインメニュー">
     <button class="nav on" data-open="deck"><span class="ico" data-icon="deck"></span>フライトデッキ</button>
     <button class="nav" data-open="hangar"><span class="ico" data-icon="gear"></span>格納庫</button>
@@ -692,7 +692,7 @@ body:not(.flying) .archiveHeading{justify-content:center}
       <button id="activate" class="controlFace equipTrigger" type="button" hidden><span class="attackFrame" aria-hidden="true"></span><span id="equipIcon" class="attackIcon" aria-hidden="true"></span><span id="equipFace" class="attackCopy">装備</span></button>
     </div>
   </section>
-  <footer><span><i class="foot-dot"></i>SIKUMI LAB <b>v3.12.28</b></span><button id="installGame" class="foothelp">ホーム画面に追加</button><button class="foothelp" data-open="guide"><span class="ico" data-icon="keyboard"></span>操作ガイド</button></footer>
+  <footer><span><i class="foot-dot"></i>SIKUMI LAB <b>v3.12.29</b></span><button id="installGame" class="foothelp">ホーム画面に追加</button><button class="foothelp" data-open="guide"><span class="ico" data-icon="keyboard"></span>操作ガイド</button></footer>
 </main>
 <dialog id="dialog" aria-labelledby="modalTitle"><div class="dialogtop"><div><span class="tag" id="modalTag"></span><h2 id="modalTitle"></h2></div><button id="close" class="close" aria-label="閉じる">×</button></div><div id="modalBody"></div>
 <section id="audioControls" hidden>
@@ -2902,12 +2902,28 @@ const MOON_GIFTS={
   cat:{name:'隠れ猫の援護機',seconds:8},repair:{name:'耐久フル回復',seconds:0},
   guard:{name:'月光の無敵',seconds:5},power:{name:'三連星砲',seconds:8}
 };
-function moonGiftName(gift){return gift.largeCat?'大猫の援護':MOON_GIFTS[gift.kind].name;}
+function moonGiftName(gift){return gift.largeCat?'巨大猫の援護':MOON_GIFTS[gift.kind].name;}
 // Local model coordinates are x across, y above the flight plane and +z forward.
 const CAT_GREETING=1.25;
+const CAT_EXIT=1.65;
 function easeCat(value){
   const u=Math.min(1,Math.max(0,value));
   return u*u*(3-2*u);
+}
+function giantCatPosition(f){
+  const gift=f.moonGift,age=f.t-gift.at;
+  const approach=easeCat(age/.98);
+  const exit=Math.min(1,Math.max(0,(f.t-gift.end)/CAT_EXIT));
+  const outward=-gift.side;
+  const lane=Math.max(-.38,Math.min(.38,-1.25*f.p.x+outward*.55));
+  const x=f.p.x+lane;
+  const besidePilot=f.p.z+.30;
+  const crossing=easeCat((.54-Math.abs(lane))/.39);
+  return {
+    x:x+outward*(.20*(1-approach)+5.0*exit*exit),
+    z:-.79+(besidePilot+.79)*approach+1.82*exit*exit,
+    lift:.07+.30*crossing+.54*exit*exit
+  };
 }
 function moonCatPose(f){
   const {x,z,lift=0}=f.moonCatPosition(),gift=f.moonGift,age=f.t-gift.at;
@@ -2916,7 +2932,9 @@ function moonCatPose(f){
   const side=gift.side;
   const bearing=Math.PI-Math.atan2(side*(f.p.x-x),Math.max(.03,z-f.p.z));
   const yaw=side*Math.max(1.65,Math.min(2.76,bearing))*glance;
-  return {x,z,lift,scale:gift.largeCat?.119:.046,rise:lift+.012*Math.sin(age*4),yaw,
+  const run=gift.largeCat?1-easeCat((age-.75)/.50)+easeCat((f.t-gift.end)/.32):0;
+  const stride=age*14;
+  return {x,z,lift,scale:gift.largeCat?.238:.046,rise:lift+.012*Math.sin(age*4)+run*.028*Math.abs(Math.sin(stride)),yaw,run,stride,
     reach:easeCat((age-.83)/(CAT_GREETING-.83))};
 }
 function moonCatPaw(side,reach){
@@ -3134,13 +3152,13 @@ function advanceExpedition(f,dt,previousX,previousZ){
   if(f.sector===3)archiveRun(f,dt,previousX,previousZ);else ringRun(f);
 }
 
-return {SIGILS,GATE_LANES,CROWN_APPROACH,MOON_GIFTS,moonGiftName,CAT_GREETING,moonCatPose,moonCatPaw,ARCHIVE_ROOMS,startArchive,archiveStoneIndex,archiveAnswer,advanceExpedition};
+return {SIGILS,GATE_LANES,CROWN_APPROACH,MOON_GIFTS,moonGiftName,CAT_GREETING,CAT_EXIT,giantCatPosition,moonCatPose,moonCatPaw,ARCHIVE_ROOMS,startArchive,archiveStoneIndex,archiveAnswer,advanceExpedition};
 })();
 const flightModule=(()=>{
 const {FLIGHT_EDGE,RELAY_HALF,crossingX}=gatesModule;
-const {advanceExpedition,startArchive,CAT_GREETING,moonCatPose,moonCatPaw}=expeditionModule;
+const {advanceExpedition,startArchive,giantCatPosition,CAT_GREETING,moonCatPose,moonCatPaw}=expeditionModule;
 const {DECK,newRun,setupOperation,advanceOperation,updateSupport,disruptOperation}=campaignModule;
-const VERSION = '3.12.28';
+const VERSION = '3.12.29';
 const DIFFICULTIES = [
   {id:'easy',name:'Easy',fireRate:1,projectileSpeed:1,lockTime:1,openingTime:1,escapeTime:90,nodeHP:22,plateHP:22,
     fireGain:.50,projectileGain:.24,fanPairsAt:[.46],volleyRest:2.6},
@@ -3290,6 +3308,8 @@ class Flight {
     this.torpedoWaves=0;
     this.events=[];this.notice='';this.noticeTime=0;this.popup('自動射撃開始',2);
   }
+  get recovering(){return this.state==='clear' && this.t < this.recoveryEnd;}
+  get controllable(){return this.state==='flying' || this.recovering;}
   get firing(){return (this.autoFire||this.fireHeld)&&!this.charging;}
   get combatPressure(){
     if(this.lesson||this.attract)return 0;
@@ -3343,7 +3363,7 @@ class Flight {
       shield:this.p.shield,slot:this.slot,energy:this.energy,mirrorWing:this.mirrorWing,score:this.previousScore+this.score};
   }
   upgrade(){
-    if(this.state!=='flying'||this.slot<0)return false;
+    if(!this.controllable||this.slot<0)return false;
     const field=GEAR_FIELDS[this.slot];
     if(this.equipmentFull()){this.popup('装備上限 · 次のカプセルで選択を進めよう',2);return false;}
     if(field)this.gear[field]++;else this.p.shield=2;
@@ -3570,14 +3590,7 @@ class Flight {
   }
   moonCatPosition(){
     const gift=this.moonGift,u=clamp((this.t-gift.at)/.55,0,1);
-    if(gift.largeCat){
-      // The escort stays inside the field at either edge and moves across smoothly with the pilot.
-      const offset=clamp(-1.25*this.p.x-gift.side*.44,-.32,.32);
-      const x=gift.fromX+(this.p.x+offset-gift.fromX)*u;
-      // Arc above the line of fire while moving from one wing to the other.
-      const crossing=clamp((.36-Math.abs(x-this.p.x))/.30,0,1);
-      return {x,z:this.p.z+.31+(1-u)*.08,lift:.22*crossing*crossing*(3-2*crossing)};
-    }
+    if(gift.largeCat)return giantCatPosition(this);
     const x=clamp(this.p.x-.19*gift.side,-.93,.93);
     return {x:gift.fromX+(x-gift.fromX)*u,z:gift.fromZ+(this.p.z+.12-gift.fromZ)*u};
   }
@@ -3806,7 +3819,17 @@ class Flight {
     this.state=win?'clear':survived&&this.p.hp>0?'withdrawn':'lost';this.reason=reason;
     const target=win?(this.boss||this.ark||this.enemies.find(e=>e.kind==='core'&&e.dead)||this.p):(this.ark&&this.ark.hp<=0?this.ark:this.p);
     this.endPoint={x:target.x,z:target.z};
-    if(win)this.score+=1000+this.p.hp*200;this.event(win?'clear':this.state==='withdrawn'?'withdraw':'lose');
+    if(win){
+      this.score+=1000+this.p.hp*200;
+      if(!this.lesson){
+        this.clearAt=this.t;
+        this.recoveryEnd=this.t+3.2;
+        this.cancelCharge();
+        this.hostile=[];this.pendingHits=[];
+        this.items=this.items.filter(it=>it.type!=='rune'&&it.life>0&&it.z>-.1);
+      }
+    }
+    this.event(win?'clear':this.state==='withdrawn'?'withdraw':'lose');
   }
   advanceMission(dt,previousX=this.p.x,previousZ=this.p.z){
     if(this.sector>=DECK){advanceOperation(this,dt);return;}
@@ -3856,13 +3879,45 @@ class Flight {
       }
     }
   }
+  updateItems(dt,previousX,previousZ,recovering){
+    const p=this.p;
+    for(const it of this.items){
+      if(it.life<=0)continue;
+      const oldZ=it.z;
+      if(recovering){
+        // Reach the pilot before departure, including a pilot still moving away.
+        const pull=Math.min(1,dt/Math.max(dt,Math.min(.50,this.recoveryEnd-.75-this.t)));
+        it.x+=(p.x-it.x)*pull;it.z+=(p.z-it.z)*pull;
+      }else{
+        it.life-=dt;it.z-=(it.type==='rune'?.145:.16)*dt;
+        if(it.type==='cap'&&near(it,p,.37,.23)){it.x+=(p.x-it.x)*dt*3.9;it.z+=(p.z-it.z)*dt*3.9;}
+      }
+      if(it.type==='rune'){
+        const x=crossingX(previousX,p.x,previousZ-oldZ,p.z-it.z);
+        if(x===null||Math.abs(x-it.x)>RELAY_HALF)continue;
+      }else if(!near(it,p,.12,.073))continue;
+      if(it.type==='chip'){it.life=0;this.chip(it.arm);}
+      else if(it.type==='cap'){it.life=0;this.lastEquip=null;this.slot=(this.slot+1)%UPGRADES.length;this.score+=80;this.event('pickup');}
+      else if(it.type==='repair'){if(this.repairHull(1)>0){it.life=0;this.event('pickup');}else if(recovering)it.life=0;}
+      else{
+        for(const other of this.items)if(other.type==='rune'&&other.row===it.row)other.life=0;
+        if(it.powered){
+          this.runes++;this.event('gate');this.score+=300;this.popup('中継器に通電　'+this.runes+' / 3灯',2.5);
+          if(this.runes===3){this.secret=true;this.echoEnd=this.t+EFFECT_TIME.stars;this.score+=1800;this.repairHull(2);this.cool=0;this.popup('通電完了 · 8秒間、敵弾が回収できる星片に変化',5);this.event('discovery');}
+        }else{this.popup('この線は未接続　次の電源を探そう',2.5);}
+      }}
+    this.items=this.items.filter(it=>it.life>0&&it.z>-.1);
+  }
   step(dt,dx=0,dz=0){
-    if(this.state!=='flying')return;
+    if(!this.controllable)return;
+    const recovering=this.recovering;
     const wasTransformed=this.transformed;this.t+=dt;this.frame++;const p=this.p;
     if(wasTransformed&&!this.transformed){this.popup('通常形態に復帰',1.5);this.event('revert');}
     if(this.links.length)this.links=this.links.filter(link=>this.t-link.at<.18);
     const due=this.pendingHits.filter(h=>h.when<=this.t);this.pendingHits=this.pendingHits.filter(h=>h.when>this.t);
     for(const h of due)this.hit(h.target,h.damage,true,false,null,h.group);
+    for(const s of this.spark){s.life-=dt;s.x+=s.vx*dt;s.z+=s.vz*dt;}
+    this.spark=this.spark.filter(s=>s.life>0);
     for(const b of this.blasts)b.age+=dt;this.blasts=this.blasts.filter(b=>b.age<.38);
     this.noticeTime-=dt;this.cool=Math.max(0,this.cool-dt);this.burstFx=Math.max(0,this.burstFx-dt);this.counterFx=Math.max(0,this.counterFx-dt);
     this.fire-=dt;this.missile-=dt;this.chargeGlow=Math.max(0,this.chargeGlow-dt);
@@ -3874,6 +3929,16 @@ class Flight {
     const previousX=p.x,previousZ=p.z;
     p.x=clamp(p.x+dx*speed*dt,-FLIGHT_EDGE,FLIGHT_EDGE);const forwardLimit=this.view==='cockpit'?Math.max(.55,p.z):.71;
     p.z=clamp(p.z+dz*speed*.60*dt,MIN_FLIGHT_Z,forwardLimit);
+    if(recovering){
+      this.updateItems(dt,previousX,previousZ,true);
+      for(const e of this.enemies)if(!e.dead){e.age+=dt;e.z+=dt*.78;}
+      this.enemies=this.enemies.filter(e=>!e.dead&&e.z<1.4);
+      for(const wall of this.walls)wall.z-=WALL_SCROLL_SPEED*dt;
+      for(const site of this.ground)site.z-=dt*.16;
+      for(const b of this.shots){b.z+=b.vz*dt;b.x+=b.vx*dt;b.life-=dt;}
+      this.shots=this.shots.filter(b=>b.life>0&&b.z<1.18);
+      return;
+    }
     for(const wall of this.walls){
       if(wall.halfWidth!==undefined&&blockLengthwiseWall(wall,p,previousX,previousZ,WALL_SCROLL_SPEED*dt,forwardLimit)){
         this.wallContacts++;
@@ -3957,6 +4022,7 @@ class Flight {
         }
       }
     }
+    if(this.state!=='flying')return;
     for(const b of this.hostile){b.x+=b.vx*dt;b.z+=b.vz*dt;b.life-=dt;
       if(this.t<this.echoEnd){if(near(p,b,.22,.12)){this.score+=125;b.life=0;this.emit(b.x,b.z,'#a4ffdb',4);this.event('gate');}}
       else if(near(p,b,PILOT_BULLET_BOX.halfWidth,PILOT_BULLET_BOX.halfDepth)){this.hurt();b.life=0;}
@@ -3973,26 +4039,7 @@ class Flight {
       if(!wall.touching&&touchesWall(wall,previousX,startZ,p.x,endZ))this.hurt(this.difficulty.id==='easy'?1:2);
       wall.touching=touchesWall(wall,p.x,endZ,p.x,endZ);
     }
-    for(const it of this.items){
-      if(it.life<=0)continue;
-      const oldZ=it.z;
-      it.life-=dt;it.z-=(it.type==='rune'?.145:.16)*dt;
-      if(it.type==='cap'&&near(it,p,.37,.23)){it.x+=(p.x-it.x)*dt*3.9;it.z+=(p.z-it.z)*dt*3.9;}
-      if(it.type==='rune'){
-        const x=crossingX(previousX,p.x,previousZ-oldZ,p.z-it.z);
-        if(x===null||Math.abs(x-it.x)>RELAY_HALF)continue;
-      }else if(!near(it,p,.12,.073))continue;
-      if(it.type==='chip'){it.life=0;this.chip(it.arm);}
-      else if(it.type==='cap'){it.life=0;this.lastEquip=null;this.slot=(this.slot+1)%UPGRADES.length;this.score+=80;this.event('pickup');}
-      else if(it.type==='repair'){if(this.repairHull(1)>0){it.life=0;this.event('pickup');}}
-      else{
-        for(const other of this.items)if(other.type==='rune'&&other.row===it.row)other.life=0;
-        if(it.powered){
-          this.runes++;this.event('gate');this.score+=300;this.popup('中継器に通電　'+this.runes+' / 3灯',2.5);
-          if(this.runes===3){this.secret=true;this.echoEnd=this.t+EFFECT_TIME.stars;this.score+=1800;this.repairHull(2);this.cool=0;this.popup('通電完了 · 8秒間、敵弾が回収できる星片に変化',5);this.event('discovery');}
-        }else{this.popup('この線は未接続　次の電源を探そう',2.5);}
-      }}
-    for(const s of this.spark){s.life-=dt;s.x+=s.vx*dt;s.z+=s.vz*dt;}
+    this.updateItems(dt,previousX,previousZ,this.recovering);
     this.enemies=this.enemies.filter(e=>!e.dead&&e.z>-.12);this.shots=this.shots.filter(b=>b.life>0&&b.z<1.18);
     this.hostile=this.hostile.filter(b=>b.life>0&&b.z>-.1&&b.z<1.18&&Math.abs(b.x)<1.25);
     if(this.boss?.deadline!=null&&!this.boss.dead&&this.t>=this.boss.deadline&&this.state==='flying'){
@@ -4000,7 +4047,7 @@ class Flight {
     }
     if(this.ark&&this.ark.hp>0&&this.t>=ESCORT_TIME&&near(this.ark,this.exitGate,.02,.02))
       this.finish(true,'輸送船ミラが出口ゲートを通過');
-    this.walls=this.walls.filter(w=>w.z+(w.halfDepth??0)>-.08);this.items=this.items.filter(i=>i.life>0&&i.z>-.1);this.spark=this.spark.filter(s=>s.life>0);
+    this.walls=this.walls.filter(w=>w.z+(w.halfDepth??0)>-.08);
   }
 }
 
@@ -4650,9 +4697,9 @@ function buildTabby(){
   const identity=(x,y,z)=>[x,y,z];
   const add=(points,color,lit=true,solid=false)=>faces.push({points,color,lit,solid,part});
   function oval(x,y,z,rx,ry,rz,color,pose=identity){
-    const parts=10,rings=[];
-    for(let j=1;j<5;j++){
-      const lat=Math.PI*(j/5-.5);
+    const pads=part==='foreleg',parts=pads?12:10,bands=pads?6:5,rings=[];
+    for(let j=1;j<bands;j++){
+      const lat=Math.PI*(j/bands-.5);
       rings.push(Array.from({length:parts},(_,i)=>{
         const a=tau*i/parts;
         return pose(x+rx*Math.cos(lat)*Math.cos(a),y+ry*Math.sin(lat),z+rz*Math.cos(lat)*Math.sin(a));
@@ -4662,7 +4709,7 @@ function buildTabby(){
       const k=(i+1)%parts;
       add([pose(x,y-ry,z),rings[0][i],rings[0][k]],color,true,true);
       for(let j=1;j<rings.length;j++)add([rings[j-1][i],rings[j][i],rings[j][k],rings[j-1][k]],color,true,true);
-      add([rings[3][i],pose(x,y+ry,z),rings[3][k]],color,true,true);
+      add([rings.at(-1)[i],pose(x,y+ry,z),rings.at(-1)[k]],color,true,true);
     }
   }
   // A section perpendicular to each segment gives the tail thickness even in profile.
@@ -4685,10 +4732,27 @@ function buildTabby(){
 
   part='body';
   oval(0,.03,.21,.46,.49,.69,fur);
+  // Taper the tabby's markings around the back so they can also be read from above.
+  for(const z of [-.05,.20,.46]){
+    const skin=(angle,along)=>{
+      const ring=Math.sqrt(1-((along-.21)/.69)**2);
+      return [.467*ring*Math.sin(angle),.03+.498*ring*Math.cos(angle),along];
+    };
+    for(const side of [-1,1]){
+      const angles=[.07,.39,.72,1.05,1.33];
+      for(let i=1;i<angles.length;i++){
+        const edge=(angle,sign)=>skin(side*angle,z-.10*Math.sin(angle)+sign*.049*(1-angle/1.33));
+        const a=angles[i-1],b=angles[i];
+        add([edge(a,-1),edge(a,1),edge(b,1),edge(b,-1)],stripe,false);
+      }
+    }
+  }
+  part='hindleg';
   for(const s of [-1,1]){
     oval(s*.34,-.21,.42,.26,.30,.36,fur);
     oval(s*.38,-.39,.50,.17,.16,.23,cream);
   }
+  part='body';
   oval(0,.11,-.27,.38,.40,.35,cream);
 
   // Rotate the original sculpt so the neck leads and the curled tail trails the ship.
@@ -4728,13 +4792,22 @@ function buildTabby(){
 }
 const tabby=buildTabby();
 function drawMoonCat(world,f){
-  const {x,z,lift,rise,scale,yaw,reach}=moonCatPose(f);
+  const {x,z,lift,rise,scale,yaw,reach,run,stride}=moonCatPose(f);
+  const gait=f.moonGift.largeCat?.28+.72*run:0;
   const cos=Math.cos(yaw),sin=Math.sin(yaw),paw=moonCatPaw(1,reach);
   const g=world.model(x,z,AIR+lift,true);
   const body=([u,v,d])=>[x+scale*u,AIR+rise+scale*v,z+scale*d];
-  const parts={body,tail:([u,v,d])=>body([-f.moonGift.side*u,v,d]),
+  const parts={body,
+    hindleg:([u,v,d])=>{
+      const step=Math.sin(stride+Math.sign(u)*.7);
+      return body([u,v+gait*.13*Math.max(0,step),d+gait*.29*step]);
+    },
+    tail:([u,v,d])=>body([-f.moonGift.side*u+gait*.13*Math.sin(stride*.5)*Math.max(0,-d-.60),v,d]),
     head:([u,v,d])=>body([u*cos+d*sin,.50+v,.47+d*cos-u*sin]),
-    foreleg:([u,v,d])=>body([u,paw.y+v,.21+d*(paw.z-.21)])};
+    foreleg:([u,v,d])=>{
+      const step=Math.sin(stride+Math.sign(u)*.7);
+      return body([u,paw.y+v+run*.11*Math.max(0,-step),.21+d*(paw.z-.21)-run*.32*step]);
+    }};
   for(const {points,color,lit,solid,part} of tabby){
     g.face(points.map(parts[part]),color,lit,0,solid);
   }
@@ -5370,7 +5443,7 @@ const {archiveScene,moonInscription}=spectacleModule;
 const {landscape}=landscapeModule;
 const {AIR,NEAR,World,projectPoint,modelUnit}=geometryModule;
 const {bulkhead,installation,mothership,batteryModel,weakPoint,aircraft,sweptFighter,moonLandmarks,ordnance,ruins,gatePosts,relayModel,railwayCar,deckBattery,operationLandscape,railLandmarks}=modelsModule;
-const {GATE_LANES}=expeditionModule;
+const {CAT_EXIT,GATE_LANES}=expeditionModule;
 const {drawMoonCat}=mooncatModule;
 const TAU=Math.PI*2;
 function path(c,pts,col,stroke){
@@ -5570,7 +5643,7 @@ function catBeamPoints(world,P,b){
   }
   return [point(Math.max(b.launchZ,b.z-.12)),point(b.z)];
 }
-function scene(canvas,f,departure=0){
+function scene(canvas,f,departure=f.recovering?f.t-f.clearAt:0){
   const {c,w,h}=fit(canvas), t=f.t,v=f.view;
   const progress=f.oldView?Math.min(1,(t-f.shiftAt)/.42):1,blend=progress*progress*(3-2*progress);
   const P=(x,z,y=AIR)=>{const b=project(v,x,z,w,h,f.p,y);if(blend>=1)return b;const a=project(f.oldView,x,z,w,h,f.p,y);return {x:a.x+(b.x-a.x)*blend,y:a.y+(b.y-a.y)*blend,s:a.s+(b.s-a.s)*blend};};
@@ -5597,7 +5670,7 @@ function scene(canvas,f,departure=0){
   operationLandscape(world,f);ruins(world,f);surface(c,f,P,unit,world,labels,pilot);
   if(f.archive?.moonTrail)moonLandmarks(world,f.archive.moonTrail,t);
   const gift=f.moonGift,activeGift=gift&&gift.end>t?gift.kind:'';
-  const catBounds=activeGift==='cat'?drawMoonCat(world,f):null;
+  const catBounds=gift?.kind==='cat'&&t<gift.end+(gift.largeCat?CAT_EXIT:0)?drawMoonCat(world,f):null;
   if(gift&&t-gift.at<.62&&gift.kind!=='cat'){
     const u=(t-gift.at)/.62,q=P(gift.fromX+(f.p.x-gift.fromX)*u,gift.fromZ+(f.p.z-gift.fromZ)*u,AIR+.035);
     labels.push(()=>{
@@ -5851,6 +5924,7 @@ function scene(canvas,f,departure=0){
   if(f.burstFx>0){const r=(.66-f.burstFx)*Math.max(w,h)*2;c.lineWidth=3+f.burstFx*5;oval(c,pl.x,pl.y,r,r,null,'#9bfff5');}
   if(f.chargeGlow>0){c.fillStyle='rgba(126,241,223,'+f.chargeGlow*.46+')';c.fillRect(0,0,w,h);}
   if(f.state==='flying'&&f.counterFx>0){const r=(.71-f.counterFx)*Math.max(w,h)*1.7;c.lineWidth=2+f.counterFx*3;oval(c,P(0,.80).x,P(0,.80).y,r,r*.66,null,'#ffd998');}
+  if(f.recovering&&t-f.clearAt<1.46)clearEffects(c,w,h,f,t-f.clearAt);
   if(hitFrame)drawCockpitHitFrame(c,hitFrame,pl,blend,cockpitShots);
   return {x:pl.x/w,y:pl.y/h,clearance};
 }
@@ -5900,22 +5974,25 @@ function failureScene(canvas,f,t){
   c.fillStyle='rgba(19,6,18,'+Math.min(.52,t*.29)+')';c.fillRect(0,0,w,h);
   wreck(c,q,Math.min(w,h),t,ark?'ark':'player',f.view==='flank'?Math.PI/2:0,matchMedia('(prefers-reduced-motion: reduce)').matches);
 }
+function clearEffects(c,w,h,f,elapsed){
+  if(f.ark)return;
+  const target=f.endPoint||f.boss||{x:0,z:.84},q=project(f.view,target.x,target.z,w,h,f.p);
+  if(f.boss){
+    const lens=(x,z,y)=>project(f.view,x,z,w,h,f.p,y),world=new World(c,f.view,f.p,w,h,lens);
+    c.save();c.globalAlpha=Math.max(0,1-elapsed/1.1);mothership(world,f.boss,(f.clearAt??f.t)+elapsed);
+    world.breakApart(q,Math.min(1,elapsed/1.1)*(matchMedia('(prefers-reduced-motion: reduce)').matches?.25:1));
+    world.flush();c.restore();
+  }
+  if(f.archive){const radius=Math.min(w,h)*(.08+elapsed*.64);for(let i=0;i<4;i++)oval(c,q.x,q.y,radius*(1-i*.12),radius*(1-i*.12),null,['#9dffee','#81a5ff','#ddb5ff','#ffcd8c'][i]);}
+  else if(f.boss||f.sector===1)wreck(c,q,Math.min(w,h),elapsed,f.boss?'boss':'core',f.view==='flank'?Math.PI*1.5:Math.PI,matchMedia('(prefers-reduced-motion: reduce)').matches);
+}
 function extraction(canvas,f,elapsed){
+  if(f.clearAt!=null)elapsed+=1.46;
   const {c,w,h}=fit(canvas);
   if(elapsed<1.46&&f.state==='withdrawn'){scene(canvas,f,f.escaped?elapsed:0);return;}
   if(elapsed<1.46){
     scene(canvas,f,f.ark?elapsed:0);
-    if(!f.ark){
-      const target=f.endPoint||f.boss||{x:0,z:.84},q=project(f.view,target.x,target.z,w,h,f.p);
-      if(f.boss){
-        const lens=(x,z,y)=>project(f.view,x,z,w,h,f.p,y),world=new World(c,f.view,f.p,w,h,lens);
-        c.save();c.globalAlpha=Math.max(0,1-elapsed/1.1);mothership(world,f.boss,f.t+elapsed);
-        world.breakApart(q,Math.min(1,elapsed/1.1)*(matchMedia('(prefers-reduced-motion: reduce)').matches?.25:1));
-        world.flush();c.restore();
-      }
-      if(f.archive){const radius=Math.min(w,h)*(.08+elapsed*.64);for(let i=0;i<4;i++)oval(c,q.x,q.y,radius*(1-i*.12),radius*(1-i*.12),null,['#9dffee','#81a5ff','#ddb5ff','#ffcd8c'][i]);}
-      else if(f.boss||f.sector===1)wreck(c,q,Math.min(w,h),elapsed,f.boss?'boss':'core',f.view==='flank'?Math.PI*1.5:Math.PI,matchMedia('(prefers-reduced-motion: reduce)').matches);
-    }
+    clearEffects(c,w,h,f,elapsed);
     return;
   }
   drawVista(c,w,h,elapsed,f.sector);
@@ -5950,6 +6027,7 @@ function makeDemo(sector,view,arm){
 }
 function flyDemo(d,dt){
   const f=d.f;d.age+=dt;
+  if(f.recovering){f.step(dt);f.events.length=0;return;}
   if(f.state!=='flying'){d.outro+=dt;return;}
   const b=f.boss||f.armor;
   let x=.52*Math.sin(d.age*.68),z=.22+.055*Math.sin(d.age*.9);
@@ -6242,7 +6320,7 @@ function previewLoadout(){
 function drawDemo(dt){
   demo.acc+=dt;while(demo.acc>=1/60){flyDemo(demo,1/60);demo.acc-=1/60;}
   const f=demo.f,s=SECTORS[f.sector];demoClock+=dt;
-  if(f.state==='clear'||f.state==='withdrawn')extraction($('game'),f,demo.outro);else if(f.state==='lost')failureScene($('game'),f,demo.outro);else scene($('game'),f);
+  if(!f.controllable&&(f.state==='clear'||f.state==='withdrawn'))extraction($('game'),f,demo.outro);else if(f.state==='lost')failureScene($('game'),f,demo.outro);else scene($('game'),f);
   setText('skyLabel',OPERATIONS[operationOf(f.sector)].name+' / '+s.en);
   setText('demoName',f.state==='clear'?'作戦完了':f.boss?(f.boss.ringed?'環蝕機アステリオン':'旗艦ヴェスパー'):s.name);
   setText('demoMode',previewChoice?'装備プレビュー　'+VIEWS.find(v=>v.id===f.view).name+' × '+ARMS.find(a=>a.id===f.arm).name:'自動デモ　'+s.type);
@@ -6337,8 +6415,8 @@ function controlFace(id,title,detail,key,ready,disabled){
   btn.setAttribute('aria-label',title+'　'+detail+(key?' '+key:''));
 }
 function syncControls(){
-  const available=f.state==='flying'&&!paused;
-  const allowed=name=>available&&(!isPractice()||f.accepts(name));
+  const available=f.controllable&&!paused;
+  const allowed=name=>available&&(!f.recovering||['view','equip'].includes(name))&&(!isPractice()||f.accepts(name));
   const equip=f.slot>=0,full=equip&&f.equipmentFull();
   const mobileGear=controlLayout!=='desktop',canEquip=allowed('equip')&&equip&&!full;
   const installed=f.lastEquip&&f.t-f.lastEquip.at<1.4,slot=installed?f.lastEquip.slot:f.slot,cue=$('gearCue');
@@ -6384,7 +6462,7 @@ function syncControls(){
   const burstHint=f.cool>0?'冷却中':barrage?'砲撃を止める':'敵弾を一掃';
   controlFace('burstBtn',stock?'Burst '+stock+'/'+BURST_MAX:'Burst '+f.burstPercent+'%',suggestBurst?tip.label:stock?reserve+burstHint:'かすめて充填','X',burst,!allowed('burst')||!burst);
   controlFace('swap','視点切替',VIEWS.find(v=>v.id===f.view).name,'V',false,!allowed('view'));
-  $('pause').disabled=f.state!=='flying';
+  $('pause').disabled=!f.controllable;
   $('autoFire').setAttribute('aria-pressed',String(autoFire));$('autoFire').disabled=!available;
   $('fireState').textContent=autoFire?'ON':'OFF';
   $('autoFire').title=autoFire?'自動連射を切る (F)':'自動連射を入れる (F)';
@@ -6536,8 +6614,9 @@ function syncHud(){
   $('entryCard').classList.toggle('bossEntry',bossArrival);
   if(bossArrival){setText('entrySector','BOSS BATTLE');setText('entryName',f.boss.ringed?'環蝕機アステリオン':'旗艦ヴェスパー');setText('entryGoal',f.boss.ringed?'回転する外環・中環・内環を破壊し、中心核を撃て':'① → ② → ③ を破壊し、中央の放熱口を開け');}
   $('entryCard').hidden=!entry;
-  $('notice').hidden=!hint||!flying||entry||(hasCall&&!urgent);
-  setText('notice',hint);
+  $('notice').hidden=f.recovering?paused:!hint||!flying||entry||(hasCall&&!urgent);
+  const recoveryHint=f.items.length?'作戦完了　アイテム回収中':'作戦完了　まもなく離脱';
+  setText('notice',f.recovering?recoveryHint:hint);
   syncControls();
   if(isPractice()){
     $('missionRead').textContent='練習飛行';$('combo').hidden=!multi;$('notice').hidden=true;
@@ -6577,7 +6656,7 @@ function guideBody(){
     '<h3>宙域ごとの攻め方</h3><p>迎撃では金色の輪が隊長機の印です。先に撃墜すると、線でつながった僚機に爆発が伝わります。鋳造炉では青緑の誘導灯に沿って隔壁を回り、炉心の左右の冷却弁を撃ってください。両方を壊すと装甲が5秒間開きます。護衛ではミラへ向かう赤い魚雷を遠くで落とすと盾を1枚獲得します。盾は2枚までで、1枚につき攻撃を1回防ぎます。</p>'+
     '<h3>地上への投弾</h3><p>攻撃できる地上施設が画面に見えたら、自機の前の小さな「＋」を施設に合わせます。投弾できる位置に入ると、金色の枠が点灯します。自動連射ONならそのまま投弾します。OFFなら射撃を押し続けてください。燃料庫に命中すると隣の砲座やレーダーも誘爆します。</p>'+
     '<h3>レーダー送信と遊撃形態</h3><p>送信前にレーダー基地を破壊すると、サイベリアンが12秒間、後退翼の遊撃形態に変形します。射撃中は前方へ左右交互に連射し、近くの敵には左右各1機までWing Beamも照射します。水色の点線が射程です。枠が付いた敵は、機首を向け直さず後方にも撃てます。射撃を押すか自動連射をONにして、敵の間へ飛び込んでください。Charge Shotと地上への投弾も使えます。送信されると敵機が8秒間速射します。その間に送信元を壊せば解除できます。</p>'+
-    '<h3>探査宙域</h3><p>碑文には月・翼・星の3種類の印があります。第一書庫は左から、第二は右から読み、欠けた石には残る1種類を補います。第三は各石に刻まれていない印を、中央→左→右の順に選びます。門の中央を通ると判定。別の門なら今の書庫の一手目へ、門に入らなければその一手をやり直します。第一・第二書庫を一度も間違えずに抜けると耐久が1回復します。第一書庫の出口では、小さな石板に月と矢印が浮かびます。矢印の側で月の塔を通ると、隠れ猫の援護機、耐久全回復、無敵、三連星砲のどれかが自動で発動します。耐久満タンなら全回復は抽選されません。猫は8秒間並走し、合流時にこちらを振り向いてから前足で撃ちます。隠れ猫を引いたときの8分の1で大きな猫が現れ、前方3方向へ援護射撃します。環蝕の天蓋では、外環・中環・内環の回転軸を順に撃ち、中心核を狙ってください。書庫は鏡潮航路の中で訪れます。連続して誤ると、端に「退避」の灯が現れます。</p>'+
+    '<h3>探査宙域</h3><p>碑文には月・翼・星の3種類の印があります。第一書庫は左から、第二は右から読み、欠けた石には残る1種類を補います。第三は各石に刻まれていない印を、中央→左→右の順に選びます。門の中央を通ると判定。別の門なら今の書庫の一手目へ、門に入らなければその一手をやり直します。第一・第二書庫を一度も間違えずに抜けると耐久が1回復します。第一書庫の出口では、小さな石板に月と矢印が浮かびます。矢印の側で月の塔を通ると、隠れ猫の援護機、耐久全回復、無敵、三連星砲のどれかが自動で発動します。耐久満タンなら全回復は抽選されません。猫は8秒間並走し、合流時にこちらを振り向いてから前足で撃ちます。隠れ猫を引いたときの8分の1で、巨大なトラ猫が後方から駆けてきます。前方3方向へ援護射撃し、最後は機体を追い越して走り去ります。環蝕の天蓋では、外環・中環・内環の回転軸を順に撃ち、中心核を狙ってください。書庫は鏡潮航路の中で訪れます。連続して誤ると、端に「退避」の灯が現れます。</p>'+
     '<h3>隔壁</h3><p>背景の岩壁や地上施設には、機体が重なっても通れます。赤橙の斜線部分は、機体の中心が前・後ろ・横のどこから触れても被弾します。緑の矢印と「通過口」のある隙間に機体の中心を合わせてください。</p>'+
     '<h3>任意の中継回路</h3><p>金色の光が電源からどの門へ届くかを見て、その門の青緑の線を機体の中心で横切ってください。3灯点けば通電完了。8秒間だけ、敵弾が近づいて回収できる緑の星に変わります。ほかの門を選んでも、次の回路で続きを狙えます。</p>'+
     '<p class="note">視点は自由に変更できます。スマホでは片方の指で画面をドラッグしながら、もう片方で下のボタンを操作できます。</p>';
@@ -6595,7 +6674,7 @@ function recordsBody(){
 }
 function showDialog(name){
   if(name==='deck'){if($('dialog').open)$('dialog').close();return;}
-  if(f&&f.state==='flying'&&!paused)pauseGame();
+  if(f&&f.controllable&&!paused)pauseGame();
   if(preview&&dialogPage!==name)stopPreview();
   dialogPage=name;
   const titles={continue:['RESUME','中断した通常出撃'],install:['OFFLINE FLIGHT','ホーム画面に追加'],hangar:['LOADOUT','格納庫'],guide:['FLIGHT MANUAL','遊び方'],records:['FLIGHT LOG','航行記録'],school:['FLIGHT SCHOOL','練習飛行'],volume:['AUDIO','音量設定'],sound:['SOUND CHECK','音の確認']};
@@ -6803,7 +6882,7 @@ function createSortie(previous=null){
   start(i,stock,seed);saveCheckpoint();
 }
 function saveCheckpoint(){
-  if(sortie?.mode!=='normal'||!f||isPractice()||f.state!=='flying')return;
+  if(sortie?.mode!=='normal'||!f||isPractice()||!f.controllable)return;
   updateCheckpoint({entry,sortie,stamp:Date.now(),flight:flightSnapshot(f)});
 }
 function resumeSaved(saved,restart){
@@ -6887,7 +6966,7 @@ function resetStick(){
 }
 function clearInput(){keys.clear();drag=null;gearPress=null;chargePointer=null;resetStick();if(f){f.fireHeld=false;f.cancelCharge();}}
 function pauseGame(){
-  if(!f||f.state!=='flying'||paused)return;paused=true;clearInput();saveCheckpoint();sound.setPlaying(false);sound.silenceCue();
+  if(!f||!f.controllable||paused)return;paused=true;clearInput();saveCheckpoint();sound.setPlaying(false);sound.silenceCue();
   $('resultTag').textContent='PAUSED';$('resultTitle').textContent='一時停止';$('resultInfo').textContent=isPractice()?'練習飛行':SECTORS[f.sector].name+' · '+f.difficulty.name;
   $('resultActions').replaceChildren();$('resultStats').replaceChildren();action('飛行を再開',resume,true);action('遊び方',()=>showDialog('guide'));
   if(touch()){
@@ -6975,12 +7054,12 @@ function end(){
     if(training)action('もう一度練習',()=>startPractice(f.index));
     action('デッキに戻る',toDeck,true);
   }
-  if(!lost)extraction($('game'),f,1.55);
+  if(!lost)extraction($('game'),f,f.clearAt!=null?0:1.55);
   syncHud();
 }
 function toDeck(){sortie=null;lap=1;sound.silenceCue();if(sound.ctx)sound.stopVoices(sound.fx);clearInput();f=null;paused=false;tracked=false;sound.setPlaying(false);activeUI(false);syncDeck();previewLoadout();drawDemo(0);playOpening();window.scrollTo(0,0);applyPwaUpdate();}
-const live=()=>f&&f.state==='flying'&&!paused&&!$('dialog').open;
-const can=control=>live()&&(!isPractice()||f.accepts(control));
+const live=()=>f&&f.controllable&&!paused&&!$('dialog').open;
+const can=control=>live()&&(!f.recovering||['view','equip'].includes(control))&&(!isPractice()||f.accepts(control));
 function shift(){if(!can('view'))return;drag=null;resetStick();f.cycleView();sound.setView(f.view);syncHud();}
 const viewButton=$('swap'), viewHome=viewButton.parentElement;
 const gearButton=$('activate'), gearHome=gearButton.parentElement, screen=$('screen');
@@ -7005,7 +7084,7 @@ function placeFlightControls(){
   }
   const gearParent=layout==='desktop'?gearHome:screen;
   if(gearButton.parentElement!==gearParent)gearParent.append(gearButton);
-  if(f&&f.state==='flying'){
+  if(f&&f.controllable){
     syncControls();
     if(live())drawFlight();
   }
@@ -7160,11 +7239,11 @@ for(const event of ['pointerup','pointercancel','lostpointercapture'])$('screen'
 });
 window.addEventListener('keydown',e=>{
   if(!f&&e.code==='Enter'&&!e.repeat&&!$('dialog').open&&[document.body,document.documentElement].includes(document.activeElement)){e.preventDefault();launch();return;}
-  if(!f||f.state!=='flying'||$('dialog').open||e.metaKey||e.ctrlKey||e.altKey)return;
+  if(!f||!f.controllable||$('dialog').open||e.metaKey||e.ctrlKey||e.altKey)return;
   const known=['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','KeyW','KeyA','KeyS','KeyD','Space','KeyZ','KeyF','KeyV','KeyC','KeyX','KeyP','Escape'];
   if(!known.includes(e.code))return;
   if(paused&&e.code!=='KeyP'&&e.code!=='Escape')return;
-  if(f.state!=='flying')return;e.preventDefault();
+  e.preventDefault();
   if(e.repeat)return;
   if(e.code==='KeyP'||e.code==='Escape'){paused?resume():pauseGame();return;}
   keys.add(e.code);if(e.code==='KeyF')toggleFire();if(e.code==='Space'&&can('charge'))f.beginCharge();if(e.code==='KeyV')shift();if(e.code==='KeyC')installGear();if(e.code==='KeyX')fireBurst();
@@ -7229,7 +7308,7 @@ function tick(now){
   if(f){
     if(live()){
       acc+=dt;
-      while(acc>=1/60&&f.state==='flying'){
+      while(acc>=1/60&&f.controllable){
         let u=has('ArrowRight','KeyD')-has('ArrowLeft','KeyA'),v=has('ArrowUp','KeyW')-has('ArrowDown','KeyS');
         const steering=stick||drag?.steer;
         if(steering){u=steering.h;v=steering.v;}
@@ -7240,9 +7319,9 @@ function tick(now){
         f.step(1/60,dx,dz);acc-=1/60;
       }
       if(now>=hudAfter){syncHud();hudAfter=now+90;}
-      if(f.state==='flying')drawFlight();
+      if(f.controllable)drawFlight();
     }
-    sound.setRadarAlarm(Boolean(live()&&f.radarAlert&&f.alertSource?.hp>0));
+    sound.setRadarAlarm(Boolean(live()&&!f.recovering&&f.radarAlert&&f.alertSource?.hp>0));
     sound.sceneTone=f.rail?.phase==='coupling'?'station':f.archive?.phase==='read'&&(!f.archive.welcomed||f.t>=15)?'read':'';
     const flown=f,events=f.events.splice(0);
     if(live()&&!isPractice()&&f.t>=checkpointAt){saveCheckpoint();checkpointAt=f.t+5;}
@@ -7255,7 +7334,7 @@ function tick(now){
       startPractice(f.nextIndex,true);
       return;
     }
-    if(!tracked&&f.state!=='flying')end();
+    if(!tracked&&!f.controllable)end();
     for(const event of events){if(flown!==f)continue;if(tracked&&f.state!=='flying'&&!['clear','lose','withdraw','multiKill'].includes(event))continue;if(event==='boss'){
         if(soundtrackBase){if(!isPractice())sound.playBossCue();}
         else sound.setLevel(f.sector,true);

@@ -1,7 +1,7 @@
-import {FLIGHT_EDGE,RELAY_HALF,crossingX} from './gates.js?v=3.12.28';
-import {advanceExpedition,startArchive,CAT_GREETING,moonCatPose,moonCatPaw} from './expedition.js?v=3.12.28';
-import {DECK,newRun,setupOperation,advanceOperation,updateSupport,disruptOperation} from './campaign.js?v=3.12.28';
-export const VERSION = '3.12.28';
+import {FLIGHT_EDGE,RELAY_HALF,crossingX} from './gates.js?v=3.12.29';
+import {advanceExpedition,startArchive,giantCatPosition,CAT_GREETING,moonCatPose,moonCatPaw} from './expedition.js?v=3.12.29';
+import {DECK,newRun,setupOperation,advanceOperation,updateSupport,disruptOperation} from './campaign.js?v=3.12.29';
+export const VERSION = '3.12.29';
 export const DIFFICULTIES = [
   {id:'easy',name:'Easy',fireRate:1,projectileSpeed:1,lockTime:1,openingTime:1,escapeTime:90,nodeHP:22,plateHP:22,
     fireGain:.50,projectileGain:.24,fanPairsAt:[.46],volleyRest:2.6},
@@ -151,6 +151,8 @@ export class Flight {
     this.torpedoWaves=0;
     this.events=[];this.notice='';this.noticeTime=0;this.popup('自動射撃開始',2);
   }
+  get recovering(){return this.state==='clear' && this.t < this.recoveryEnd;}
+  get controllable(){return this.state==='flying' || this.recovering;}
   get firing(){return (this.autoFire||this.fireHeld)&&!this.charging;}
   get combatPressure(){
     if(this.lesson||this.attract)return 0;
@@ -204,7 +206,7 @@ export class Flight {
       shield:this.p.shield,slot:this.slot,energy:this.energy,mirrorWing:this.mirrorWing,score:this.previousScore+this.score};
   }
   upgrade(){
-    if(this.state!=='flying'||this.slot<0)return false;
+    if(!this.controllable||this.slot<0)return false;
     const field=GEAR_FIELDS[this.slot];
     if(this.equipmentFull()){this.popup('装備上限 · 次のカプセルで選択を進めよう',2);return false;}
     if(field)this.gear[field]++;else this.p.shield=2;
@@ -431,14 +433,7 @@ export class Flight {
   }
   moonCatPosition(){
     const gift=this.moonGift,u=clamp((this.t-gift.at)/.55,0,1);
-    if(gift.largeCat){
-      // The escort stays inside the field at either edge and moves across smoothly with the pilot.
-      const offset=clamp(-1.25*this.p.x-gift.side*.44,-.32,.32);
-      const x=gift.fromX+(this.p.x+offset-gift.fromX)*u;
-      // Arc above the line of fire while moving from one wing to the other.
-      const crossing=clamp((.36-Math.abs(x-this.p.x))/.30,0,1);
-      return {x,z:this.p.z+.31+(1-u)*.08,lift:.22*crossing*crossing*(3-2*crossing)};
-    }
+    if(gift.largeCat)return giantCatPosition(this);
     const x=clamp(this.p.x-.19*gift.side,-.93,.93);
     return {x:gift.fromX+(x-gift.fromX)*u,z:gift.fromZ+(this.p.z+.12-gift.fromZ)*u};
   }
@@ -667,7 +662,17 @@ export class Flight {
     this.state=win?'clear':survived&&this.p.hp>0?'withdrawn':'lost';this.reason=reason;
     const target=win?(this.boss||this.ark||this.enemies.find(e=>e.kind==='core'&&e.dead)||this.p):(this.ark&&this.ark.hp<=0?this.ark:this.p);
     this.endPoint={x:target.x,z:target.z};
-    if(win)this.score+=1000+this.p.hp*200;this.event(win?'clear':this.state==='withdrawn'?'withdraw':'lose');
+    if(win){
+      this.score+=1000+this.p.hp*200;
+      if(!this.lesson){
+        this.clearAt=this.t;
+        this.recoveryEnd=this.t+3.2;
+        this.cancelCharge();
+        this.hostile=[];this.pendingHits=[];
+        this.items=this.items.filter(it=>it.type!=='rune'&&it.life>0&&it.z>-.1);
+      }
+    }
+    this.event(win?'clear':this.state==='withdrawn'?'withdraw':'lose');
   }
   advanceMission(dt,previousX=this.p.x,previousZ=this.p.z){
     if(this.sector>=DECK){advanceOperation(this,dt);return;}
@@ -717,13 +722,45 @@ export class Flight {
       }
     }
   }
+  updateItems(dt,previousX,previousZ,recovering){
+    const p=this.p;
+    for(const it of this.items){
+      if(it.life<=0)continue;
+      const oldZ=it.z;
+      if(recovering){
+        // Reach the pilot before departure, including a pilot still moving away.
+        const pull=Math.min(1,dt/Math.max(dt,Math.min(.50,this.recoveryEnd-.75-this.t)));
+        it.x+=(p.x-it.x)*pull;it.z+=(p.z-it.z)*pull;
+      }else{
+        it.life-=dt;it.z-=(it.type==='rune'?.145:.16)*dt;
+        if(it.type==='cap'&&near(it,p,.37,.23)){it.x+=(p.x-it.x)*dt*3.9;it.z+=(p.z-it.z)*dt*3.9;}
+      }
+      if(it.type==='rune'){
+        const x=crossingX(previousX,p.x,previousZ-oldZ,p.z-it.z);
+        if(x===null||Math.abs(x-it.x)>RELAY_HALF)continue;
+      }else if(!near(it,p,.12,.073))continue;
+      if(it.type==='chip'){it.life=0;this.chip(it.arm);}
+      else if(it.type==='cap'){it.life=0;this.lastEquip=null;this.slot=(this.slot+1)%UPGRADES.length;this.score+=80;this.event('pickup');}
+      else if(it.type==='repair'){if(this.repairHull(1)>0){it.life=0;this.event('pickup');}else if(recovering)it.life=0;}
+      else{
+        for(const other of this.items)if(other.type==='rune'&&other.row===it.row)other.life=0;
+        if(it.powered){
+          this.runes++;this.event('gate');this.score+=300;this.popup('中継器に通電　'+this.runes+' / 3灯',2.5);
+          if(this.runes===3){this.secret=true;this.echoEnd=this.t+EFFECT_TIME.stars;this.score+=1800;this.repairHull(2);this.cool=0;this.popup('通電完了 · 8秒間、敵弾が回収できる星片に変化',5);this.event('discovery');}
+        }else{this.popup('この線は未接続　次の電源を探そう',2.5);}
+      }}
+    this.items=this.items.filter(it=>it.life>0&&it.z>-.1);
+  }
   step(dt,dx=0,dz=0){
-    if(this.state!=='flying')return;
+    if(!this.controllable)return;
+    const recovering=this.recovering;
     const wasTransformed=this.transformed;this.t+=dt;this.frame++;const p=this.p;
     if(wasTransformed&&!this.transformed){this.popup('通常形態に復帰',1.5);this.event('revert');}
     if(this.links.length)this.links=this.links.filter(link=>this.t-link.at<.18);
     const due=this.pendingHits.filter(h=>h.when<=this.t);this.pendingHits=this.pendingHits.filter(h=>h.when>this.t);
     for(const h of due)this.hit(h.target,h.damage,true,false,null,h.group);
+    for(const s of this.spark){s.life-=dt;s.x+=s.vx*dt;s.z+=s.vz*dt;}
+    this.spark=this.spark.filter(s=>s.life>0);
     for(const b of this.blasts)b.age+=dt;this.blasts=this.blasts.filter(b=>b.age<.38);
     this.noticeTime-=dt;this.cool=Math.max(0,this.cool-dt);this.burstFx=Math.max(0,this.burstFx-dt);this.counterFx=Math.max(0,this.counterFx-dt);
     this.fire-=dt;this.missile-=dt;this.chargeGlow=Math.max(0,this.chargeGlow-dt);
@@ -735,6 +772,16 @@ export class Flight {
     const previousX=p.x,previousZ=p.z;
     p.x=clamp(p.x+dx*speed*dt,-FLIGHT_EDGE,FLIGHT_EDGE);const forwardLimit=this.view==='cockpit'?Math.max(.55,p.z):.71;
     p.z=clamp(p.z+dz*speed*.60*dt,MIN_FLIGHT_Z,forwardLimit);
+    if(recovering){
+      this.updateItems(dt,previousX,previousZ,true);
+      for(const e of this.enemies)if(!e.dead){e.age+=dt;e.z+=dt*.78;}
+      this.enemies=this.enemies.filter(e=>!e.dead&&e.z<1.4);
+      for(const wall of this.walls)wall.z-=WALL_SCROLL_SPEED*dt;
+      for(const site of this.ground)site.z-=dt*.16;
+      for(const b of this.shots){b.z+=b.vz*dt;b.x+=b.vx*dt;b.life-=dt;}
+      this.shots=this.shots.filter(b=>b.life>0&&b.z<1.18);
+      return;
+    }
     for(const wall of this.walls){
       if(wall.halfWidth!==undefined&&blockLengthwiseWall(wall,p,previousX,previousZ,WALL_SCROLL_SPEED*dt,forwardLimit)){
         this.wallContacts++;
@@ -818,6 +865,7 @@ export class Flight {
         }
       }
     }
+    if(this.state!=='flying')return;
     for(const b of this.hostile){b.x+=b.vx*dt;b.z+=b.vz*dt;b.life-=dt;
       if(this.t<this.echoEnd){if(near(p,b,.22,.12)){this.score+=125;b.life=0;this.emit(b.x,b.z,'#a4ffdb',4);this.event('gate');}}
       else if(near(p,b,PILOT_BULLET_BOX.halfWidth,PILOT_BULLET_BOX.halfDepth)){this.hurt();b.life=0;}
@@ -834,26 +882,7 @@ export class Flight {
       if(!wall.touching&&touchesWall(wall,previousX,startZ,p.x,endZ))this.hurt(this.difficulty.id==='easy'?1:2);
       wall.touching=touchesWall(wall,p.x,endZ,p.x,endZ);
     }
-    for(const it of this.items){
-      if(it.life<=0)continue;
-      const oldZ=it.z;
-      it.life-=dt;it.z-=(it.type==='rune'?.145:.16)*dt;
-      if(it.type==='cap'&&near(it,p,.37,.23)){it.x+=(p.x-it.x)*dt*3.9;it.z+=(p.z-it.z)*dt*3.9;}
-      if(it.type==='rune'){
-        const x=crossingX(previousX,p.x,previousZ-oldZ,p.z-it.z);
-        if(x===null||Math.abs(x-it.x)>RELAY_HALF)continue;
-      }else if(!near(it,p,.12,.073))continue;
-      if(it.type==='chip'){it.life=0;this.chip(it.arm);}
-      else if(it.type==='cap'){it.life=0;this.lastEquip=null;this.slot=(this.slot+1)%UPGRADES.length;this.score+=80;this.event('pickup');}
-      else if(it.type==='repair'){if(this.repairHull(1)>0){it.life=0;this.event('pickup');}}
-      else{
-        for(const other of this.items)if(other.type==='rune'&&other.row===it.row)other.life=0;
-        if(it.powered){
-          this.runes++;this.event('gate');this.score+=300;this.popup('中継器に通電　'+this.runes+' / 3灯',2.5);
-          if(this.runes===3){this.secret=true;this.echoEnd=this.t+EFFECT_TIME.stars;this.score+=1800;this.repairHull(2);this.cool=0;this.popup('通電完了 · 8秒間、敵弾が回収できる星片に変化',5);this.event('discovery');}
-        }else{this.popup('この線は未接続　次の電源を探そう',2.5);}
-      }}
-    for(const s of this.spark){s.life-=dt;s.x+=s.vx*dt;s.z+=s.vz*dt;}
+    this.updateItems(dt,previousX,previousZ,this.recovering);
     this.enemies=this.enemies.filter(e=>!e.dead&&e.z>-.12);this.shots=this.shots.filter(b=>b.life>0&&b.z<1.18);
     this.hostile=this.hostile.filter(b=>b.life>0&&b.z>-.1&&b.z<1.18&&Math.abs(b.x)<1.25);
     if(this.boss?.deadline!=null&&!this.boss.dead&&this.t>=this.boss.deadline&&this.state==='flying'){
@@ -861,6 +890,6 @@ export class Flight {
     }
     if(this.ark&&this.ark.hp>0&&this.t>=ESCORT_TIME&&near(this.ark,this.exitGate,.02,.02))
       this.finish(true,'輸送船ミラが出口ゲートを通過');
-    this.walls=this.walls.filter(w=>w.z+(w.halfDepth??0)>-.08);this.items=this.items.filter(i=>i.life>0&&i.z>-.1);this.spark=this.spark.filter(s=>s.life>0);
+    this.walls=this.walls.filter(w=>w.z+(w.halfDepth??0)>-.08);
   }
 }

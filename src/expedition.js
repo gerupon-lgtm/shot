@@ -1,4 +1,4 @@
-import {archiveGateZ,ARCHIVE_HALF,RETREAT_EDGE,MOON_EDGE,crossingX} from './gates.js?v=3.12.28';
+import {archiveGateZ,ARCHIVE_HALF,RETREAT_EDGE,MOON_EDGE,crossingX} from './gates.js?v=3.12.29';
 export const SIGILS=['月','翼','星'];
 export const GATE_LANES=[-.64,0,.64];
 export const CROWN_APPROACH=50;
@@ -6,12 +6,28 @@ export const MOON_GIFTS={
   cat:{name:'隠れ猫の援護機',seconds:8},repair:{name:'耐久フル回復',seconds:0},
   guard:{name:'月光の無敵',seconds:5},power:{name:'三連星砲',seconds:8}
 };
-export function moonGiftName(gift){return gift.largeCat?'大猫の援護':MOON_GIFTS[gift.kind].name;}
+export function moonGiftName(gift){return gift.largeCat?'巨大猫の援護':MOON_GIFTS[gift.kind].name;}
 // Local model coordinates are x across, y above the flight plane and +z forward.
 export const CAT_GREETING=1.25;
+export const CAT_EXIT=1.65;
 function easeCat(value){
   const u=Math.min(1,Math.max(0,value));
   return u*u*(3-2*u);
+}
+export function giantCatPosition(f){
+  const gift=f.moonGift,age=f.t-gift.at;
+  const approach=easeCat(age/.98);
+  const exit=Math.min(1,Math.max(0,(f.t-gift.end)/CAT_EXIT));
+  const outward=-gift.side;
+  const lane=Math.max(-.38,Math.min(.38,-1.25*f.p.x+outward*.55));
+  const x=f.p.x+lane;
+  const besidePilot=f.p.z+.30;
+  const crossing=easeCat((.54-Math.abs(lane))/.39);
+  return {
+    x:x+outward*(.20*(1-approach)+5.0*exit*exit),
+    z:-.79+(besidePilot+.79)*approach+1.82*exit*exit,
+    lift:.07+.30*crossing+.54*exit*exit
+  };
 }
 export function moonCatPose(f){
   const {x,z,lift=0}=f.moonCatPosition(),gift=f.moonGift,age=f.t-gift.at;
@@ -20,7 +36,9 @@ export function moonCatPose(f){
   const side=gift.side;
   const bearing=Math.PI-Math.atan2(side*(f.p.x-x),Math.max(.03,z-f.p.z));
   const yaw=side*Math.max(1.65,Math.min(2.76,bearing))*glance;
-  return {x,z,lift,scale:gift.largeCat?.119:.046,rise:lift+.012*Math.sin(age*4),yaw,
+  const run=gift.largeCat?1-easeCat((age-.75)/.50)+easeCat((f.t-gift.end)/.32):0;
+  const stride=age*14;
+  return {x,z,lift,scale:gift.largeCat?.238:.046,rise:lift+.012*Math.sin(age*4)+run*.028*Math.abs(Math.sin(stride)),yaw,run,stride,
     reach:easeCat((age-.83)/(CAT_GREETING-.83))};
 }
 export function moonCatPaw(side,reach){

@@ -1,6 +1,6 @@
-import {AIR} from './geometry.js?v=3.12.28';
+import {AIR} from './geometry.js?v=3.12.29';
 
-import {moonCatPose,moonCatPaw} from './expedition.js?v=3.12.28';
+import {moonCatPose,moonCatPaw} from './expedition.js?v=3.12.29';
 
 // The body, forelegs and head share a forward axis but can move independently.
 function buildTabby(){
@@ -10,9 +10,9 @@ function buildTabby(){
   const identity=(x,y,z)=>[x,y,z];
   const add=(points,color,lit=true,solid=false)=>faces.push({points,color,lit,solid,part});
   function oval(x,y,z,rx,ry,rz,color,pose=identity){
-    const parts=10,rings=[];
-    for(let j=1;j<5;j++){
-      const lat=Math.PI*(j/5-.5);
+    const pads=part==='foreleg',parts=pads?12:10,bands=pads?6:5,rings=[];
+    for(let j=1;j<bands;j++){
+      const lat=Math.PI*(j/bands-.5);
       rings.push(Array.from({length:parts},(_,i)=>{
         const a=tau*i/parts;
         return pose(x+rx*Math.cos(lat)*Math.cos(a),y+ry*Math.sin(lat),z+rz*Math.cos(lat)*Math.sin(a));
@@ -22,7 +22,7 @@ function buildTabby(){
       const k=(i+1)%parts;
       add([pose(x,y-ry,z),rings[0][i],rings[0][k]],color,true,true);
       for(let j=1;j<rings.length;j++)add([rings[j-1][i],rings[j][i],rings[j][k],rings[j-1][k]],color,true,true);
-      add([rings[3][i],pose(x,y+ry,z),rings[3][k]],color,true,true);
+      add([rings.at(-1)[i],pose(x,y+ry,z),rings.at(-1)[k]],color,true,true);
     }
   }
   // A section perpendicular to each segment gives the tail thickness even in profile.
@@ -45,10 +45,27 @@ function buildTabby(){
 
   part='body';
   oval(0,.03,.21,.46,.49,.69,fur);
+  // Taper the tabby's markings around the back so they can also be read from above.
+  for(const z of [-.05,.20,.46]){
+    const skin=(angle,along)=>{
+      const ring=Math.sqrt(1-((along-.21)/.69)**2);
+      return [.467*ring*Math.sin(angle),.03+.498*ring*Math.cos(angle),along];
+    };
+    for(const side of [-1,1]){
+      const angles=[.07,.39,.72,1.05,1.33];
+      for(let i=1;i<angles.length;i++){
+        const edge=(angle,sign)=>skin(side*angle,z-.10*Math.sin(angle)+sign*.049*(1-angle/1.33));
+        const a=angles[i-1],b=angles[i];
+        add([edge(a,-1),edge(a,1),edge(b,1),edge(b,-1)],stripe,false);
+      }
+    }
+  }
+  part='hindleg';
   for(const s of [-1,1]){
     oval(s*.34,-.21,.42,.26,.30,.36,fur);
     oval(s*.38,-.39,.50,.17,.16,.23,cream);
   }
+  part='body';
   oval(0,.11,-.27,.38,.40,.35,cream);
 
   // Rotate the original sculpt so the neck leads and the curled tail trails the ship.
@@ -88,13 +105,22 @@ function buildTabby(){
 }
 const tabby=buildTabby();
 export function drawMoonCat(world,f){
-  const {x,z,lift,rise,scale,yaw,reach}=moonCatPose(f);
+  const {x,z,lift,rise,scale,yaw,reach,run,stride}=moonCatPose(f);
+  const gait=f.moonGift.largeCat?.28+.72*run:0;
   const cos=Math.cos(yaw),sin=Math.sin(yaw),paw=moonCatPaw(1,reach);
   const g=world.model(x,z,AIR+lift,true);
   const body=([u,v,d])=>[x+scale*u,AIR+rise+scale*v,z+scale*d];
-  const parts={body,tail:([u,v,d])=>body([-f.moonGift.side*u,v,d]),
+  const parts={body,
+    hindleg:([u,v,d])=>{
+      const step=Math.sin(stride+Math.sign(u)*.7);
+      return body([u,v+gait*.13*Math.max(0,step),d+gait*.29*step]);
+    },
+    tail:([u,v,d])=>body([-f.moonGift.side*u+gait*.13*Math.sin(stride*.5)*Math.max(0,-d-.60),v,d]),
     head:([u,v,d])=>body([u*cos+d*sin,.50+v,.47+d*cos-u*sin]),
-    foreleg:([u,v,d])=>body([u,paw.y+v,.21+d*(paw.z-.21)])};
+    foreleg:([u,v,d])=>{
+      const step=Math.sin(stride+Math.sign(u)*.7);
+      return body([u,paw.y+v+run*.11*Math.max(0,-step),.21+d*(paw.z-.21)-run*.32*step]);
+    }};
   for(const {points,color,lit,solid,part} of tabby){
     g.face(points.map(parts[part]),color,lit,0,solid);
   }
