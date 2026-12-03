@@ -2,8 +2,8 @@
 <html lang="ja" data-worker="./sw.js">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#090d14">
-<link rel="manifest" href="./manifest.webmanifest?v=3.12.26">
-<link rel="apple-touch-icon" href="./icons/flight-192.png?v=3.12.26">
+<link rel="manifest" href="./manifest.webmanifest?v=3.12.27">
+<link rel="apple-touch-icon" href="./icons/flight-192.png?v=3.12.27">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>弾幕駆動｜SIKUMI LAB</title>
 <meta name="description" content="4つの視点で同じ宙域へ。オリジナル音楽とともに飛ぶアーケードシューティング。">
@@ -27,6 +27,8 @@ dialog{width:min(520px,calc(100% - 28px));max-height:min(86dvh,760px);padding:24
 @media(max-width:620px){.mask.departing{padding:8px}.departing .resultbox{padding:9px;width:100%}.notice{white-space:normal;line-height:1.4}}
 .trainer{padding:8px 12px;border:1px solid #335b5a;border-left:3px solid var(--mint);border-radius:4px;background:#142729;color:#e4f2ee}.trainerTop,.soundReading,.mixRow,.lessonList button,#lessonResult{display:flex;align-items:center;gap:10px}.trainerTop{justify-content:space-between}.trainerTop b{color:var(--mint);font-size:15px}.trainerTop button{min-height:30px;padding:3px 10px}.trainer p{margin:4px 0 2px;font-size:14px;line-height:1.55}.trainer #lessonResult{margin-top:6px}.trainer #nextLesson{background:var(--mint);color:#102622;border-color:var(--mint);font-weight:bold}.training #screen{height:clamp(230px,calc(100dvh - 382px),675px)}.training .battlekeys button:disabled{opacity:.38}.lessonList{display:grid;gap:6px}.lessonList button{width:100%;padding:10px;border:1px solid #365052;background:#142e30;text-align:left;border-radius:4px}.lessonList button span{font-family:var(--mono);color:var(--mint)}.lessonList small{margin-left:auto;color:#b6ccc7}
 footer .foothelp{color:var(--muted);background:none;border:0;min-height:32px}
+.flying .top [data-open="volume"]{display:none}
+.mixActions{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}#audioControls .mixActions button{margin:0;min-height:44px}#audioControls .mixRow input{height:36px}
 .soundReading{margin:15px 0}.soundReading meter{width:45%;height:16px;accent-color:var(--mint)}.soundReading b{font-size:13px}.mixRow{margin:11px 0;font-size:14px}.mixRow input{flex:1;min-width:70px;accent-color:var(--mint)}.mixRow output{width:3em;text-align:right;font:14px var(--mono)}#audioControls .secondary{margin:8px 0}
 @media(max-width:620px){.top-in{gap:9px}.top nav{gap:8px}.training .trainer{padding:4px 8px}.trainer p{font-size:13px;line-height:1.4}.training #screen{height:calc(100dvh - 295px - env(safe-area-inset-bottom));min-height:200px}.trainerTop button,.trainer #lessonResult button{min-height:36px}.training .battlehead #missionRead{display:none}.battlehead{gap:4px}.training .battlebar{gap:3px}}
 @media(pointer:coarse) and (orientation:landscape) and (max-height:620px){.training .cabinet{grid-template-columns:minmax(0,1fr) clamp(185px,29vw,270px)}.training #screen{height:100%;min-height:0}.training .battlebar{overflow-y:auto;align-content:start}.training .trainerTop{gap:4px}.training .trainer p{font-size:12px}.training .trainerTop button{padding:2px 4px}.training .battlehead{gap:4px}.training #missionRead{display:none}}
@@ -618,11 +620,12 @@ body:not(.flying) .archiveHeading{justify-content:center}
 </head>
 <body>
 <header class="top"><div class="top-in">
-  <a class="brand" href="#deck" aria-label="弾幕駆動 フライトデッキ"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span><b>弾幕駆動</b><small class="buildTag">v3.12.26</small></a>
+  <a class="brand" href="#deck" aria-label="弾幕駆動 フライトデッキ"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span><b>弾幕駆動</b><small class="buildTag">v3.12.27</small></a>
   <nav aria-label="メインメニュー">
     <button class="nav on" data-open="deck"><span class="ico" data-icon="deck"></span>フライトデッキ</button>
     <button class="nav" data-open="hangar"><span class="ico" data-icon="gear"></span>格納庫</button>
     <button class="nav" data-open="records"><span class="ico" data-icon="log"></span>航行記録</button>
+    <button class="nav" type="button" data-open="volume" aria-haspopup="dialog"><span class="ico" data-icon="audio"></span>音量設定</button>
   </nav>
 </div></header>
 <main id="deck">
@@ -689,22 +692,27 @@ body:not(.flying) .archiveHeading{justify-content:center}
       <button id="activate" class="controlFace equipTrigger" type="button" hidden><span class="attackFrame" aria-hidden="true"></span><span id="equipIcon" class="attackIcon" aria-hidden="true"></span><span id="equipFace" class="attackCopy">装備</span></button>
     </div>
   </section>
-  <footer><span><i class="foot-dot"></i>SIKUMI LAB <b>v3.12.26</b></span><button id="installGame" class="foothelp">ホーム画面に追加</button><button class="foothelp" data-open="guide"><span class="ico" data-icon="keyboard"></span>操作ガイド</button></footer>
+  <footer><span><i class="foot-dot"></i>SIKUMI LAB <b>v3.12.27</b></span><button id="installGame" class="foothelp">ホーム画面に追加</button><button class="foothelp" data-open="guide"><span class="ico" data-icon="keyboard"></span>操作ガイド</button></footer>
 </main>
-<dialog id="dialog"><div class="dialogtop"><div><span class="tag" id="modalTag"></span><h2 id="modalTitle"></h2></div><button id="close" class="close" aria-label="閉じる">×</button></div><div id="modalBody"></div>
+<dialog id="dialog" aria-labelledby="modalTitle"><div class="dialogtop"><div><span class="tag" id="modalTag"></span><h2 id="modalTitle"></h2></div><button id="close" class="close" aria-label="閉じる">×</button></div><div id="modalBody"></div>
 <section id="audioControls" hidden>
+  <label class="mixRow">BGM音量 <input id="musicMix" type="range" min="0" max="100"><output id="musicValue" for="musicMix"></output></label>
+  <label class="mixRow">効果音量 <input id="effectMix" type="range" min="0" max="100"><output id="fxValue" for="effectMix"></output></label>
+  <div class="mixActions">
+    <button class="secondary" id="previewBgm" type="button">BGMを試聴</button>
+    <button class="secondary" id="previewFx" type="button">効果音を試聴</button>
+    <button class="secondary" id="muteAll" type="button"></button>
+  </div>
+  <div id="soundDetails" hidden>
   <h3>紫環突破のテーマ</h3>
   <p>主旋律とバンドは同じ8小節、ライドはその中の2小節を再生します。</p>
   <p>旧版の音色サンプル</p>
   <div class="auditionChoices" role="group" aria-label="旧版の紫環突破テーマを試聴"><button data-listen="solo" type="button">▶ 主旋律だけ</button><button data-listen="band" type="button">▶ バンド全体</button><button data-listen="ride" type="button">▶ ライドだけ</button></div>
   <p class="auditionState" id="auditionState" role="status"></p>
   <label for="previewPart">試聴する場面</label><select id="previewPart"><option value="route">航行中</option><option value="boss">ボス警告から</option></select>
-  <button class="primary" id="previewBgm">BGMだけ試聴</button>
   <div class="soundReading"><meter id="audioMeter" min="0" max="1" value="0" aria-label="BGM信号の大きさ"></meter><b id="signalState"></b></div>
-  <label class="mixRow">BGM音量 <input id="musicMix" type="range" min="0" max="100"><output id="musicValue" for="musicMix"></output></label>
-  <label class="mixRow">効果音量 <input id="effectMix" type="range" min="0" max="100"><output id="fxValue" for="effectMix"></output></label>
-  <button class="secondary" id="muteAll"></button>
   <p class="note">メーターはゲーム内のBGM信号を示します。動いていて聞こえないときは、端末のメディア音量、出力先、タブのミュートを確認してください。</p>
+  </div>
 </section></dialog>
 <script>
 "use strict";
@@ -3104,7 +3112,7 @@ const flightModule=(()=>{
 const {FLIGHT_EDGE,RELAY_HALF,crossingX}=gatesModule;
 const {advanceExpedition,startArchive,CAT_GREETING,moonCatPose,moonCatPaw}=expeditionModule;
 const {DECK,newRun,setupOperation,advanceOperation,updateSupport,disruptOperation}=campaignModule;
-const VERSION = '3.12.26';
+const VERSION = '3.12.27';
 const DIFFICULTIES = [
   {id:'easy',name:'Easy',fireRate:1,projectileSpeed:1,lockTime:1,openingTime:1,escapeTime:90,nodeHP:22,plateHP:22,
     fireGain:.50,projectileGain:.24,fanPairsAt:[.46],volleyRest:2.6},
@@ -6560,14 +6568,16 @@ function recordsBody(){
 function showDialog(name){
   if(name==='deck'){if($('dialog').open)$('dialog').close();return;}
   if(f&&f.state==='flying'&&!paused)pauseGame();
-  if(dialogPage==='sound'&&name!=='sound')stopPreview();
+  if(preview&&dialogPage!==name)stopPreview();
   dialogPage=name;
-  const titles={continue:['RESUME','中断した通常出撃'],install:['OFFLINE FLIGHT','ホーム画面に追加'],hangar:['LOADOUT','格納庫'],guide:['FLIGHT MANUAL','遊び方'],records:['FLIGHT LOG','航行記録'],school:['FLIGHT SCHOOL','練習飛行'],sound:['SOUND CHECK','音の確認']};
+  const titles={continue:['RESUME','中断した通常出撃'],install:['OFFLINE FLIGHT','ホーム画面に追加'],hangar:['LOADOUT','格納庫'],guide:['FLIGHT MANUAL','遊び方'],records:['FLIGHT LOG','航行記録'],school:['FLIGHT SCHOOL','練習飛行'],volume:['AUDIO','音量設定'],sound:['SOUND CHECK','音の確認']};
   $('modalTag').textContent=titles[name][0];$('modalTitle').textContent=titles[name][1];
-  $('audioControls').hidden=name!=='sound';$('modalBody').hidden=name==='sound';
+  const audioPanel=name==='volume'||name==='sound';
+  $('audioControls').hidden=!audioPanel;$('modalBody').hidden=audioPanel;
+  $('soundDetails').hidden=name!=='sound';
   $('modalBody').innerHTML=(name==='install'?installHelp():name==='school'?lessonList():name==='hangar'?armsBody():name==='guide'?guideBody():name==='records'?recordsBody():'')+
     (name==='school'?'<div class="modalfoot"><button class="secondary" data-drill="sortie">本編へ出撃</button></div>':'<div class="modalfoot"><button class="primary" data-close>閉じる</button></div>');
-  if(name==='sound')drawSound();
+  if(audioPanel)drawSound();
   if(!$('dialog').open)$('dialog').showModal();
 }
 document.addEventListener('click',e=>{
@@ -6609,6 +6619,12 @@ function lessonList(){
     '<button data-drill="'+i+'"><span>'+String(i+1).padStart(2,'0')+'</span><b>'+l.title+'</b><small>'+(completed.includes(l.id)?'修了':'練習する')+'</small></button>').join('')+'</div>';
 }
 function drawSound(){
+  $('musicMix').value=Math.round(musicVol*100);$('effectMix').value=Math.round(fxVol*100);
+  $('musicValue').textContent=Math.round(musicVol*100)+'%';$('fxValue').textContent=Math.round(fxVol*100)+'%';
+  $('muteAll').textContent=muted?'消音を解除':'全体を消音';
+  $('previewBgm').textContent=preview?'試聴を止める':muted?'消音を解除してBGMを試聴':'BGMを試聴';
+  $('previewFx').textContent=muted?'消音を解除して効果音を試聴':'効果音を試聴';
+  if(dialogPage!=='sound')return;
   const part=$('previewPart'),hasBoss=Boolean(SECTORS[f?.sector??selected].boss);
   part.options[1].disabled=!hasBoss;
   if(!hasBoss)part.value='route';
@@ -6619,22 +6635,22 @@ function drawSound(){
   const s=sound.musicSignal();
   $('signalState').textContent=s.label;$('audioMeter').value=s.level;
   $('previewBgm').textContent=preview?(s.label==='BGM 再生待ち'||sound.failed?'再生をやり直す':'試聴を止める'):(muted?'消音を解除してBGMを試聴':'BGMだけ試聴');
-  $('muteAll').textContent=muted?'消音を解除':'全体を消音';
-  $('musicMix').value=Math.round(musicVol*100);$('effectMix').value=Math.round(fxVol*100);
-  $('musicValue').textContent=Math.round(musicVol*100)+'%';$('fxValue').textContent=Math.round(fxVol*100)+'%';
 }
 function stopPreview(returnToOpening=true){
   if(!preview)return;
   const prior=preview;preview=null;
-  sound.setPlaying(false);sound.setLevel(prior.level);sound.step=prior.step;sound.boss=prior.boss;
+  sound.setPlaying(false);sound.setLevel(prior.level);sound.step=prior.step;sound.trackOffset=prior.offset;sound.boss=prior.boss;
   sound.pendingClimax=prior.pending;sound.sceneTone=prior.scene;sound.setView(prior.view);
   sound.setMuted(muted);if(returnToOpening)playOpening();
+  if(dialogPage==='volume')drawSound();
 }
 async function previewScene(stem=null){
   stopPreview(false);
   const prior=preview={level:sound.level,step:sound.step,boss:sound.boss,pending:sound.pendingClimax,view:sound.view,scene:sound.sceneTone,stem};
   if(muted)changeMute(false);
   sound.setPlaying(false);
+  prior.offset=sound.trackOffset;
+  if(dialogPage==='volume')drawSound();
   const ok=await sound.unlock();
   if(preview!==prior)return;
   if(!ok){stopPreview(false);drawSound();return;}
@@ -6647,7 +6663,7 @@ async function previewScene(stem=null){
     prior.ends=sound.nextBeat+steps*15/MUSIC[0].bpm+(ride?.95:.115);
     sound.setPlaying(true);
   }else{
-    if(SECTORS[sound.level].boss&&$('previewPart').value==='boss')sound.trackReady=sound.playCues(['boss']);
+    if(dialogPage==='sound'&&SECTORS[sound.level].boss&&$('previewPart').value==='boss')sound.trackReady=sound.playCues(['boss']);
     sound.setPlaying(true);
   }
   drawSound();
@@ -6655,11 +6671,16 @@ async function previewScene(stem=null){
 for(const btn of document.querySelectorAll('[data-listen]'))btn.onclick=()=>previewScene(btn.dataset.listen);
 $('previewPart').onchange=()=>{if(preview)previewScene();};
 $('previewBgm').onclick=()=>{if(preview){stopPreview();drawSound();}else previewScene();};
+$('previewFx').onclick=async()=>{
+  if(muted)changeMute(false);
+  drawSound();
+  if(await sound.unlock()&&$('dialog').open&&!$('audioControls').hidden)sound.effect('equip');
+};
 function toggleSound(){
   if(preview)stopPreview();
   changeMute(!muted);
-  if(!muted&&f)sound.unlock();
-  if(dialogPage==='sound')drawSound();
+  if(!muted){if(f)sound.unlock();else playOpening();}
+  if(!$('audioControls').hidden)drawSound();
 }
 $('muteAll').onclick=$('soundToggle').onclick=toggleSound;
 for(const id of ['musicMix','effectMix'])$(id).addEventListener('input',()=>{
@@ -6848,7 +6869,7 @@ function pauseGame(){
     $('resultActions').append(b);
   }
   if(isPractice())action('練習一覧',()=>showDialog('school'));
-  action('音の確認',()=>showDialog('sound'));action(sortie?.mode==='normal'&&!isPractice()?'中断してデッキへ':'デッキに戻る',toDeck);
+  action('音量設定',()=>showDialog('volume'));action(sortie?.mode==='normal'&&!isPractice()?'中断してデッキへ':'デッキに戻る',toDeck);
   $('mask').hidden=false;syncHud();
 }
 function resume(){if(!paused||!f||$('dialog').open)return;paused=false;last=performance.now();acc=0;$('mask').hidden=true;clearInput();sound.unlock();sound.setPlaying(true);syncHud();document.activeElement?.blur();}

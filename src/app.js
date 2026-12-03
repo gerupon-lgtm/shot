@@ -1,15 +1,15 @@
-import {Flight, VERSION, SECTORS, ARMS, VIEWS, UPGRADES, FLAGSHIP_APPROACH, ESCORT_TIME, EFFECT_TIME, DIFFICULTIES, HULL_MAX, BURST_MAX, difficultyFor} from './flight.js?v=3.12.26';
-import {scene,extraction,failureScene,project} from './render.js?v=3.12.26';
-import {dragTarget} from './geometry.js?v=3.12.26';
-import {SoundEngine} from './audio.js?v=3.12.26';
-import {TrainingFlight,LESSONS} from './training.js?v=3.12.26';
-import {makeDemo,flyDemo} from './attract.js?v=3.12.26';
-import {drawArchiveRibbon} from './spectacle.js?v=3.12.26';
-import {SIGILS, ARCHIVE_ROOMS, CROWN_APPROACH, MOON_GIFTS, moonGiftName, archiveStoneIndex} from './expedition.js?v=3.12.26';
-import {OPERATIONS,TIDE_LENGTH,AID_SECONDS,DECK,TIDE,nextLeg,phaseOf,operationOf,operationBurstWindow} from './campaign.js?v=3.12.26';
-import {flightSnapshot,restoreFlight,putEntry} from './logbook.js?v=3.12.26';
-import {MUSIC} from './music.js?v=3.12.26';
-import {connectPwa} from './pwa.js?v=3.12.26';
+import {Flight, VERSION, SECTORS, ARMS, VIEWS, UPGRADES, FLAGSHIP_APPROACH, ESCORT_TIME, EFFECT_TIME, DIFFICULTIES, HULL_MAX, BURST_MAX, difficultyFor} from './flight.js?v=3.12.27';
+import {scene,extraction,failureScene,project} from './render.js?v=3.12.27';
+import {dragTarget} from './geometry.js?v=3.12.27';
+import {SoundEngine} from './audio.js?v=3.12.27';
+import {TrainingFlight,LESSONS} from './training.js?v=3.12.27';
+import {makeDemo,flyDemo} from './attract.js?v=3.12.27';
+import {drawArchiveRibbon} from './spectacle.js?v=3.12.27';
+import {SIGILS, ARCHIVE_ROOMS, CROWN_APPROACH, MOON_GIFTS, moonGiftName, archiveStoneIndex} from './expedition.js?v=3.12.27';
+import {OPERATIONS,TIDE_LENGTH,AID_SECONDS,DECK,TIDE,nextLeg,phaseOf,operationOf,operationBurstWindow} from './campaign.js?v=3.12.27';
+import {flightSnapshot,restoreFlight,putEntry} from './logbook.js?v=3.12.27';
+import {MUSIC} from './music.js?v=3.12.27';
+import {connectPwa} from './pwa.js?v=3.12.27';
 const $=q=>document.getElementById(q);
 const RADIO_REVEAL_DELAY=.24;
 function setText(id,value){const el=$(id);if(el.textContent!==value)el.textContent=value;}
@@ -465,14 +465,16 @@ function recordsBody(){
 function showDialog(name){
   if(name==='deck'){if($('dialog').open)$('dialog').close();return;}
   if(f&&f.state==='flying'&&!paused)pauseGame();
-  if(dialogPage==='sound'&&name!=='sound')stopPreview();
+  if(preview&&dialogPage!==name)stopPreview();
   dialogPage=name;
-  const titles={continue:['RESUME','中断した通常出撃'],install:['OFFLINE FLIGHT','ホーム画面に追加'],hangar:['LOADOUT','格納庫'],guide:['FLIGHT MANUAL','遊び方'],records:['FLIGHT LOG','航行記録'],school:['FLIGHT SCHOOL','練習飛行'],sound:['SOUND CHECK','音の確認']};
+  const titles={continue:['RESUME','中断した通常出撃'],install:['OFFLINE FLIGHT','ホーム画面に追加'],hangar:['LOADOUT','格納庫'],guide:['FLIGHT MANUAL','遊び方'],records:['FLIGHT LOG','航行記録'],school:['FLIGHT SCHOOL','練習飛行'],volume:['AUDIO','音量設定'],sound:['SOUND CHECK','音の確認']};
   $('modalTag').textContent=titles[name][0];$('modalTitle').textContent=titles[name][1];
-  $('audioControls').hidden=name!=='sound';$('modalBody').hidden=name==='sound';
+  const audioPanel=name==='volume'||name==='sound';
+  $('audioControls').hidden=!audioPanel;$('modalBody').hidden=audioPanel;
+  $('soundDetails').hidden=name!=='sound';
   $('modalBody').innerHTML=(name==='install'?installHelp():name==='school'?lessonList():name==='hangar'?armsBody():name==='guide'?guideBody():name==='records'?recordsBody():'')+
     (name==='school'?'<div class="modalfoot"><button class="secondary" data-drill="sortie">本編へ出撃</button></div>':'<div class="modalfoot"><button class="primary" data-close>閉じる</button></div>');
-  if(name==='sound')drawSound();
+  if(audioPanel)drawSound();
   if(!$('dialog').open)$('dialog').showModal();
 }
 document.addEventListener('click',e=>{
@@ -514,6 +516,12 @@ function lessonList(){
     '<button data-drill="'+i+'"><span>'+String(i+1).padStart(2,'0')+'</span><b>'+l.title+'</b><small>'+(completed.includes(l.id)?'修了':'練習する')+'</small></button>').join('')+'</div>';
 }
 function drawSound(){
+  $('musicMix').value=Math.round(musicVol*100);$('effectMix').value=Math.round(fxVol*100);
+  $('musicValue').textContent=Math.round(musicVol*100)+'%';$('fxValue').textContent=Math.round(fxVol*100)+'%';
+  $('muteAll').textContent=muted?'消音を解除':'全体を消音';
+  $('previewBgm').textContent=preview?'試聴を止める':muted?'消音を解除してBGMを試聴':'BGMを試聴';
+  $('previewFx').textContent=muted?'消音を解除して効果音を試聴':'効果音を試聴';
+  if(dialogPage!=='sound')return;
   const part=$('previewPart'),hasBoss=Boolean(SECTORS[f?.sector??selected].boss);
   part.options[1].disabled=!hasBoss;
   if(!hasBoss)part.value='route';
@@ -524,22 +532,22 @@ function drawSound(){
   const s=sound.musicSignal();
   $('signalState').textContent=s.label;$('audioMeter').value=s.level;
   $('previewBgm').textContent=preview?(s.label==='BGM 再生待ち'||sound.failed?'再生をやり直す':'試聴を止める'):(muted?'消音を解除してBGMを試聴':'BGMだけ試聴');
-  $('muteAll').textContent=muted?'消音を解除':'全体を消音';
-  $('musicMix').value=Math.round(musicVol*100);$('effectMix').value=Math.round(fxVol*100);
-  $('musicValue').textContent=Math.round(musicVol*100)+'%';$('fxValue').textContent=Math.round(fxVol*100)+'%';
 }
 function stopPreview(returnToOpening=true){
   if(!preview)return;
   const prior=preview;preview=null;
-  sound.setPlaying(false);sound.setLevel(prior.level);sound.step=prior.step;sound.boss=prior.boss;
+  sound.setPlaying(false);sound.setLevel(prior.level);sound.step=prior.step;sound.trackOffset=prior.offset;sound.boss=prior.boss;
   sound.pendingClimax=prior.pending;sound.sceneTone=prior.scene;sound.setView(prior.view);
   sound.setMuted(muted);if(returnToOpening)playOpening();
+  if(dialogPage==='volume')drawSound();
 }
 async function previewScene(stem=null){
   stopPreview(false);
   const prior=preview={level:sound.level,step:sound.step,boss:sound.boss,pending:sound.pendingClimax,view:sound.view,scene:sound.sceneTone,stem};
   if(muted)changeMute(false);
   sound.setPlaying(false);
+  prior.offset=sound.trackOffset;
+  if(dialogPage==='volume')drawSound();
   const ok=await sound.unlock();
   if(preview!==prior)return;
   if(!ok){stopPreview(false);drawSound();return;}
@@ -552,7 +560,7 @@ async function previewScene(stem=null){
     prior.ends=sound.nextBeat+steps*15/MUSIC[0].bpm+(ride?.95:.115);
     sound.setPlaying(true);
   }else{
-    if(SECTORS[sound.level].boss&&$('previewPart').value==='boss')sound.trackReady=sound.playCues(['boss']);
+    if(dialogPage==='sound'&&SECTORS[sound.level].boss&&$('previewPart').value==='boss')sound.trackReady=sound.playCues(['boss']);
     sound.setPlaying(true);
   }
   drawSound();
@@ -560,11 +568,16 @@ async function previewScene(stem=null){
 for(const btn of document.querySelectorAll('[data-listen]'))btn.onclick=()=>previewScene(btn.dataset.listen);
 $('previewPart').onchange=()=>{if(preview)previewScene();};
 $('previewBgm').onclick=()=>{if(preview){stopPreview();drawSound();}else previewScene();};
+$('previewFx').onclick=async()=>{
+  if(muted)changeMute(false);
+  drawSound();
+  if(await sound.unlock()&&$('dialog').open&&!$('audioControls').hidden)sound.effect('equip');
+};
 function toggleSound(){
   if(preview)stopPreview();
   changeMute(!muted);
-  if(!muted&&f)sound.unlock();
-  if(dialogPage==='sound')drawSound();
+  if(!muted){if(f)sound.unlock();else playOpening();}
+  if(!$('audioControls').hidden)drawSound();
 }
 $('muteAll').onclick=$('soundToggle').onclick=toggleSound;
 for(const id of ['musicMix','effectMix'])$(id).addEventListener('input',()=>{
@@ -753,7 +766,7 @@ function pauseGame(){
     $('resultActions').append(b);
   }
   if(isPractice())action('練習一覧',()=>showDialog('school'));
-  action('音の確認',()=>showDialog('sound'));action(sortie?.mode==='normal'&&!isPractice()?'中断してデッキへ':'デッキに戻る',toDeck);
+  action('音量設定',()=>showDialog('volume'));action(sortie?.mode==='normal'&&!isPractice()?'中断してデッキへ':'デッキに戻る',toDeck);
   $('mask').hidden=false;syncHud();
 }
 function resume(){if(!paused||!f||$('dialog').open)return;paused=false;last=performance.now();acc=0;$('mask').hidden=true;clearInput();sound.unlock();sound.setPlaying(true);syncHud();document.activeElement?.blur();}
