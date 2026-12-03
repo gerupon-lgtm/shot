@@ -2,8 +2,8 @@
 <html lang="ja" data-worker="./sw.js">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#090d14">
-<link rel="manifest" href="./manifest.webmanifest?v=3.12.37">
-<link rel="apple-touch-icon" href="./icons/flight-192.png?v=3.12.37">
+<link rel="manifest" href="./manifest.webmanifest?v=3.12.38">
+<link rel="apple-touch-icon" href="./icons/flight-192.png?v=3.12.38">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>弾幕駆動｜SIKUMI LAB</title>
 <meta name="description" content="4つの視点で同じ宙域へ。オリジナル音楽とともに飛ぶアーケードシューティング。">
@@ -633,7 +633,7 @@ body:not(.flying) .archiveHeading{justify-content:center}
 </head>
 <body>
 <header class="top"><div class="top-in">
-  <a class="brand" href="#deck" aria-label="弾幕駆動 フライトデッキ"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span><b>弾幕駆動</b><small class="buildTag">v3.12.37</small></a>
+  <a class="brand" href="#deck" aria-label="弾幕駆動 フライトデッキ"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span><b>弾幕駆動</b><small class="buildTag">v3.12.38</small></a>
   <nav aria-label="メインメニュー">
     <button class="nav on" data-open="deck"><span class="ico" data-icon="deck"></span>フライトデッキ</button>
     <button class="nav" data-open="hangar"><span class="ico" data-icon="gear"></span>格納庫</button>
@@ -705,7 +705,7 @@ body:not(.flying) .archiveHeading{justify-content:center}
       <button id="activate" class="controlFace equipTrigger" type="button" hidden><span class="attackFrame" aria-hidden="true"></span><span id="equipIcon" class="attackIcon" aria-hidden="true"></span><span id="equipFace" class="attackCopy">装備</span></button>
     </div>
   </section>
-  <footer><span><i class="foot-dot"></i>SIKUMI LAB <b>v3.12.37</b></span><button id="installGame" class="foothelp">ホーム画面に追加</button><button class="foothelp" data-open="guide"><span class="ico" data-icon="keyboard"></span>操作ガイド</button></footer>
+  <footer><span><i class="foot-dot"></i>SIKUMI LAB <b>v3.12.38</b></span><button id="installGame" class="foothelp">ホーム画面に追加</button><button class="foothelp" data-open="guide"><span class="ico" data-icon="keyboard"></span>操作ガイド</button></footer>
 </main>
 <dialog id="dialog" aria-labelledby="modalTitle"><div class="dialogtop"><div><span class="tag" id="modalTag"></span><h2 id="modalTitle"></h2></div><button id="close" class="close" aria-label="閉じる">×</button></div><div id="modalBody"></div>
 <section id="audioControls" hidden>
@@ -3178,7 +3178,7 @@ const flightModule=(()=>{
 const {FLIGHT_EDGE,RELAY_HALF,crossingX}=gatesModule;
 const {advanceExpedition,startArchive,giantCatPosition,catGreetingTime,moonCatPose,moonCatPaw}=expeditionModule;
 const {DECK,newRun,setupOperation,advanceOperation,updateSupport,disruptOperation}=campaignModule;
-const VERSION = '3.12.37';
+const VERSION = '3.12.38';
 const DIFFICULTIES = [
   {id:'easy',name:'Easy',fireRate:1,projectileSpeed:1,lockTime:1,openingTime:1,escapeTime:90,nodeHP:22,plateHP:22,
     fireGain:.50,projectileGain:.24,fanPairsAt:[.46],volleyRest:2.6},
@@ -6563,18 +6563,24 @@ function syncEffectTimes(){
   for(const [id,row] of timerRows)if(!seen.has(id))row.hidden=true;
   parent.hidden=!seen.size||f.state!=='flying';
 }
-function flashFlightInfo(){
+function flashFlightInfo(delay=0){
   const info=$('flightInfo');
   radioFlash?.cancel();
-  const border='inset 0 0 0 1px #8cf4d6a8';
+  const lit={backgroundColor:'#28636d',boxShadow:'inset 0 0 0 3px #a5f6e7'};
   if(matchMedia('(prefers-reduced-motion: reduce)').matches){
-    radioFlash=info.animate?.([{boxShadow:border},{boxShadow:border}],{duration:600});
+    radioFlash=info.animate?.([lit,lit],{duration:720,delay});
     return;
   }
+  const idle={backgroundColor:'#10232e',boxShadow:'inset 0 0 0 3px #a5f6e700'};
   radioFlash=info.animate?.([
-    {backgroundColor:'#1c3e46',boxShadow:border},
-    {backgroundColor:'#10232e',boxShadow:'inset 0 0 0 1px #8cf4d600'}
-  ],{duration:430,easing:'ease-out'});
+    {...lit,offset:0},
+    {...lit,offset:.18,easing:'ease-out'},
+    {...idle,offset:.38},
+    {...idle,offset:.48},
+    {...lit,offset:.52},
+    {...lit,offset:.70,easing:'ease-out'},
+    {...idle,offset:1}
+  ],{duration:720,delay});
 }
 function syncHud(){
   if(!f)return;
@@ -6668,7 +6674,7 @@ function syncHud(){
   if(bossArrival){setText('entrySector','BOSS BATTLE');setText('entryName',f.boss.ringed?'環蝕機アステリオン':'旗艦ヴェスパー');setText('entryGoal',f.boss.ringed?'回転する外環・中環・内環を破壊し、中心核を撃て':'① → ② → ③ を破壊し、中央の放熱口を開け');}
   $('entryCard').hidden=!entry;
   if(entry&&f.briefingRemaining>0&&lastBriefingFlight!==f){
-    lastBriefingFlight=f;flashFlightInfo();
+    lastBriefingFlight=f;flashFlightInfo(180);
   }
   $('notice').hidden=f.recovering?paused:!hint||!flying||entry||(hasCall&&!urgent);
   const recoveryHint=f.items.length?'作戦完了　アイテム回収中':'作戦完了　まもなく離脱';
