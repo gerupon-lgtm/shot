@@ -1,4 +1,4 @@
-const BUILD='3.12.38';
+const BUILD='3.12.39';
 const base=new URL('./',self.registration.scope);
 const prefix='sikumi-flight:'+base.pathname+':';
 const cacheName=prefix+BUILD;
@@ -6,6 +6,30 @@ const index=new URL('index.html',base);
 const versioned=(path,version)=>new URL(path+'?v='+version,base);
 const shell=versioned('index.html',BUILD);
 const release=versioned('release.json',BUILD);
+const isAudio=path=>path.startsWith('soundtrack/');
+const assetRequest=([path,integrity],signal)=>new Request(versioned(path,BUILD),{
+  cache:'reload',mode:'same-origin',integrity,signal
+});
+let audioWarmup=null;
+
+async function warmAudio(){
+  const cache=await caches.open(cacheName);
+  const manifest=await cache.match(release);
+  if(!manifest)return false;
+  const {assets}=await manifest.json();
+  const audio=Object.entries(assets).filter(([path])=>isAudio(path));
+  let ready=true;
+  const signal=AbortSignal.timeout(20000);
+  for(let i=0;i<audio.length;i+=3){
+    await Promise.all(audio.slice(i,i+3).map(async entry=>{
+      try{
+        const request=assetRequest(entry,signal);
+        if(!await cache.match(request))await cache.add(request);
+      }catch{ready=false;}
+    }));
+  }
+  return ready;
+}
 
 self.addEventListener('install',event=>{
   event.waitUntil((async()=>{
@@ -16,8 +40,11 @@ self.addEventListener('install',event=>{
     const {version,assets}=await response.json();
     if(version!==BUILD||!assets?.['index.html'])throw new Error('Release build mismatch');
     const cache=await caches.open(cacheName);
-    await cache.addAll(Object.entries(assets).map(([path,integrity])=>
-      new Request(versioned(path,BUILD),{cache:'reload',mode:'same-origin',integrity})));
+    const core=Object.entries(assets).filter(([path])=>!isAudio(path));
+    await cache.addAll(core.map(entry=>assetRequest(entry)));
+    await cache.put(release,new Response(JSON.stringify({version,assets}),{
+      headers:{'Content-Type':'application/json'}
+    }));
   })());
 });
 self.addEventListener('activate',event=>event.waitUntil(self.clients.claim()));
@@ -29,6 +56,9 @@ self.addEventListener('message',event=>{
     event.ports[0]?.postMessage({version:BUILD});
   }else if(type==='RELEASE_IN_USE'&&version===BUILD){
     event.waitUntil((async()=>{
+      // Audio can be retried without blocking activation of a complete game shell.
+      audioWarmup??=warmAudio().catch(()=>false).finally(()=>{audioWarmup=null;});
+      if(!await audioWarmup)return;
       const windows=await self.clients.matchAll({type:'window',includeUncontrolled:true});
       // Other open games may still use a different release's music and icons.
       if(windows.length!==1||windows[0].id!==event.source?.id)return;

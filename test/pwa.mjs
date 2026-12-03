@@ -14,6 +14,7 @@ test('each release lists the exact served bytes and uses one version for worker 
   const audio=readdirSync(new URL('../soundtrack/',import.meta.url))
     .filter(name=>name.endsWith('.mp3')).sort().map(name=>'soundtrack/'+name);
   const html=read('index.html').toString();
+  assert.deepEqual(read('play.html'),read('index.html'));
   const embedded=html.match(/<script id="recordedSoundtrack" type="application\/json">([^<]+)<\/script>/);
   if(embedded){
     const clips=JSON.parse(embedded[1]);
@@ -46,14 +47,20 @@ function worker(scope,version=VERSION){
   const cacheName='sikumi-flight:'+new URL(scope).pathname+':';
   const added=[],deleted=[];
   const state={release,windows:[{id:'one'}],skips:0,claim:0,fetches:[]};
+  const entries=new Map();
   const cache={
-    open:async()=>({addAll:async requests=>{added.push(...requests);}}),
+    open:async()=>({
+      addAll:async requests=>{added.push(...requests);},
+      put:async (url,response)=>{entries.set(String(url),response);},
+      match:async url=>entries.get(url.url??String(url))?.clone(),
+      add:async request=>{added.push(request);entries.set(request.url,new Response());}
+    }),
     keys:async()=>[cacheName+'3.8.1',cacheName+VERSION,cacheName+'8.0.0','unrelated'],
     delete:async key=>{deleted.push(key);},
     match:async (url,options)=>({url:String(url),cache:options.cacheName})
   };
   vm.runInNewContext(read('sw.js').toString(),{
-    URL,Request,caches:cache,
+    URL,Request,Response,AbortSignal,caches:cache,
     fetch:async url=>{state.fetches.push(String(url));return {ok:true,json:async()=>state.release};},
     self:{
       location:new URL('sw.js?v='+version,scope),
@@ -85,7 +92,7 @@ test('a prepared update waits for the client, and serves exact versions during m
   for(const scope of ['https://danmac.sikumilab.com/','https://example.test/shot/']){
     const env=worker(scope);
     await env.fire('install');
-    assert.equal(env.added.length,Object.keys(release.assets).length);
+    assert.equal(env.added.length,Object.keys(release.assets).filter(path=>!path.startsWith('soundtrack/')).length);
     const first=env.added[0];
     assert.equal(first.url,scope+'index.html?v='+VERSION);
     assert.equal(first.integrity,release.assets['index.html']);
@@ -104,6 +111,7 @@ test('a prepared update waits for the client, and serves exact versions during m
     const report={data:{type:'RELEASE_IN_USE',version:VERSION},source:{id:'one'}};
     await env.fire('message',report);
     assert.deepEqual(env.deleted,[]);
+    assert.equal(env.added.length,Object.keys(release.assets).length);
     env.state.windows.pop();
     await env.fire('message',report);
     assert.deepEqual(env.deleted,[env.cacheName+'3.8.1']);

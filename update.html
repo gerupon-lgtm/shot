@@ -16,7 +16,7 @@
 <p>セーブデータと設定を残したまま、公開中の最新版に切り替えます。</p>
 <button id="update">最新版に更新</button>
 <p id="status" role="status"></p>
-<p><a href="./">フライトデッキに戻る</a></p>
+<p><a href="./play.html?v=3.12.39">最新版を直接開く</a></p>
 <script type="module">
   const button=document.querySelector('#update');
   const status=document.querySelector('#status');
@@ -62,23 +62,27 @@
   button.addEventListener('click',async()=>{
     button.disabled=true;
     status.textContent='公開版を確認しています…';
+    const timeout=AbortSignal.timeout(12000);
     try{
       if(!workers)throw new Error('このブラウザーでは更新できません。Chromeでこのページを開いてください。');
       const endpoint=new URL('release.json',scope);
       endpoint.searchParams.set('check',Date.now());
-      const response=await fetch(endpoint,{cache:'no-store',signal:AbortSignal.timeout(12000)});
+      const response=await fetch(endpoint,{cache:'no-store',signal:timeout});
       if(!response.ok)throw new Error('公開版の情報を取得できませんでした。');
       const {version}=await response.json();
       if(!/^\d+\.\d+\.\d+$/.test(version))throw new Error('公開版の情報を確認できませんでした。');
       status.textContent='v'+version+' に切り替えています…';
       const url=new URL('sw.js',scope);
       url.searchParams.set('v',version);
-      const registration=await workers.register(url,{updateViaCache:'none'});
+      const registration=await Promise.race([
+        workers.register(url,{updateViaCache:'none'}),
+        new Promise((_,reject)=>timeout.addEventListener('abort',()=>reject(timeout.reason),{once:true}))
+      ]);
       await activate(registration,version);
       scope.searchParams.set('v',version);
       location.replace(scope.href);
     }catch(error){
-      status.textContent=error.name==='TimeoutError'?'公開版への接続がタイムアウトしました。':error.message;
+      status.textContent=error.name==='TimeoutError'?'接続がタイムアウトしました。「最新版を直接開く」からプレイできます。':error.message;
       button.disabled=false;
     }
   });

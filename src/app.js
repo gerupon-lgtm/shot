@@ -1,15 +1,15 @@
-import {Flight, VERSION, SECTORS, BRIEFING_TIME, ARMS, VIEWS, UPGRADES, FLAGSHIP_APPROACH, ESCORT_TIME, EFFECT_TIME, DIFFICULTIES, HULL_MAX, BURST_MAX, difficultyFor} from './flight.js?v=3.12.38';
-import {scene,extraction,failureScene,project} from './render.js?v=3.12.38';
-import {dragTarget} from './geometry.js?v=3.12.38';
-import {SoundEngine,DEFAULT_BGM_VOLUME,DEFAULT_FX_VOLUME} from './audio.js?v=3.12.38';
-import {TrainingFlight,LESSONS} from './training.js?v=3.12.38';
-import {makeDemo,flyDemo} from './attract.js?v=3.12.38';
-import {drawArchiveRibbon} from './spectacle.js?v=3.12.38';
-import {SIGILS, ARCHIVE_ROOMS, CROWN_APPROACH, moonGiftName, archiveStoneIndex} from './expedition.js?v=3.12.38';
-import {OPERATIONS,TIDE_LENGTH,AID_SECONDS,DECK,TIDE,nextLeg,phaseOf,operationOf,operationBurstWindow} from './campaign.js?v=3.12.38';
-import {flightSnapshot,restoreFlight,putEntry} from './logbook.js?v=3.12.38';
-import {MUSIC} from './music.js?v=3.12.38';
-import {connectPwa} from './pwa.js?v=3.12.38';
+import {Flight, VERSION, SECTORS, BRIEFING_TIME, ARMS, VIEWS, UPGRADES, FLAGSHIP_APPROACH, ESCORT_TIME, EFFECT_TIME, DIFFICULTIES, HULL_MAX, BURST_MAX, difficultyFor} from './flight.js?v=3.12.39';
+import {scene,extraction,failureScene,project} from './render.js?v=3.12.39';
+import {dragTarget} from './geometry.js?v=3.12.39';
+import {SoundEngine,DEFAULT_BGM_VOLUME,DEFAULT_FX_VOLUME} from './audio.js?v=3.12.39';
+import {TrainingFlight,LESSONS} from './training.js?v=3.12.39';
+import {makeDemo,flyDemo} from './attract.js?v=3.12.39';
+import {drawArchiveRibbon} from './spectacle.js?v=3.12.39';
+import {SIGILS, ARCHIVE_ROOMS, CROWN_APPROACH, moonGiftName, archiveStoneIndex} from './expedition.js?v=3.12.39';
+import {OPERATIONS,TIDE_LENGTH,AID_SECONDS,DECK,TIDE,nextLeg,phaseOf,operationOf,operationBurstWindow} from './campaign.js?v=3.12.39';
+import {flightSnapshot,restoreFlight,putEntry} from './logbook.js?v=3.12.39';
+import {MUSIC} from './music.js?v=3.12.39';
+import {connectPwa} from './pwa.js?v=3.12.39';
 const $=q=>document.getElementById(q);
 const RADIO_REVEAL_DELAY=.24;
 function setText(id,value){const el=$(id);if(el.textContent!==value)el.textContent=value;}

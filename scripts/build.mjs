@@ -30,6 +30,8 @@ const html = read('index.html')
     (recorded?'<script id="recordedSoundtrack" type="application/json">'+JSON.stringify(recorded)+'</script>\n':'')
     + '<script>\n"use strict";\n' + bundle + '</script>');
 writeFileSync(new URL('../index.html', import.meta.url), html);
+// Older workers intercept the deck URL. This same-origin entry is served directly.
+writeFileSync(new URL('../play.html', import.meta.url), html);
 
 const manifestUrl = new URL('manifest.webmanifest',root);
 const manifest = readFileSync(manifestUrl,'utf8').replace(/\?v=\d+\.\d+\.\d+/g,'?v='+version);
