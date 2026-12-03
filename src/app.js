@@ -1,15 +1,15 @@
-import {Flight, VERSION, SECTORS, ARMS, VIEWS, UPGRADES, FLAGSHIP_APPROACH, ESCORT_TIME, EFFECT_TIME, DIFFICULTIES, HULL_MAX, BURST_MAX, difficultyFor} from './flight.js?v=3.12.34';
-import {scene,extraction,failureScene,project} from './render.js?v=3.12.34';
-import {dragTarget} from './geometry.js?v=3.12.34';
-import {SoundEngine,DEFAULT_BGM_VOLUME,DEFAULT_FX_VOLUME} from './audio.js?v=3.12.34';
-import {TrainingFlight,LESSONS} from './training.js?v=3.12.34';
-import {makeDemo,flyDemo} from './attract.js?v=3.12.34';
-import {drawArchiveRibbon} from './spectacle.js?v=3.12.34';
-import {SIGILS, ARCHIVE_ROOMS, CROWN_APPROACH, moonGiftName, archiveStoneIndex} from './expedition.js?v=3.12.34';
-import {OPERATIONS,TIDE_LENGTH,AID_SECONDS,DECK,TIDE,nextLeg,phaseOf,operationOf,operationBurstWindow} from './campaign.js?v=3.12.34';
-import {flightSnapshot,restoreFlight,putEntry} from './logbook.js?v=3.12.34';
-import {MUSIC} from './music.js?v=3.12.34';
-import {connectPwa} from './pwa.js?v=3.12.34';
+import {Flight, VERSION, SECTORS, BRIEFING_TIME, ARMS, VIEWS, UPGRADES, FLAGSHIP_APPROACH, ESCORT_TIME, EFFECT_TIME, DIFFICULTIES, HULL_MAX, BURST_MAX, difficultyFor} from './flight.js?v=3.12.35';
+import {scene,extraction,failureScene,project} from './render.js?v=3.12.35';
+import {dragTarget} from './geometry.js?v=3.12.35';
+import {SoundEngine,DEFAULT_BGM_VOLUME,DEFAULT_FX_VOLUME} from './audio.js?v=3.12.35';
+import {TrainingFlight,LESSONS} from './training.js?v=3.12.35';
+import {makeDemo,flyDemo} from './attract.js?v=3.12.35';
+import {drawArchiveRibbon} from './spectacle.js?v=3.12.35';
+import {SIGILS, ARCHIVE_ROOMS, CROWN_APPROACH, moonGiftName, archiveStoneIndex} from './expedition.js?v=3.12.35';
+import {OPERATIONS,TIDE_LENGTH,AID_SECONDS,DECK,TIDE,nextLeg,phaseOf,operationOf,operationBurstWindow} from './campaign.js?v=3.12.35';
+import {flightSnapshot,restoreFlight,putEntry} from './logbook.js?v=3.12.35';
+import {MUSIC} from './music.js?v=3.12.35';
+import {connectPwa} from './pwa.js?v=3.12.35';
 const $=q=>document.getElementById(q);
 const RADIO_REVEAL_DELAY=.24;
 function setText(id,value){const el=$(id);if(el.textContent!==value)el.textContent=value;}
@@ -121,7 +121,7 @@ function drawDemo(dt){
   }
 }
 function archiveHud(f){
-  const a=f.archive;$('archiveHud').hidden=!a||Boolean(a.moonTrail)||f.state!=='flying'||(a.welcomed&&f.t<15);
+  const a=f.archive;$('archiveHud').hidden=!a||f.briefingRemaining>0||Boolean(a.moonTrail)||f.state!=='flying'||(a.welcomed&&f.t<15);
   if(!a)return;
   const room=ARCHIVE_ROOMS[a.room],key=[a.room,a.step,...a.stones.map(stone=>stone.join(''))].join('/');
   if($('inscription').dataset.pattern===key)return;
@@ -401,7 +401,7 @@ function syncHud(){
   if(hit)$('hitLabel').textContent=f.impact.shield?'シールドで吸収':f.impact.loss?'装備損傷　'+f.impact.loss:'被弾　耐久 '+f.p.hp+' / 5';
   const bossArrival=bossFight&&f.bossEntered!==null&&f.t-f.bossEntered<2.30;
   const flying=!paused&&f.state==='flying';
-  const entry=flying&&!isPractice()&&!hasCall&&!urgent&&(bossArrival||f.t<=2.25);
+  const entry=flying&&!isPractice()&&(f.briefingRemaining>0||(bossArrival&&!hasCall&&!urgent));
   $('entryCard').classList.toggle('bossEntry',bossArrival);
   if(bossArrival){setText('entrySector','BOSS BATTLE');setText('entryName',f.boss.ringed?'環蝕機アステリオン':'旗艦ヴェスパー');setText('entryGoal',f.boss.ringed?'回転する外環・中環・内環を破壊し、中心核を撃て':'① → ② → ③ を破壊し、中央の放熱口を開け');}
   $('entryCard').hidden=!entry;
@@ -614,15 +614,17 @@ function activeUI(on){
   else $('screen').insertBefore(archive,$('inHud'));
   if(!on){for(const btn of gearButtons)btn.hidden=true;$('gearCue').hidden=true;$('combo').hidden=true;$('notice').hidden=true;$('radioCall').hidden=true;}
 }
-function start(i=selected,carry=null,seed=null,cues=['launch']){
+function start(i=selected,carry=null,seed=null,cues=['launch'],snapshot=null){
   stopPreview();sound.setPlaying(false);sound.unlock();keys.clear();drag=null;tracked=false;paused=false;acc=0;last=performance.now();
   const routeSeed=seed??Math.floor(Math.random()*0x100000000);
   entry={i,carry,seed:routeSeed,lap,arm:carry?.arm||arm,view:carry?.view||view};
-  f=new Flight(i,carry?.view||view,carry?.arm||arm,lap,routeSeed,carry,difficulty.id);f.autoFire=autoFire;resetStick();activeUI(true);
-  f.popup(f.tide&&touch()?'潮に逆らう方向へ指をずらして舵を当てる':autoFire?'自動連射 ON':touch()?'押して連射、そのままドラッグで移動':'Z長押しで連射 · Fで自動連射',3.4);
-  $('entrySector').textContent='SECTOR 0'+(i+1)+' / '+SECTORS[i].en+' · '+f.difficulty.name;$('entryName').textContent=SECTORS[i].name;
-  $('entrySector').textContent='PHASE '+phaseOf(f)+' / '+SECTORS[i].en;
-  $('entryGoal').textContent=SECTORS[i].goal;
+  f=new Flight(i,carry?.view||view,carry?.arm||arm,lap,routeSeed,carry,difficulty.id);
+  if(snapshot)restoreFlight(f,snapshot);else f.briefingRemaining=BRIEFING_TIME;
+  f.autoFire=autoFire;resetStick();activeUI(true);
+  if(!snapshot)f.popup(f.tide&&touch()?'潮に逆らう方向へ指をずらして舵を当てる':autoFire?'自動連射 ON':touch()?'押して連射、そのままドラッグで移動':'Z長押しで連射 · Fで自動連射',3.4);
+  $('entryName').textContent=SECTORS[i].name;
+  $('entrySector').textContent='メインクーン司令部 / PHASE '+phaseOf(f);
+  $('entryGoal').textContent=SECTORS[i].order;
   if(sound.ctx)sound.stopVoices(sound.fx);sound.setLevel(i);sound.setView(f.view);
   sound.startRoute(cues);
   syncHud();drawFlight();checkpointAt=f.t+5;window.scrollTo(0,0);
@@ -681,8 +683,8 @@ function resumeSaved(saved,restart){
   difficulty=difficultyFor(saved.sortie.level);sortie=saved.sortie;sortie.level=difficulty.id;
   if(book.difficulty!==difficulty.id){book.difficulty=difficulty.id;remember();}
   const s=saved.entry;lap=s.lap;arm=s.arm;view=s.view;
-  start(s.i,s.carry,s.seed,restart||!saved.flight?['launch']:[]);
-  if(!restart&&saved.flight)restoreFlight(f,saved.flight);
+  const snapshot=restart?null:saved.flight;
+  start(s.i,s.carry,s.seed,snapshot?[]:['launch'],snapshot);
   // Older checkpoints discarded Mira's result after the archive.
   if(f.run.visited.includes(2)&&(sortie.phases??[]).some(phase=>phase.lap===lap&&phase.sector===2&&phase.won))f.run.mira=true;
   if(s.carry?.run?.visited.includes(2)&&f.run.mira)s.carry.run.mira=true;

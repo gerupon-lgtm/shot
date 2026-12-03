@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {Flight} from '../src/flight.js';
+import {Flight,BRIEFING_TIME,SECTORS} from '../src/flight.js';
 import {newRun,nextLeg,phaseOf,operationOf,operationBurstWindow,updateSupport,TIDE,RAIL,DECK} from '../src/campaign.js';
 import {flightSnapshot,restoreFlight} from '../src/logbook.js';
 function frames(f,n){for(let i=0;i<n;i++)f.step(1/60);}
@@ -197,4 +197,22 @@ test('archive escape, timed docking and observer removal affect only their inten
   f.hit(f.pursuit.observer,20);frames(f,1);assert(f.pursuit.over);
   f.t=18;f.advanceMission(0);f.archive.misses=2;f.p.x=.93;f.archive.row.z=f.p.z;f.advanceMission(0);
   assert.equal(f.state,'withdrawn');
+});
+
+
+test('each stage briefing leaves time to read and fly before hostiles or mission timers start',()=>{
+  for(let sector=0;sector<SECTORS.length;sector++){
+    const f=new Flight(sector,'orbit','fan',1,10);
+    f.briefingRemaining=BRIEFING_TIME;
+    f.step(1/60,1,0);
+    assert.ok(f.p.x>0&&f.shots.length>0);
+    const resumed=restoreFlight(new Flight(sector),flightSnapshot(f));
+    frames(resumed,Math.round(BRIEFING_TIME*60)-1);
+    assert.equal(resumed.briefingRemaining,0);
+    assert.equal(resumed.t,0);
+    assert.equal(resumed.frame,0);
+    assert.equal(resumed.enemies.length+resumed.hostile.length+resumed.ground.length,0);
+    resumed.step(1/60);
+    assert.equal(resumed.t,1/60);
+  }
 });

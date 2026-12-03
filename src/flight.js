@@ -1,7 +1,7 @@
-import {FLIGHT_EDGE,RELAY_HALF,crossingX} from './gates.js?v=3.12.34';
-import {advanceExpedition,startArchive,giantCatPosition,catGreetingTime,moonCatPose,moonCatPaw} from './expedition.js?v=3.12.34';
-import {DECK,newRun,setupOperation,advanceOperation,updateSupport,disruptOperation} from './campaign.js?v=3.12.34';
-export const VERSION = '3.12.34';
+import {FLIGHT_EDGE,RELAY_HALF,crossingX} from './gates.js?v=3.12.35';
+import {advanceExpedition,startArchive,giantCatPosition,catGreetingTime,moonCatPose,moonCatPaw} from './expedition.js?v=3.12.35';
+import {DECK,newRun,setupOperation,advanceOperation,updateSupport,disruptOperation} from './campaign.js?v=3.12.35';
+export const VERSION = '3.12.35';
 export const DIFFICULTIES = [
   {id:'easy',name:'Easy',fireRate:1,projectileSpeed:1,lockTime:1,openingTime:1,escapeTime:90,nodeHP:22,plateHP:22,
     fireGain:.50,projectileGain:.24,fanPairsAt:[.46],volleyRest:2.6},
@@ -29,15 +29,16 @@ const SURFACE_TIMES=[[3,22,40,55,71],[1,16,34,54,69],[8,30,52,74,92],[],[3,24]];
 const SURFACE_DRIFT=.045;
 export const SWEEP_RANGE={x:.75,z:.48};
 export const EFFECT_TIME = {form:12, scan:5, alert:8, stars:8, chain:2.35};
+export const BRIEFING_TIME=2.5;
 export const SECTORS = [
-  {id:'vesper-ring', boss:true, name:'紫環の外縁', en:'VESPER RING', type:'迎撃', goal:'金色の隊長機を先に落とすと、僚機が連鎖爆発。敵編隊を突破して旗艦ヴェスパーへ。', color:'#9c97ff'},
-  {id:'cinder-forge', name:'熔星の鋳造炉', en:'CINDER FORGE', type:'施設攻略', goal:'隔壁の切れ目を抜けて炉心3基を停止。左右の冷却弁を撃てば、装甲をこじ開けられる。', color:'#ffa369'},
-  {id:'azure-vault', name:'蒼晶の回廊', en:'AZURE VAULT', type:'護衛', goal:'ミラが約'+ESCORT_TIME+'秒で出口ゲートに到達する。船体を守り、ゲート通過を見届けよう。', color:'#79eee3'},
-  {id:'mirror-archive',name:'鏡潮の書庫',en:'MIRROR ARCHIVE',type:'碑文解読',goal:'三つの書庫を突破する。欠けた印、鏡文字、二つの影を読み解き、守備隊をかわして門を選ぼう。',color:'#7ef5d9'},
-  {id:'eclipse-crown',boss:true,name:'環蝕の天蓋',en:'ECLIPSE CROWN',type:'超大型決戦',goal:'軌道都市を抜け、三重の環をまとう環蝕機アステリオンと決戦。',color:'#ffb56d'},
-  {id:'vector-slip',name:'黎明の発艦甲板',en:'DAWN SLIPWAY',type:'発艦阻止',goal:'両側の砲座が狙う。砲座を壊して射線を減らすか、先に金色の隊長機を撃つ。最後に指揮機の発艦を止めろ。',color:'#ffc98c'},
-  {id:'tidal-pass',name:'潮流回廊',en:'TIDAL PASS',type:'潮流航行',goal:'青い順流で加速。逆流と砲台の斉射をかわし、出口ビーコンまで飛べ。',color:'#83eee7'},
-  {id:'iron-meridian',name:'薄明の鉄路',en:'IRON MERIDIAN',type:'装甲列車',goal:'砲車を壊すか、発射直後の機関車を狙う。機関車が単独で逃げ始めたら、斉射をかわして光る放熱口を順に撃て。',color:'#f5ad86'}
+  {id:'vesper-ring', boss:true, name:'紫環の外縁', en:'VESPER RING', type:'迎撃', order:'旗艦ヴェスパーを撃破せよ',goal:'金色の隊長機を先に落とすと、僚機が連鎖爆発。敵編隊を突破して旗艦ヴェスパーへ。', color:'#9c97ff'},
+  {id:'cinder-forge', name:'熔星の鋳造炉', en:'CINDER FORGE', type:'施設攻略', order:'炉心3基を停止せよ',goal:'隔壁の切れ目を抜けて炉心3基を停止。左右の冷却弁を撃てば、装甲をこじ開けられる。', color:'#ffa369'},
+  {id:'azure-vault', name:'蒼晶の回廊', en:'AZURE VAULT', type:'護衛', order:'輸送船ミラを護衛せよ',goal:'ミラが約'+ESCORT_TIME+'秒で出口ゲートに到達する。船体を守り、ゲート通過を見届けよう。', color:'#79eee3'},
+  {id:'mirror-archive',name:'鏡潮の書庫',en:'MIRROR ARCHIVE',type:'碑文解読',order:'三つの書庫を解読せよ',goal:'三つの書庫を突破する。欠けた印、鏡文字、二つの影を読み解き、守備隊をかわして門を選ぼう。',color:'#7ef5d9'},
+  {id:'eclipse-crown',boss:true,name:'環蝕の天蓋',en:'ECLIPSE CROWN',type:'超大型決戦',order:'環蝕機アステリオンを撃破せよ',goal:'軌道都市を抜け、三重の環をまとう環蝕機アステリオンと決戦。',color:'#ffb56d'},
+  {id:'vector-slip',name:'黎明の発艦甲板',en:'DAWN SLIPWAY',type:'発艦阻止',order:'指揮機の発艦を阻止せよ',goal:'両側の砲座が狙う。砲座を壊して射線を減らすか、先に金色の隊長機を撃つ。最後に指揮機の発艦を止めろ。',color:'#ffc98c'},
+  {id:'tidal-pass',name:'潮流回廊',en:'TIDAL PASS',type:'潮流航行',order:'出口ビーコンを通過せよ',goal:'青い順流で加速。逆流と砲台の斉射をかわし、出口ビーコンまで飛べ。',color:'#83eee7'},
+  {id:'iron-meridian',name:'薄明の鉄路',en:'IRON MERIDIAN',type:'装甲列車',order:'機関車を止めよ',goal:'砲車を壊すか、発射直後の機関車を狙う。機関車が単独で逃げ始めたら、斉射をかわして光る放熱口を順に撃て。',color:'#f5ad86'}
 ];
 export const VIEWS = [
   {id:'orbit', name:'Top-Down', detail:'上から編隊と弾の隙間を読む'},
@@ -123,7 +124,7 @@ export class Flight {
     this.sector=sector; this.view=view; this.arm=arm; this.lap=lap;
     this.rng=random(seed);this.fxRng=random(seed^5003);this.runeRng=random(seed^0x6b77);
     this.miraRepairRoll=random(seed^Math.imul(sector+1,0x9e3779b1))();
-    this.t=0; this.frame=0;this.bank=0;this.pitch=0; this.state='flying'; this.id=0;
+    this.t=0; this.frame=0;this.briefingRemaining=0;this.bank=0;this.pitch=0; this.state='flying'; this.id=0;
     this.previousScore=carry?.score??0;this.run=carry?.run||newRun(sector);
     this.p={x:0,z:.20,hp:carry?.hp??HULL_MAX,inv:2.3,invSpan:2.3,shield:carry?.shield||0};
     if(carry?.hullGain>0)this.hullRepair={at:0,amount:carry.hullGain};
@@ -177,7 +178,7 @@ export class Flight {
   }
   event(k){this.events.push(k);}
   cycleView(){this.setView(VIEWS[(VIEWS.findIndex(v=>v.id===this.view)+1)%VIEWS.length].id);}
-  setView(v){if(v!==this.view&&VIEWS.some(x=>x.id===v)){this.oldView=this.view;this.view=v;this.shiftAt=this.t;this.event('shift');}}
+  setView(v){if(v!==this.view&&VIEWS.some(x=>x.id===v)){this.oldView=this.view;this.view=v;this.shiftAt=this.t-(this.briefingRemaining>0?.42:0);this.event('shift');}}
   emit(x,z,color,n=9){for(let i=0;i<n;i++)this.spark.push({x,z,vx:(this.fxRng()-.5)*.7,vz:(this.fxRng()-.5)*.34,life:.27+this.fxRng()*.36,color});}
   capsule(x,z){this.items.push({x,z,type:'cap',life:12});}
   dropRepair(x=this.p.x,z=this.p.z){
@@ -751,10 +752,17 @@ export class Flight {
       }}
     this.items=this.items.filter(it=>it.life>0&&it.z>-.1);
   }
+  advanceFreeShots(dt){
+    for(const b of this.shots){b.z+=b.vz*dt;b.x+=b.vx*dt;b.life-=dt;}
+    this.shots=this.shots.filter(b=>b.life>0&&b.z<1.18);
+  }
   step(dt,dx=0,dz=0){
     if(!this.controllable)return;
     const recovering=this.recovering;
-    const wasTransformed=this.transformed;this.t+=dt;this.frame++;const p=this.p;
+    const briefing=this.briefingRemaining>0;
+    const wasTransformed=this.transformed,p=this.p;
+    if(briefing)this.briefingRemaining=Math.max(0,this.briefingRemaining-dt-Number.EPSILON);
+    else{this.t+=dt;this.frame++;}
     if(wasTransformed&&!this.transformed){this.popup('通常形態に復帰',1.5);this.event('revert');}
     if(this.links.length)this.links=this.links.filter(link=>this.t-link.at<.18);
     const due=this.pendingHits.filter(h=>h.when<=this.t);this.pendingHits=this.pendingHits.filter(h=>h.when>this.t);
@@ -765,21 +773,26 @@ export class Flight {
     this.noticeTime-=dt;this.cool=Math.max(0,this.cool-dt);this.burstFx=Math.max(0,this.burstFx-dt);this.counterFx=Math.max(0,this.counterFx-dt);
     this.fire-=dt;this.missile-=dt;this.chargeGlow=Math.max(0,this.chargeGlow-dt);
     if(this.charging){const was=this.charge;this.charge=Math.min(1.7,this.charge+dt);if(was<1.65&&this.charge>=1.65)this.event('chargeReady');}
-    p.inv=Math.max(0,p.inv-dt);this.comboTime-=dt;if(this.comboTime<=0)this.streak=0;
+    if(!briefing)p.inv=Math.max(0,p.inv-dt);
+    this.comboTime-=dt;if(this.comboTime<=0)this.streak=0;
     this.bank+=(dx-this.bank)*Math.min(1,dt*5);
     this.pitch+=(dz-this.pitch)*Math.min(1,dt*6);
     const speed=1.12+this.gear.speed*.23;
     const previousX=p.x,previousZ=p.z;
     p.x=clamp(p.x+dx*speed*dt,-FLIGHT_EDGE,FLIGHT_EDGE);const forwardLimit=this.view==='cockpit'?Math.max(.55,p.z):.71;
     p.z=clamp(p.z+dz*speed*.60*dt,MIN_FLIGHT_Z,forwardLimit);
+    if(briefing){
+      if(this.fire<=0&&this.firing)this.shoot();
+      this.advanceFreeShots(dt);
+      return;
+    }
     if(recovering){
       this.updateItems(dt,previousX,previousZ,true);
       for(const e of this.enemies)if(!e.dead){e.age+=dt;e.z+=dt*.78;}
       this.enemies=this.enemies.filter(e=>!e.dead&&e.z<1.4);
       for(const wall of this.walls)wall.z-=WALL_SCROLL_SPEED*dt;
       for(const site of this.ground)site.z-=dt*.16;
-      for(const b of this.shots){b.z+=b.vz*dt;b.x+=b.vx*dt;b.life-=dt;}
-      this.shots=this.shots.filter(b=>b.life>0&&b.z<1.18);
+      this.advanceFreeShots(dt);
       return;
     }
     for(const wall of this.walls){
