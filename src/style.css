@@ -494,6 +494,19 @@ body:not(.flying) .archiveHeading{justify-content:center}
   .flightInfo .entryCard span,.flightInfo .notice,.flightInfo #radioCall div>span{font-size:12px}
 }
 
+.flightInfo .entryCard.missionBriefing{
+  grid-template-columns:auto minmax(0,1fr);align-items:baseline;
+  gap:3px 10px;padding-left:8px;border-left:3px solid var(--mint);
+}
+.flightInfo .entryCard.missionBriefing :is(small,b){font-size:10px;line-height:1.2}
+.flightInfo .entryCard.missionBriefing b{color:#b9d7d9}
+.flightInfo .entryCard.missionBriefing span{
+  grid-column:1/-1;font-size:clamp(18px,5vw,28px);font-weight:800;line-height:1.10;color:#f2fbff;
+}
+@media (orientation:landscape) and (max-height:620px){
+  .flightInfo .entryCard.missionBriefing span{font-size:clamp(18px,3vw,24px)}
+}
+
 .brand b{font-style:normal;letter-spacing:.04em}
 .lh #combo.multiKill{
   width:max-content;display:flex;align-items:baseline;gap:6px;padding:4px 7px;
