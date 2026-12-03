@@ -1,4 +1,4 @@
-import {SWEEP_RANGE,PILOT_BULLET_BOX} from './flight.js?v=3.12.33';
+import {SWEEP_RANGE,PILOT_BULLET_BOX} from './flight.js?v=3.12.34';
 
 const TAU=Math.PI*2;
 const clamp=(n,lo,hi)=>Math.min(hi,Math.max(lo,n));

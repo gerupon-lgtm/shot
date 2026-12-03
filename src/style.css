@@ -122,7 +122,7 @@ footer .foothelp{color:var(--muted);background:none;border:0;min-height:32px}
 .gearCue.left{transform:translate(calc(-100% - var(--gear-gap,24px)),-115%)}.gearCue.installed{color:#adffe1}.gearCue.capped{color:#d1c8ad}#cueIcon{width:20px;height:20px}
 #formDetail{display:flex;align-items:center;gap:4px;width:max-content;max-width:150px;background:#102526e8;color:#adf9dd;padding:1px 5px;border-left:2px solid #8beacb;font:600 10px var(--body);letter-spacing:0}#formDetail span{width:21px;height:19px}
 .flying .battlebar #activate{position:absolute;z-index:3;top:54%;right:8px;transform:translateY(-50%);margin:0;display:grid;justify-items:center;align-content:center;align-items:center;width:78px;min-height:68px;border-radius:11px 3px 11px 3px;gap:2px;padding:5px;touch-action:none}
-.flying .battlebar #activate:disabled{visibility:hidden;pointer-events:none}.flying .battlebar #activate.ready{color:#ffe2a2;border:1.5px solid #efbb67;background:#3a2d20f0;box-shadow:0 2px 7px #0007,inset -3px 0 #eaba70}
+.flying .battlebar #activate:disabled{visibility:hidden;pointer-events:none}.flying .battlebar #activate.ready{color:#ffe2a2;border:1.5px solid #efbb67;background:#3a2d208c;box-shadow:0 2px 7px #0007,inset -3px 0 #eaba70}
 #equipIcon{width:27px;height:27px}.flying #activate #equipFace{display:grid;place-items:center;gap:1px}.flying #activate #equipFace b{font:700 14px/1 var(--body)}.flying #activate #equipFace small{display:block;font:550 10px/1.1 var(--body)}#activate kbd{display:none}
 .cabinet:has(#mask:not([hidden])) .equipTrigger{visibility:hidden}
 .flying #screen .equipTrigger{
@@ -130,7 +130,7 @@ footer .foothelp{color:var(--muted);background:none;border:0;min-height:32px}
   position:absolute;z-index:3;isolation:isolate;
   display:flex;align-items:center;justify-content:center;gap:4px;
   width:var(--gear-width);height:var(--gear-height);margin:0;padding:0 8px;border:0;background:none;
-  color:#ffe4ac;white-space:nowrap;touch-action:none;user-select:none;
+  color:#ffe4ac;text-shadow:0 1px 3px #000;white-space:nowrap;touch-action:none;user-select:none;
   font:700 14px/1.2 var(--body);
 }
 .flying #screen #activate{right:clamp(8px,2%,16px);bottom:var(--gear-bottom)}
@@ -142,10 +142,10 @@ footer .foothelp{color:var(--muted);background:none;border:0;min-height:32px}
 .flying #screen .equipTrigger .attackFrame{
   display:block;position:absolute;z-index:-1;inset:3px 0;
   clip-path:none;pointer-events:none;border:1px solid #deab64;border-radius:5px;
-  background:#211c17ed;box-shadow:0 2px 6px #0008;
+  background:#211c178c;box-shadow:0 2px 6px #0008;
 }
 .flying #screen .equipTrigger .attackFrame::after{display:none}
-.flying #screen .equipTrigger.installed{pointer-events:none;color:#aeffde;opacity:1}.flying #screen .equipTrigger.installed .attackFrame{border-color:#73c8aa;background:#152b25ed}
+.flying #screen .equipTrigger.installed{pointer-events:none;color:#aeffde;opacity:1}.flying #screen .equipTrigger.installed .attackFrame{border-color:#73c8aa;background:#152b258c}
 .flying #screen .equipTrigger .attackIcon{display:block;flex:none;width:20px;height:20px}
 @media (orientation:landscape) and (any-pointer:coarse),(orientation:landscape) and (max-width:1050px) and (max-height:620px){
   .flying .battlebar{display:grid;grid-template-columns:1fr;grid-template-rows:auto auto minmax(0,1fr) auto auto;grid-template-areas:"audio" "status" "." "charge" "burst";gap:4px}
