@@ -1,4 +1,4 @@
-import {archiveGateZ,ARCHIVE_HALF,RETREAT_EDGE,MOON_EDGE,crossingX} from './gates.js?v=3.12.30';
+import {archiveGateZ,ARCHIVE_HALF,RETREAT_EDGE,MOON_EDGE,crossingX} from './gates.js?v=3.12.31';
 export const SIGILS=['月','翼','星'];
 export const GATE_LANES=[-.64,0,.64];
 export const CROWN_APPROACH=50;
@@ -8,7 +8,8 @@ export const MOON_GIFTS={
 };
 export function moonGiftName(gift){return gift.largeCat?'巨大猫の援護':MOON_GIFTS[gift.kind].name;}
 // Local model coordinates are x across, y above the flight plane and +z forward.
-export const CAT_GREETING=1.25;
+const SMALL_CAT_GREETING=1.25,LARGE_CAT_GREETING=3.35;
+export function catGreetingTime(gift){return gift.largeCat?LARGE_CAT_GREETING:SMALL_CAT_GREETING;}
 export const CAT_EXIT=1.65;
 function easeCat(value){
   const u=Math.min(1,Math.max(0,value));
@@ -31,15 +32,20 @@ export function giantCatPosition(f){
 }
 export function moonCatPose(f){
   const {x,z,lift=0}=f.moonCatPosition(),gift=f.moonGift,age=f.t-gift.at;
-  const glance=easeCat(age/.32)*(1-easeCat((age-.81)/(CAT_GREETING-.81)));
+  const large=gift.largeCat,end=catGreetingTime(gift);
+  // The giant first draws alongside. Let the pilot see the turn, the held gaze and the return.
+  const start=large?.78:0,turned=large?1.72:.32,returnAt=large?2.45:.81;
+  const glance=easeCat((age-start)/(turned-start))*(1-easeCat((age-returnAt)/(end-returnAt)));
+  const lookUp=large?.76*glance:0;
+  const extendPawsAt=large?returnAt:.83;
   // Keep turning over the same shoulder if the pilot crosses directly behind the cat.
   const side=gift.side;
   const bearing=Math.PI-Math.atan2(side*(f.p.x-x),Math.max(.03,z-f.p.z));
   const yaw=side*Math.max(1.65,Math.min(2.76,bearing))*glance;
   const run=gift.largeCat?1-easeCat((age-.75)/.50)+easeCat((f.t-gift.end)/.32):0;
   const stride=age*14;
-  return {x,z,lift,scale:gift.largeCat?.238:.046,rise:lift+.012*Math.sin(age*4)+run*.028*Math.abs(Math.sin(stride)),yaw,run,stride,
-    reach:easeCat((age-.83)/(CAT_GREETING-.83))};
+  return {x,z,lift,scale:gift.largeCat?.238:.046,rise:lift+.012*Math.sin(age*4)+run*.028*Math.abs(Math.sin(stride)),yaw,lookUp,run,stride,
+    reach:easeCat((age-extendPawsAt)/(end-extendPawsAt))};
 }
 export function moonCatPaw(side,reach){
   return {x:side*.42,y:-.23+.13*reach,z:.62+.55*reach};
@@ -118,7 +124,7 @@ function moonReserve(f,index){
   f.spawn('gun',side*.55,1.0,{pattern:'cross',speed:.155,shot:.63,towerGuard:true});
   if(level==='hard'||(level==='normal'&&index===0))f.spawn('hunter',-side*.27,1.07,{pattern:'cross',speed:.17,shot:1.34,towerGuard:true});
 }
-export function openArchivePassage(f){
+function passage(f){
   const a=f.archive;
   a.phase='passage';a.until=f.t+(a.room===0?15:7);a.passageAt=f.t;
   const repaired=a.misses===a.missesAtEntry&&f.repairHull(1)>0;
@@ -146,12 +152,13 @@ function moonPass(f,dt,previousX,previousZ){
     const pool=Object.keys(MOON_GIFTS).filter(kind=>kind!=='repair'||f.p.hp<f.maxHull);
     const kind=pool[Math.floor(f.runeRng()*pool.length)],gift=MOON_GIFTS[kind];
     const largeCat=kind==='cat'&&f.runeRng()<1/8;
-    f.moonGift={kind,largeCat,at:f.t,end:f.t+gift.seconds,side:trail.side,nextShot:f.t,
+    const duration=gift.seconds+(largeCat?LARGE_CAT_GREETING-SMALL_CAT_GREETING:0);
+    f.moonGift={kind,largeCat,at:f.t,end:f.t+duration,side:trail.side,nextShot:f.t,
       fromX:trail.towerX,fromZ:trail.towerZ};
     if(kind==='repair')f.repairHull(f.maxHull);
     if(kind==='guard')f.p.inv=f.p.invSpan=Math.max(f.p.inv,gift.seconds);
     f.emit(f.p.x,f.p.z,'#ffe6a3',24);f.event('discovery');
-    signal(f,'月の塔を解読！　'+moonGiftName(f.moonGift)+(gift.seconds?' '+gift.seconds+'秒':''),4);
+    signal(f,'月の塔を解読！　'+moonGiftName(f.moonGift)+(duration?' '+duration+'秒':''),4);
   }else signal(f,'月の塔を通過　次の書庫へ',2.4);
   passageWave(f);
   // Both routes meet the same patrol. Start its clock when the pilot actually crosses.
@@ -207,7 +214,7 @@ function archiveRun(f,dt,previousX,previousZ){
         if(f.mirrorWing){f.score+=2400;f.emit(f.p.x,f.p.z,'#ffdb9a',36);}
         f.finish(true,f.mirrorWing?'反照翼を発見！　次の宙域へ遊撃形態で突入':'星図解読　潮流の近道から補給駅へ先回り');return;
       }
-      openArchivePassage(f);return;
+      passage(f);return;
     }
     signal(f,'封印解除　'+a.step+' / 3',1.6);
   }else{

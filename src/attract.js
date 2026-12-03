@@ -1,22 +1,6 @@
-import {Flight,FLAGSHIP_APPROACH} from './flight.js?v=3.12.30';
-import {archiveAnswer,GATE_LANES,CROWN_APPROACH,ARCHIVE_ROOMS,openArchivePassage} from './expedition.js?v=3.12.30';
+import {Flight,FLAGSHIP_APPROACH} from './flight.js?v=3.12.31';
+import {archiveAnswer,GATE_LANES,CROWN_APPROACH} from './expedition.js?v=3.12.31';
 const steer=(d,gain)=>Math.max(-1,Math.min(1,d*gain));
-// Start just before the real tower crossing. This seed draws the giant tabby.
-export function makeMoonCatDemo(view){
-  const f=new Flight(3,view,'fan',1,68);
-  f.attract=true;
-  f.autoFire=false;
-  f.archive.step=f.archive.bestStep=ARCHIVE_ROOMS[0].path.length;
-  openArchivePassage(f);
-  const trail=f.archive.moonTrail;
-  f.p.x=trail.towerX+trail.side*.28;
-  const approach=(trail.towerZ-f.p.z)/.17-.45;
-  f.t+=approach;
-  f.advanceMission(approach);
-  f.p.inv=0;
-  f.events.length=0;
-  return f;
-}
 export function makeDemo(sector,view,arm){
   const f=new Flight(sector,view,arm,1,97311,null,'normal');
   f.attract=true;f.autoFire=true;f.gear.power=2;f.ranks[arm]=3;f.p.shield=2;

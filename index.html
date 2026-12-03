@@ -2,8 +2,8 @@
 <html lang="ja" data-worker="./sw.js">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#090d14">
-<link rel="manifest" href="./manifest.webmanifest?v=3.12.30">
-<link rel="apple-touch-icon" href="./icons/flight-192.png?v=3.12.30">
+<link rel="manifest" href="./manifest.webmanifest?v=3.12.31">
+<link rel="apple-touch-icon" href="./icons/flight-192.png?v=3.12.31">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>弾幕駆動｜SIKUMI LAB</title>
 <meta name="description" content="4つの視点で同じ宙域へ。オリジナル音楽とともに飛ぶアーケードシューティング。">
@@ -616,30 +616,11 @@ body:not(.flying) .archiveHeading{justify-content:center}
 .gearStrip .active[data-level="1"] .gearLevel i:first-child{background:#4f371b}
 #gearStatus{display:block;width:max-content;margin:2px 0 0 auto;padding:2px 5px;border-radius:3px;background:#10232cf0;color:#d0e3df;font:700 12px/1.2 var(--body)}
 #gearStatus.ready{color:#ffe1a3;border-left:2px solid #ffcb68}
-
-#moonCatLink{
-  display:inline-flex;align-items:center;min-height:30px;padding:2px 9px;border:1px solid #897458;
-  border-radius:5px;color:#ffdb99;background:#302c26;text-decoration:none;white-space:nowrap;
-  font:650 12px/1.2 var(--body);
-}
-#moonCatLink:hover,#moonCatLink:focus-visible{border-color:#ffdb99}
-#catViewer{
-  box-sizing:border-box;width:min(960px,calc(100% - 16px));height:min(760px,calc(100dvh - 16px));
-  max-width:none;max-height:none;margin:auto;padding:clamp(8px,1.5vw,16px);
-}
-#catViewer[open]{display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:8px}
-.catHeader,.catControls{display:flex;align-items:center;gap:8px}
-.catHeader h2{font-size:clamp(17px,3vw,23px);margin:0}
-#catClose,#catReplay{margin:0 0 0 auto;min-height:40px;padding:4px 12px}
-#catScreen{display:block;width:100%;height:100%;min-height:0;background:#101824;border-radius:5px}
-.catControls label{font-size:13px}
-#catView{width:auto;min-height:40px;background:#172a32;color:#dceae8;border:1px solid #52707b;border-radius:5px;padding:4px 8px}
-.catVersion{font:600 11px/1.2 var(--body);color:#a9bebf}
 </style>
 </head>
 <body>
 <header class="top"><div class="top-in">
-  <a class="brand" href="#deck" aria-label="弾幕駆動 フライトデッキ"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span><b>弾幕駆動</b><small class="buildTag">v3.12.30</small></a>
+  <a class="brand" href="#deck" aria-label="弾幕駆動 フライトデッキ"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span><b>弾幕駆動</b><small class="buildTag">v3.12.31</small></a>
   <nav aria-label="メインメニュー">
     <button class="nav on" data-open="deck"><span class="ico" data-icon="deck"></span>フライトデッキ</button>
     <button class="nav" data-open="hangar"><span class="ico" data-icon="gear"></span>格納庫</button>
@@ -648,7 +629,7 @@ body:not(.flying) .archiveHeading{justify-content:center}
   </nav>
 </div></header>
 <main id="deck">
-  <section class="deckheading"><div class="headname"><span class="slits" aria-hidden="true">///</span><h1>フライトデッキ</h1><span class="english">FLIGHT DECK</span><a id="moonCatLink" href="#moon-cat" aria-haspopup="dialog">巨大猫デモ</a></div>
+  <section class="deckheading"><div class="headname"><span class="slits" aria-hidden="true">///</span><h1>フライトデッキ</h1><span class="english">FLIGHT DECK</span></div>
     <div class="best"><span class="ico" data-icon="trophy"></span><span id="bestMode">Normal · HI-SCORE</span><b id="best">000000</b></div>
   </section>
   <section class="cabinet" id="cabinet" aria-label="ゲーム画面">
@@ -711,13 +692,8 @@ body:not(.flying) .archiveHeading{justify-content:center}
       <button id="activate" class="controlFace equipTrigger" type="button" hidden><span class="attackFrame" aria-hidden="true"></span><span id="equipIcon" class="attackIcon" aria-hidden="true"></span><span id="equipFace" class="attackCopy">装備</span></button>
     </div>
   </section>
-  <footer><span><i class="foot-dot"></i>SIKUMI LAB <b>v3.12.30</b></span><button id="installGame" class="foothelp">ホーム画面に追加</button><button class="foothelp" data-open="guide"><span class="ico" data-icon="keyboard"></span>操作ガイド</button></footer>
+  <footer><span><i class="foot-dot"></i>SIKUMI LAB <b>v3.12.31</b></span><button id="installGame" class="foothelp">ホーム画面に追加</button><button class="foothelp" data-open="guide"><span class="ico" data-icon="keyboard"></span>操作ガイド</button></footer>
 </main>
-<dialog id="catViewer" aria-labelledby="catTitle">
-  <div class="catHeader"><h2 id="catTitle">月の塔の巨大猫</h2><small class="catVersion">v3.12.30</small><button id="catClose" type="button" class="secondary">閉じる</button></div>
-  <canvas id="catScreen" aria-label="巨大猫が後方から現れ、援護射撃して前方へ走り去るデモ"></canvas>
-  <div class="catControls"><label for="catView">視点</label><select id="catView"></select><button id="catReplay" type="button" class="secondary">最初から見る</button></div>
-</dialog>
 <dialog id="dialog" aria-labelledby="modalTitle"><div class="dialogtop"><div><span class="tag" id="modalTag"></span><h2 id="modalTitle"></h2></div><button id="close" class="close" aria-label="閉じる">×</button></div><div id="modalBody"></div>
 <section id="audioControls" hidden>
   <label class="mixRow">BGM音量 <input id="musicMix" type="range" min="0" max="100"><output id="musicValue" for="musicMix"></output></label>
@@ -2928,7 +2904,8 @@ const MOON_GIFTS={
 };
 function moonGiftName(gift){return gift.largeCat?'巨大猫の援護':MOON_GIFTS[gift.kind].name;}
 // Local model coordinates are x across, y above the flight plane and +z forward.
-const CAT_GREETING=1.25;
+const SMALL_CAT_GREETING=1.25,LARGE_CAT_GREETING=3.35;
+function catGreetingTime(gift){return gift.largeCat?LARGE_CAT_GREETING:SMALL_CAT_GREETING;}
 const CAT_EXIT=1.65;
 function easeCat(value){
   const u=Math.min(1,Math.max(0,value));
@@ -2951,15 +2928,20 @@ function giantCatPosition(f){
 }
 function moonCatPose(f){
   const {x,z,lift=0}=f.moonCatPosition(),gift=f.moonGift,age=f.t-gift.at;
-  const glance=easeCat(age/.32)*(1-easeCat((age-.81)/(CAT_GREETING-.81)));
+  const large=gift.largeCat,end=catGreetingTime(gift);
+  // The giant first draws alongside. Let the pilot see the turn, the held gaze and the return.
+  const start=large?.78:0,turned=large?1.72:.32,returnAt=large?2.45:.81;
+  const glance=easeCat((age-start)/(turned-start))*(1-easeCat((age-returnAt)/(end-returnAt)));
+  const lookUp=large?.76*glance:0;
+  const extendPawsAt=large?returnAt:.83;
   // Keep turning over the same shoulder if the pilot crosses directly behind the cat.
   const side=gift.side;
   const bearing=Math.PI-Math.atan2(side*(f.p.x-x),Math.max(.03,z-f.p.z));
   const yaw=side*Math.max(1.65,Math.min(2.76,bearing))*glance;
   const run=gift.largeCat?1-easeCat((age-.75)/.50)+easeCat((f.t-gift.end)/.32):0;
   const stride=age*14;
-  return {x,z,lift,scale:gift.largeCat?.238:.046,rise:lift+.012*Math.sin(age*4)+run*.028*Math.abs(Math.sin(stride)),yaw,run,stride,
-    reach:easeCat((age-.83)/(CAT_GREETING-.83))};
+  return {x,z,lift,scale:gift.largeCat?.238:.046,rise:lift+.012*Math.sin(age*4)+run*.028*Math.abs(Math.sin(stride)),yaw,lookUp,run,stride,
+    reach:easeCat((age-extendPawsAt)/(end-extendPawsAt))};
 }
 function moonCatPaw(side,reach){
   return {x:side*.42,y:-.23+.13*reach,z:.62+.55*reach};
@@ -3038,7 +3020,7 @@ function moonReserve(f,index){
   f.spawn('gun',side*.55,1.0,{pattern:'cross',speed:.155,shot:.63,towerGuard:true});
   if(level==='hard'||(level==='normal'&&index===0))f.spawn('hunter',-side*.27,1.07,{pattern:'cross',speed:.17,shot:1.34,towerGuard:true});
 }
-function openArchivePassage(f){
+function passage(f){
   const a=f.archive;
   a.phase='passage';a.until=f.t+(a.room===0?15:7);a.passageAt=f.t;
   const repaired=a.misses===a.missesAtEntry&&f.repairHull(1)>0;
@@ -3066,12 +3048,13 @@ function moonPass(f,dt,previousX,previousZ){
     const pool=Object.keys(MOON_GIFTS).filter(kind=>kind!=='repair'||f.p.hp<f.maxHull);
     const kind=pool[Math.floor(f.runeRng()*pool.length)],gift=MOON_GIFTS[kind];
     const largeCat=kind==='cat'&&f.runeRng()<1/8;
-    f.moonGift={kind,largeCat,at:f.t,end:f.t+gift.seconds,side:trail.side,nextShot:f.t,
+    const duration=gift.seconds+(largeCat?LARGE_CAT_GREETING-SMALL_CAT_GREETING:0);
+    f.moonGift={kind,largeCat,at:f.t,end:f.t+duration,side:trail.side,nextShot:f.t,
       fromX:trail.towerX,fromZ:trail.towerZ};
     if(kind==='repair')f.repairHull(f.maxHull);
     if(kind==='guard')f.p.inv=f.p.invSpan=Math.max(f.p.inv,gift.seconds);
     f.emit(f.p.x,f.p.z,'#ffe6a3',24);f.event('discovery');
-    signal(f,'月の塔を解読！　'+moonGiftName(f.moonGift)+(gift.seconds?' '+gift.seconds+'秒':''),4);
+    signal(f,'月の塔を解読！　'+moonGiftName(f.moonGift)+(duration?' '+duration+'秒':''),4);
   }else signal(f,'月の塔を通過　次の書庫へ',2.4);
   passageWave(f);
   // Both routes meet the same patrol. Start its clock when the pilot actually crosses.
@@ -3127,7 +3110,7 @@ function archiveRun(f,dt,previousX,previousZ){
         if(f.mirrorWing){f.score+=2400;f.emit(f.p.x,f.p.z,'#ffdb9a',36);}
         f.finish(true,f.mirrorWing?'反照翼を発見！　次の宙域へ遊撃形態で突入':'星図解読　潮流の近道から補給駅へ先回り');return;
       }
-      openArchivePassage(f);return;
+      passage(f);return;
     }
     signal(f,'封印解除　'+a.step+' / 3',1.6);
   }else{
@@ -3176,13 +3159,13 @@ function advanceExpedition(f,dt,previousX,previousZ){
   if(f.sector===3)archiveRun(f,dt,previousX,previousZ);else ringRun(f);
 }
 
-return {SIGILS,GATE_LANES,CROWN_APPROACH,MOON_GIFTS,moonGiftName,CAT_GREETING,CAT_EXIT,giantCatPosition,moonCatPose,moonCatPaw,ARCHIVE_ROOMS,startArchive,archiveStoneIndex,archiveAnswer,openArchivePassage,advanceExpedition};
+return {SIGILS,GATE_LANES,CROWN_APPROACH,MOON_GIFTS,moonGiftName,catGreetingTime,CAT_EXIT,giantCatPosition,moonCatPose,moonCatPaw,ARCHIVE_ROOMS,startArchive,archiveStoneIndex,archiveAnswer,advanceExpedition};
 })();
 const flightModule=(()=>{
 const {FLIGHT_EDGE,RELAY_HALF,crossingX}=gatesModule;
-const {advanceExpedition,startArchive,giantCatPosition,CAT_GREETING,moonCatPose,moonCatPaw}=expeditionModule;
+const {advanceExpedition,startArchive,giantCatPosition,catGreetingTime,moonCatPose,moonCatPaw}=expeditionModule;
 const {DECK,newRun,setupOperation,advanceOperation,updateSupport,disruptOperation}=campaignModule;
-const VERSION = '3.12.30';
+const VERSION = '3.12.31';
 const DIFFICULTIES = [
   {id:'easy',name:'Easy',fireRate:1,projectileSpeed:1,lockTime:1,openingTime:1,escapeTime:90,nodeHP:22,plateHP:22,
     fireGain:.50,projectileGain:.24,fanPairsAt:[.46],volleyRest:2.6},
@@ -3973,7 +3956,7 @@ class Flight {
     if(!this.lesson&&this.state==='flying')updateSupport(this,dt);
     if(this.state!=='flying')return;
     if(this.fire<=0&&this.firing)this.shoot();
-    if(this.moonGift?.kind==='cat'&&this.t<this.moonGift.end&&this.t>=Math.max(this.moonGift.at+CAT_GREETING,this.moonGift.nextShot)){
+    if(this.moonGift?.kind==='cat'&&this.t<this.moonGift.end&&this.t>=Math.max(this.moonGift.at+catGreetingTime(this.moonGift),this.moonGift.nextShot)){
       const cat=moonCatPose(this),group={kills:0},large=this.moonGift.largeCat;
       for(const side of (large?[-1,0,1]:[-1,1])){
         const paw=moonCatPaw(side||this.moonGift.side,cat.reach);
@@ -4816,9 +4799,10 @@ function buildTabby(){
 }
 const tabby=buildTabby();
 function drawMoonCat(world,f){
-  const {x,z,lift,rise,scale,yaw,reach,run,stride}=moonCatPose(f);
+  const {x,z,lift,rise,scale,yaw,lookUp,reach,run,stride}=moonCatPose(f);
   const gait=f.moonGift.largeCat?.28+.72*run:0;
   const cos=Math.cos(yaw),sin=Math.sin(yaw),paw=moonCatPaw(1,reach);
+  const nodCos=Math.cos(lookUp),nodSin=Math.sin(lookUp);
   const g=world.model(x,z,AIR+lift,true);
   const body=([u,v,d])=>[x+scale*u,AIR+rise+scale*v,z+scale*d];
   const parts={body,
@@ -4827,7 +4811,10 @@ function drawMoonCat(world,f){
       return body([u,v+gait*.13*Math.max(0,step),d+gait*.29*step]);
     },
     tail:([u,v,d])=>body([-f.moonGift.side*u+gait*.13*Math.sin(stride*.5)*Math.max(0,-d-.60),v,d]),
-    head:([u,v,d])=>body([u*cos+d*sin,.50+v,.47+d*cos-u*sin]),
+    head:([u,v,d])=>{
+      const forward=d*nodCos-v*nodSin;
+      return body([u*cos+forward*sin,.50+v*nodCos+d*nodSin,.47+forward*cos-u*sin]);
+    },
     foreleg:([u,v,d])=>{
       const step=Math.sin(stride+Math.sign(u)*.7);
       return body([u,paw.y+v+run*.11*Math.max(0,-step),.21+d*(paw.z-.21)-run*.32*step]);
@@ -6036,24 +6023,8 @@ return {routeGuides,fit,poster,thumbnail,project,scene,failureScene,extraction};
 })();
 const attractModule=(()=>{
 const {Flight,FLAGSHIP_APPROACH}=flightModule;
-const {archiveAnswer,GATE_LANES,CROWN_APPROACH,ARCHIVE_ROOMS,openArchivePassage}=expeditionModule;
+const {archiveAnswer,GATE_LANES,CROWN_APPROACH}=expeditionModule;
 const steer=(d,gain)=>Math.max(-1,Math.min(1,d*gain));
-// Start just before the real tower crossing. This seed draws the giant tabby.
-function makeMoonCatDemo(view){
-  const f=new Flight(3,view,'fan',1,68);
-  f.attract=true;
-  f.autoFire=false;
-  f.archive.step=f.archive.bestStep=ARCHIVE_ROOMS[0].path.length;
-  openArchivePassage(f);
-  const trail=f.archive.moonTrail;
-  f.p.x=trail.towerX+trail.side*.28;
-  const approach=(trail.towerZ-f.p.z)/.17-.45;
-  f.t+=approach;
-  f.advanceMission(approach);
-  f.p.inv=0;
-  f.events.length=0;
-  return f;
-}
 function makeDemo(sector,view,arm){
   const f=new Flight(sector,view,arm,1,97311,null,'normal');
   f.attract=true;f.autoFire=true;f.gear.power=2;f.ranks[arm]=3;f.p.shield=2;
@@ -6128,7 +6099,7 @@ function flyDemo(d,dt){
   f.step(dt,steer(x-f.p.x,8),steer(z-f.p.z,8));f.events.length=0;
 }
 
-return {makeMoonCatDemo,makeDemo,flyDemo};
+return {makeDemo,flyDemo};
 })();
 const pwaModule=(()=>{
 const interval = 60_000;
@@ -6252,9 +6223,9 @@ const {scene,extraction,failureScene,project}=renderModule;
 const {dragTarget}=geometryModule;
 const {SoundEngine,DEFAULT_BGM_VOLUME,DEFAULT_FX_VOLUME}=audioModule;
 const {TrainingFlight,LESSONS}=trainingModule;
-const {makeDemo,flyDemo,makeMoonCatDemo}=attractModule;
+const {makeDemo,flyDemo}=attractModule;
 const {drawArchiveRibbon}=spectacleModule;
-const {SIGILS, ARCHIVE_ROOMS, CROWN_APPROACH, CAT_EXIT, MOON_GIFTS, moonGiftName, archiveStoneIndex}=expeditionModule;
+const {SIGILS, ARCHIVE_ROOMS, CROWN_APPROACH, moonGiftName, archiveStoneIndex}=expeditionModule;
 const {OPERATIONS,TIDE_LENGTH,AID_SECONDS,DECK,TIDE,nextLeg,phaseOf,operationOf,operationBurstWindow}=campaignModule;
 const {flightSnapshot,restoreFlight,putEntry}=logbookModule;
 const {MUSIC}=musicModule;
@@ -6351,62 +6322,6 @@ OPERATIONS.forEach(op=>freeGroup.append(new Option(op.name,String(op.start))));
 $('routeSelect').append(freeGroup);
 const reel=[4,3,0],demoViews=['orbit','dive','flank'];
 let reelIndex=0,demo=makeDemo(4,view,arm),previewChoice=false,demoClock=0;
-const catViewer=$('catViewer'),catView=$('catView'),catLink=$('moonCatLink');
-for(const camera of VIEWS)catView.add(new Option(camera.name,camera.id));
-let catFlight=null,catFrameTime=0;
-function restartCatDemo(){
-  catFlight=makeMoonCatDemo(catView.value);
-  catFrameTime=0;
-  scene($('catScreen'),catFlight);
-}
-function drawCatDemo(dt){
-  catFrameTime+=dt;
-  while(catFrameTime>=1/60){
-    catFlight.step(1/60);
-    catFlight.events.length=0;
-    catFrameTime-=1/60;
-  }
-  if(catFlight.moonGift&&catFlight.t>=catFlight.moonGift.end+CAT_EXIT+.55)restartCatDemo();
-  else scene($('catScreen'),catFlight);
-}
-function syncCatLink(){
-  if(location.hash===catLink.hash&&!f){
-    if(catViewer.open)return;
-    if($('dialog').open)$('dialog').close();
-    delete catViewer.dataset.leaving;
-    catView.value='orbit';
-    catViewer.showModal();
-    restartCatDemo();
-  }else if(catViewer.open){
-    catViewer.close();
-    catFlight=null;
-    catLink.focus({preventScroll:true});
-    applyPwaUpdate();
-  }
-}
-catLink.addEventListener('click',event=>{
-  if(event.button!==0||event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return;
-  event.preventDefault();
-  if(location.hash!==catLink.hash)history.pushState({...history.state,moonCatDemo:true},'',catLink.hash);
-  syncCatLink();
-});
-catView.onchange=()=>{catFlight.setView(catView.value);};
-$('catReplay').onclick=restartCatDemo;
-function leaveCatDemo(){
-  if(!catViewer.open)return;
-  if(history.state?.moonCatDemo){
-    if(catViewer.dataset.leaving)return;
-    catViewer.dataset.leaving='1';
-    history.back();
-  }else{
-    const deck=new URL(location.href);deck.hash='';
-    history.replaceState(history.state,'',deck);
-    syncCatLink();
-  }
-}
-$('catClose').onclick=leaveCatDemo;
-catViewer.addEventListener('cancel',event=>{event.preventDefault();leaveCatDemo();});
-window.addEventListener('hashchange',syncCatLink);
 function previewLoadout(){
   demo=makeDemo(selected,view,arm);demo.f.autoFire=true;
   demo.f.ranks[arm]=1;demo.f.gear.power=0;demo.f.shots=[];demo.f.fire=0;
@@ -6615,7 +6530,7 @@ function syncEffectTimes(){
   if(e&&labels[e.mode])show('battery',labels[e.mode],e.clock,e.phaseSpan||e.clock,e.open?'mint':'amber');
   const gift=f.moonGift;
   if(gift&&gift.end>f.t&&gift.kind!=='guard'){
-    show('moonGift',moonGiftName(gift),gift.end-f.t,MOON_GIFTS[gift.kind].seconds,'mint');
+    show('moonGift',moonGiftName(gift),gift.end-f.t,gift.end-gift.at,'mint');
   }
   show('inv',gift?.kind==='guard'&&f.t<gift.end?'月光の無敵':'自機無敵',f.p.inv,f.p.invSpan,'cool');
   if(f.ark)show('ark','ミラ無敵',f.ark.inv,.9,'cool');
@@ -6806,7 +6721,7 @@ function installHelp(){
   const apple=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.maxTouchPoints>1&&/Macintosh/.test(navigator.userAgent));
   return '<p>'+(standalone?'ホーム画面から起動しています。':apple?'共有メニューを開き「ホーム画面に追加」を選んでください。':'ブラウザーのメニューから「アプリをインストール」または「ホーム画面に追加」を選べます。対応ブラウザーで利用できます。')+'</p><p id="offlineState">'+(offlineReady?'オフライン起動の準備ができました。':navigator.serviceWorker?'初回のオフライン準備には接続が必要です。':'このブラウザーではオフライン保存を利用できません。')+'</p>';
 }
-const applyPwaUpdate=connectPwa(VERSION,document.documentElement.dataset.worker,()=>!f&&!$('dialog').open&&!catViewer.open,()=>{
+const applyPwaUpdate=connectPwa(VERSION,document.documentElement.dataset.worker,()=>!f&&!$('dialog').open,()=>{
   offlineReady=true;
   if(dialogPage==='install'&&$('offlineState'))$('offlineState').textContent='オフライン起動の準備ができました。';
 });
@@ -7334,7 +7249,6 @@ for(const event of ['pointerup','pointercancel','lostpointercapture'])$('screen'
   if(drag?.id===e.pointerId){drag=null;gearTap=null;}
 });
 window.addEventListener('keydown',e=>{
-  if(catViewer.open)return;
   if(!f&&e.code==='Enter'&&!e.repeat&&!$('dialog').open&&[document.body,document.documentElement].includes(document.activeElement)){e.preventDefault();launch();return;}
   if(!f||!f.controllable||$('dialog').open||e.metaKey||e.ctrlKey||e.altKey)return;
   const known=['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','KeyW','KeyA','KeyS','KeyD','Space','KeyZ','KeyF','KeyV','KeyC','KeyX','KeyP','Escape'];
@@ -7377,7 +7291,6 @@ window.visualViewport?.addEventListener('resize',syncVisibleHeight);
 window.addEventListener('pageshow',syncVisibleHeight);
 window.addEventListener('resize',()=>{
   syncVisibleHeight();
-  if(catViewer.open){drawCatDemo(0);return;}
   if(!f){drawDemo(0);return;}
   clearInput();
   if(departure&&!departure.lost)extraction($('game'),f,departure.time);
@@ -7403,7 +7316,6 @@ function tick(now){
   requestAnimationFrame(tick);
   if(now>=signalAfter&&dialogPage==='sound'){drawSound();signalAfter=now+110;}
   const dt=Math.min(.08,Math.max(0,(now-last)/1000));last=now;
-  if(catViewer.open){if(!document.hidden)drawCatDemo(dt);return;}
   if(f){
     if(live()){
       acc+=dt;
@@ -7462,8 +7374,7 @@ function tick(now){
   }else if(!document.hidden&&!$('dialog').open){drawDemo(dt);}
 }
 syncDeck();drawDemo(0);requestAnimationFrame(tick);
-if(location.hash===catLink.hash)syncCatLink();
-else if(new URLSearchParams(location.search).get('listen')==='1')showDialog('sound');
+if(new URLSearchParams(location.search).get('listen')==='1')showDialog('sound');
 
 return {};
 })();
