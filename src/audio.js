@@ -1,6 +1,32 @@
-import {MUSIC,OPENING_MUSIC} from './music.js?v=3.12.27';
-import {instrumentBank} from './instruments.js?v=3.12.27';
-import {TRACK_FRAMES,TRACK_GAIN,CUE_GAIN,CUES} from './soundtrack.js?v=3.12.27';
+import {MUSIC,OPENING_MUSIC} from './music.js?v=3.12.28';
+import {instrumentBank} from './instruments.js?v=3.12.28';
+import {TRACK_FRAMES,TRACK_GAIN,CUE_GAIN,CUES} from './soundtrack.js?v=3.12.28';
+export const DEFAULT_BGM_VOLUME = .76;
+export const DEFAULT_FX_VOLUME = .60;
+
+function mixGain(value, standard, extraDb) {
+  const level = Math.max(0, Math.min(1, value));
+  const upperRange = Math.max(0, level - standard) / (1 - standard);
+  return level * 10 ** (extraDb * upperRange / 20);
+}
+
+// Pass ordinary samples through. Round off only peaks above the knee when effects coincide.
+function protectPeaks(ctx, source) {
+  const input = ctx.createGain();
+  input.gain.value = .25;
+  const shaper = ctx.createWaveShaper();
+  const curve = new Float32Array(8193);
+  const knee = .70, ceiling = .86;
+  for (let i = 0; i < curve.length; i++) {
+    const x = 4 * (2 * i / (curve.length - 1) - 1);
+    const excess = Math.abs(x) - knee;
+    curve[i] = excess <= 0 ? x : Math.sign(x) * (knee + (ceiling - knee) * Math.tanh(excess / (ceiling - knee)));
+  }
+  shaper.curve = curve;
+  shaper.oversample = '2x';
+  source.connect(input).connect(shaper).connect(ctx.destination);
+}
+
 const CUE_GAP = .30;
 const INTRO_WINDOW_MS = 1500;
 const VIEW_FILTER = { orbit: 12200, dive: 9700, flank: 13400, cockpit: 10800 };
@@ -33,7 +59,7 @@ export class SoundEngine {
     this.timer = null;
     this.voices = new Set();
     this.lastFx = new Map();
-    this.bgmVolume=.76; this.fxVolume=.60; this.failed=false;this.lastSignal=-Infinity;
+    this.setMix(DEFAULT_BGM_VOLUME, DEFAULT_FX_VOLUME); this.failed=false;this.lastSignal=-Infinity;
   }
 
   async unlock() {
@@ -47,14 +73,14 @@ export class SoundEngine {
         this.master = ctx.createGain();
         this.master.gain.value = this.muted ? 0 : .72;
         this.music = ctx.createGain();
-        this.music.gain.value = this.playing ? this.bgmVolume : 0;
+        this.music.gain.value = this.playing ? this.bgmGain : 0;
         this.timbre = ctx.createBiquadFilter();
         this.timbre.type = 'lowpass';
         this.timbre.Q.value = .4;
         this.timbre.frequency.value = VIEW_FILTER[this.view];
-        this.cues=ctx.createGain();this.cues.gain.value=this.bgmVolume;
+        this.cues=ctx.createGain();this.cues.gain.value=this.bgmGain;
         this.fx = ctx.createGain();
-        this.fx.gain.value = this.fxVolume;
+        this.fx.gain.value = this.fxGain;
         const limit = ctx.createDynamicsCompressor();
         limit.threshold.value = -13;
         limit.ratio.value = 4;
@@ -79,7 +105,8 @@ export class SoundEngine {
         room.normalize=false;room.buffer=ir;
         const reflections=ctx.createGain();reflections.gain.value=.29;
         this.timbre.connect(room).connect(reflections).connect(this.analyser);
-        this.master.connect(limit).connect(ctx.destination);
+        this.master.connect(limit);
+        protectPeaks(ctx, limit);
         const samples = Math.ceil(ctx.sampleRate * .55);
         this.noiseBuffer = ctx.createBuffer(1, samples, ctx.sampleRate);
         const buf = this.noiseBuffer.getChannelData(0);
@@ -107,17 +134,18 @@ export class SoundEngine {
   }
 
   setMix(bgm,fx){
-    this.bgmVolume=Math.max(0,Math.min(1,bgm));this.fxVolume=Math.max(0,Math.min(1,fx));
-    if(this.music)glide(this.music.gain,this.playing?this.bgmVolume:0,this.ctx.currentTime);
-    if(this.cues)glide(this.cues.gain,this.bgmVolume,this.ctx.currentTime);
-    if(this.fx)glide(this.fx.gain,this.fxVolume,this.ctx.currentTime);
+    this.bgmGain = mixGain(bgm, DEFAULT_BGM_VOLUME, 12);
+    this.fxGain = mixGain(fx, DEFAULT_FX_VOLUME, 6);
+    if(this.music)glide(this.music.gain,this.playing?this.bgmGain:0,this.ctx.currentTime);
+    if(this.cues)glide(this.cues.gain,this.bgmGain,this.ctx.currentTime);
+    if(this.fx)glide(this.fx.gain,this.fxGain,this.ctx.currentTime);
   }
   musicSignal(){
     if(this.muted)return {label:'全体を消音中',level:0};
     if(this.failed)return {label:'音声を起動できません',level:0};
     if(!this.playing&&!(this.ctx&&this.ctx.currentTime<this.cueEnd))return {label:'BGM 停止中',level:0};
     if(!this.analyser||this.ctx.state!=='running')return {label:'BGM 再生待ち',level:0};
-    if(this.bgmVolume===0)return {label:'BGM 音量0',level:0};
+    if(this.bgmGain===0)return {label:'BGM 音量0',level:0};
     this.analyser.getFloatTimeDomainData(this.samples);
     let sum=0;for(const v of this.samples)sum+=v*v;
     const rms=Math.sqrt(sum/this.samples.length);
@@ -160,7 +188,7 @@ export class SoundEngine {
     this.playing = value;
     if (!value) this.stopTrack();
     if (this.music) {
-      glide(this.music.gain, value ? this.bgmVolume : 0, this.ctx.currentTime, .012);
+      glide(this.music.gain, value ? this.bgmGain : 0, this.ctx.currentTime, .012);
       if (!value) this.stopVoices();
     }
     this.syncClock();
@@ -587,8 +615,8 @@ export class SoundEngine {
       case 'arkDamage': tone(520,275,.20,.24,'square',0,.20,1050);break;
       case 'damage':
         if(this.playing){
-          glide(this.music.gain,this.bgmVolume*.39,now,.013);
-          this.music.gain.setTargetAtTime(this.bgmVolume,now+.15,.082);
+          glide(this.music.gain,this.bgmGain*.39,now,.013);
+          this.music.gain.setTargetAtTime(this.bgmGain,now+.15,.082);
         }
         hiss(.10,.62,3100);tone(192,39,.37,.56,'sine');tone(440,79,.22,.27,'sawtooth',.02,-.26,1660);
         tone(350,274,.095,.18,'square',.19,.32,920);break;

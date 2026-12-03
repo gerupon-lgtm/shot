@@ -2,8 +2,8 @@
 <html lang="ja" data-worker="./sw.js">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#090d14">
-<link rel="manifest" href="./manifest.webmanifest?v=3.12.27">
-<link rel="apple-touch-icon" href="./icons/flight-192.png?v=3.12.27">
+<link rel="manifest" href="./manifest.webmanifest?v=3.12.28">
+<link rel="apple-touch-icon" href="./icons/flight-192.png?v=3.12.28">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>弾幕駆動｜SIKUMI LAB</title>
 <meta name="description" content="4つの視点で同じ宙域へ。オリジナル音楽とともに飛ぶアーケードシューティング。">
@@ -620,7 +620,7 @@ body:not(.flying) .archiveHeading{justify-content:center}
 </head>
 <body>
 <header class="top"><div class="top-in">
-  <a class="brand" href="#deck" aria-label="弾幕駆動 フライトデッキ"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span><b>弾幕駆動</b><small class="buildTag">v3.12.27</small></a>
+  <a class="brand" href="#deck" aria-label="弾幕駆動 フライトデッキ"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span><b>弾幕駆動</b><small class="buildTag">v3.12.28</small></a>
   <nav aria-label="メインメニュー">
     <button class="nav on" data-open="deck"><span class="ico" data-icon="deck"></span>フライトデッキ</button>
     <button class="nav" data-open="hangar"><span class="ico" data-icon="gear"></span>格納庫</button>
@@ -692,7 +692,7 @@ body:not(.flying) .archiveHeading{justify-content:center}
       <button id="activate" class="controlFace equipTrigger" type="button" hidden><span class="attackFrame" aria-hidden="true"></span><span id="equipIcon" class="attackIcon" aria-hidden="true"></span><span id="equipFace" class="attackCopy">装備</span></button>
     </div>
   </section>
-  <footer><span><i class="foot-dot"></i>SIKUMI LAB <b>v3.12.27</b></span><button id="installGame" class="foothelp">ホーム画面に追加</button><button class="foothelp" data-open="guide"><span class="ico" data-icon="keyboard"></span>操作ガイド</button></footer>
+  <footer><span><i class="foot-dot"></i>SIKUMI LAB <b>v3.12.28</b></span><button id="installGame" class="foothelp">ホーム画面に追加</button><button class="foothelp" data-open="guide"><span class="ico" data-icon="keyboard"></span>操作ガイド</button></footer>
 </main>
 <dialog id="dialog" aria-labelledby="modalTitle"><div class="dialogtop"><div><span class="tag" id="modalTag"></span><h2 id="modalTitle"></h2></div><button id="close" class="close" aria-label="閉じる">×</button></div><div id="modalBody"></div>
 <section id="audioControls" hidden>
@@ -1902,6 +1902,32 @@ const audioModule=(()=>{
 const {MUSIC,OPENING_MUSIC}=musicModule;
 const {instrumentBank}=instrumentsModule;
 const {TRACK_FRAMES,TRACK_GAIN,CUE_GAIN,CUES}=soundtrackModule;
+const DEFAULT_BGM_VOLUME = .76;
+const DEFAULT_FX_VOLUME = .60;
+
+function mixGain(value, standard, extraDb) {
+  const level = Math.max(0, Math.min(1, value));
+  const upperRange = Math.max(0, level - standard) / (1 - standard);
+  return level * 10 ** (extraDb * upperRange / 20);
+}
+
+// Pass ordinary samples through. Round off only peaks above the knee when effects coincide.
+function protectPeaks(ctx, source) {
+  const input = ctx.createGain();
+  input.gain.value = .25;
+  const shaper = ctx.createWaveShaper();
+  const curve = new Float32Array(8193);
+  const knee = .70, ceiling = .86;
+  for (let i = 0; i < curve.length; i++) {
+    const x = 4 * (2 * i / (curve.length - 1) - 1);
+    const excess = Math.abs(x) - knee;
+    curve[i] = excess <= 0 ? x : Math.sign(x) * (knee + (ceiling - knee) * Math.tanh(excess / (ceiling - knee)));
+  }
+  shaper.curve = curve;
+  shaper.oversample = '2x';
+  source.connect(input).connect(shaper).connect(ctx.destination);
+}
+
 const CUE_GAP = .30;
 const INTRO_WINDOW_MS = 1500;
 const VIEW_FILTER = { orbit: 12200, dive: 9700, flank: 13400, cockpit: 10800 };
@@ -1934,7 +1960,7 @@ class SoundEngine {
     this.timer = null;
     this.voices = new Set();
     this.lastFx = new Map();
-    this.bgmVolume=.76; this.fxVolume=.60; this.failed=false;this.lastSignal=-Infinity;
+    this.setMix(DEFAULT_BGM_VOLUME, DEFAULT_FX_VOLUME); this.failed=false;this.lastSignal=-Infinity;
   }
 
   async unlock() {
@@ -1948,14 +1974,14 @@ class SoundEngine {
         this.master = ctx.createGain();
         this.master.gain.value = this.muted ? 0 : .72;
         this.music = ctx.createGain();
-        this.music.gain.value = this.playing ? this.bgmVolume : 0;
+        this.music.gain.value = this.playing ? this.bgmGain : 0;
         this.timbre = ctx.createBiquadFilter();
         this.timbre.type = 'lowpass';
         this.timbre.Q.value = .4;
         this.timbre.frequency.value = VIEW_FILTER[this.view];
-        this.cues=ctx.createGain();this.cues.gain.value=this.bgmVolume;
+        this.cues=ctx.createGain();this.cues.gain.value=this.bgmGain;
         this.fx = ctx.createGain();
-        this.fx.gain.value = this.fxVolume;
+        this.fx.gain.value = this.fxGain;
         const limit = ctx.createDynamicsCompressor();
         limit.threshold.value = -13;
         limit.ratio.value = 4;
@@ -1980,7 +2006,8 @@ class SoundEngine {
         room.normalize=false;room.buffer=ir;
         const reflections=ctx.createGain();reflections.gain.value=.29;
         this.timbre.connect(room).connect(reflections).connect(this.analyser);
-        this.master.connect(limit).connect(ctx.destination);
+        this.master.connect(limit);
+        protectPeaks(ctx, limit);
         const samples = Math.ceil(ctx.sampleRate * .55);
         this.noiseBuffer = ctx.createBuffer(1, samples, ctx.sampleRate);
         const buf = this.noiseBuffer.getChannelData(0);
@@ -2008,17 +2035,18 @@ class SoundEngine {
   }
 
   setMix(bgm,fx){
-    this.bgmVolume=Math.max(0,Math.min(1,bgm));this.fxVolume=Math.max(0,Math.min(1,fx));
-    if(this.music)glide(this.music.gain,this.playing?this.bgmVolume:0,this.ctx.currentTime);
-    if(this.cues)glide(this.cues.gain,this.bgmVolume,this.ctx.currentTime);
-    if(this.fx)glide(this.fx.gain,this.fxVolume,this.ctx.currentTime);
+    this.bgmGain = mixGain(bgm, DEFAULT_BGM_VOLUME, 12);
+    this.fxGain = mixGain(fx, DEFAULT_FX_VOLUME, 6);
+    if(this.music)glide(this.music.gain,this.playing?this.bgmGain:0,this.ctx.currentTime);
+    if(this.cues)glide(this.cues.gain,this.bgmGain,this.ctx.currentTime);
+    if(this.fx)glide(this.fx.gain,this.fxGain,this.ctx.currentTime);
   }
   musicSignal(){
     if(this.muted)return {label:'全体を消音中',level:0};
     if(this.failed)return {label:'音声を起動できません',level:0};
     if(!this.playing&&!(this.ctx&&this.ctx.currentTime<this.cueEnd))return {label:'BGM 停止中',level:0};
     if(!this.analyser||this.ctx.state!=='running')return {label:'BGM 再生待ち',level:0};
-    if(this.bgmVolume===0)return {label:'BGM 音量0',level:0};
+    if(this.bgmGain===0)return {label:'BGM 音量0',level:0};
     this.analyser.getFloatTimeDomainData(this.samples);
     let sum=0;for(const v of this.samples)sum+=v*v;
     const rms=Math.sqrt(sum/this.samples.length);
@@ -2061,7 +2089,7 @@ class SoundEngine {
     this.playing = value;
     if (!value) this.stopTrack();
     if (this.music) {
-      glide(this.music.gain, value ? this.bgmVolume : 0, this.ctx.currentTime, .012);
+      glide(this.music.gain, value ? this.bgmGain : 0, this.ctx.currentTime, .012);
       if (!value) this.stopVoices();
     }
     this.syncClock();
@@ -2488,8 +2516,8 @@ class SoundEngine {
       case 'arkDamage': tone(520,275,.20,.24,'square',0,.20,1050);break;
       case 'damage':
         if(this.playing){
-          glide(this.music.gain,this.bgmVolume*.39,now,.013);
-          this.music.gain.setTargetAtTime(this.bgmVolume,now+.15,.082);
+          glide(this.music.gain,this.bgmGain*.39,now,.013);
+          this.music.gain.setTargetAtTime(this.bgmGain,now+.15,.082);
         }
         hiss(.10,.62,3100);tone(192,39,.37,.56,'sine');tone(440,79,.22,.27,'sawtooth',.02,-.26,1660);
         tone(350,274,.095,.18,'square',.19,.32,920);break;
@@ -2505,7 +2533,7 @@ class SoundEngine {
 }
 
 
-return {SoundEngine};
+return {DEFAULT_BGM_VOLUME,DEFAULT_FX_VOLUME,SoundEngine};
 })();
 const campaignModule=(()=>{
 // Sector ids remain stable so earlier difficulty records and direct starts still work.
@@ -3112,7 +3140,7 @@ const flightModule=(()=>{
 const {FLIGHT_EDGE,RELAY_HALF,crossingX}=gatesModule;
 const {advanceExpedition,startArchive,CAT_GREETING,moonCatPose,moonCatPaw}=expeditionModule;
 const {DECK,newRun,setupOperation,advanceOperation,updateSupport,disruptOperation}=campaignModule;
-const VERSION = '3.12.27';
+const VERSION = '3.12.28';
 const DIFFICULTIES = [
   {id:'easy',name:'Easy',fireRate:1,projectileSpeed:1,lockTime:1,openingTime:1,escapeTime:90,nodeHP:22,plateHP:22,
     fireGain:.50,projectileGain:.24,fanPairsAt:[.46],volleyRest:2.6},
@@ -6104,7 +6132,7 @@ const appModule=(()=>{
 const {Flight, VERSION, SECTORS, ARMS, VIEWS, UPGRADES, FLAGSHIP_APPROACH, ESCORT_TIME, EFFECT_TIME, DIFFICULTIES, HULL_MAX, BURST_MAX, difficultyFor}=flightModule;
 const {scene,extraction,failureScene,project}=renderModule;
 const {dragTarget}=geometryModule;
-const {SoundEngine}=audioModule;
+const {SoundEngine,DEFAULT_BGM_VOLUME,DEFAULT_FX_VOLUME}=audioModule;
 const {TrainingFlight,LESSONS}=trainingModule;
 const {makeDemo,flyDemo}=attractModule;
 const {drawArchiveRibbon}=spectacleModule;
@@ -6166,7 +6194,7 @@ let openingWanted=false;
 const touch=()=>matchMedia('(any-pointer:coarse)').matches;
 const isPractice=()=>f instanceof TrainingFlight;
 const mixValue=(v,d)=>Number.isFinite(v)?Math.max(0,Math.min(1,v)):d;
-let musicVol=mixValue(book.musicVol,.76),fxVol=mixValue(book.fxVol,.60);
+let musicVol=mixValue(book.musicVol,DEFAULT_BGM_VOLUME),fxVol=mixValue(book.fxVol,DEFAULT_FX_VOLUME);
 sound.setMix(musicVol,fxVol);
 const keys=new Set(),numeric=n=>String(Math.max(0,Math.floor(n||0))).padStart(6,'0');
 const rec=(i,level=difficulty)=>records[level.id][SECTORS[i].id]||{};

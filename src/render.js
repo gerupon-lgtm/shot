@@ -1,13 +1,13 @@
-import {archiveGateZ,FLIGHT_EDGE,RELAY_INLET,ARCHIVE_HALF,RETREAT_EDGE} from './gates.js?v=3.12.27';
-import {drawVista, drawHero} from './art.js?v=3.12.27';
-import {ARMS,SECTORS,EFFECT_TIME,ESCORT_TIME,BOMB_LOCK,MINE_BLAST,WALL_HALF_DEPTH,WALL_SCROLL_SPEED} from './flight.js?v=3.12.27';
-import {targetCallout,fieldTag,sweepDisplay,cockpitGlass,cockpitHitFrame,drawCockpitHitFrame} from './avionics.js?v=3.12.27';
-import {archiveScene,moonInscription} from './spectacle.js?v=3.12.27';
-import {landscape} from './landscape.js?v=3.12.27';
-import {AIR,NEAR,World,projectPoint,modelUnit} from './geometry.js?v=3.12.27';
-import {bulkhead,installation,mothership,batteryModel,weakPoint,aircraft,sweptFighter,moonLandmarks,ordnance,ruins,gatePosts,relayModel,railwayCar,deckBattery,operationLandscape,railLandmarks} from './models.js?v=3.12.27';
-import {GATE_LANES} from './expedition.js?v=3.12.27';
-import {drawMoonCat} from './mooncat.js?v=3.12.27';
+import {archiveGateZ,FLIGHT_EDGE,RELAY_INLET,ARCHIVE_HALF,RETREAT_EDGE} from './gates.js?v=3.12.28';
+import {drawVista, drawHero} from './art.js?v=3.12.28';
+import {ARMS,SECTORS,EFFECT_TIME,ESCORT_TIME,BOMB_LOCK,MINE_BLAST,WALL_HALF_DEPTH,WALL_SCROLL_SPEED} from './flight.js?v=3.12.28';
+import {targetCallout,fieldTag,sweepDisplay,cockpitGlass,cockpitHitFrame,drawCockpitHitFrame} from './avionics.js?v=3.12.28';
+import {archiveScene,moonInscription} from './spectacle.js?v=3.12.28';
+import {landscape} from './landscape.js?v=3.12.28';
+import {AIR,NEAR,World,projectPoint,modelUnit} from './geometry.js?v=3.12.28';
+import {bulkhead,installation,mothership,batteryModel,weakPoint,aircraft,sweptFighter,moonLandmarks,ordnance,ruins,gatePosts,relayModel,railwayCar,deckBattery,operationLandscape,railLandmarks} from './models.js?v=3.12.28';
+import {GATE_LANES} from './expedition.js?v=3.12.28';
+import {drawMoonCat} from './mooncat.js?v=3.12.28';
 const TAU=Math.PI*2;
 function path(c,pts,col,stroke){
   c.beginPath();pts.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));c.closePath();

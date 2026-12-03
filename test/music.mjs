@@ -4,6 +4,28 @@ import {MUSIC,OPENING_MUSIC} from '../src/music.js';
 import {SoundEngine} from '../src/audio.js';
 import {instrumentBank} from '../src/instruments.js';
 
+test('saved volume settings preserve the reference mix and give independent gain up to 100%',()=>{
+  const engine=new SoundEngine();
+  const gains=(bgm,fx)=>{
+    engine.setMix(bgm,fx);
+    return [engine.bgmGain,engine.fxGain];
+  };
+  assert.deepEqual([engine.bgmGain,engine.fxGain],[.76,.60]);
+  assert.deepEqual(gains(.5,.5),[.5,.5]);
+  assert.deepEqual(gains(.76,.60),[.76,.60]);
+  const [musicMax,fxMax]=gains(1,1);
+  assert.ok(Math.abs(20*Math.log10(musicMax)-12)<.001);
+  assert.ok(Math.abs(20*Math.log10(fxMax)-6)<.001);
+  assert.deepEqual(gains(-.1,1.1),[0,fxMax]);
+  assert.deepEqual(gains(1,0),[musicMax,0]);
+  let last=[0,0];
+  for(let step=1;step<=100;step++){
+    const current=gains(step/100,step/100);
+    assert.ok(current.every((gain,index)=>gain>last[index]));
+    last=current;
+  }
+});
+
 test('piano key-down and key-up follow every written note, including rests and repeats',()=>{
   const engine=new SoundEngine();
   for(const [level,score] of [...MUSIC,OPENING_MUSIC].entries()){
