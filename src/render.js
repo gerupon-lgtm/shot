@@ -1,13 +1,13 @@
-import {archiveGateZ,FLIGHT_EDGE,RELAY_INLET,ARCHIVE_HALF,RETREAT_EDGE} from './gates.js?v=3.12.36';
-import {drawVista, drawHero} from './art.js?v=3.12.36';
-import {ARMS,SECTORS,EFFECT_TIME,ESCORT_TIME,BOMB_LOCK,MINE_BLAST,WALL_HALF_DEPTH,WALL_SCROLL_SPEED} from './flight.js?v=3.12.36';
-import {targetCallout,fieldTag,sweepDisplay,cockpitGlass,cockpitHitFrame,drawCockpitHitFrame} from './avionics.js?v=3.12.36';
-import {archiveScene,moonInscription} from './spectacle.js?v=3.12.36';
-import {landscape} from './landscape.js?v=3.12.36';
-import {AIR,NEAR,World,projectPoint,modelUnit} from './geometry.js?v=3.12.36';
-import {bulkhead,installation,mothership,batteryModel,weakPoint,aircraft,sweptFighter,moonLandmarks,ordnance,ruins,gatePosts,relayModel,railwayCar,deckBattery,operationLandscape,railLandmarks} from './models.js?v=3.12.36';
-import {CAT_EXIT,GATE_LANES} from './expedition.js?v=3.12.36';
-import {drawMoonCat} from './mooncat.js?v=3.12.36';
+import {archiveGateZ,FLIGHT_EDGE,RELAY_INLET,ARCHIVE_HALF,RETREAT_EDGE} from './gates.js?v=3.12.37';
+import {drawVista, drawHero} from './art.js?v=3.12.37';
+import {ARMS,SECTORS,EFFECT_TIME,ESCORT_TIME,BOMB_LOCK,MINE_BLAST,WALL_HALF_DEPTH,WALL_SCROLL_SPEED} from './flight.js?v=3.12.37';
+import {targetCallout,fieldTag,sweepDisplay,cockpitGlass,cockpitHitFrame,drawCockpitHitFrame} from './avionics.js?v=3.12.37';
+import {archiveScene,moonInscription} from './spectacle.js?v=3.12.37';
+import {landscape} from './landscape.js?v=3.12.37';
+import {AIR,NEAR,World,projectPoint,modelUnit} from './geometry.js?v=3.12.37';
+import {bulkhead,installation,mothership,batteryModel,weakPoint,aircraft,sweptFighter,moonLandmarks,ordnance,ruins,gatePosts,relayModel,railwayCar,deckBattery,operationLandscape,railLandmarks} from './models.js?v=3.12.37';
+import {CAT_EXIT,GATE_LANES} from './expedition.js?v=3.12.37';
+import {drawMoonCat} from './mooncat.js?v=3.12.37';
 const TAU=Math.PI*2;
 function path(c,pts,col,stroke){
   c.beginPath();pts.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));c.closePath();
