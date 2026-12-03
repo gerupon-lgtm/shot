@@ -606,3 +606,22 @@ body:not(.flying) .archiveHeading{justify-content:center}
 .gearStrip .active[data-level="1"] .gearLevel i:first-child{background:#4f371b}
 #gearStatus{display:block;width:max-content;margin:2px 0 0 auto;padding:2px 5px;border-radius:3px;background:#10232cf0;color:#d0e3df;font:700 12px/1.2 var(--body)}
 #gearStatus.ready{color:#ffe1a3;border-left:2px solid #ffcb68}
+
+#moonCatLink{
+  display:inline-flex;align-items:center;min-height:30px;padding:2px 9px;border:1px solid #897458;
+  border-radius:5px;color:#ffdb99;background:#302c26;text-decoration:none;white-space:nowrap;
+  font:650 12px/1.2 var(--body);
+}
+#moonCatLink:hover,#moonCatLink:focus-visible{border-color:#ffdb99}
+#catViewer{
+  box-sizing:border-box;width:min(960px,calc(100% - 16px));height:min(760px,calc(100dvh - 16px));
+  max-width:none;max-height:none;margin:auto;padding:clamp(8px,1.5vw,16px);
+}
+#catViewer[open]{display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:8px}
+.catHeader,.catControls{display:flex;align-items:center;gap:8px}
+.catHeader h2{font-size:clamp(17px,3vw,23px);margin:0}
+#catClose,#catReplay{margin:0 0 0 auto;min-height:40px;padding:4px 12px}
+#catScreen{display:block;width:100%;height:100%;min-height:0;background:#101824;border-radius:5px}
+.catControls label{font-size:13px}
+#catView{width:auto;min-height:40px;background:#172a32;color:#dceae8;border:1px solid #52707b;border-radius:5px;padding:4px 8px}
+.catVersion{font:600 11px/1.2 var(--body);color:#a9bebf}

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {Flight,VIEWS,ARMS,HULL_MAX} from '../src/flight.js';
 import {flightSnapshot,restoreFlight} from '../src/logbook.js';
-import {makeDemo,flyDemo} from '../src/attract.js';
+import {makeDemo,flyDemo,makeMoonCatDemo} from '../src/attract.js';
 import {archiveAnswer,GATE_LANES,CAT_EXIT,CAT_GREETING,moonCatPose,moonCatPaw} from '../src/expedition.js';
 import {MUSIC} from '../src/music.js';
 import {World,projectPoint} from '../src/geometry.js';
@@ -24,6 +24,23 @@ function passTower(f,side){
   while(!trail.passed){f.t+=1/60;f.advanceMission(1/60);}
   assert.notEqual(trail.readAt,null);
 }
+test('the title shortcut crosses the tower, draws the giant and completes its exit in every view',()=>{
+  for(const view of VIEWS){
+    const f=makeMoonCatDemo(view.id);
+    assert.equal(f.view,view.id);assert.equal(f.moonGift,undefined);
+    assert.ok(!f.archive.moonTrail.passed && f.archive.moonTrail.towerZ>f.p.z);
+    const start=f.t;
+    let fired=false;
+    for(let i=0;i<660;i++){
+      f.step(1/60);
+      if(f.shots.some(shot=>shot.kind==='catBeam'))fired=true;
+    }
+    assert.equal(f.moonGift.kind,'cat');assert.equal(f.moonGift.largeCat,true);
+    assert.ok(f.moonGift.at>start && f.moonGift.at<start+1);
+    assert.ok(fired && f.t>=f.moonGift.end+CAT_EXIT && f.state==='flying');
+    assert.equal(f.run.visited.length,0);
+  }
+});
 test('the optional moon route pays exactly once, resumes the same draw, and skips repair at full health',()=>{
   const kinds=new Set(),sides=new Set();
   for(let seed=0;seed<72;seed++){

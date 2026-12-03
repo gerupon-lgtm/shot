@@ -1,4 +1,4 @@
-import {archiveGateZ,ARCHIVE_HALF,RETREAT_EDGE,MOON_EDGE,crossingX} from './gates.js?v=3.12.29';
+import {archiveGateZ,ARCHIVE_HALF,RETREAT_EDGE,MOON_EDGE,crossingX} from './gates.js?v=3.12.30';
 export const SIGILS=['月','翼','星'];
 export const GATE_LANES=[-.64,0,.64];
 export const CROWN_APPROACH=50;
@@ -118,7 +118,7 @@ function moonReserve(f,index){
   f.spawn('gun',side*.55,1.0,{pattern:'cross',speed:.155,shot:.63,towerGuard:true});
   if(level==='hard'||(level==='normal'&&index===0))f.spawn('hunter',-side*.27,1.07,{pattern:'cross',speed:.17,shot:1.34,towerGuard:true});
 }
-function passage(f){
+export function openArchivePassage(f){
   const a=f.archive;
   a.phase='passage';a.until=f.t+(a.room===0?15:7);a.passageAt=f.t;
   const repaired=a.misses===a.missesAtEntry&&f.repairHull(1)>0;
@@ -207,7 +207,7 @@ function archiveRun(f,dt,previousX,previousZ){
         if(f.mirrorWing){f.score+=2400;f.emit(f.p.x,f.p.z,'#ffdb9a',36);}
         f.finish(true,f.mirrorWing?'反照翼を発見！　次の宙域へ遊撃形態で突入':'星図解読　潮流の近道から補給駅へ先回り');return;
       }
-      passage(f);return;
+      openArchivePassage(f);return;
     }
     signal(f,'封印解除　'+a.step+' / 3',1.6);
   }else{

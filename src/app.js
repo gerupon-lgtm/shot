@@ -1,15 +1,15 @@
-import {Flight, VERSION, SECTORS, ARMS, VIEWS, UPGRADES, FLAGSHIP_APPROACH, ESCORT_TIME, EFFECT_TIME, DIFFICULTIES, HULL_MAX, BURST_MAX, difficultyFor} from './flight.js?v=3.12.29';
-import {scene,extraction,failureScene,project} from './render.js?v=3.12.29';
-import {dragTarget} from './geometry.js?v=3.12.29';
-import {SoundEngine,DEFAULT_BGM_VOLUME,DEFAULT_FX_VOLUME} from './audio.js?v=3.12.29';
-import {TrainingFlight,LESSONS} from './training.js?v=3.12.29';
-import {makeDemo,flyDemo} from './attract.js?v=3.12.29';
-import {drawArchiveRibbon} from './spectacle.js?v=3.12.29';
-import {SIGILS, ARCHIVE_ROOMS, CROWN_APPROACH, MOON_GIFTS, moonGiftName, archiveStoneIndex} from './expedition.js?v=3.12.29';
-import {OPERATIONS,TIDE_LENGTH,AID_SECONDS,DECK,TIDE,nextLeg,phaseOf,operationOf,operationBurstWindow} from './campaign.js?v=3.12.29';
-import {flightSnapshot,restoreFlight,putEntry} from './logbook.js?v=3.12.29';
-import {MUSIC} from './music.js?v=3.12.29';
-import {connectPwa} from './pwa.js?v=3.12.29';
+import {Flight, VERSION, SECTORS, ARMS, VIEWS, UPGRADES, FLAGSHIP_APPROACH, ESCORT_TIME, EFFECT_TIME, DIFFICULTIES, HULL_MAX, BURST_MAX, difficultyFor} from './flight.js?v=3.12.30';
+import {scene,extraction,failureScene,project} from './render.js?v=3.12.30';
+import {dragTarget} from './geometry.js?v=3.12.30';
+import {SoundEngine,DEFAULT_BGM_VOLUME,DEFAULT_FX_VOLUME} from './audio.js?v=3.12.30';
+import {TrainingFlight,LESSONS} from './training.js?v=3.12.30';
+import {makeDemo,flyDemo,makeMoonCatDemo} from './attract.js?v=3.12.30';
+import {drawArchiveRibbon} from './spectacle.js?v=3.12.30';
+import {SIGILS, ARCHIVE_ROOMS, CROWN_APPROACH, CAT_EXIT, MOON_GIFTS, moonGiftName, archiveStoneIndex} from './expedition.js?v=3.12.30';
+import {OPERATIONS,TIDE_LENGTH,AID_SECONDS,DECK,TIDE,nextLeg,phaseOf,operationOf,operationBurstWindow} from './campaign.js?v=3.12.30';
+import {flightSnapshot,restoreFlight,putEntry} from './logbook.js?v=3.12.30';
+import {MUSIC} from './music.js?v=3.12.30';
+import {connectPwa} from './pwa.js?v=3.12.30';
 const $=q=>document.getElementById(q);
 const RADIO_REVEAL_DELAY=.24;
 function setText(id,value){const el=$(id);if(el.textContent!==value)el.textContent=value;}
@@ -102,6 +102,62 @@ OPERATIONS.forEach(op=>freeGroup.append(new Option(op.name,String(op.start))));
 $('routeSelect').append(freeGroup);
 const reel=[4,3,0],demoViews=['orbit','dive','flank'];
 let reelIndex=0,demo=makeDemo(4,view,arm),previewChoice=false,demoClock=0;
+const catViewer=$('catViewer'),catView=$('catView'),catLink=$('moonCatLink');
+for(const camera of VIEWS)catView.add(new Option(camera.name,camera.id));
+let catFlight=null,catFrameTime=0;
+function restartCatDemo(){
+  catFlight=makeMoonCatDemo(catView.value);
+  catFrameTime=0;
+  scene($('catScreen'),catFlight);
+}
+function drawCatDemo(dt){
+  catFrameTime+=dt;
+  while(catFrameTime>=1/60){
+    catFlight.step(1/60);
+    catFlight.events.length=0;
+    catFrameTime-=1/60;
+  }
+  if(catFlight.moonGift&&catFlight.t>=catFlight.moonGift.end+CAT_EXIT+.55)restartCatDemo();
+  else scene($('catScreen'),catFlight);
+}
+function syncCatLink(){
+  if(location.hash===catLink.hash&&!f){
+    if(catViewer.open)return;
+    if($('dialog').open)$('dialog').close();
+    delete catViewer.dataset.leaving;
+    catView.value='orbit';
+    catViewer.showModal();
+    restartCatDemo();
+  }else if(catViewer.open){
+    catViewer.close();
+    catFlight=null;
+    catLink.focus({preventScroll:true});
+    applyPwaUpdate();
+  }
+}
+catLink.addEventListener('click',event=>{
+  if(event.button!==0||event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return;
+  event.preventDefault();
+  if(location.hash!==catLink.hash)history.pushState({...history.state,moonCatDemo:true},'',catLink.hash);
+  syncCatLink();
+});
+catView.onchange=()=>{catFlight.setView(catView.value);};
+$('catReplay').onclick=restartCatDemo;
+function leaveCatDemo(){
+  if(!catViewer.open)return;
+  if(history.state?.moonCatDemo){
+    if(catViewer.dataset.leaving)return;
+    catViewer.dataset.leaving='1';
+    history.back();
+  }else{
+    const deck=new URL(location.href);deck.hash='';
+    history.replaceState(history.state,'',deck);
+    syncCatLink();
+  }
+}
+$('catClose').onclick=leaveCatDemo;
+catViewer.addEventListener('cancel',event=>{event.preventDefault();leaveCatDemo();});
+window.addEventListener('hashchange',syncCatLink);
 function previewLoadout(){
   demo=makeDemo(selected,view,arm);demo.f.autoFire=true;
   demo.f.ranks[arm]=1;demo.f.gear.power=0;demo.f.shots=[];demo.f.fire=0;
@@ -501,7 +557,7 @@ function installHelp(){
   const apple=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.maxTouchPoints>1&&/Macintosh/.test(navigator.userAgent));
   return '<p>'+(standalone?'ホーム画面から起動しています。':apple?'共有メニューを開き「ホーム画面に追加」を選んでください。':'ブラウザーのメニューから「アプリをインストール」または「ホーム画面に追加」を選べます。対応ブラウザーで利用できます。')+'</p><p id="offlineState">'+(offlineReady?'オフライン起動の準備ができました。':navigator.serviceWorker?'初回のオフライン準備には接続が必要です。':'このブラウザーではオフライン保存を利用できません。')+'</p>';
 }
-const applyPwaUpdate=connectPwa(VERSION,document.documentElement.dataset.worker,()=>!f&&!$('dialog').open,()=>{
+const applyPwaUpdate=connectPwa(VERSION,document.documentElement.dataset.worker,()=>!f&&!$('dialog').open&&!catViewer.open,()=>{
   offlineReady=true;
   if(dialogPage==='install'&&$('offlineState'))$('offlineState').textContent='オフライン起動の準備ができました。';
 });
@@ -1029,6 +1085,7 @@ for(const event of ['pointerup','pointercancel','lostpointercapture'])$('screen'
   if(drag?.id===e.pointerId){drag=null;gearTap=null;}
 });
 window.addEventListener('keydown',e=>{
+  if(catViewer.open)return;
   if(!f&&e.code==='Enter'&&!e.repeat&&!$('dialog').open&&[document.body,document.documentElement].includes(document.activeElement)){e.preventDefault();launch();return;}
   if(!f||!f.controllable||$('dialog').open||e.metaKey||e.ctrlKey||e.altKey)return;
   const known=['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','KeyW','KeyA','KeyS','KeyD','Space','KeyZ','KeyF','KeyV','KeyC','KeyX','KeyP','Escape'];
@@ -1071,6 +1128,7 @@ window.visualViewport?.addEventListener('resize',syncVisibleHeight);
 window.addEventListener('pageshow',syncVisibleHeight);
 window.addEventListener('resize',()=>{
   syncVisibleHeight();
+  if(catViewer.open){drawCatDemo(0);return;}
   if(!f){drawDemo(0);return;}
   clearInput();
   if(departure&&!departure.lost)extraction($('game'),f,departure.time);
@@ -1096,6 +1154,7 @@ function tick(now){
   requestAnimationFrame(tick);
   if(now>=signalAfter&&dialogPage==='sound'){drawSound();signalAfter=now+110;}
   const dt=Math.min(.08,Math.max(0,(now-last)/1000));last=now;
+  if(catViewer.open){if(!document.hidden)drawCatDemo(dt);return;}
   if(f){
     if(live()){
       acc+=dt;
@@ -1154,4 +1213,5 @@ function tick(now){
   }else if(!document.hidden&&!$('dialog').open){drawDemo(dt);}
 }
 syncDeck();drawDemo(0);requestAnimationFrame(tick);
-if(new URLSearchParams(location.search).get('listen')==='1')showDialog('sound');
+if(location.hash===catLink.hash)syncCatLink();
+else if(new URLSearchParams(location.search).get('listen')==='1')showDialog('sound');
