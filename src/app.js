@@ -1,15 +1,15 @@
-import {Flight, VERSION, SECTORS, ARMS, VIEWS, UPGRADES, FLAGSHIP_APPROACH, ESCORT_TIME, EFFECT_TIME, DIFFICULTIES, HULL_MAX, BURST_MAX, difficultyFor} from './flight.js?v=3.12.25';
-import {scene,extraction,failureScene,project} from './render.js?v=3.12.25';
-import {dragTarget} from './geometry.js?v=3.12.25';
-import {SoundEngine} from './audio.js?v=3.12.25';
-import {TrainingFlight,LESSONS} from './training.js?v=3.12.25';
-import {makeDemo,flyDemo} from './attract.js?v=3.12.25';
-import {drawArchiveRibbon} from './spectacle.js?v=3.12.25';
-import {SIGILS, ARCHIVE_ROOMS, CROWN_APPROACH, MOON_GIFTS, moonGiftName, archiveStoneIndex} from './expedition.js?v=3.12.25';
-import {OPERATIONS,TIDE_LENGTH,AID_SECONDS,DECK,TIDE,nextLeg,phaseOf,operationOf,operationBurstWindow} from './campaign.js?v=3.12.25';
-import {flightSnapshot,restoreFlight,putEntry} from './logbook.js?v=3.12.25';
-import {MUSIC} from './music.js?v=3.12.25';
-import {connectPwa} from './pwa.js?v=3.12.25';
+import {Flight, VERSION, SECTORS, ARMS, VIEWS, UPGRADES, FLAGSHIP_APPROACH, ESCORT_TIME, EFFECT_TIME, DIFFICULTIES, HULL_MAX, BURST_MAX, difficultyFor} from './flight.js?v=3.12.26';
+import {scene,extraction,failureScene,project} from './render.js?v=3.12.26';
+import {dragTarget} from './geometry.js?v=3.12.26';
+import {SoundEngine} from './audio.js?v=3.12.26';
+import {TrainingFlight,LESSONS} from './training.js?v=3.12.26';
+import {makeDemo,flyDemo} from './attract.js?v=3.12.26';
+import {drawArchiveRibbon} from './spectacle.js?v=3.12.26';
+import {SIGILS, ARCHIVE_ROOMS, CROWN_APPROACH, MOON_GIFTS, moonGiftName, archiveStoneIndex} from './expedition.js?v=3.12.26';
+import {OPERATIONS,TIDE_LENGTH,AID_SECONDS,DECK,TIDE,nextLeg,phaseOf,operationOf,operationBurstWindow} from './campaign.js?v=3.12.26';
+import {flightSnapshot,restoreFlight,putEntry} from './logbook.js?v=3.12.26';
+import {MUSIC} from './music.js?v=3.12.26';
+import {connectPwa} from './pwa.js?v=3.12.26';
 const $=q=>document.getElementById(q);
 const RADIO_REVEAL_DELAY=.24;
 function setText(id,value){const el=$(id);if(el.textContent!==value)el.textContent=value;}
@@ -213,21 +213,27 @@ function syncControls(){
   const installed=f.lastEquip&&f.t-f.lastEquip.at<1.4,slot=installed?f.lastEquip.slot:f.slot,cue=$('gearCue');
   const confirmed=mobileGear&&available&&installed&&!equip;
   const symbol=confirmed?gearKeys[slot]:equip?gearKeys[f.slot]:'capsule';
-  if($('equipIcon').dataset.symbol!==symbol){$('equipIcon').dataset.symbol=symbol;$('equipIcon').innerHTML=icon(symbol);}
+  for(const glyph of gearIcons){
+    if(glyph.dataset.symbol!==symbol){glyph.dataset.symbol=symbol;glyph.innerHTML=icon(symbol);}
+  }
   cue.hidden=!available||slot<0||mobileGear||(isPractice()&&f.lesson.id!=='equipment');
   if(!cue.hidden){
     if(cue.dataset.slot!==String(slot)){cue.dataset.slot=String(slot);$('cueIcon').innerHTML=icon(gearKeys[slot]);}
     $('cueName').textContent=UPGRADES[slot]+(installed?' 装着':full?' 上限':'');
     cue.classList.toggle('installed',Boolean(installed));cue.classList.toggle('capped',!installed&&full);
   }
-  gearButton.hidden=mobileGear&&!canEquip&&!confirmed;
-  gearButton.classList.toggle('installed',Boolean(confirmed));
+  nearEquip.hidden=!mobileGear||(!canEquip&&!confirmed);
+  gearButton.hidden=mobileGear&&nearEquip.hidden;
+  for(const btn of gearButtons)btn.classList.toggle('installed',Boolean(confirmed));
   if(mobileGear){
     const name=confirmed?'装着済':equip?UPGRADES[f.slot]:'';
     setText('equipFace',name);
-    gearButton.setAttribute('aria-label',confirmed?UPGRADES[slot]+' 装着済':name?name+'を装備':'装備');
-    gearButton.disabled=!canEquip;
-    gearButton.classList.toggle('ready',canEquip);
+    setText('nearEquipFace',name);
+    for(const btn of gearButtons){
+      btn.setAttribute('aria-label',confirmed?UPGRADES[slot]+' 装着済':name?name+'を装備':'装備');
+      btn.disabled=!canEquip;
+      btn.classList.toggle('ready',canEquip);
+    }
   }else{
     controlFace('activate',equip?(full?'装備上限':'装備'):'P待ち',equip?UPGRADES[f.slot]:'Pを取って選択','C',equip,!canEquip);
   }
@@ -435,7 +441,7 @@ function guideBody(){
   return '<h3>出撃と航行記録</h3><p>通常出撃は第1面から4作戦8面を巡ります。自由出撃は選んだ作戦の冒頭から。成績は難易度・出撃方法別です。任務に失敗しても生還すれば次へ進み、達成時だけ耐久が1回復します。作戦の区切りで帰還して通しの記録を確定できます。</p><h3>まずは飛んでみる</h3><p>戦場を押し続けて連射、そのままドラッグで移動します。横置きでは左のパッドでも操縦できます。PCはZ長押しで射撃。「自動連射」（F）をONにすると、指を離しても連射します。機雷は撃つと周囲を巻き込んで連鎖します。橙の敵弾と隔壁を避け、宙域ごとの任務を達成してください。</p>'+
     '<div class="helpRow"><span>移動</span><span>WASD / 矢印<br>スマホは画面をドラッグ</span></div><div class="helpRow"><span>Charge Shot</span><span>Space長押し → 離して発射</span></div><div class="helpRow"><span>視点 / Burst / ポーズ</span><span>V / X / P</span></div>'+
     '<h3>難易度</h3><p>出撃前に選べます。Easyは敵弾が遅く、砲撃をかわす時間と反撃の隙が長め。Hardは敵弾が速く、回避と反撃の判断が早く求められます。練習飛行は全員共通です。</p>'+ 
-    '<h3>装備を育てる</h3><p>橙の「P」で次の装備が点灯します。右上の装備表示に装備名と「装備可」が出ます。スマホの装備ボタンは戦闘画面の右下に出ます。装備名に触れた瞬間に装着します。移動中は別の指で戦場を軽くタップしても装着できます。PCでは装備ボタンか C キーで装着。緑の番号チップは主砲を切り替え、同じ番号ならレベルが上がります。上限の装備は灰色の鍵付きです。シールドがない状態で被弾すると、最も育った装備が1段階損傷します。装備がなければ使用中の主砲が1段階下がります。Pや同じ番号のチップで再強化できます。</p>'+
+    '<h3>装備を育てる</h3><p>橙の「P」で次の装備が点灯します。右上の装備表示に装備名と「装備可」が出ます。スマホでは戦闘画面の右下と自機の左上に同じ装備名が出ます。どちらかに触れると装着します。移動中は別の指で戦場を軽くタップしても装着できます。PCでは装備ボタンか C キーで装着。緑の番号チップは主砲を切り替え、同じ番号ならレベルが上がります。上限の装備は灰色の鍵付きです。シールドがない状態で被弾すると、最も育った装備が1段階損傷します。装備がなければ使用中の主砲が1段階下がります。Pや同じ番号のチップで再強化できます。</p>'+
     '<div class="gearLegend">'+UPGRADES.map((n,i)=>'<span>'+icon(gearKeys[i])+n+'</span>').join('')+'</div><h3>Cockpitと巨大旗艦</h3><p>Cockpitでは機首から前方を見ます。横移動して敵を中央の照準に合わせます。画面下の水色の四隅が、敵弾の当たる範囲です。敵弾が近づくと、その側の辺が光ります。弾の中心が四隅の内側に入ると命中します。左下のレーダーは上が前方、下が後方。旗艦では照準枠が示す部位を①→②→③の順に破壊し、時間内に中央装甲を3枚破壊してください。</p><h3>敵の大砲を逆手に取る</h3><p>砲台の点線は自機を追います。線が止まったら帯の外へ。砲撃が終わったら、光る放熱口を正面に0.5秒捉えると通常弾が通ります。Ⅱ以上のCharge Shotで装甲が割れると、3秒間は通常弾で追撃できます。旗艦の斉射直前にBurstを放つと、敵弾が消え、敵砲が3秒停止します。無傷でかわして放熱口を壊すと、砲列の弾が消え、周囲の敵も爆発に巻き込まれます。敵弾をかすめたり砲座を破壊したりするとBurstが充填されます。最大2回分を貯められ、1回ずつ使えます。</p>'+
     '<h3>宙域ごとの攻め方</h3><p>迎撃では金色の輪が隊長機の印です。先に撃墜すると、線でつながった僚機に爆発が伝わります。鋳造炉では青緑の誘導灯に沿って隔壁を回り、炉心の左右の冷却弁を撃ってください。両方を壊すと装甲が5秒間開きます。護衛ではミラへ向かう赤い魚雷を遠くで落とすと盾を1枚獲得します。盾は2枚までで、1枚につき攻撃を1回防ぎます。</p>'+
     '<h3>地上への投弾</h3><p>攻撃できる地上施設が画面に見えたら、自機の前の小さな「＋」を施設に合わせます。投弾できる位置に入ると、金色の枠が点灯します。自動連射ONならそのまま投弾します。OFFなら射撃を押し続けてください。燃料庫に命中すると隣の砲座やレーダーも誘爆します。</p>'+
@@ -591,7 +597,7 @@ function activeUI(on){
   archive.hidden=true;
   if(panel)$('flightInfo').prepend(archive);
   else $('screen').insertBefore(archive,$('inHud'));
-  if(!on){gearButton.hidden=true;$('gearCue').hidden=true;$('combo').hidden=true;$('notice').hidden=true;$('radioCall').hidden=true;}
+  if(!on){for(const btn of gearButtons)btn.hidden=true;$('gearCue').hidden=true;$('combo').hidden=true;$('notice').hidden=true;$('radioCall').hidden=true;}
 }
 function start(i=selected,carry=null,seed=null,cues=['launch']){
   stopPreview();sound.setPlaying(false);sound.unlock();keys.clear();drag=null;tracked=false;paused=false;acc=0;last=performance.now();
@@ -834,6 +840,7 @@ const can=control=>live()&&(!isPractice()||f.accepts(control));
 function shift(){if(!can('view'))return;drag=null;resetStick();f.cycleView();sound.setView(f.view);syncHud();}
 const viewButton=$('swap'), viewHome=viewButton.parentElement;
 const gearButton=$('activate'), gearHome=gearButton.parentElement, screen=$('screen');
+const nearEquip=$('nearEquip'),gearButtons=[gearButton,nearEquip],gearIcons=[$('equipIcon'),$('nearEquipIcon')];
 const portraitControls=matchMedia('(orientation:portrait) and (max-width:620px), (orientation:portrait) and (pointer:coarse)');
 const landscapeControls=matchMedia('(orientation:landscape) and (any-pointer:coarse), (orientation:landscape) and (max-width:1050px) and (max-height:620px)');
 let controlLayout;
@@ -919,20 +926,21 @@ function moveDrag(e){
   const target=dragTarget(f.view,drag.x,drag.z,dx*gain,dy*gain);
   drag.tx=target.x;drag.tz=target.z;
 }
-gearButton.addEventListener('pointerdown',e=>{
+function pressGear(e){
+  const button=e.currentTarget;
   e.stopPropagation();
-  if(e.button!==0||gearButton.disabled||!can('equip'))return;
+  if(e.button!==0||button.disabled||!can('equip'))return;
   e.preventDefault();
-  const direct=e.pointerType!=='mouse',onScreen=gearButton.parentElement===screen;
+  const direct=e.pointerType!=='mouse',onScreen=button.parentElement===screen;
   if(!direct&&gearPress)return;
   if(!gearPress&&(!direct||(onScreen&&!drag&&!stick))){
     // Keep steering on the flight surface if the same finger swipes after equipping.
-    (direct?screen:gearButton).setPointerCapture(e.pointerId);
+    (direct?screen:button).setPointerCapture(e.pointerId);
     gearPress={origin:dragOrigin(e),slot:f.slot,moved:false,installOnRelease:!direct,
-      overlay:getComputedStyle(gearButton).position==='absolute'};
+      overlay:getComputedStyle(button).position==='absolute'};
   }
   if(direct)installGear();
-});
+}
 const cabinet=$('cabinet');
 cabinet.addEventListener('pointermove',e=>{
   if(gearPress?.origin.id!==e.pointerId||!live())return;
@@ -952,7 +960,10 @@ for(const event of ['pointerup','pointercancel','lostpointercapture'])cabinet.ad
   if(press.installOnRelease&&event==='pointerup'&&!press.moved&&f?.slot===press.slot&&
     Math.hypot(e.clientX-press.origin.px,e.clientY-press.origin.py)<=10)installGear();
 },true);
-gearButton.addEventListener('click',e=>{if(nonPointerClick(e))installGear();});
+for(const btn of gearButtons){
+  btn.addEventListener('pointerdown',pressGear);
+  btn.addEventListener('click',e=>{if(nonPointerClick(e))installGear();});
+}
 const pad=$('movePad');
 pad.addEventListener('pointerdown',e=>{
   if(!live()||stick||drag||e.button!==0)return;
@@ -1055,6 +1066,11 @@ window.addEventListener('resize',()=>{
 const has=(a,b)=>keys.has(a)||keys.has(b)?1:0,clip=n=>Math.max(-1,Math.min(1,n));
 function drawFlight(){
   const point=scene($('game'),f),cue=$('gearCue');
+  if(!nearEquip.hidden){
+    nearEquip.style.setProperty('--ship-x',point.x*100+'%');
+    nearEquip.style.setProperty('--ship-y',point.y*100+'%');
+    nearEquip.style.setProperty('--ship-gap',point.clearance+'px');
+  }
   if(!cue.hidden){
     cue.style.left=point.x*100+'%';
     cue.style.top=point.y*100+'%';

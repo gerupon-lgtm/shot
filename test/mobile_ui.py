@@ -23,6 +23,7 @@ window.mobileCheck = {
     drawFlight();
   },
   installed() { return f.lastEquip?.slot; },
+  level(slot) { return f.equipmentLevel(slot); },
   moving() { return drag !== null || stick !== null; }
 };
 """
@@ -44,6 +45,7 @@ def check_controls(browser, url, width, height):
     page.locator("#launch").tap()
     field = page.locator("#screen").bounding_box()
     button = page.locator("#activate")
+    nearby = page.locator("#nearEquip")
     initial = None
     for view in ["orbit", "dive", "flank", "cockpit"]:
         for slot, x, z in [(0, -.94, .18), (1, .94, .24), (4, 0, .53)]:
@@ -53,6 +55,11 @@ def check_controls(browser, url, width, height):
             if initial is None:
                 initial = box
             assert box == initial, (view, width, height, box, initial)
+            near = nearby.bounding_box()
+            assert near and near["width"] >= 48 and near["height"] >= 48
+            assert field["x"] <= near["x"] <= field["x"] + field["width"] - near["width"]
+            assert field["y"] <= near["y"] and near["y"] + near["height"] < box["y"]
+            assert nearby.inner_text() == button.inner_text()
     assert initial["width"] >= 48 and initial["height"] >= 48
     assert initial["x"] > field["x"] + field["width"] / 2
     assert initial["y"] > field["y"] + field["height"] / 2
@@ -69,6 +76,7 @@ def check_controls(browser, url, width, height):
 
     touch("touchStart", target)
     assert page.evaluate("mobileCheck.installed()") == 4
+    assert nearby.is_disabled() and button.is_disabled()
     touch("touchEnd")
     for slot, tap in [(1, target), (2, spare)]:
         page.evaluate("n => mobileCheck.select(n, 'flank', 0, .25)", slot)
@@ -78,6 +86,29 @@ def check_controls(browser, url, width, height):
         assert page.evaluate("mobileCheck.installed()") == slot
         assert page.evaluate("mobileCheck.moving()")
         touch("touchEnd")
+
+    # Holding the lower-right area does not make the second target change sides.
+    page.evaluate("mobileCheck.select(3, 'orbit', 0, .45)")
+    near = nearby.bounding_box()
+    assert near["x"] + near["width"] <= field["x"] + field["width"] / 2
+    grip = point(1, page.locator("#screen").bounding_box(), .88, .65)
+    touch("touchStart", grip)
+    after = nearby.bounding_box()
+    assert page.evaluate("mobileCheck.moving()")
+    assert abs(after["x"] - near["x"]) < 1, (width, near, after)
+    touch("touchStart", grip, point(2, after, .5, .5))
+    assert page.evaluate("mobileCheck.installed()") == 3
+    assert page.evaluate("mobileCheck.moving()")
+    touch("touchEnd")
+
+    # Two touch points on the two copies consume only one equipment selection.
+    page.evaluate("mobileCheck.select(0, 'orbit', 0, .45)")
+    touch("touchStart", point(1, nearby.bounding_box(), .5, .5), target)
+    assert page.evaluate("mobileCheck.level(0)") == 1
+    assert nearby.is_disabled() and button.is_disabled()
+    touch("touchEnd")
+    page.evaluate("mobileCheck.select(4, 'orbit', 0, .45)")
+    assert not nearby.is_visible() and not button.is_visible()
     context.close()
 
 

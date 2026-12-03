@@ -114,7 +114,7 @@ footer .foothelp{color:var(--muted);background:none;border:0;min-height:32px}
 .gearStrip span.capped{position:relative;color:#838c93;background:#272d32;border-color:#59616a;box-shadow:none}
 .gearStrip span.capped.active{outline:1px dashed #e8c386;outline-offset:1px}
 .gearStrip .capped::after{content:"";position:absolute;right:-1px;bottom:-1px;width:8px;height:9px;background:#31373c url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 11'%3E%3Cpath d='M3 5V3a2 2 0 0 1 4 0v2' fill='none' stroke='%23dde1e4' stroke-width='1.3'/%3E%3Crect x='1' y='5' width='8' height='5' rx='1' fill='%23dde1e4'/%3E%3C/svg%3E") center/contain no-repeat}
-.gearStrip svg,.gearCue svg,.gearLegend svg,#equipIcon svg,#formDetail svg{display:block;width:100%;height:100%;stroke-linejoin:round;stroke-linecap:round}
+.gearStrip svg,.gearCue svg,.gearLegend svg,.equipTrigger .attackIcon svg,#formDetail svg{display:block;width:100%;height:100%;stroke-linejoin:round;stroke-linecap:round}
 .gearStrip svg{width:16px;height:16px}.gearLegend{display:flex;gap:10px;flex-wrap:wrap}.gearLegend span{display:flex;align-items:center;gap:3px}.gearLegend svg{width:23px;height:23px;color:#ffd590}
 .gearCue{position:absolute;z-index:2;pointer-events:none;white-space:nowrap;display:flex;align-items:center;gap:4px;transform:translate(var(--gear-gap,24px),-115%);background:#181e2266;text-shadow:0 1px 3px #07111a;color:#ffdc90;border-left:2px solid currentColor;border-radius:2px;padding:2px 5px;font:650 11px/1.1 var(--body)}
 .gearCue.left{transform:translate(calc(-100% - var(--gear-gap,24px)),-115%)}.gearCue.installed{color:#adffe1}.gearCue.capped{color:#d1c8ad}#cueIcon{width:20px;height:20px}
@@ -122,23 +122,29 @@ footer .foothelp{color:var(--muted);background:none;border:0;min-height:32px}
 .flying .battlebar #activate{position:absolute;z-index:3;top:54%;right:8px;transform:translateY(-50%);margin:0;display:grid;justify-items:center;align-content:center;align-items:center;width:78px;min-height:68px;border-radius:11px 3px 11px 3px;gap:2px;padding:5px;touch-action:none}
 .flying .battlebar #activate:disabled{visibility:hidden;pointer-events:none}.flying .battlebar #activate.ready{color:#ffe2a2;border:1.5px solid #efbb67;background:#3a2d20f0;box-shadow:0 2px 7px #0007,inset -3px 0 #eaba70}
 #equipIcon{width:27px;height:27px}.flying #activate #equipFace{display:grid;place-items:center;gap:1px}.flying #activate #equipFace b{font:700 14px/1 var(--body)}.flying #activate #equipFace small{display:block;font:550 10px/1.1 var(--body)}#activate kbd{display:none}
-.cabinet:has(#mask:not([hidden])) #activate{visibility:hidden}
-/* Anchor the touch target to the playfield in both phone orientations. */
-.flying #screen #activate{
-  position:absolute;z-index:3;right:clamp(8px,2%,16px);bottom:clamp(24px,9%,56px);isolation:isolate;
+.cabinet:has(#mask:not([hidden])) .equipTrigger{visibility:hidden}
+.flying #screen .equipTrigger{
+  --gear-bottom:clamp(24px,9%,56px);--gear-height:52px;--gear-width:112px;
+  position:absolute;z-index:3;isolation:isolate;
   display:flex;align-items:center;justify-content:center;gap:4px;
-  width:112px;height:52px;margin:0;padding:0 8px;border:0;background:none;
+  width:var(--gear-width);height:var(--gear-height);margin:0;padding:0 8px;border:0;background:none;
   color:#ffe4ac;white-space:nowrap;touch-action:none;user-select:none;
   font:700 14px/1.2 var(--body);
 }
-.flying #screen #activate .attackFrame{
+.flying #screen #activate{right:clamp(8px,2%,16px);bottom:var(--gear-bottom)}
+/* Slide along the edge without swapping sides or covering the fixed button. */
+.flying #screen #nearEquip{
+  left:clamp(4px,calc(var(--ship-x) - var(--gear-width) - 8px),calc(100% - var(--gear-width) - 4px));
+  top:clamp(4px,calc(var(--ship-y) - var(--ship-gap) - var(--gear-height)),calc(100% - var(--gear-bottom) - 2 * var(--gear-height) - 6px));
+}
+.flying #screen .equipTrigger .attackFrame{
   display:block;position:absolute;z-index:-1;inset:3px 0;
   clip-path:none;pointer-events:none;border:1px solid #deab64;border-radius:5px;
   background:#211c17ed;box-shadow:0 2px 6px #0008;
 }
-.flying #screen #activate .attackFrame::after{display:none}
-.flying #screen #activate.installed{pointer-events:none;color:#aeffde;opacity:1}.flying #screen #activate.installed .attackFrame{border-color:#73c8aa;background:#152b25ed}
-.flying #screen #equipIcon{display:block;flex:none;width:20px;height:20px}
+.flying #screen .equipTrigger .attackFrame::after{display:none}
+.flying #screen .equipTrigger.installed{pointer-events:none;color:#aeffde;opacity:1}.flying #screen .equipTrigger.installed .attackFrame{border-color:#73c8aa;background:#152b25ed}
+.flying #screen .equipTrigger .attackIcon{display:block;flex:none;width:20px;height:20px}
 @media (orientation:landscape) and (any-pointer:coarse),(orientation:landscape) and (max-width:1050px) and (max-height:620px){
   .flying .battlebar{display:grid;grid-template-columns:1fr;grid-template-rows:auto auto minmax(0,1fr) auto auto;grid-template-areas:"audio" "status" "." "charge" "burst";gap:4px}
   .flying .battlehead{grid-area:status;margin:0}.flying .battlekeys{display:contents}.flying #chargeBtn{grid-area:charge}.flying #burstBtn{grid-area:burst}
