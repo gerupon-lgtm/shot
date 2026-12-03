@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#10232e">
+<title>弾幕駆動を更新</title>
+<style>
+  :root{color-scheme:dark;font:16px/1.65 system-ui,sans-serif;background:#10232e;color:#f2fbff}
+  body{max-width:32em;margin:10vh auto;padding:0 1.25em}
+  h1{font-size:1.4rem}
+  button,a{color:#91ebd6}
+  button{font:inherit;background:#173c3c;border:1px solid #91ebd6;border-radius:.35em;padding:.65em 1em}
+  button:disabled{opacity:.6}
+</style>
+<h1>弾幕駆動を更新</h1>
+<p>セーブデータと設定を残したまま、公開中の最新版に切り替えます。</p>
+<button id="update">最新版に更新</button>
+<p id="status" role="status"></p>
+<p><a href="./">フライトデッキに戻る</a></p>
+<script type="module">
+  const button=document.querySelector('#update');
+  const status=document.querySelector('#status');
+  const workers=navigator.serviceWorker;
+  const scope=new URL('./',location.href);
+  const buildOf=worker=>worker?new URL(worker.scriptURL).searchParams.get('v'):null;
+
+  function activate(registration,version){
+    return new Promise((resolve,reject)=>{
+      const watched=new Set();
+      let requested;
+      const timeout=setTimeout(()=>finish(new Error('更新の準備に時間がかかっています。通信状態を確認して、もう一度お試しください。')),45000);
+      function finish(error){
+        clearTimeout(timeout);
+        registration.removeEventListener('updatefound',inspect);
+        workers.removeEventListener('controllerchange',inspect);
+        for(const worker of watched)worker.removeEventListener('statechange',inspect);
+        if(error)reject(error);else resolve();
+      }
+      function inspect(){
+        if(buildOf(workers.controller)===version){finish();return;}
+        const worker=registration.installing||registration.waiting||registration.active;
+        if(!worker||buildOf(worker)!==version)return;
+        if(worker.state==='redundant'){
+          finish(new Error('最新版のファイルを準備できませんでした。通信状態を確認して、もう一度お試しください。'));
+          return;
+        }
+        if(!watched.has(worker)){
+          watched.add(worker);
+          worker.addEventListener('statechange',inspect);
+        }
+        if(worker===registration.waiting&&worker!==requested){
+          requested=worker;
+          worker.postMessage({type:'ACTIVATE_RELEASE',version});
+        }
+      }
+      workers.addEventListener('controllerchange',inspect);
+      registration.addEventListener('updatefound',inspect);
+      inspect();
+    });
+  }
+
+  button.addEventListener('click',async()=>{
+    button.disabled=true;
+    status.textContent='公開版を確認しています…';
+    try{
+      if(!workers)throw new Error('このブラウザーでは更新できません。Chromeでこのページを開いてください。');
+      const endpoint=new URL('release.json',scope);
+      endpoint.searchParams.set('check',Date.now());
+      const response=await fetch(endpoint,{cache:'no-store',signal:AbortSignal.timeout(12000)});
+      if(!response.ok)throw new Error('公開版の情報を取得できませんでした。');
+      const {version}=await response.json();
+      if(!/^\d+\.\d+\.\d+$/.test(version))throw new Error('公開版の情報を確認できませんでした。');
+      status.textContent='v'+version+' に切り替えています…';
+      const url=new URL('sw.js',scope);
+      url.searchParams.set('v',version);
+      const registration=await workers.register(url,{updateViaCache:'none'});
+      await activate(registration,version);
+      scope.searchParams.set('v',version);
+      location.replace(scope.href);
+    }catch(error){
+      status.textContent=error.name==='TimeoutError'?'公開版への接続がタイムアウトしました。':error.message;
+      button.disabled=false;
+    }
+  });
+</script>
