@@ -1,6 +1,6 @@
-import {AIR} from './geometry.js?v=3.12.46';
+import {AIR} from './geometry.js?v=3.12.47';
 
-import {moonCatPose,moonCatPaw} from './expedition.js?v=3.12.46';
+import {moonCatPose,moonCatPaw} from './expedition.js?v=3.12.47';
 
 // The body, forelegs and head share a forward axis but can move independently.
 function buildTabby(){
@@ -72,7 +72,7 @@ function buildTabby(){
   for(const face of faces)face.points=face.points.map(([x,y,z])=>[-x,y,-z]);
   for(const side of [-1,1]){
     part='foreleg';
-    const {x}=moonCatPaw(side,1);
+    const {x}=moonCatPaw(side,{reach:1});
     oval(x,.06,.40,.14,.15,.43,fur);
     oval(x,0,.80,.16,.14,.20,cream);
   }
@@ -105,9 +105,11 @@ function buildTabby(){
 }
 const tabby=buildTabby();
 export function drawMoonCat(world,f){
-  const {x,z,lift,rise,scale,yaw,lookUp,reach,run,stride}=moonCatPose(f);
+  const pose=moonCatPose(f),{x,z,lift,rise,scale,yaw,lookUp,reach,run,stride}=pose;
   const gait=f.moonGift.largeCat?.28+.72*run:0;
-  const cos=Math.cos(yaw),sin=Math.sin(yaw),paw=moonCatPaw(1,reach);
+  const cos=Math.cos(yaw),sin=Math.sin(yaw);
+  const leftPaw=moonCatPaw(-1,pose),rightPaw=moonCatPaw(1,pose);
+  const pawHeight=-.23+.13*reach;
   const nodCos=Math.cos(lookUp),nodSin=Math.sin(lookUp);
   const g=world.model(x,z,AIR+lift,true);
   const body=([u,v,d])=>[x+scale*u,AIR+rise+scale*v,z+scale*d];
@@ -122,8 +124,9 @@ export function drawMoonCat(world,f){
       return body([u*cos+forward*sin,.50+v*nodCos+d*nodSin,.47+forward*cos-u*sin]);
     },
     foreleg:([u,v,d])=>{
-      const step=Math.sin(stride+Math.sign(u)*.7);
-      return body([u,paw.y+v+run*.11*Math.max(0,-step),.21+d*(paw.z-.21)-run*.32*step]);
+      const paw=u<0?leftPaw:rightPaw;
+      const lift=Math.max(0,Math.min(1,d))*(paw.y-pawHeight);
+      return body([u,pawHeight+v+lift,.21+d*(paw.z-.21)]);
     }};
   for(const {points,color,lit,solid,part} of tabby){
     g.face(points.map(parts[part]),color,lit,0,solid);

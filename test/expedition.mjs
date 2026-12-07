@@ -164,7 +164,7 @@ test('a rare tabby keeps one volley clock across camera changes and resume, incl
     const pose=moonCatPose(r);
     assert.equal(Math.abs(pose.yaw),0);assert.equal(pose.reach,1);
     for(const shot of beams){
-      const paw=moonCatPaw(Math.sign(shot.vx)||(large?r.moonGift.side:Math.sign(shot.x-pose.x)),1);
+      const paw=moonCatPaw(Math.sign(shot.vx)||(large?r.moonGift.side:Math.sign(shot.x-pose.x)),pose);
       const x=shot.x-(shot.z-shot.launchZ)*shot.vx/shot.vz;
       assert.ok(Math.abs(x-(pose.x+paw.x*pose.scale))<1e-8);
       assert.ok(Math.abs(shot.launchZ-(pose.z+paw.z*pose.scale))<1e-8);
@@ -178,6 +178,24 @@ test('a rare tabby keeps one volley clock across camera changes and resume, incl
     assert.ok(target.hp<10);
     r.t=end;r.shots=[];r.step(1/60);assert.equal(r.shots.length,0);
   }
+});
+test('the giant tabby alternates its front paws while running alongside and firing',()=>{
+  const f=reachMoonTower(49,2);passTower(f,f.archive.moonTrail.side);
+  assert.ok(f.moonGift.largeCat);
+  const poseAt=elapsed=>{f.t=f.moonGift.at+elapsed;return moonCatPose(f);};
+  for(const phase of [1.4,catGreetingTime(f.moonGift)]){
+    const poses=[phase,phase+Math.PI/14].map(poseAt);
+    assert.ok(poses.every(pose=>pose.run===0));
+    const [first,second]=poses.map(pose=>moonCatPaw(-1,pose).z-moonCatPaw(1,pose).z);
+    assert.ok(first*second<0&&Math.abs(first-second)>.13);
+    for(const pose of poses){
+      const left=moonCatPaw(-1,pose),right=moonCatPaw(1,pose);
+      assert.ok((left.y-right.y)*(left.z-right.z)<0);
+    }
+  }
+  f.moonGift.largeCat=false;
+  const pose=poseAt(2);
+  assert.equal(moonCatPaw(-1,pose).z,moonCatPaw(1,pose).z);
 });
 test('the tabby model glances towards either pilot and fires beyond its forward-facing nose',()=>{
   for(const seed of [49,122]){

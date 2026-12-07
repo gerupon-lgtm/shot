@@ -2,8 +2,8 @@
 <html lang="ja" data-worker="./sw.js">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#090d14">
-<link rel="manifest" href="./manifest.webmanifest?v=3.12.46">
-<link rel="apple-touch-icon" href="./icons/flight-192.png?v=3.12.46">
+<link rel="manifest" href="./manifest.webmanifest?v=3.12.47">
+<link rel="apple-touch-icon" href="./icons/flight-192.png?v=3.12.47">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>弾幕駆動｜SIKUMI LAB</title>
 <meta name="description" content="4つの視点で同じ宙域へ。オリジナル音楽とともに飛ぶアーケードシューティング。">
@@ -641,7 +641,7 @@ html:has(> body.flying),body.flying{overscroll-behavior:none}
 </head>
 <body>
 <header class="top"><div class="top-in">
-  <a class="brand" href="#deck" aria-label="弾幕駆動 フライトデッキ"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span><b>弾幕駆動</b><small class="buildTag">v3.12.46</small></a>
+  <a class="brand" href="#deck" aria-label="弾幕駆動 フライトデッキ"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span><b>弾幕駆動</b><small class="buildTag">v3.12.47</small></a>
   <nav aria-label="メインメニュー">
     <button class="nav on" data-open="deck"><span class="ico" data-icon="deck"></span>フライトデッキ</button>
     <button class="nav" data-open="hangar"><span class="ico" data-icon="gear"></span>格納庫</button>
@@ -714,7 +714,7 @@ html:has(> body.flying),body.flying{overscroll-behavior:none}
       <button id="activate" class="controlFace equipTrigger" type="button" hidden><span class="attackFrame" aria-hidden="true"></span><span id="equipIcon" class="attackIcon" aria-hidden="true"></span><span id="equipFace" class="attackCopy">装備</span></button>
     </div>
   </section>
-  <footer><span><i class="foot-dot"></i>SIKUMI LAB <b>v3.12.46</b></span><button id="installGame" class="foothelp">ホーム画面に追加</button><button class="foothelp" data-open="guide"><span class="ico" data-icon="keyboard"></span>操作ガイド</button></footer>
+  <footer><span><i class="foot-dot"></i>SIKUMI LAB <b>v3.12.47</b></span><button id="installGame" class="foothelp">ホーム画面に追加</button><button class="foothelp" data-open="guide"><span class="ico" data-icon="keyboard"></span>操作ガイド</button></footer>
 </main>
 <dialog id="dialog" aria-labelledby="modalTitle"><div class="dialogtop"><div><span class="tag" id="modalTag"></span><h2 id="modalTitle"></h2></div><button id="close" class="close" aria-label="閉じる">×</button></div><div id="modalBody"></div>
 <section id="audioControls" hidden>
@@ -2998,12 +2998,14 @@ function moonCatPose(f){
   const bearing=Math.PI-Math.atan2(side*(f.p.x-x),Math.max(.03,z-f.p.z));
   const yaw=side*Math.max(1.65,Math.min(2.76,bearing))*glance;
   const run=gift.largeCat?1-easeCat((age-.75)/.50)+easeCat((f.t-gift.end)/.32):0;
-  const stride=age*14;
-  return {x,z,lift,scale:gift.largeCat?.238:.046,rise:lift+.012*Math.sin(age*4)+run*.028*Math.abs(Math.sin(stride)),yaw,lookUp,run,stride,
+  const stride=age*14,forelegGait=large?.50+.50*run:0;
+  return {x,z,lift,scale:gift.largeCat?.238:.046,rise:lift+.012*Math.sin(age*4)+run*.028*Math.abs(Math.sin(stride)),yaw,lookUp,run,stride,forelegGait,
     reach:easeCat((age-extendPawsAt)/(end-extendPawsAt))};
 }
-function moonCatPaw(side,reach){
-  return {x:side*.42,y:-.23+.13*reach,z:.62+.55*reach};
+function moonCatPaw(side,{reach,stride=0,forelegGait=0}){
+  const step=Math.sin(stride)*side;
+  return {x:side*.42,y:-.23+.13*reach+forelegGait*.19*Math.max(0,step),
+    z:.62+.55*reach-forelegGait*.32*step};
 }
 const ARCHIVE_ROOMS=[
   {name:'欠けた石板',path:[0,1,2],read:'左 → 中 → 右',hint:'石板は左から。月・翼・星が1回ずつ並ぶ'},
@@ -3266,7 +3268,7 @@ const flightModule=(()=>{
 const {FLIGHT_EDGE,PILOT_START_Z,RELAY_HALF,crossingX}=gatesModule;
 const {advanceExpedition,startArchive,giantCatPosition,catGreetingTime,moonCatPose,moonCatPaw}=expeditionModule;
 const {COMMANDER_HULL,DECK,newRun,setupOperation,applyTideCurrent,advanceOperation,updateSupport,disruptOperation}=campaignModule;
-const VERSION = '3.12.46';
+const VERSION = '3.12.47';
 const DIFFICULTIES = [
   {id:'easy',name:'Easy',fireRate:1,projectileSpeed:1,lockTime:1,openingTime:1,escapeTime:90,nodeHP:22,plateHP:22,
     fireGain:.50,projectileGain:.24,fanPairsAt:[.46],volleyRest:2.6},
@@ -4092,7 +4094,7 @@ class Flight {
     if(this.moonGift?.kind==='cat'&&this.t<this.moonGift.end&&this.t>=Math.max(this.moonGift.at+catGreetingTime(this.moonGift),this.moonGift.nextShot)){
       const cat=moonCatPose(this),group={kills:0},large=this.moonGift.largeCat;
       for(const side of (large?[-1,0,1]:[-1,1])){
-        const paw=moonCatPaw(side||this.moonGift.side,cat.reach);
+        const paw=moonCatPaw(side||this.moonGift.side,cat);
         const shot=this.pulse(cat.x+paw.x*cat.scale,cat.z+paw.z*cat.scale,large?side*.30:0,'catBeam',large?3.2:2.1,group);
         shot.launchZ=shot.z;shot.launchHeight=cat.rise+paw.y*cat.scale;
         shot.catOrigin={x:cat.x,z:cat.z,lift:cat.lift};
@@ -4965,7 +4967,7 @@ function buildTabby(){
   for(const face of faces)face.points=face.points.map(([x,y,z])=>[-x,y,-z]);
   for(const side of [-1,1]){
     part='foreleg';
-    const {x}=moonCatPaw(side,1);
+    const {x}=moonCatPaw(side,{reach:1});
     oval(x,.06,.40,.14,.15,.43,fur);
     oval(x,0,.80,.16,.14,.20,cream);
   }
@@ -4998,9 +5000,11 @@ function buildTabby(){
 }
 const tabby=buildTabby();
 function drawMoonCat(world,f){
-  const {x,z,lift,rise,scale,yaw,lookUp,reach,run,stride}=moonCatPose(f);
+  const pose=moonCatPose(f),{x,z,lift,rise,scale,yaw,lookUp,reach,run,stride}=pose;
   const gait=f.moonGift.largeCat?.28+.72*run:0;
-  const cos=Math.cos(yaw),sin=Math.sin(yaw),paw=moonCatPaw(1,reach);
+  const cos=Math.cos(yaw),sin=Math.sin(yaw);
+  const leftPaw=moonCatPaw(-1,pose),rightPaw=moonCatPaw(1,pose);
+  const pawHeight=-.23+.13*reach;
   const nodCos=Math.cos(lookUp),nodSin=Math.sin(lookUp);
   const g=world.model(x,z,AIR+lift,true);
   const body=([u,v,d])=>[x+scale*u,AIR+rise+scale*v,z+scale*d];
@@ -5015,8 +5019,9 @@ function drawMoonCat(world,f){
       return body([u*cos+forward*sin,.50+v*nodCos+d*nodSin,.47+forward*cos-u*sin]);
     },
     foreleg:([u,v,d])=>{
-      const step=Math.sin(stride+Math.sign(u)*.7);
-      return body([u,paw.y+v+run*.11*Math.max(0,-step),.21+d*(paw.z-.21)-run*.32*step]);
+      const paw=u<0?leftPaw:rightPaw;
+      const lift=Math.max(0,Math.min(1,d))*(paw.y-pawHeight);
+      return body([u,pawHeight+v+lift,.21+d*(paw.z-.21)]);
     }};
   for(const {points,color,lit,solid,part} of tabby){
     g.face(points.map(parts[part]),color,lit,0,solid);

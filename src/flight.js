@@ -1,7 +1,7 @@
-import {FLIGHT_EDGE,PILOT_START_Z,RELAY_HALF,crossingX} from './gates.js?v=3.12.46';
-import {advanceExpedition,startArchive,giantCatPosition,catGreetingTime,moonCatPose,moonCatPaw} from './expedition.js?v=3.12.46';
-import {COMMANDER_HULL,DECK,newRun,setupOperation,applyTideCurrent,advanceOperation,updateSupport,disruptOperation} from './campaign.js?v=3.12.46';
-export const VERSION = '3.12.46';
+import {FLIGHT_EDGE,PILOT_START_Z,RELAY_HALF,crossingX} from './gates.js?v=3.12.47';
+import {advanceExpedition,startArchive,giantCatPosition,catGreetingTime,moonCatPose,moonCatPaw} from './expedition.js?v=3.12.47';
+import {COMMANDER_HULL,DECK,newRun,setupOperation,applyTideCurrent,advanceOperation,updateSupport,disruptOperation} from './campaign.js?v=3.12.47';
+export const VERSION = '3.12.47';
 export const DIFFICULTIES = [
   {id:'easy',name:'Easy',fireRate:1,projectileSpeed:1,lockTime:1,openingTime:1,escapeTime:90,nodeHP:22,plateHP:22,
     fireGain:.50,projectileGain:.24,fanPairsAt:[.46],volleyRest:2.6},
@@ -827,7 +827,7 @@ export class Flight {
     if(this.moonGift?.kind==='cat'&&this.t<this.moonGift.end&&this.t>=Math.max(this.moonGift.at+catGreetingTime(this.moonGift),this.moonGift.nextShot)){
       const cat=moonCatPose(this),group={kills:0},large=this.moonGift.largeCat;
       for(const side of (large?[-1,0,1]:[-1,1])){
-        const paw=moonCatPaw(side||this.moonGift.side,cat.reach);
+        const paw=moonCatPaw(side||this.moonGift.side,cat);
         const shot=this.pulse(cat.x+paw.x*cat.scale,cat.z+paw.z*cat.scale,large?side*.30:0,'catBeam',large?3.2:2.1,group);
         shot.launchZ=shot.z;shot.launchHeight=cat.rise+paw.y*cat.scale;
         shot.catOrigin={x:cat.x,z:cat.z,lift:cat.lift};

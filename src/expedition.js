@@ -1,4 +1,4 @@
-import {archiveGateZ,ARCHIVE_HALF,RETREAT_EDGE,MOON_EDGE,crossingX} from './gates.js?v=3.12.46';
+import {archiveGateZ,ARCHIVE_HALF,RETREAT_EDGE,MOON_EDGE,crossingX} from './gates.js?v=3.12.47';
 export const SIGILS=['月','翼','星'];
 export const GATE_LANES=[-.64,0,.64];
 export const CROWN_APPROACH=50;
@@ -43,12 +43,14 @@ export function moonCatPose(f){
   const bearing=Math.PI-Math.atan2(side*(f.p.x-x),Math.max(.03,z-f.p.z));
   const yaw=side*Math.max(1.65,Math.min(2.76,bearing))*glance;
   const run=gift.largeCat?1-easeCat((age-.75)/.50)+easeCat((f.t-gift.end)/.32):0;
-  const stride=age*14;
-  return {x,z,lift,scale:gift.largeCat?.238:.046,rise:lift+.012*Math.sin(age*4)+run*.028*Math.abs(Math.sin(stride)),yaw,lookUp,run,stride,
+  const stride=age*14,forelegGait=large?.50+.50*run:0;
+  return {x,z,lift,scale:gift.largeCat?.238:.046,rise:lift+.012*Math.sin(age*4)+run*.028*Math.abs(Math.sin(stride)),yaw,lookUp,run,stride,forelegGait,
     reach:easeCat((age-extendPawsAt)/(end-extendPawsAt))};
 }
-export function moonCatPaw(side,reach){
-  return {x:side*.42,y:-.23+.13*reach,z:.62+.55*reach};
+export function moonCatPaw(side,{reach,stride=0,forelegGait=0}){
+  const step=Math.sin(stride)*side;
+  return {x:side*.42,y:-.23+.13*reach+forelegGait*.19*Math.max(0,step),
+    z:.62+.55*reach-forelegGait*.32*step};
 }
 export const ARCHIVE_ROOMS=[
   {name:'欠けた石板',path:[0,1,2],read:'左 → 中 → 右',hint:'石板は左から。月・翼・星が1回ずつ並ぶ'},
