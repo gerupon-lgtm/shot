@@ -1,15 +1,15 @@
-import {Flight, VERSION, SECTORS, BRIEFING_TIME, ARMS, VIEWS, UPGRADES, FLAGSHIP_APPROACH, ESCORT_TIME, EFFECT_TIME, RADAR_REINFORCEMENT_DELAY, DIFFICULTIES, HULL_MAX, BURST_MAX, difficultyFor} from './flight.js?v=3.12.47';
-import {scene,extraction,failureScene,project} from './render.js?v=3.12.47';
-import {dragTarget} from './geometry.js?v=3.12.47';
-import {SoundEngine,DEFAULT_BGM_VOLUME,DEFAULT_FX_VOLUME} from './audio.js?v=3.12.47';
-import {TrainingFlight,LESSONS} from './training.js?v=3.12.47';
-import {makeDemo,flyDemo} from './attract.js?v=3.12.47';
-import {drawArchiveRibbon} from './spectacle.js?v=3.12.47';
-import {SIGILS, ARCHIVE_ROOMS, CROWN_APPROACH, moonGiftName, archiveStoneIndex} from './expedition.js?v=3.12.47';
-import {OPERATIONS,tideProgress,AID_SECONDS,DECK,TIDE,nextLeg,phaseOf,operationOf,operationBurstWindow} from './campaign.js?v=3.12.47';
-import {flightSnapshot,restoreFlight,putEntry} from './logbook.js?v=3.12.47';
-import {MUSIC} from './music.js?v=3.12.47';
-import {connectPwa} from './pwa.js?v=3.12.47';
+import {Flight, VERSION, SECTORS, BRIEFING_TIME, ARMS, VIEWS, UPGRADES, FLAGSHIP_APPROACH, ESCORT_TIME, EFFECT_TIME, RADAR_REINFORCEMENT_DELAY, DIFFICULTIES, HULL_MAX, BURST_MAX, difficultyFor} from './flight.js?v=3.12.48';
+import {scene,extraction,failureScene,project} from './render.js?v=3.12.48';
+import {dragTarget} from './geometry.js?v=3.12.48';
+import {SoundEngine,DEFAULT_BGM_VOLUME,DEFAULT_FX_VOLUME} from './audio.js?v=3.12.48';
+import {TrainingFlight,LESSONS} from './training.js?v=3.12.48';
+import {makeDemo,flyDemo} from './attract.js?v=3.12.48';
+import {drawArchiveRibbon} from './spectacle.js?v=3.12.48';
+import {SIGILS, ARCHIVE_ROOMS, CROWN_APPROACH, moonGiftName, archiveStoneIndex} from './expedition.js?v=3.12.48';
+import {OPERATIONS,tideProgress,AID_SECONDS,DECK,TIDE,nextLeg,phaseOf,operationOf,operationBurstWindow} from './campaign.js?v=3.12.48';
+import {flightSnapshot,restoreFlight,putEntry} from './logbook.js?v=3.12.48';
+import {MUSIC} from './music.js?v=3.12.48';
+import {connectPwa} from './pwa.js?v=3.12.48';
 const $=q=>document.getElementById(q);
 const RADIO_REVEAL_DELAY=.24;
 function setText(id,value){const el=$(id);if(el.textContent!==value)el.textContent=value;}
@@ -75,6 +75,23 @@ function journal(mode,level=difficulty.id){
   return readStore(journalPrefix+mode+':'+level,[]);
 }
 function latestCheckpoint(){return readStore(resumeKey,null);}
+const storyHistoryKey='sikumi-flight-history-v1';
+function storyHistory(){
+  const saved=readStore(storyHistoryKey,{});
+  return {archive:Array.isArray(saved.archive)?saved.archive:[],heard:Array.isArray(saved.heard)?saved.heard:[]};
+}
+function recordArchiveAttempt(won){
+  if(f.archive.room<1&&!won&&!f.archive.arcSolved)return;
+  const history=storyHistory();
+  const attempts=history.archive.filter(attempt=>attempt.id!==sortie.id+':'+f.lap);
+  attempts.push({id:sortie.id+':'+f.lap,won,arc:f.archive.arcSolved===true,secondRetry:f.archive.secondRetry===true});
+  history.archive=attempts.slice(-6);writeStore(storyHistoryKey,history);
+}
+function rememberCall(id){
+  const history=storyHistory();
+  if(!history.heard.includes(id)){history.heard.push(id);writeStore(storyHistoryKey,history);}
+  f.storyMemory.heard=history.heard;
+}
 let pendingFirstSave=null;
 function ownsCheckpoint(){
   const saved=latestCheckpoint();
@@ -154,6 +171,10 @@ function syncDeck(){
   $('routeSelect').value=launchMode==='normal'?'normal':String(selected);
   setText('routeBrief',launchMode==='normal'?'全4作戦を通して飛ぶ':'選んだ作戦の冒頭から飛ぶ');
   const saved=launchMode==='normal'&&latestCheckpoint();
+  const archive=storyHistory().archive,visitsArchive=launchMode==='normal'||selected===2;
+  $('archiveHintOption').hidden=!visitsArchive||archive.filter(attempt=>attempt.secondRetry).length<2;
+  $('reconOption').hidden=launchMode!=='normal'||archive.filter(attempt=>attempt.won||attempt.arc).length<2;
+  $('flightOptions').hidden=$('archiveHintOption').hidden&&$('reconOption').hidden;
   const sameLevel=saved&&difficultyFor(saved.sortie.level)===difficulty;
   setText('launchLabel',launchMode==='free'?'作戦に出撃':saved?(sameLevel?'再開／新規':'出撃を選ぶ'):'出撃する');
   $('cameraDetail').textContent=VIEWS.find(v=>v.id===view).detail;
@@ -405,7 +426,8 @@ function syncHud(){
   const a=f.archive;
   let archiveHint='';
   if(a){
-    if(f.t<a.feedbackUntil)archiveHint=a.feedback;
+    if(a.phase==='dispatch')archiveHint='左の門は先回り　右の門は味方に星図';
+    else if(f.t<a.feedbackUntil)archiveHint=a.feedback;
     else if(a.moonTrail)archiveHint=!a.moonTrail.passed?'石板の航路をたどれ':
       a.passageLeader?.dead&&a.moonTrail.reservesSent!=null?'左右から守備隊が接近':'金色の隊長機を狙え';
     else if(a.room===2&&a.step===2&&!a.misses)archiveHint='隠し碑文「溜めた光を最後の門へ」';
@@ -421,11 +443,15 @@ function syncHud(){
   const radio=f.radio;
   const hasCall=radio&&f.t>=radio.at+RADIO_REVEAL_DELAY&&f.t<radio.until&&!paused&&f.state==='flying';
   $('radioCall').hidden=!hasCall;
-  if(hasCall){
-    setText('radioSender',radio.sender);setText('radioLine',radio.message);
-    if(lastShownRadio!==radio){
-      lastShownRadio=radio;sound.effect('radioText');flashFlightInfo();
-    }
+  if(!paused&&lastShownRadio&&(!hasCall||lastShownRadio!==radio)){
+    sound.effect('radioEnd');lastShownRadio=null;
+  }
+  if(hasCall&&lastShownRadio!==radio){
+    const text=radio.message.replace(/。+(?:[ \t]*\n[ \t]*)?/gu,'\n').trimEnd();
+    setText('radioSender',radio.sender);
+    setText('radioLine',text+(radio.over?'\n……オーバー':''));
+    lastShownRadio=radio;sound.effect('radioText');flashFlightInfo();
+    if(radio.storyId&&f.storyMemory)rememberCall(radio.storyId);
   }
   const hit=f.impact&&f.t-f.impact.at<(f.impact.loss?1.9:.85);
   $('hitLabel').hidden=!hit||paused||isPractice()||f.state!=='flying';
@@ -482,6 +508,7 @@ function guideBody(){
     '<div class="gearLegend">'+UPGRADES.map((n,i)=>'<span>'+icon(gearKeys[i])+n+'</span>').join('')+'</div><h3>Cockpitと巨大旗艦</h3><p>Cockpitでは機首から前方を見ます。横移動して敵を中央の照準に合わせます。画面下の水色の四隅が、敵弾の当たる範囲です。敵弾が近づくと、その側の辺が光ります。弾の中心が四隅の内側に入ると命中します。左下のレーダーは上が前方、下が後方。旗艦では照準枠が示す部位を①→②→③の順に破壊し、時間内に中央装甲を3枚破壊してください。</p><h3>敵の大砲を逆手に取る</h3><p>砲台の点線は自機を追います。線が止まったら帯の外へ。砲撃が終わったら、光る放熱口を正面に0.5秒捉えると通常弾が通ります。Ⅱ以上のCharge Shotで装甲が割れると、3秒間は通常弾で追撃できます。旗艦の斉射直前にBurstを放つと、敵弾が消え、敵砲が3秒停止します。無傷でかわして放熱口を壊すと、砲列の弾が消え、周囲の敵も爆発に巻き込まれます。敵弾をかすめたり砲座を破壊したりするとBurstが充填されます。最大2回分を貯められ、1回ずつ使えます。</p>'+
     '<h3>宙域ごとの攻め方</h3><p>迎撃では金色の輪が隊長機の印です。先に撃墜すると、線でつながった僚機に爆発が伝わります。鋳造炉では青緑の誘導灯に沿って隔壁を回り、炉心の左右の冷却弁を撃ってください。両方を壊すと装甲が5秒間開きます。護衛ではミラへ向かう赤い魚雷を遠くで落とすと盾を1枚獲得します。盾は2枚までで、1枚につき攻撃を1回防ぎます。</p>'+
     '<h3>地上への投弾</h3><p>攻撃できる地上施設が画面に見えたら、自機の前の小さな「＋」を施設に合わせます。投弾できる位置に入ると、金色の枠が点灯します。自動連射ONならそのまま投弾します。OFFなら射撃を押し続けてください。燃料庫に命中すると隣の砲座やレーダーも誘爆します。</p>'+
+    '<h3>通信と航路の選択</h3><p>通信欄に味方のヒントや雑談が入ることがあります。通常出撃では、星図を解読したあと左の門で先回りするか、右の門で輸送班へ星図を渡せます。鉄路の燃料タンクと整備庫を残すと、次の作戦で敵が補給を受けます。</p>'+
     '<h3>レーダー送信と遊撃形態</h3><p>レーダー基地が送信すると、敵が速射を始め、2.5秒後に増援が到着します。出現前に発信元を壊せば増援を阻止できます。送信前にレーダー基地を破壊すると、サイベリアンが12秒間、後退翼の遊撃形態に変形します。射撃中は前方へ左右交互に連射し、近くの敵には左右各1機までWing Beamも照射します。水色の点線が射程です。枠が付いた敵は、機首を向け直さず後方にも撃てます。射撃を押すか自動連射をONにして、敵の間へ飛び込んでください。Charge Shotと地上への投弾も使えます。送信されると敵機が8秒間速射します。その間に送信元を壊せば解除できます。</p>'+
     '<h3>探査宙域</h3><p>碑文には月・翼・星の3種類の印があります。第一書庫は左から、第二は右から読み、欠けた石には残る1種類を補います。第三は各石に刻まれていない印を、中央→左→右の順に選びます。門の中央を通ると判定。別の門なら今の書庫の一手目へ、門に入らなければその一手をやり直します。第一・第二書庫を一度も間違えずに抜けると耐久が1回復します。第一書庫の出口では、小さな石板に月と矢印が浮かびます。矢印が示す左・中央・右で月の塔を通ると、隠れ猫の援護機、耐久全回復、無敵、三連星砲のどれかが自動で発動します。円弧の矢印が出たら、塔の手前から光る目印を順にくぐって半周します。成功すると猫の援護が長く続き、耐久が1回復します。耐久満タンなら全回復は抽選されません。通常の猫の援護は登場から8秒です。合流時にこちらを振り向いてから前足で撃ちます。隠れ猫を引いたときの8分の1で、巨大なトラ猫が後方から駆けてきます。巨大猫の援護は登場から10.1秒です。自機の横で顔を上げてゆっくり振り返り、前方3方向に撃ったあと、機体を追い越して走り去ります。環蝕の天蓋では、外環・中環・内環の回転軸を順に撃ち、中心核を狙ってください。書庫は鏡潮航路の中で訪れます。連続して誤ると、端に「退避」の灯が現れます。</p>'+
     '<h3>隔壁</h3><p>背景の岩壁や地上施設には、機体が重なっても通れます。赤橙の斜線部分は、機体の中心が前・後ろ・横のどこから触れても被弾します。緑の矢印と「通過口」のある隙間に機体の中心を合わせてください。</p>'+
@@ -674,6 +701,11 @@ function start(i=selected,carry=null,seed=null,cues=['launch'],snapshot=null){
   entry={i,carry,seed:routeSeed,lap,arm:carry?.arm||arm,view:carry?.view||view};
   f=new Flight(i,carry?.view||view,carry?.arm||arm,lap,routeSeed,carry,difficulty.id);
   if(snapshot)restoreFlight(f,snapshot);else f.briefingRemaining=BRIEFING_TIME;
+  f.storyEnabled=sortie?.mode==='normal'||sortie?.mode==='free';
+  f.storyMode=sortie?.mode;
+  f.storyMemory=sortie?.storyMemory??{};
+  f.storyMemory.heard=storyHistory().heard;
+  lastShownRadio=null;
   f.autoFire=autoFire;resetStick();activeUI(true);
   if(!snapshot)f.popup(f.tide&&touch()?'潮に逆らう方向へ指をずらして舵を当てる':autoFire?'自動連射 ON':touch()?'押して連射、そのままドラッグで移動':'Z長押しで連射 · Fで自動連射',3.4);
   $('entryName').textContent=SECTORS[i].name;
@@ -700,7 +732,12 @@ function startPractice(index,continuing=false){
 }
 function createSortie(previous=null){
   const i=launchMode==='normal'?0:selected;
-  const fresh={id:crypto.randomUUID?.()||String(Date.now())+'-'+Math.random(),mode:launchMode,op:operationOf(i),level:difficulty.id,phases:[],longest:0,score:0};
+  const memory={
+    heard:storyHistory().heard,
+    archiveHint:!$('archiveHintOption').hidden&&$('archiveHintChoice').checked,
+    recon:!$('reconOption').hidden&&$('reconChoice').checked
+  };
+  const fresh={id:crypto.randomUUID?.()||String(Date.now())+'-'+Math.random(),mode:launchMode,op:operationOf(i),level:difficulty.id,phases:[],longest:0,score:0,storyMemory:memory};
   const seed=Math.floor(Math.random()*0x100000000);
   if(launchMode==='normal'){
     const current=latestCheckpoint();
@@ -842,6 +879,7 @@ function end(){
   if(!training&&sortie&&mode!=='retry'){
     const idx=(f.lap-1)*8+f.run.visited.length;
     const result={id:idx,phase,sector:f.sector,lap:f.lap,won,reason:f.reason,score:f.score};
+    if(f.archive)recordArchiveAttempt(won);
     putEntry(sortie.phases,result);sortie.longest=Math.max(sortie.longest,(leg.summary||leg.run).longest);
     sortie.score=f.previousScore+f.score;
     writeFlight(lost?'撃墜':mode==='free'&&boundary?'作戦終了':'航行中');
@@ -865,7 +903,7 @@ function end(){
   const launchNext=()=>{
     lap=nextLap;start(nextEntry.i,carry,nextEntry.seed);saveCheckpoint();
     if(!transfer)return;
-    const result=f.rail?(f.run.chart?'書庫の星図で補給駅に先回り。連結前の砲車を狙え。':'書庫を退避。出発した装甲列車を追う。'):report;
+    const result=f.rail?(f.run.chart?'書庫の星図で補給駅に先回り。連結前の砲車を狙え。':f.run.convoySupplied?'星図は輸送班へ。出発した装甲列車を追う。':'書庫を退避。出発した装甲列車を追う。'):report;
     $('entryGoal').textContent=result;f.popup(result,3);
   };
   const queueDeparture=(go,delay,next)=>{departure={time:0,go,delay,next,lost,remainingCue:()=>{

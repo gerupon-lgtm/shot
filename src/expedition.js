@@ -1,4 +1,4 @@
-import {archiveGateZ,ARCHIVE_HALF,RETREAT_EDGE,MOON_EDGE,crossingX} from './gates.js?v=3.12.47';
+import {archiveGateZ,ARCHIVE_HALF,RETREAT_EDGE,MOON_EDGE,crossingX} from './gates.js?v=3.12.48';
 export const SIGILS=['月','翼','星'];
 export const GATE_LANES=[-.64,0,.64];
 export const CROWN_APPROACH=50;
@@ -192,6 +192,7 @@ function finishMoonPass(f,trail,success){
   trail.passed=true;
   if(success){
     const arc=trail.route==='arc';
+    if(arc)f.archive.arcSolved=true;
     const pool=Object.keys(MOON_GIFTS).filter(kind=>kind!=='repair'||f.p.hp<f.maxHull);
     const kind=arc?'cat':pool[Math.floor(f.runeRng()*pool.length)],gift=MOON_GIFTS[kind];
     const largeCat=kind==='cat'&&f.runeRng()<1/8;
@@ -210,10 +211,34 @@ function finishMoonPass(f,trail,success){
   f.archive.until=f.t+8;
   f.spawn('gun',-trail.side*.55,.91,{pattern:'cross',speed:.13,shot:.60,towerGuard:true});
 }
+export const STAR_CHART_GATES=[
+  {x:-.53,label:'先回り',color:'#b5ffe3',use:'shortcut'},
+  {x:.53,label:'味方に星図',color:'#ffe6a7',use:'dispatch'}
+];
+
 function archiveRun(f,dt,previousX,previousZ){
   const a=f.archive;
+  if(a.phase==='dispatch'){
+    const previous=a.choiceZ;
+    a.choiceZ-=dt*.17;
+    const x=crossingX(previousX,f.p.x,previousZ-previous,f.p.z-a.choiceZ);
+    const gate=x===null?null:STAR_CHART_GATES.find(g=>Math.abs(g.x-x)<.24);
+    if(gate||a.choiceZ<=-.12){
+      f.chartUse=gate?.use??'shortcut';
+      f.finish(true,f.chartUse==='dispatch'?'星図を輸送班へ送信　装甲列車の追撃へ':a.clearReason);
+    }
+    return;
+  }
   if(f.t<15&&!f.lesson&&f.run.visited.includes(2)){
     if(!a.welcomed){a.welcomed=true;f.deployBattery('gun',0,1.04);for(const side of [-1,1])f.spawn('wing',side*.7,.91,{pattern:'v'});a.until=18;}
+    if(f.storyEnabled&&f.run.archiveAmbush&&f.t>=6.5&&!a.ambushAt&&!(f.radio?.until>f.t)){
+      const text=f.aid?'入口に敵影　私が引きつける　その間に書庫へ':'観測機の報告が届いた　入口に待ち伏せが来る';
+      if(f.transmit(f.aid?'援護機・ミラの操縦士':'偵察班',text,3.2,{ambient:true}))a.ambushAt=f.t+1;
+    }
+    if(a.ambushAt&&f.t>=a.ambushAt&&!a.ambushSent){
+      a.ambushSent=true;
+      for(const side of [-1,1])f.spawn('wing',side*.81,1.06,{archiveAmbush:true,pattern:'cross',speed:.19,shot:.85});
+    }
     return;
   }
   if(a.welcomed&&!a.approachDone){
@@ -256,13 +281,19 @@ function archiveRun(f,dt,previousX,previousZ){
       if(a.room===ARCHIVE_ROOMS.length-1){
         f.secret=true;f.mirrorWing=a.misses===0&&f.charging&&f.charge>=.85;
         if(f.mirrorWing){f.score+=2400;f.emit(f.p.x,f.p.z,'#ffdb9a',36);}
-        f.finish(true,f.mirrorWing?'反照翼を発見！　次の宙域へ遊撃形態で突入':'星図解読　潮流の近道から補給駅へ先回り');return;
+        const result=f.mirrorWing?'反照翼を発見！　次の宙域へ遊撃形態で突入':'星図解読　潮流の近道から補給駅へ先回り';
+        if(f.storyEnabled&&f.storyMode==='normal'){
+          a.phase='dispatch';a.choiceZ=1.03;a.clearReason=result;
+          f.hostile=[];f.pendingHits=[];f.enemies=[];f.armor=null;
+          f.transmit('作戦管制','左の門で先回り　右の門で輸送班に星図を渡せる',4);
+        }else f.finish(true,result);
+        return;
       }
       passage(f);return;
     }
     signal(f,'封印解除　'+a.step+' / 3',1.6);
   }else{
-    a.misses++;f.event('deflect');
+    a.misses++;if(a.room===1)a.secondRetry=true;f.event('deflect');
     if(slot>=0)a.step=0;
     signal(f,a.misses-a.missesAtEntry>=2?'再挑戦は印の門へ　退避は端の灯へ':slot<0?'門を通過できず　同じ一手をもう一度':'違う印！　この書庫の一手目へ',3);
   }
