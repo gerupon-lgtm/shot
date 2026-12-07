@@ -1,4 +1,4 @@
-import {archiveGateZ,ARCHIVE_HALF,RETREAT_EDGE,MOON_EDGE,crossingX} from './gates.js?v=3.12.45';
+import {archiveGateZ,ARCHIVE_HALF,RETREAT_EDGE,MOON_EDGE,crossingX} from './gates.js?v=3.12.46';
 export const SIGILS=['月','翼','星'];
 export const GATE_LANES=[-.64,0,.64];
 export const CROWN_APPROACH=50;
@@ -112,6 +112,22 @@ function archiveReinforcement(f,a){
   }
   a.reinforcementAt=null;
 }
+const MOON_PASS_GRACE=.8;
+const MOON_ARC_CAT_SECONDS=12;
+export function moonRoute(roll){
+  const side=roll<.5?-1:1;
+  const distance=Math.min(roll,1-roll);
+  const route=distance<.35?'side':distance<.45?'center':'arc';
+  return {side,route};
+}
+export function moonRouteLabel(trail){
+  if(trail.route==='arc')return trail.side<0?'時計回り':'反時計回り';
+  if(trail.route==='center')return '中央を通過';
+  return trail.side<0?'左側を通過':'右側を通過';
+}
+export function moonRouteGates(trail){
+  return [{x:0,z:-.22,width:.24},{x:trail.side*.29,z:0,width:.15},{x:0,z:.22,width:.24}];
+}
 const MOON_RESERVES_AT=[2.4,4.9];
 function passageWave(f){
   const a=f.archive,towerGuard=Boolean(a.moonTrail),side=towerGuard?a.moonTrail.side:1;
@@ -129,7 +145,7 @@ function passage(f){
   a.phase='passage';a.until=f.t+(a.room===0?15:7);a.passageAt=f.t;
   const repaired=a.misses===a.missesAtEntry&&f.repairHull(1)>0;
   if(a.room===0){
-    a.moonTrail={at:f.t,side:f.runeRng()<.5?-1:1,stoneX:f.p.x,stoneZ:f.p.z+.24,
+    a.moonTrail={at:f.t,...moonRoute(f.runeRng()),stoneX:f.p.x,stoneZ:f.p.z+.24,
       towerX:0,towerZ:1.52,readAt:null,passed:false};
     signal(f,(repaired?'完全解読・耐久＋1':'書庫開放！')+'　小さな石板に航路の印',3.2);
   }else{
@@ -145,23 +161,49 @@ function moonPass(f,dt,previousX,previousZ){
   if(trail.readAt===null&&trail.stoneZ<=f.p.z+.18){
     trail.readAt=f.t;f.event('radar');
   }
-  if(trail.passed||trail.towerZ>f.p.z)return;
+  if(trail.passed)return;
+  const before=previousZ-oldZ,after=f.p.z-trail.towerZ;
+  if(trail.route==='arc'){
+    const gates=moonRouteGates(trail);
+    for(let index=0;index<gates.length;index++){
+      const gate=gates[index];
+      if(before>=gate.z||after<gate.z)continue;
+      const x=crossingX(previousX,f.p.x,before-gate.z,after-gate.z)-trail.towerX;
+      if((trail.arcGates??0)===index&&Math.abs(x-gate.x)<=gate.width)trail.arcGates=index+1;
+    }
+    if(after>=gates.at(-1).z)finishMoonPass(f,trail,trail.arcGates===gates.length);
+    return;
+  }
+  if(after<0&&trail.crossedAt==null)return;
+  const inLane=x=>trail.route==='center'?Math.abs(x-trail.towerX)<=MOON_EDGE:
+    (x-trail.towerX)*trail.side>MOON_EDGE;
+  if(trail.crossedAt==null){
+    const x=crossingX(previousX,f.p.x,before,after)??f.p.x;
+    if(!trail.route){finishMoonPass(f,trail,inLane(x));return;}
+    trail.crossedAt=f.t;
+    trail.onRoute=inLane(x);
+  }
+  if(after>=0&&f.t-trail.crossedAt<=MOON_PASS_GRACE)trail.onRoute||=inLane(f.p.x);
+  if(f.t-trail.crossedAt>=MOON_PASS_GRACE)finishMoonPass(f,trail,trail.onRoute);
+}
+function finishMoonPass(f,trail,success){
   trail.passed=true;
-  const x=crossingX(previousX,f.p.x,previousZ-oldZ,f.p.z-trail.towerZ)??f.p.x;
-  if((x-trail.towerX)*trail.side>MOON_EDGE){
+  if(success){
+    const arc=trail.route==='arc';
     const pool=Object.keys(MOON_GIFTS).filter(kind=>kind!=='repair'||f.p.hp<f.maxHull);
-    const kind=pool[Math.floor(f.runeRng()*pool.length)],gift=MOON_GIFTS[kind];
+    const kind=arc?'cat':pool[Math.floor(f.runeRng()*pool.length)],gift=MOON_GIFTS[kind];
     const largeCat=kind==='cat'&&f.runeRng()<1/8;
-    const duration=gift.seconds+(largeCat?LARGE_CAT_GREETING-SMALL_CAT_GREETING:0);
+    const duration=(arc?MOON_ARC_CAT_SECONDS:gift.seconds)+(largeCat?LARGE_CAT_GREETING-SMALL_CAT_GREETING:0);
     f.moonGift={kind,largeCat,at:f.t,end:f.t+duration,side:trail.side,nextShot:f.t,
       fromX:trail.towerX,fromZ:trail.towerZ};
+    const repaired=arc&&f.repairHull(1)>0;
     if(kind==='repair')f.repairHull(f.maxHull);
     if(kind==='guard')f.p.inv=f.p.invSpan=Math.max(f.p.inv,gift.seconds);
     f.emit(f.p.x,f.p.z,'#ffe6a3',24);f.event('discovery');
-    signal(f,'月の塔を解読！　'+moonGiftName(f.moonGift)+(duration?' '+duration+'秒':''),4);
+    signal(f,'月の塔を解読！　'+moonGiftName(f.moonGift)+(duration?' '+duration.toFixed(1).replace(/\.0$/,'')+'秒':'')+(repaired?'・耐久＋1':''),4);
   }else signal(f,'月の塔を通過　次の書庫へ',2.4);
   passageWave(f);
-  // Both routes meet the same patrol. Start its clock when the pilot actually crosses.
+  // Start the same patrol after any route is resolved.
   trail.reservesSent=0;
   f.archive.until=f.t+8;
   f.spawn('gun',-trail.side*.55,.91,{pattern:'cross',speed:.13,shot:.60,towerGuard:true});

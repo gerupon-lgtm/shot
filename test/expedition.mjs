@@ -3,12 +3,12 @@ import assert from 'node:assert/strict';
 import {Flight,VIEWS,ARMS,HULL_MAX} from '../src/flight.js';
 import {flightSnapshot,restoreFlight} from '../src/logbook.js';
 import {makeDemo,flyDemo} from '../src/attract.js';
-import {archiveAnswer,GATE_LANES,CAT_EXIT,catGreetingTime,moonCatPose,moonCatPaw} from '../src/expedition.js';
+import {archiveAnswer,GATE_LANES,moonRoute,moonRouteGates,CAT_EXIT,catGreetingTime,moonCatPose,moonCatPaw} from '../src/expedition.js';
 import {MUSIC} from '../src/music.js';
 import {World,projectPoint} from '../src/geometry.js';
 import {drawMoonCat} from '../src/mooncat.js';
 
-function reachMoonTower(seed,hp){
+function reachMoonTower(seed,hp,legacy=true){
   const f=new Flight(3,'orbit','fan',1,seed),a=f.archive;
   for(let i=0;i<3;i++){
     f.t=a.until;f.advanceMission(1/60);
@@ -16,6 +16,7 @@ function reachMoonTower(seed,hp){
     a.row.z=f.p.z;f.advanceMission(1/60);
   }
   f.p.hp=hp;
+  if(legacy)delete a.moonTrail.route;
   return f;
 }
 function passTower(f,side){
@@ -24,6 +25,45 @@ function passTower(f,side){
   while(!trail.passed){f.t+=1/60;f.advanceMission(1/60);}
   assert.notEqual(trail.readAt,null);
 }
+test('moon tablets favor straight routes and split each turn evenly',()=>{
+  const counts={};
+  for(let i=0;i<100;i++){
+    const {route,side}=moonRoute((i+.5)/100),key=route+side;
+    counts[key]=(counts[key]??0)+1;
+  }
+  assert.deepEqual(counts,{'side-1':35,'center-1':10,'arc-1':5,arc1:5,center1:10,side1:35});
+});
+test('the center route has a brief late correction window, including after a resume',()=>{
+  const f=reachMoonTower(49,2,false),trail=f.archive.moonTrail;
+  trail.route='center';trail.towerZ=f.p.z+.01;f.p.x=.30;
+  f.advanceMission(.1);
+  assert.equal(trail.passed,false);
+  f.t+=.4;
+  const resumed=restoreFlight(new Flight(3),flightSnapshot(f));
+  resumed.p.x=0;resumed.advanceMission(.01);
+  for(const run of [f,resumed]){run.t+=.45;run.advanceMission(.01);}
+  assert.equal(f.moonGift,undefined);
+  assert.ok(resumed.moonGift);
+});
+test('both half turns require the ordered gates and award longer cat support plus one hull',()=>{
+  for(const view of VIEWS)for(const side of [-1,1])for(const correct of [false,true]){
+    const f=reachMoonTower(49,2,false);
+    f.setView(view.id);
+    const trail=f.archive.moonTrail;
+    Object.assign(trail,{route:'arc',side,towerZ:f.p.z+.22});
+    const gates=moonRouteGates(trail);
+    for(const [index,gate] of gates.entries()){
+      f.p.x=gate.x*(index===1&&!correct?-1:1);
+      const oldZ=trail.towerZ+gate.z;
+      f.p.z=oldZ+.005;f.t+=.02;
+      f.advanceMission(.02,f.p.x,oldZ-.005);
+    }
+    assert.equal(trail.passed,true);assert.equal(trail.reservesSent,0);
+    assert.equal(f.p.hp,correct?3:2);
+    if(correct){assert.equal(f.moonGift.kind,'cat');assert(f.moonGift.end-f.moonGift.at>=12);}
+    else assert.equal(f.moonGift,undefined);
+  }
+});
 test('the optional moon route pays exactly once, resumes the same draw, and skips repair at full health',()=>{
   const kinds=new Set(),sides=new Set();
   for(let seed=0;seed<72;seed++){
