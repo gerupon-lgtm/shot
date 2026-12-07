@@ -1,6 +1,6 @@
-import {tideGroundDistance} from './campaign.js?v=3.12.44';
-import {drawVista} from './art.js?v=3.12.44';
-import {AIR,SKYLINE,DROP,EYE_OFFSET,focalLength,modelUnit,chaseZoom,projectPoint} from './geometry.js?v=3.12.44';
+import {tideGroundDistance} from './campaign.js?v=3.12.45';
+import {drawVista} from './art.js?v=3.12.45';
+import {AIR,SKYLINE,DROP,EYE_OFFSET,focalLength,modelUnit,chaseZoom,projectPoint} from './geometry.js?v=3.12.45';
 
 // Dark bedrock, sunlit ridges, mineral veins, distant haze.
 const worlds=[

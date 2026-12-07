@@ -2,8 +2,8 @@
 <html lang="ja" data-worker="./sw.js">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#090d14">
-<link rel="manifest" href="./manifest.webmanifest?v=3.12.44">
-<link rel="apple-touch-icon" href="./icons/flight-192.png?v=3.12.44">
+<link rel="manifest" href="./manifest.webmanifest?v=3.12.45">
+<link rel="apple-touch-icon" href="./icons/flight-192.png?v=3.12.45">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>弾幕駆動｜SIKUMI LAB</title>
 <meta name="description" content="4つの視点で同じ宙域へ。オリジナル音楽とともに飛ぶアーケードシューティング。">
@@ -641,7 +641,7 @@ html:has(> body.flying),body.flying{overscroll-behavior:none}
 </head>
 <body>
 <header class="top"><div class="top-in">
-  <a class="brand" href="#deck" aria-label="弾幕駆動 フライトデッキ"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span><b>弾幕駆動</b><small class="buildTag">v3.12.44</small></a>
+  <a class="brand" href="#deck" aria-label="弾幕駆動 フライトデッキ"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span><b>弾幕駆動</b><small class="buildTag">v3.12.45</small></a>
   <nav aria-label="メインメニュー">
     <button class="nav on" data-open="deck"><span class="ico" data-icon="deck"></span>フライトデッキ</button>
     <button class="nav" data-open="hangar"><span class="ico" data-icon="gear"></span>格納庫</button>
@@ -714,7 +714,7 @@ html:has(> body.flying),body.flying{overscroll-behavior:none}
       <button id="activate" class="controlFace equipTrigger" type="button" hidden><span class="attackFrame" aria-hidden="true"></span><span id="equipIcon" class="attackIcon" aria-hidden="true"></span><span id="equipFace" class="attackCopy">装備</span></button>
     </div>
   </section>
-  <footer><span><i class="foot-dot"></i>SIKUMI LAB <b>v3.12.44</b></span><button id="installGame" class="foothelp">ホーム画面に追加</button><button class="foothelp" data-open="guide"><span class="ico" data-icon="keyboard"></span>操作ガイド</button></footer>
+  <footer><span><i class="foot-dot"></i>SIKUMI LAB <b>v3.12.45</b></span><button id="installGame" class="foothelp">ホーム画面に追加</button><button class="foothelp" data-open="guide"><span class="ico" data-icon="keyboard"></span>操作ガイド</button></footer>
 </main>
 <dialog id="dialog" aria-labelledby="modalTitle"><div class="dialogtop"><div><span class="tag" id="modalTag"></span><h2 id="modalTitle"></h2></div><button id="close" class="close" aria-label="閉じる">×</button></div><div id="modalBody"></div>
 <section id="audioControls" hidden>
@@ -3224,7 +3224,7 @@ const flightModule=(()=>{
 const {FLIGHT_EDGE,PILOT_START_Z,RELAY_HALF,crossingX}=gatesModule;
 const {advanceExpedition,startArchive,giantCatPosition,catGreetingTime,moonCatPose,moonCatPaw}=expeditionModule;
 const {COMMANDER_HULL,DECK,newRun,setupOperation,applyTideCurrent,advanceOperation,updateSupport,disruptOperation}=campaignModule;
-const VERSION = '3.12.44';
+const VERSION = '3.12.45';
 const DIFFICULTIES = [
   {id:'easy',name:'Easy',fireRate:1,projectileSpeed:1,lockTime:1,openingTime:1,escapeTime:90,nodeHP:22,plateHP:22,
     fireGain:.50,projectileGain:.24,fanPairsAt:[.46],volleyRest:2.6},
@@ -4630,6 +4630,39 @@ function drawCockpitHitFrame(c,frame,centre,opacity,shots){
   }
   c.restore();
 }
+function drawCockpitBombSight(c,w,h,centre,frame,locked){
+  const tone=locked?'#ffe195':'#defbf1';
+  const radius=locked?9:7;
+  c.save();
+  c.lineJoin='round';
+  c.lineCap='round';
+  const outline='#091820';
+  for(let i=0;i<frame.length;i++){
+    const corner=frame[i],length=locked?13:9;
+    const mark=[cornerTip(corner,frame[(i+3)%4],length),corner,cornerTip(corner,frame[(i+1)%4],length)];
+    stroke(c,mark,outline,5);
+    stroke(c,mark,tone,locked?2.6:1.7);
+  }
+  const diamond=[[0,-radius],[radius,0],[0,radius],[-radius,0]]
+    .map(([dx,dy])=>({x:centre.x+dx,y:centre.y+dy}));
+  panel(c,diamond,locked?'#43341ce6':'#0c232bdc');
+  stroke(c,diamond,outline,5,true);
+  stroke(c,diamond,tone,2.2,true);
+  if(locked)circle(c,centre,2.6,tone);
+
+  const label=locked?'投弾圏内':'爆撃照準';
+  c.font='bold 13px sans-serif';
+  const width=Math.ceil(c.measureText(label).width)+14;
+  const top=Math.min(...frame.map(p=>p.y)),bottom=Math.max(...frame.map(p=>p.y));
+  const right=Math.max(...frame.map(p=>p.x));
+  const below=bottom+27<=h;
+  const x=clamp(below?centre.x-width/2:right+8,4,w-width-4);
+  const y=clamp(below?bottom+4:Math.max(top,centre.y-10),4,h-24);
+  c.fillStyle='#0a1722ec';c.fillRect(x,y,width,20);
+  c.textAlign='center';c.textBaseline='middle';c.fillStyle=tone;
+  c.fillText(label,x+width/2,y+10);
+  c.restore();
+}
 function cockpitGlass(c,w,h,f,bank=0,pitch=0){
   const cx=w*.5,y=h*.47,r=clamp(Math.min(w,h)*.027,6,14),tint='#a3edcf';
   c.save();
@@ -4687,7 +4720,7 @@ function cockpitGlass(c,w,h,f,bank=0,pitch=0){
   c.restore();
 }
 
-return {fieldTag,targetCallout,sweepDisplay,cockpitHitFrame,cockpitEdgeGlow,drawCockpitHitFrame,cockpitGlass};
+return {fieldTag,targetCallout,sweepDisplay,cockpitHitFrame,cockpitEdgeGlow,drawCockpitHitFrame,drawCockpitBombSight,cockpitGlass};
 })();
 const spectacleModule=(()=>{
 const {archiveGateZ,ARCHIVE_HALF}=gatesModule;
@@ -5546,7 +5579,7 @@ const renderModule=(()=>{
 const {archiveGateZ,FLIGHT_EDGE,RELAY_INLET,ARCHIVE_HALF,RETREAT_EDGE}=gatesModule;
 const {drawVista, drawHero}=artModule;
 const {ARMS,SECTORS,EFFECT_TIME,ESCORT_TIME,BOMB_LOCK,MINE_BLAST,WALL_HALF_DEPTH,WALL_SCROLL_SPEED}=flightModule;
-const {targetCallout,fieldTag,sweepDisplay,cockpitGlass,cockpitHitFrame,drawCockpitHitFrame}=avionicsModule;
+const {targetCallout,fieldTag,sweepDisplay,cockpitGlass,cockpitHitFrame,drawCockpitHitFrame,drawCockpitBombSight}=avionicsModule;
 const {archiveScene,moonInscription}=spectacleModule;
 const {landscape}=landscapeModule;
 const {AIR,NEAR,World,projectPoint,modelUnit}=geometryModule;
@@ -5693,12 +5726,16 @@ function surface(c,f,P,unit,world,labels,pilot){
       else labels.push(label);
     }
   }
-  const sight=f.bombSight,armed=f.lockedGround(sight,visibleSites);
-  if(visibleSites.length)world.at(sight.x,sight.z,.02,()=>{
+  const sight=f.bombSight;
+  const bombFrame=()=>[[-1,-1],[1,-1],[1,1],[-1,1]]
+    .map(([x,z])=>P(sight.x+x*BOMB_LOCK.x,sight.z+z*BOMB_LOCK.z,.018));
+  const cockpit=f.view==='cockpit';
+  const armed=f.lockedGround(sight,visibleSites);
+  if(visibleSites.length&&!cockpit)world.at(sight.x,sight.z,.02,()=>{
     const q=P(sight.x,sight.z,.018),r=Math.max(6,unit*q.s*.79),color=armed?'#ffe098':'#aaceb9bd';
     const topDown=f.view==='orbit';
     if(armed){
-      const corners=[[-1,-1],[1,-1],[1,1],[-1,1]].map(([x,z])=>P(sight.x+x*BOMB_LOCK.x,sight.z+z*BOMB_LOCK.z,.018));
+      const corners=bombFrame();
       c.lineWidth=1.4;
       if(topDown){
         c.strokeStyle=color;c.beginPath();
@@ -5719,6 +5756,9 @@ function surface(c,f,P,unit,world,labels,pilot){
   for(const b of f.bombs){
     const u=Math.min(1,b.age/.3),z=b.from+(b.z-b.from)*u,y=AIR*(1-u);
     world.at(b.x,z,y,()=>{const q=P(b.x,z,y);oval(c,q.x,q.y,3.6,3.1,'#ffda91','#654937');});
+  }
+  if(cockpit&&visibleSites.length&&f.state==='flying'){
+    return {centre:P(sight.x,sight.z,.018),frame:bombFrame(),locked:f.lockedGround(sight)};
   }
 }
 function exitBeacon(c,f,P,unit,w,h,pilot){
@@ -5776,7 +5816,8 @@ function scene(canvas,f,departure=f.recovering?f.t-f.clearAt:0){
   const clearance=Math.max(modelUnit(w,h)*(wideCraft?.18:.13)+6,hitBounds?Math.max(pl.x-hitBounds.left,hitBounds.right-pl.x)+3:0);
   const pilot=v==='cockpit'?{left:w*.36,right:w*.64,top:h*.47-9,bottom:h*.47+9,hitBounds}:
     {left:pl.x-clearance,right:pl.x+clearance,top:pl.y-clearance,bottom:pl.y+clearance};
-  operationLandscape(world,f);ruins(world,f);surface(c,f,P,unit,world,labels,pilot);
+  operationLandscape(world,f);ruins(world,f);
+  const groundSight=surface(c,f,P,unit,world,labels,pilot);
   if(f.archive?.moonTrail)moonLandmarks(world,f.archive.moonTrail,t);
   const gift=f.moonGift,activeGift=gift&&gift.end>t?gift.kind:'';
   const catBounds=gift?.kind==='cat'&&t<gift.end+(gift.largeCat?CAT_EXIT:0)?drawMoonCat(world,f):null;
@@ -6009,6 +6050,7 @@ function scene(canvas,f,departure=f.recovering?f.t-f.clearAt:0){
   world.flush();
   for(const label of labels){c.save();label();c.restore();}
   if(v==='cockpit')cockpitGlass(c,w,h,f,bank,pitch);
+  if(groundSight)drawCockpitBombSight(c,w,h,groundSight.centre,groundSight.frame,groundSight.locked);
   moonInscription(c,P,f,w,h);
   if(v==='cockpit'){
     const wall=f.walls.find(b=>b.gap!==undefined&&b.z>=f.p.z-WALL_HALF_DEPTH&&b.z<f.p.z+.64);

@@ -1,4 +1,4 @@
-import {SWEEP_RANGE,PILOT_BULLET_BOX} from './flight.js?v=3.12.44';
+import {SWEEP_RANGE,PILOT_BULLET_BOX} from './flight.js?v=3.12.45';
 
 const TAU=Math.PI*2;
 const clamp=(n,lo,hi)=>Math.min(hi,Math.max(lo,n));
@@ -169,6 +169,39 @@ export function drawCockpitHitFrame(c,frame,centre,opacity,shots){
     stroke(c,[a,b],'#132b31',4.2);stroke(c,[a,b],light,2.25);
     c.restore();
   }
+  c.restore();
+}
+export function drawCockpitBombSight(c,w,h,centre,frame,locked){
+  const tone=locked?'#ffe195':'#defbf1';
+  const radius=locked?9:7;
+  c.save();
+  c.lineJoin='round';
+  c.lineCap='round';
+  const outline='#091820';
+  for(let i=0;i<frame.length;i++){
+    const corner=frame[i],length=locked?13:9;
+    const mark=[cornerTip(corner,frame[(i+3)%4],length),corner,cornerTip(corner,frame[(i+1)%4],length)];
+    stroke(c,mark,outline,5);
+    stroke(c,mark,tone,locked?2.6:1.7);
+  }
+  const diamond=[[0,-radius],[radius,0],[0,radius],[-radius,0]]
+    .map(([dx,dy])=>({x:centre.x+dx,y:centre.y+dy}));
+  panel(c,diamond,locked?'#43341ce6':'#0c232bdc');
+  stroke(c,diamond,outline,5,true);
+  stroke(c,diamond,tone,2.2,true);
+  if(locked)circle(c,centre,2.6,tone);
+
+  const label=locked?'投弾圏内':'爆撃照準';
+  c.font='bold 13px sans-serif';
+  const width=Math.ceil(c.measureText(label).width)+14;
+  const top=Math.min(...frame.map(p=>p.y)),bottom=Math.max(...frame.map(p=>p.y));
+  const right=Math.max(...frame.map(p=>p.x));
+  const below=bottom+27<=h;
+  const x=clamp(below?centre.x-width/2:right+8,4,w-width-4);
+  const y=clamp(below?bottom+4:Math.max(top,centre.y-10),4,h-24);
+  c.fillStyle='#0a1722ec';c.fillRect(x,y,width,20);
+  c.textAlign='center';c.textBaseline='middle';c.fillStyle=tone;
+  c.fillText(label,x+width/2,y+10);
   c.restore();
 }
 export function cockpitGlass(c,w,h,f,bank=0,pitch=0){

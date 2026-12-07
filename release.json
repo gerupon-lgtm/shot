@@ -1,8 +1,8 @@
 {
-  "version": "3.12.44",
+  "version": "3.12.45",
   "assets": {
-    "index.html": "sha256-pENqAcVfW1sbjq2AGcRFmWrYiuapVjBevV889lNsk8U=",
-    "manifest.webmanifest": "sha256-ytJZD8HdySDON6GnMBUu4DSQXwX5ErsMD7zkbyMi/TU=",
+    "index.html": "sha256-3/oe3C981Ek9NJsaD+81wizZ7AjeD3W6nEkA1F4M6Mg=",
+    "manifest.webmanifest": "sha256-NOxqwhSsdWR/3iI+8p5JZGCeWLBwkVIDrqhjlfeP+gY=",
     "icons/flight-192.png": "sha256-N5mQSInhYzsDOiJoWKT95GEL4S2xQ2X7FtvC0tVXyVQ=",
     "icons/flight-512.png": "sha256-v0EtKe5GzWZy5XCNWzDSq/H7cflQN84ta/GPEbCn/AE=",
     "soundtrack/00.mp3": "sha256-/wT3Me06QOqmZlzmDEzQI7w27E79+9aKw1r8vAmNJCs=",
