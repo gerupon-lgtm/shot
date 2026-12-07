@@ -627,3 +627,6 @@ body:not(.flying) .archiveHeading{justify-content:center}
 
 /* Keep in-page overscroll and history swipes off the controls during flight. */
 html:has(> body.flying),body.flying{overscroll-behavior:none}
+
+#flightOptions:not([hidden]){display:flex;flex-wrap:wrap;gap:4px 12px}
+#flightOptions input{accent-color:#8cf4d6;vertical-align:middle}
