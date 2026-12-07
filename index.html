@@ -2,8 +2,8 @@
 <html lang="ja" data-worker="./sw.js">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#090d14">
-<link rel="manifest" href="./manifest.webmanifest?v=3.12.41">
-<link rel="apple-touch-icon" href="./icons/flight-192.png?v=3.12.41">
+<link rel="manifest" href="./manifest.webmanifest?v=3.12.42">
+<link rel="apple-touch-icon" href="./icons/flight-192.png?v=3.12.42">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>弾幕駆動｜SIKUMI LAB</title>
 <meta name="description" content="4つの視点で同じ宙域へ。オリジナル音楽とともに飛ぶアーケードシューティング。">
@@ -638,7 +638,7 @@ body:not(.flying) .archiveHeading{justify-content:center}
 </head>
 <body>
 <header class="top"><div class="top-in">
-  <a class="brand" href="#deck" aria-label="弾幕駆動 フライトデッキ"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span><b>弾幕駆動</b><small class="buildTag">v3.12.41</small></a>
+  <a class="brand" href="#deck" aria-label="弾幕駆動 フライトデッキ"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span><b>弾幕駆動</b><small class="buildTag">v3.12.42</small></a>
   <nav aria-label="メインメニュー">
     <button class="nav on" data-open="deck"><span class="ico" data-icon="deck"></span>フライトデッキ</button>
     <button class="nav" data-open="hangar"><span class="ico" data-icon="gear"></span>格納庫</button>
@@ -711,7 +711,7 @@ body:not(.flying) .archiveHeading{justify-content:center}
       <button id="activate" class="controlFace equipTrigger" type="button" hidden><span class="attackFrame" aria-hidden="true"></span><span id="equipIcon" class="attackIcon" aria-hidden="true"></span><span id="equipFace" class="attackCopy">装備</span></button>
     </div>
   </section>
-  <footer><span><i class="foot-dot"></i>SIKUMI LAB <b>v3.12.41</b></span><button id="installGame" class="foothelp">ホーム画面に追加</button><button class="foothelp" data-open="guide"><span class="ico" data-icon="keyboard"></span>操作ガイド</button></footer>
+  <footer><span><i class="foot-dot"></i>SIKUMI LAB <b>v3.12.42</b></span><button id="installGame" class="foothelp">ホーム画面に追加</button><button class="foothelp" data-open="guide"><span class="ico" data-icon="keyboard"></span>操作ガイド</button></footer>
 </main>
 <dialog id="dialog" aria-labelledby="modalTitle"><div class="dialogtop"><div><span class="tag" id="modalTag"></span><h2 id="modalTitle"></h2></div><button id="close" class="close" aria-label="閉じる">×</button></div><div id="modalBody"></div>
 <section id="audioControls" hidden>
@@ -3203,7 +3203,7 @@ const flightModule=(()=>{
 const {FLIGHT_EDGE,PILOT_START_Z,RELAY_HALF,crossingX}=gatesModule;
 const {advanceExpedition,startArchive,giantCatPosition,catGreetingTime,moonCatPose,moonCatPaw}=expeditionModule;
 const {DECK,newRun,setupOperation,advanceOperation,updateSupport,disruptOperation}=campaignModule;
-const VERSION = '3.12.41';
+const VERSION = '3.12.42';
 const DIFFICULTIES = [
   {id:'easy',name:'Easy',fireRate:1,projectileSpeed:1,lockTime:1,openingTime:1,escapeTime:90,nodeHP:22,plateHP:22,
     fireGain:.50,projectileGain:.24,fanPairsAt:[.46],volleyRest:2.6},
@@ -3229,6 +3229,7 @@ const CORE_APPROACH=[10,42,76];
 const FORGE_SECOND_MAZE=4;
 const SURFACE_TIMES=[[3,22,40,55,71],[1,16,34,54,69],[8,30,52,74,92],[],[3,24]];
 const SURFACE_DRIFT=.045;
+const RADAR_REINFORCEMENT_DELAY=2.5;
 const SWEEP_RANGE={x:.75,z:.48};
 const EFFECT_TIME = {form:12, scan:5, alert:8, stars:8, chain:2.35};
 const BRIEFING_TIME=4;
@@ -3683,7 +3684,8 @@ class Flight {
         this.formEnd=this.t+EFFECT_TIME.form;this.wingSide=0;this.sweepReady=0;this.fire=0;this.event('transform');
         this.emit(this.p.x,this.p.z,'#abedff',19);this.popup('送信阻止！　後退翼展開・前方連射＋自動照準',3.4);
       }else if(this.alertSource===g&&this.radarAlert){
-        this.alertEnd=this.t;this.popup('レーダー沈黙　敵の速射を解除',2.6);
+        this.alertEnd=this.t;
+        this.popup(g.reinforceAt!=null?'増援要請を遮断　敵の速射も解除':'レーダー沈黙　敵の速射を解除',2.6);
       }
     }
     if(g.kind==='fuel'){
@@ -3700,7 +3702,8 @@ class Flight {
       if(g.hp<=0)continue;
       if(g.kind==='radar'&&!g.sent&&this.t>=g.sendAt){
         g.sent=true;this.alertSource=g;this.alertEnd=this.t+EFFECT_TIME.alert;
-        this.popup('敵に位置が伝わった　レーダーを壊して速射を止めよう',3);
+        if(!this.lesson)g.reinforceAt=this.t+RADAR_REINFORCEMENT_DELAY;
+        this.popup(this.lesson?'敵に位置が伝わった　レーダーを壊して速射を止めよう':'敵が増援を要請　出現前にレーダーを破壊せよ',3);
       }
       if(g.kind!=='turret')continue;
       g.shot-=dt*this.enemyFireRate;
@@ -3718,6 +3721,19 @@ class Flight {
       const target=this.ground.filter(g=>g.hp>0&&near(g,bomb,.12,.105))
         .sort((a,b)=>Math.hypot(a.x-bomb.x,a.z-bomb.z)-Math.hypot(b.x-bomb.x,b.z-bomb.z))[0];
       if(target)this.bombHit(target);
+    }
+    for(const g of this.ground){
+      if(g.hp>0&&g.reinforceAt!=null&&this.t>=g.reinforceAt){
+        g.reinforceAt=null;g.reinforcedAt=this.t;
+        const side=g.x<0?-1:1;
+        const count=this.difficulty.id==='easy'?2:this.difficulty.id==='hard'?4:3;
+        for(let i=0;i<count;i++){
+          const x=(i%2?-side:side)*(.80-Math.floor(i/2)*.22);
+          this.spawn('wing',x,1.05+i*.042,{pattern:'cross',speed:.24,shot:.16+i*.18});
+        }
+        this.popup('敵の増援が到着　左右から迎撃機',2.6);
+        this.event('phaseAlert');
+      }
     }
     this.bombs=this.bombs.filter(b=>b.age<.3);this.ground=this.ground.filter(g=>g.z>-.07);
   }
@@ -4111,7 +4127,7 @@ class Flight {
   }
 }
 
-return {VERSION,DIFFICULTIES,difficultyFor,ESCORT_TIME,WALL_HALF_DEPTH,WALL_SCROLL_SPEED,HULL_MAX,BOMB_LOCK,MINE_BLAST,TRAIN_VENT_OFFSET,PILOT_BULLET_BOX,BURST_UNIT,BURST_MAX,FLAGSHIP_APPROACH,SWEEP_RANGE,EFFECT_TIME,BRIEFING_TIME,SECTORS,VIEWS,ARMS,UPGRADES,Flight};
+return {VERSION,DIFFICULTIES,difficultyFor,ESCORT_TIME,WALL_HALF_DEPTH,WALL_SCROLL_SPEED,HULL_MAX,BOMB_LOCK,MINE_BLAST,TRAIN_VENT_OFFSET,PILOT_BULLET_BOX,BURST_UNIT,BURST_MAX,FLAGSHIP_APPROACH,RADAR_REINFORCEMENT_DELAY,SWEEP_RANGE,EFFECT_TIME,BRIEFING_TIME,SECTORS,VIEWS,ARMS,UPGRADES,Flight};
 })();
 const trainingModule=(()=>{
 const {Flight, UPGRADES, EFFECT_TIME, WALL_SCROLL_SPEED, HULL_MAX}=flightModule;
@@ -6273,7 +6289,7 @@ function connectPwa(version,workerPath,canReload,setReady){
 return {connectPwa};
 })();
 const appModule=(()=>{
-const {Flight, VERSION, SECTORS, BRIEFING_TIME, ARMS, VIEWS, UPGRADES, FLAGSHIP_APPROACH, ESCORT_TIME, EFFECT_TIME, DIFFICULTIES, HULL_MAX, BURST_MAX, difficultyFor}=flightModule;
+const {Flight, VERSION, SECTORS, BRIEFING_TIME, ARMS, VIEWS, UPGRADES, FLAGSHIP_APPROACH, ESCORT_TIME, EFFECT_TIME, RADAR_REINFORCEMENT_DELAY, DIFFICULTIES, HULL_MAX, BURST_MAX, difficultyFor}=flightModule;
 const {scene,extraction,failureScene,project}=renderModule;
 const {dragTarget}=geometryModule;
 const {SoundEngine,DEFAULT_BGM_VOLUME,DEFAULT_FX_VOLUME}=audioModule;
@@ -6580,7 +6596,11 @@ function syncEffectTimes(){
   show('burstLock','Burst冷却',f.cool,1,'cool');
   const radar=f.ground.find(g=>g.kind==='radar'&&g.hp>0&&!g.sent);
   if(radar&&radar.sendAt-f.t<=EFFECT_TIME.scan)show('scan','送信まで',radar.sendAt-f.t,EFFECT_TIME.scan,'amber');
-  show('alert','敵機速射',f.alertEnd-f.t,EFFECT_TIME.alert,'danger');
+  const arrival=f.alertSource?.hp>0?f.alertSource.reinforceAt:null;
+  if(arrival!=null)show('alert','敵増援の出現まで',arrival-f.t,RADAR_REINFORCEMENT_DELAY,'danger');
+  else if(f.alertSource?.reinforcedAt!=null&&f.radarAlert&&f.t-f.alertSource.reinforcedAt<1.5)
+    show('alert','敵増援が出現',f.alertSource.reinforcedAt+1.5-f.t,1.5,'danger');
+  else show('alert','敵機速射',f.alertEnd-f.t,EFFECT_TIME.alert,'danger');
   const e=f.armor,labels={aim:'敵の照準',lock:'発射まで',fire:'敵砲撃',vent:'反撃の窓'};
   if(e&&labels[e.mode])show('battery',labels[e.mode],e.clock,e.phaseSpan||e.clock,e.open?'mint':'amber');
   const gift=f.moonGift;
@@ -6753,7 +6773,7 @@ function guideBody(){
     '<div class="gearLegend">'+UPGRADES.map((n,i)=>'<span>'+icon(gearKeys[i])+n+'</span>').join('')+'</div><h3>Cockpitと巨大旗艦</h3><p>Cockpitでは機首から前方を見ます。横移動して敵を中央の照準に合わせます。画面下の水色の四隅が、敵弾の当たる範囲です。敵弾が近づくと、その側の辺が光ります。弾の中心が四隅の内側に入ると命中します。左下のレーダーは上が前方、下が後方。旗艦では照準枠が示す部位を①→②→③の順に破壊し、時間内に中央装甲を3枚破壊してください。</p><h3>敵の大砲を逆手に取る</h3><p>砲台の点線は自機を追います。線が止まったら帯の外へ。砲撃が終わったら、光る放熱口を正面に0.5秒捉えると通常弾が通ります。Ⅱ以上のCharge Shotで装甲が割れると、3秒間は通常弾で追撃できます。旗艦の斉射直前にBurstを放つと、敵弾が消え、敵砲が3秒停止します。無傷でかわして放熱口を壊すと、砲列の弾が消え、周囲の敵も爆発に巻き込まれます。敵弾をかすめたり砲座を破壊したりするとBurstが充填されます。最大2回分を貯められ、1回ずつ使えます。</p>'+
     '<h3>宙域ごとの攻め方</h3><p>迎撃では金色の輪が隊長機の印です。先に撃墜すると、線でつながった僚機に爆発が伝わります。鋳造炉では青緑の誘導灯に沿って隔壁を回り、炉心の左右の冷却弁を撃ってください。両方を壊すと装甲が5秒間開きます。護衛ではミラへ向かう赤い魚雷を遠くで落とすと盾を1枚獲得します。盾は2枚までで、1枚につき攻撃を1回防ぎます。</p>'+
     '<h3>地上への投弾</h3><p>攻撃できる地上施設が画面に見えたら、自機の前の小さな「＋」を施設に合わせます。投弾できる位置に入ると、金色の枠が点灯します。自動連射ONならそのまま投弾します。OFFなら射撃を押し続けてください。燃料庫に命中すると隣の砲座やレーダーも誘爆します。</p>'+
-    '<h3>レーダー送信と遊撃形態</h3><p>送信前にレーダー基地を破壊すると、サイベリアンが12秒間、後退翼の遊撃形態に変形します。射撃中は前方へ左右交互に連射し、近くの敵には左右各1機までWing Beamも照射します。水色の点線が射程です。枠が付いた敵は、機首を向け直さず後方にも撃てます。射撃を押すか自動連射をONにして、敵の間へ飛び込んでください。Charge Shotと地上への投弾も使えます。送信されると敵機が8秒間速射します。その間に送信元を壊せば解除できます。</p>'+
+    '<h3>レーダー送信と遊撃形態</h3><p>レーダー基地が送信すると、敵が速射を始め、2.5秒後に増援が到着します。出現前に発信元を壊せば増援を阻止できます。送信前にレーダー基地を破壊すると、サイベリアンが12秒間、後退翼の遊撃形態に変形します。射撃中は前方へ左右交互に連射し、近くの敵には左右各1機までWing Beamも照射します。水色の点線が射程です。枠が付いた敵は、機首を向け直さず後方にも撃てます。射撃を押すか自動連射をONにして、敵の間へ飛び込んでください。Charge Shotと地上への投弾も使えます。送信されると敵機が8秒間速射します。その間に送信元を壊せば解除できます。</p>'+
     '<h3>探査宙域</h3><p>碑文には月・翼・星の3種類の印があります。第一書庫は左から、第二は右から読み、欠けた石には残る1種類を補います。第三は各石に刻まれていない印を、中央→左→右の順に選びます。門の中央を通ると判定。別の門なら今の書庫の一手目へ、門に入らなければその一手をやり直します。第一・第二書庫を一度も間違えずに抜けると耐久が1回復します。第一書庫の出口では、小さな石板に月と矢印が浮かびます。矢印の側で月の塔を通ると、隠れ猫の援護機、耐久全回復、無敵、三連星砲のどれかが自動で発動します。耐久満タンなら全回復は抽選されません。通常の猫の援護は登場から8秒です。合流時にこちらを振り向いてから前足で撃ちます。隠れ猫を引いたときの8分の1で、巨大なトラ猫が後方から駆けてきます。巨大猫の援護は登場から10.1秒です。自機の横で顔を上げてゆっくり振り返り、前方3方向に撃ったあと、機体を追い越して走り去ります。環蝕の天蓋では、外環・中環・内環の回転軸を順に撃ち、中心核を狙ってください。書庫は鏡潮航路の中で訪れます。連続して誤ると、端に「退避」の灯が現れます。</p>'+
     '<h3>隔壁</h3><p>背景の岩壁や地上施設には、機体が重なっても通れます。赤橙の斜線部分は、機体の中心が前・後ろ・横のどこから触れても被弾します。緑の矢印と「通過口」のある隙間に機体の中心を合わせてください。</p>'+
     '<h3>任意の中継回路</h3><p>金色の光が電源からどの門へ届くかを見て、その門の青緑の線を機体の中心で横切ってください。3灯点けば通電完了。8秒間だけ、敵弾が近づいて回収できる緑の星に変わります。ほかの門を選んでも、次の回路で続きを狙えます。</p>'+

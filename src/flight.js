@@ -1,7 +1,7 @@
-import {FLIGHT_EDGE,PILOT_START_Z,RELAY_HALF,crossingX} from './gates.js?v=3.12.41';
-import {advanceExpedition,startArchive,giantCatPosition,catGreetingTime,moonCatPose,moonCatPaw} from './expedition.js?v=3.12.41';
-import {DECK,newRun,setupOperation,advanceOperation,updateSupport,disruptOperation} from './campaign.js?v=3.12.41';
-export const VERSION = '3.12.41';
+import {FLIGHT_EDGE,PILOT_START_Z,RELAY_HALF,crossingX} from './gates.js?v=3.12.42';
+import {advanceExpedition,startArchive,giantCatPosition,catGreetingTime,moonCatPose,moonCatPaw} from './expedition.js?v=3.12.42';
+import {DECK,newRun,setupOperation,advanceOperation,updateSupport,disruptOperation} from './campaign.js?v=3.12.42';
+export const VERSION = '3.12.42';
 export const DIFFICULTIES = [
   {id:'easy',name:'Easy',fireRate:1,projectileSpeed:1,lockTime:1,openingTime:1,escapeTime:90,nodeHP:22,plateHP:22,
     fireGain:.50,projectileGain:.24,fanPairsAt:[.46],volleyRest:2.6},
@@ -27,6 +27,7 @@ const CORE_APPROACH=[10,42,76];
 const FORGE_SECOND_MAZE=4;
 const SURFACE_TIMES=[[3,22,40,55,71],[1,16,34,54,69],[8,30,52,74,92],[],[3,24]];
 const SURFACE_DRIFT=.045;
+export const RADAR_REINFORCEMENT_DELAY=2.5;
 export const SWEEP_RANGE={x:.75,z:.48};
 export const EFFECT_TIME = {form:12, scan:5, alert:8, stars:8, chain:2.35};
 export const BRIEFING_TIME=4;
@@ -481,7 +482,8 @@ export class Flight {
         this.formEnd=this.t+EFFECT_TIME.form;this.wingSide=0;this.sweepReady=0;this.fire=0;this.event('transform');
         this.emit(this.p.x,this.p.z,'#abedff',19);this.popup('送信阻止！　後退翼展開・前方連射＋自動照準',3.4);
       }else if(this.alertSource===g&&this.radarAlert){
-        this.alertEnd=this.t;this.popup('レーダー沈黙　敵の速射を解除',2.6);
+        this.alertEnd=this.t;
+        this.popup(g.reinforceAt!=null?'増援要請を遮断　敵の速射も解除':'レーダー沈黙　敵の速射を解除',2.6);
       }
     }
     if(g.kind==='fuel'){
@@ -498,7 +500,8 @@ export class Flight {
       if(g.hp<=0)continue;
       if(g.kind==='radar'&&!g.sent&&this.t>=g.sendAt){
         g.sent=true;this.alertSource=g;this.alertEnd=this.t+EFFECT_TIME.alert;
-        this.popup('敵に位置が伝わった　レーダーを壊して速射を止めよう',3);
+        if(!this.lesson)g.reinforceAt=this.t+RADAR_REINFORCEMENT_DELAY;
+        this.popup(this.lesson?'敵に位置が伝わった　レーダーを壊して速射を止めよう':'敵が増援を要請　出現前にレーダーを破壊せよ',3);
       }
       if(g.kind!=='turret')continue;
       g.shot-=dt*this.enemyFireRate;
@@ -516,6 +519,19 @@ export class Flight {
       const target=this.ground.filter(g=>g.hp>0&&near(g,bomb,.12,.105))
         .sort((a,b)=>Math.hypot(a.x-bomb.x,a.z-bomb.z)-Math.hypot(b.x-bomb.x,b.z-bomb.z))[0];
       if(target)this.bombHit(target);
+    }
+    for(const g of this.ground){
+      if(g.hp>0&&g.reinforceAt!=null&&this.t>=g.reinforceAt){
+        g.reinforceAt=null;g.reinforcedAt=this.t;
+        const side=g.x<0?-1:1;
+        const count=this.difficulty.id==='easy'?2:this.difficulty.id==='hard'?4:3;
+        for(let i=0;i<count;i++){
+          const x=(i%2?-side:side)*(.80-Math.floor(i/2)*.22);
+          this.spawn('wing',x,1.05+i*.042,{pattern:'cross',speed:.24,shot:.16+i*.18});
+        }
+        this.popup('敵の増援が到着　左右から迎撃機',2.6);
+        this.event('phaseAlert');
+      }
     }
     this.bombs=this.bombs.filter(b=>b.age<.3);this.ground=this.ground.filter(g=>g.z>-.07);
   }
