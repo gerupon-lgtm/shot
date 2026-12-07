@@ -2,8 +2,8 @@
 <html lang="ja" data-worker="./sw.js">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#090d14">
-<link rel="manifest" href="./manifest.webmanifest?v=3.12.42">
-<link rel="apple-touch-icon" href="./icons/flight-192.png?v=3.12.42">
+<link rel="manifest" href="./manifest.webmanifest?v=3.12.43">
+<link rel="apple-touch-icon" href="./icons/flight-192.png?v=3.12.43">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>弾幕駆動｜SIKUMI LAB</title>
 <meta name="description" content="4つの視点で同じ宙域へ。オリジナル音楽とともに飛ぶアーケードシューティング。">
@@ -634,11 +634,14 @@ body:not(.flying) .archiveHeading{justify-content:center}
 .gearStrip .active[data-level="1"] .gearLevel i:first-child{background:#4f371b}
 #gearStatus{display:block;width:max-content;margin:2px 0 0 auto;padding:2px 5px;border-radius:3px;background:#10232cf0;color:#d0e3df;font:700 12px/1.2 var(--body)}
 #gearStatus.ready{color:#ffe1a3;border-left:2px solid #ffcb68}
+
+/* Keep in-page overscroll and history swipes off the controls during flight. */
+html:has(> body.flying),body.flying{overscroll-behavior:none}
 </style>
 </head>
 <body>
 <header class="top"><div class="top-in">
-  <a class="brand" href="#deck" aria-label="弾幕駆動 フライトデッキ"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span><b>弾幕駆動</b><small class="buildTag">v3.12.42</small></a>
+  <a class="brand" href="#deck" aria-label="弾幕駆動 フライトデッキ"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span><b>弾幕駆動</b><small class="buildTag">v3.12.43</small></a>
   <nav aria-label="メインメニュー">
     <button class="nav on" data-open="deck"><span class="ico" data-icon="deck"></span>フライトデッキ</button>
     <button class="nav" data-open="hangar"><span class="ico" data-icon="gear"></span>格納庫</button>
@@ -711,7 +714,7 @@ body:not(.flying) .archiveHeading{justify-content:center}
       <button id="activate" class="controlFace equipTrigger" type="button" hidden><span class="attackFrame" aria-hidden="true"></span><span id="equipIcon" class="attackIcon" aria-hidden="true"></span><span id="equipFace" class="attackCopy">装備</span></button>
     </div>
   </section>
-  <footer><span><i class="foot-dot"></i>SIKUMI LAB <b>v3.12.42</b></span><button id="installGame" class="foothelp">ホーム画面に追加</button><button class="foothelp" data-open="guide"><span class="ico" data-icon="keyboard"></span>操作ガイド</button></footer>
+  <footer><span><i class="foot-dot"></i>SIKUMI LAB <b>v3.12.43</b></span><button id="installGame" class="foothelp">ホーム画面に追加</button><button class="foothelp" data-open="guide"><span class="ico" data-icon="keyboard"></span>操作ガイド</button></footer>
 </main>
 <dialog id="dialog" aria-labelledby="modalTitle"><div class="dialogtop"><div><span class="tag" id="modalTag"></span><h2 id="modalTitle"></h2></div><button id="close" class="close" aria-label="閉じる">×</button></div><div id="modalBody"></div>
 <section id="audioControls" hidden>
@@ -1583,8 +1586,21 @@ function deckFlight(f){
     f.event('beam');
   }
 }
+const tideSection=u=>Math.min(TIDE_CENTERS.length-1,Math.floor(u.distance/18));
+function applyTideCurrent(f,dt){
+  const u=f.tide,section=tideSection(u),clock=u.distance-section*18;
+  const start=TIDE_CENTERS[Math.max(0,section-1)],end=TIDE_CENTERS[section];
+  const blend=Math.min(1,clock/4);
+  u.center=start+(end-start)*blend*blend*(3-2*blend);
+  u.phase=section;u.width=section<2?.32:.26;u.direction=section%2?-1:1;
+  u.inStream=Math.abs(f.p.x-u.center)<u.width;
+  const current=f.difficulty.id==='easy'?.76:f.difficulty.id==='hard'?1.15:1;
+  u.push=u.direction*(u.inStream?.56:.39)*current;
+  f.p.x=clamp(f.p.x+u.push*dt,-.94,.94);
+}
+
 function tideFlight(f,dt){
-  const u=f.tide,section=Math.min(TIDE_CENTERS.length-1,Math.floor(u.distance/18)),clock=u.distance-section*18;
+  const u=f.tide,section=tideSection(u);
   if(u.defenseSection!==section){
     for(const gun of u.guns??[])gun.dead=true;
     const sides=section===0?[1]:section===1?[-1]:[-1,1];
@@ -1595,14 +1611,7 @@ function tideFlight(f,dt){
     if(section===2)f.popup('左右の砲台が斉射　壊した側の弾が止まる',4);
     if(section===5){f.popup('出口の防衛線　赤い照準を外して突破',4);f.event('phaseAlert');}
   }
-  const start=TIDE_CENTERS[Math.max(0,section-1)],end=TIDE_CENTERS[section];
-  const blend=Math.min(1,clock/4);
-  u.center=start+(end-start)*blend*blend*(3-2*blend);
-  u.phase=section;u.width=section<2?.32:.26;u.direction=section%2?-1:1;
-  u.inStream=Math.abs(f.p.x-u.center)<u.width;
-  const current=f.difficulty.id==='easy'?.76:f.difficulty.id==='hard'?1.15:1;
-  u.push=u.direction*(u.inStream?.56:.39)*current;
-  f.p.x=clamp(f.p.x+u.push*dt,-.94,.94);
+  applyTideCurrent(f,dt);
   u.distance+=dt*(u.inStream?1.88:.78);
 
   if(f.t>=f.nextWave){
@@ -1677,7 +1686,7 @@ function advanceOperation(f,dt){
   else deckFlight(f);
 }
 
-return {DECK,TIDE,RAIL,AID_SECONDS,TIDE_LENGTH,tideGroundDistance,tideExitZ,tideProgress,OPERATIONS,operationOf,phaseOf,newRun,nextLeg,setupOperation,updateSupport,disruptOperation,operationBurstWindow,advanceOperation};
+return {DECK,TIDE,RAIL,AID_SECONDS,TIDE_LENGTH,tideGroundDistance,tideExitZ,tideProgress,OPERATIONS,operationOf,phaseOf,newRun,nextLeg,setupOperation,updateSupport,disruptOperation,operationBurstWindow,applyTideCurrent,advanceOperation};
 })();
 const landscapeModule=(()=>{
 const {tideGroundDistance}=campaignModule;
@@ -3202,8 +3211,8 @@ return {SIGILS,GATE_LANES,CROWN_APPROACH,MOON_GIFTS,moonGiftName,catGreetingTime
 const flightModule=(()=>{
 const {FLIGHT_EDGE,PILOT_START_Z,RELAY_HALF,crossingX}=gatesModule;
 const {advanceExpedition,startArchive,giantCatPosition,catGreetingTime,moonCatPose,moonCatPaw}=expeditionModule;
-const {DECK,newRun,setupOperation,advanceOperation,updateSupport,disruptOperation}=campaignModule;
-const VERSION = '3.12.42';
+const {DECK,newRun,setupOperation,applyTideCurrent,advanceOperation,updateSupport,disruptOperation}=campaignModule;
+const VERSION = '3.12.43';
 const DIFFICULTIES = [
   {id:'easy',name:'Easy',fireRate:1,projectileSpeed:1,lockTime:1,openingTime:1,escapeTime:90,nodeHP:22,plateHP:22,
     fireGain:.50,projectileGain:.24,fanPairsAt:[.46],volleyRest:2.6},
@@ -4002,6 +4011,7 @@ class Flight {
     p.x=clamp(p.x+dx*speed*dt,-FLIGHT_EDGE,FLIGHT_EDGE);const forwardLimit=this.view==='cockpit'?Math.max(.55,p.z):.71;
     p.z=clamp(p.z+dz*speed*.60*dt,MIN_FLIGHT_Z,forwardLimit);
     if(briefing){
+      if(this.tide)applyTideCurrent(this,dt);
       if(this.fire<=0&&this.firing)this.shoot();
       this.advanceFreeShots(dt);
       return;
@@ -6922,7 +6932,26 @@ $('nextLesson').onclick=()=>{
   if(f.nextIndex===null){toDeck();launch();}else startPractice(f.nextIndex,true);
 };
 
+let returningFromFlight=false;
+function holdFlightHistory(){
+  if(touch()&&!history.state?.sikumiFlight)history.pushState({sikumiFlight:true},'');
+}
+window.addEventListener('popstate',event=>{
+  const returning=returningFromFlight;
+  returningFromFlight=false;
+  if(!touch()||!f?.controllable||event.state?.sikumiFlight)return;
+  holdFlightHistory();
+  if(returning)return;
+  if($('dialog').open)$('dialog').close();
+  pauseGame();
+});
+
 function activeUI(on){
+  if(on)holdFlightHistory();
+  else if(history.state?.sikumiFlight){
+    returningFromFlight=true;
+    history.back();
+  }
   lastShownRadio=null;
   document.body.classList.toggle('flying',on);
   syncVisibleHeight();

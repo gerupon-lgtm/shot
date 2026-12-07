@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {Flight,BRIEFING_TIME,SECTORS} from '../src/flight.js';
+import {Flight,BRIEFING_TIME,SECTORS,VIEWS} from '../src/flight.js';
 import {newRun,nextLeg,phaseOf,operationOf,operationBurstWindow,updateSupport,TIDE,RAIL,DECK} from '../src/campaign.js';
 import {railGroundDistance,sceneryTime} from '../src/landscape.js';
 import {flightSnapshot,restoreFlight} from '../src/logbook.js';
@@ -219,5 +219,23 @@ test('each stage briefing leaves time to read and fly before hostiles or mission
     resumed.step(1/60);
     assert.equal(resumed.t,1/60);
     assert.ok(Math.abs(sceneryTime(resumed)-before-1/60)<1e-9);
+  }
+});
+
+
+test('the opening current acts on the ship before the tide mission starts',()=>{
+  for(const {id} of VIEWS){
+    const f=new Flight(TIDE,id,'fan',1,42);
+    f.briefingRemaining=BRIEFING_TIME;
+    f.autoFire=false;
+    f.step(1/60);
+    assert.ok(f.p.x>0&&f.tide.push>0);
+    const resumed=restoreFlight(new Flight(TIDE,id),flightSnapshot(f));
+    const x=resumed.p.x;
+    resumed.step(1/60,-1,0);
+    assert.ok(resumed.p.x<x);
+    assert.equal(resumed.t,0);
+    assert.equal(resumed.tide.distance,0);
+    assert.equal(resumed.tide.guns,undefined);
   }
 });

@@ -624,3 +624,6 @@ body:not(.flying) .archiveHeading{justify-content:center}
 .gearStrip .active[data-level="1"] .gearLevel i:first-child{background:#4f371b}
 #gearStatus{display:block;width:max-content;margin:2px 0 0 auto;padding:2px 5px;border-radius:3px;background:#10232cf0;color:#d0e3df;font:700 12px/1.2 var(--body)}
 #gearStatus.ready{color:#ffe1a3;border-left:2px solid #ffcb68}
+
+/* Keep in-page overscroll and history swipes off the controls during flight. */
+html:has(> body.flying),body.flying{overscroll-behavior:none}

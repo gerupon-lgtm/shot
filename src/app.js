@@ -1,15 +1,15 @@
-import {Flight, VERSION, SECTORS, BRIEFING_TIME, ARMS, VIEWS, UPGRADES, FLAGSHIP_APPROACH, ESCORT_TIME, EFFECT_TIME, RADAR_REINFORCEMENT_DELAY, DIFFICULTIES, HULL_MAX, BURST_MAX, difficultyFor} from './flight.js?v=3.12.42';
-import {scene,extraction,failureScene,project} from './render.js?v=3.12.42';
-import {dragTarget} from './geometry.js?v=3.12.42';
-import {SoundEngine,DEFAULT_BGM_VOLUME,DEFAULT_FX_VOLUME} from './audio.js?v=3.12.42';
-import {TrainingFlight,LESSONS} from './training.js?v=3.12.42';
-import {makeDemo,flyDemo} from './attract.js?v=3.12.42';
-import {drawArchiveRibbon} from './spectacle.js?v=3.12.42';
-import {SIGILS, ARCHIVE_ROOMS, CROWN_APPROACH, moonGiftName, archiveStoneIndex} from './expedition.js?v=3.12.42';
-import {OPERATIONS,tideProgress,AID_SECONDS,DECK,TIDE,nextLeg,phaseOf,operationOf,operationBurstWindow} from './campaign.js?v=3.12.42';
-import {flightSnapshot,restoreFlight,putEntry} from './logbook.js?v=3.12.42';
-import {MUSIC} from './music.js?v=3.12.42';
-import {connectPwa} from './pwa.js?v=3.12.42';
+import {Flight, VERSION, SECTORS, BRIEFING_TIME, ARMS, VIEWS, UPGRADES, FLAGSHIP_APPROACH, ESCORT_TIME, EFFECT_TIME, RADAR_REINFORCEMENT_DELAY, DIFFICULTIES, HULL_MAX, BURST_MAX, difficultyFor} from './flight.js?v=3.12.43';
+import {scene,extraction,failureScene,project} from './render.js?v=3.12.43';
+import {dragTarget} from './geometry.js?v=3.12.43';
+import {SoundEngine,DEFAULT_BGM_VOLUME,DEFAULT_FX_VOLUME} from './audio.js?v=3.12.43';
+import {TrainingFlight,LESSONS} from './training.js?v=3.12.43';
+import {makeDemo,flyDemo} from './attract.js?v=3.12.43';
+import {drawArchiveRibbon} from './spectacle.js?v=3.12.43';
+import {SIGILS, ARCHIVE_ROOMS, CROWN_APPROACH, moonGiftName, archiveStoneIndex} from './expedition.js?v=3.12.43';
+import {OPERATIONS,tideProgress,AID_SECONDS,DECK,TIDE,nextLeg,phaseOf,operationOf,operationBurstWindow} from './campaign.js?v=3.12.43';
+import {flightSnapshot,restoreFlight,putEntry} from './logbook.js?v=3.12.43';
+import {MUSIC} from './music.js?v=3.12.43';
+import {connectPwa} from './pwa.js?v=3.12.43';
 const $=q=>document.getElementById(q);
 const RADIO_REVEAL_DELAY=.24;
 function setText(id,value){const el=$(id);if(el.textContent!==value)el.textContent=value;}
@@ -631,7 +631,26 @@ $('nextLesson').onclick=()=>{
   if(f.nextIndex===null){toDeck();launch();}else startPractice(f.nextIndex,true);
 };
 
+let returningFromFlight=false;
+function holdFlightHistory(){
+  if(touch()&&!history.state?.sikumiFlight)history.pushState({sikumiFlight:true},'');
+}
+window.addEventListener('popstate',event=>{
+  const returning=returningFromFlight;
+  returningFromFlight=false;
+  if(!touch()||!f?.controllable||event.state?.sikumiFlight)return;
+  holdFlightHistory();
+  if(returning)return;
+  if($('dialog').open)$('dialog').close();
+  pauseGame();
+});
+
 function activeUI(on){
+  if(on)holdFlightHistory();
+  else if(history.state?.sikumiFlight){
+    returningFromFlight=true;
+    history.back();
+  }
   lastShownRadio=null;
   document.body.classList.toggle('flying',on);
   syncVisibleHeight();

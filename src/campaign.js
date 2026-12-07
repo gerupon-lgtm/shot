@@ -1,4 +1,4 @@
-import {PILOT_START_Z} from './gates.js?v=3.12.42';
+import {PILOT_START_Z} from './gates.js?v=3.12.43';
 
 // Sector ids remain stable so earlier difficulty records and direct starts still work.
 export const DECK=5;
@@ -221,8 +221,21 @@ function deckFlight(f){
     f.event('beam');
   }
 }
+const tideSection=u=>Math.min(TIDE_CENTERS.length-1,Math.floor(u.distance/18));
+export function applyTideCurrent(f,dt){
+  const u=f.tide,section=tideSection(u),clock=u.distance-section*18;
+  const start=TIDE_CENTERS[Math.max(0,section-1)],end=TIDE_CENTERS[section];
+  const blend=Math.min(1,clock/4);
+  u.center=start+(end-start)*blend*blend*(3-2*blend);
+  u.phase=section;u.width=section<2?.32:.26;u.direction=section%2?-1:1;
+  u.inStream=Math.abs(f.p.x-u.center)<u.width;
+  const current=f.difficulty.id==='easy'?.76:f.difficulty.id==='hard'?1.15:1;
+  u.push=u.direction*(u.inStream?.56:.39)*current;
+  f.p.x=clamp(f.p.x+u.push*dt,-.94,.94);
+}
+
 function tideFlight(f,dt){
-  const u=f.tide,section=Math.min(TIDE_CENTERS.length-1,Math.floor(u.distance/18)),clock=u.distance-section*18;
+  const u=f.tide,section=tideSection(u);
   if(u.defenseSection!==section){
     for(const gun of u.guns??[])gun.dead=true;
     const sides=section===0?[1]:section===1?[-1]:[-1,1];
@@ -233,14 +246,7 @@ function tideFlight(f,dt){
     if(section===2)f.popup('左右の砲台が斉射　壊した側の弾が止まる',4);
     if(section===5){f.popup('出口の防衛線　赤い照準を外して突破',4);f.event('phaseAlert');}
   }
-  const start=TIDE_CENTERS[Math.max(0,section-1)],end=TIDE_CENTERS[section];
-  const blend=Math.min(1,clock/4);
-  u.center=start+(end-start)*blend*blend*(3-2*blend);
-  u.phase=section;u.width=section<2?.32:.26;u.direction=section%2?-1:1;
-  u.inStream=Math.abs(f.p.x-u.center)<u.width;
-  const current=f.difficulty.id==='easy'?.76:f.difficulty.id==='hard'?1.15:1;
-  u.push=u.direction*(u.inStream?.56:.39)*current;
-  f.p.x=clamp(f.p.x+u.push*dt,-.94,.94);
+  applyTideCurrent(f,dt);
   u.distance+=dt*(u.inStream?1.88:.78);
 
   if(f.t>=f.nextWave){

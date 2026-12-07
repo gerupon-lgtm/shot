@@ -1,9 +1,9 @@
-import {FLIGHT_EDGE,RELAY_HALF,RELAY_INLET,MOON_EDGE} from './gates.js?v=3.12.42';
-import {AIR,box,drum,loft,sideViewFraction} from './geometry.js?v=3.12.42';
-import {WALL_HALF_DEPTH,EFFECT_TIME,TRAIN_VENT_OFFSET} from './flight.js?v=3.12.42';
-import {railGroundDistance,sceneryTime} from './landscape.js?v=3.12.42';
-import {tideExitZ} from './campaign.js?v=3.12.42';
-import {sigil} from './spectacle.js?v=3.12.42';
+import {FLIGHT_EDGE,RELAY_HALF,RELAY_INLET,MOON_EDGE} from './gates.js?v=3.12.43';
+import {AIR,box,drum,loft,sideViewFraction} from './geometry.js?v=3.12.43';
+import {WALL_HALF_DEPTH,EFFECT_TIME,TRAIN_VENT_OFFSET} from './flight.js?v=3.12.43';
+import {railGroundDistance,sceneryTime} from './landscape.js?v=3.12.43';
+import {tideExitZ} from './campaign.js?v=3.12.43';
+import {sigil} from './spectacle.js?v=3.12.43';
 
 const turn=2*Math.PI;
 function front(g,x0,x1,lo,hi,z,ink,bias=-.0002){
