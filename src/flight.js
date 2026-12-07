@@ -1,7 +1,7 @@
-import {FLIGHT_EDGE,RELAY_HALF,crossingX} from './gates.js?v=3.12.40';
-import {advanceExpedition,startArchive,giantCatPosition,catGreetingTime,moonCatPose,moonCatPaw} from './expedition.js?v=3.12.40';
-import {DECK,newRun,setupOperation,advanceOperation,updateSupport,disruptOperation} from './campaign.js?v=3.12.40';
-export const VERSION = '3.12.40';
+import {FLIGHT_EDGE,PILOT_START_Z,RELAY_HALF,crossingX} from './gates.js?v=3.12.41';
+import {advanceExpedition,startArchive,giantCatPosition,catGreetingTime,moonCatPose,moonCatPaw} from './expedition.js?v=3.12.41';
+import {DECK,newRun,setupOperation,advanceOperation,updateSupport,disruptOperation} from './campaign.js?v=3.12.41';
+export const VERSION = '3.12.41';
 export const DIFFICULTIES = [
   {id:'easy',name:'Easy',fireRate:1,projectileSpeed:1,lockTime:1,openingTime:1,escapeTime:90,nodeHP:22,plateHP:22,
     fireGain:.50,projectileGain:.24,fanPairsAt:[.46],volleyRest:2.6},
@@ -124,9 +124,9 @@ export class Flight {
     this.sector=sector; this.view=view; this.arm=arm; this.lap=lap;
     this.rng=random(seed);this.fxRng=random(seed^5003);this.runeRng=random(seed^0x6b77);
     this.miraRepairRoll=random(seed^Math.imul(sector+1,0x9e3779b1))();
-    this.t=0; this.frame=0;this.briefingRemaining=0;this.bank=0;this.pitch=0; this.state='flying'; this.id=0;
+    this.t=0; this.frame=0;this.briefingRemaining=0;this.briefingElapsed=0;this.bank=0;this.pitch=0; this.state='flying'; this.id=0;
     this.previousScore=carry?.score??0;this.run=carry?.run||newRun(sector);
-    this.p={x:0,z:.20,hp:carry?.hp??HULL_MAX,inv:2.3,invSpan:2.3,shield:carry?.shield||0};
+    this.p={x:0,z:PILOT_START_Z,hp:carry?.hp??HULL_MAX,inv:2.3,invSpan:2.3,shield:carry?.shield||0};
     if(carry?.hullGain>0)this.hullRepair={at:0,amount:carry.hullGain};
     this.gear={speed:0,missile:0,power:0,option:0,...carry?.gear};
     this.slot=carry?.slot??-1; this.cool=0;this.energy=clamp(carry?.energy??0,0,BURST_UNIT*BURST_MAX);this.burstFx=0;this.fire=0;this.missile=0;
@@ -761,8 +761,10 @@ export class Flight {
     const recovering=this.recovering;
     const briefing=this.briefingRemaining>0;
     const wasTransformed=this.transformed,p=this.p;
-    if(briefing)this.briefingRemaining=Math.max(0,this.briefingRemaining-dt-Number.EPSILON);
-    else{this.t+=dt;this.frame++;}
+    if(briefing){
+      this.briefingElapsed+=Math.min(dt,this.briefingRemaining);
+      this.briefingRemaining=Math.max(0,this.briefingRemaining-dt-Number.EPSILON);
+    }else{this.t+=dt;this.frame++;}
     if(wasTransformed&&!this.transformed){this.popup('通常形態に復帰',1.5);this.event('revert');}
     if(this.links.length)this.links=this.links.filter(link=>this.t-link.at<.18);
     const due=this.pendingHits.filter(h=>h.when<=this.t);this.pendingHits=this.pendingHits.filter(h=>h.when>this.t);

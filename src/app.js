@@ -1,15 +1,15 @@
-import {Flight, VERSION, SECTORS, BRIEFING_TIME, ARMS, VIEWS, UPGRADES, FLAGSHIP_APPROACH, ESCORT_TIME, EFFECT_TIME, DIFFICULTIES, HULL_MAX, BURST_MAX, difficultyFor} from './flight.js?v=3.12.40';
-import {scene,extraction,failureScene,project} from './render.js?v=3.12.40';
-import {dragTarget} from './geometry.js?v=3.12.40';
-import {SoundEngine,DEFAULT_BGM_VOLUME,DEFAULT_FX_VOLUME} from './audio.js?v=3.12.40';
-import {TrainingFlight,LESSONS} from './training.js?v=3.12.40';
-import {makeDemo,flyDemo} from './attract.js?v=3.12.40';
-import {drawArchiveRibbon} from './spectacle.js?v=3.12.40';
-import {SIGILS, ARCHIVE_ROOMS, CROWN_APPROACH, moonGiftName, archiveStoneIndex} from './expedition.js?v=3.12.40';
-import {OPERATIONS,TIDE_LENGTH,AID_SECONDS,DECK,TIDE,nextLeg,phaseOf,operationOf,operationBurstWindow} from './campaign.js?v=3.12.40';
-import {flightSnapshot,restoreFlight,putEntry} from './logbook.js?v=3.12.40';
-import {MUSIC} from './music.js?v=3.12.40';
-import {connectPwa} from './pwa.js?v=3.12.40';
+import {Flight, VERSION, SECTORS, BRIEFING_TIME, ARMS, VIEWS, UPGRADES, FLAGSHIP_APPROACH, ESCORT_TIME, EFFECT_TIME, DIFFICULTIES, HULL_MAX, BURST_MAX, difficultyFor} from './flight.js?v=3.12.41';
+import {scene,extraction,failureScene,project} from './render.js?v=3.12.41';
+import {dragTarget} from './geometry.js?v=3.12.41';
+import {SoundEngine,DEFAULT_BGM_VOLUME,DEFAULT_FX_VOLUME} from './audio.js?v=3.12.41';
+import {TrainingFlight,LESSONS} from './training.js?v=3.12.41';
+import {makeDemo,flyDemo} from './attract.js?v=3.12.41';
+import {drawArchiveRibbon} from './spectacle.js?v=3.12.41';
+import {SIGILS, ARCHIVE_ROOMS, CROWN_APPROACH, moonGiftName, archiveStoneIndex} from './expedition.js?v=3.12.41';
+import {OPERATIONS,tideProgress,AID_SECONDS,DECK,TIDE,nextLeg,phaseOf,operationOf,operationBurstWindow} from './campaign.js?v=3.12.41';
+import {flightSnapshot,restoreFlight,putEntry} from './logbook.js?v=3.12.41';
+import {MUSIC} from './music.js?v=3.12.41';
+import {connectPwa} from './pwa.js?v=3.12.41';
 const $=q=>document.getElementById(q);
 const RADIO_REVEAL_DELAY=.24;
 function setText(id,value){const el=$(id);if(el.textContent!==value)el.textContent=value;}
@@ -369,7 +369,7 @@ function syncHud(){
   else if(f.sector===4)$('task').textContent='環蝕機まで '+Math.max(0,Math.ceil(CROWN_APPROACH-f.t))+'秒';
   else if(f.deck)$('task').textContent=f.deck.commander?'指揮機を離陸前に撃破':'発艦阻止　甲板 '+Math.min(6,f.deck.wave)+'/6';
   else if(f.rail)$('task').textContent=(f.rail.phase==='sprint'?'機関車が単独逃走':f.rail.phase==='coupling'?'補給駅・先回り':'装甲列車を追跡')+'　坑口まで '+Math.max(0,Math.ceil((f.rail.exitAt??104)-f.t))+'秒';
-  else if(f.tide)$('task').textContent=(f.tide.inStream?'順流・加速':'逆流・減速')+'　航程 '+Math.min(100,Math.floor(100*f.tide.distance/TIDE_LENGTH))+'%';
+  else if(f.tide)$('task').textContent=(f.tide.inStream?'順流・加速':'逆流・減速')+'　航程 '+Math.floor(100*tideProgress(f))+'%';
   else $('task').textContent='炉心停止 '+f.cores+' / 3';
   const signal=f.items.some(it=>it.type==='rune');
   $('cipher').textContent=f.t<f.echoEnd?'緑の星を回収　残り'+Math.ceil(f.echoEnd-f.t)+'秒':f.secret?'中継器 3/3　通電完了':signal?'任意　電源の先の門へ　'+f.runes+'/3灯':f.runeN?'中継回路　'+f.runes+'/3灯':'PHASE '+phaseOf(f)+' / '+SECTORS[f.sector].en;

@@ -5,7 +5,7 @@ import {World,AIR,projectPoint} from '../src/geometry.js';
 import {RELAY_HALF,RELAY_INLET,ARCHIVE_HALF,RETREAT_EDGE,FLIGHT_EDGE,archiveGateZ} from '../src/gates.js';
 import {relayModel} from '../src/models.js';
 import {flightSnapshot,restoreFlight} from '../src/logbook.js';
-import {RAIL,TIDE,TIDE_LENGTH} from '../src/campaign.js';
+import {RAIL,TIDE,TIDE_LENGTH,tideExitZ,tideProgress} from '../src/campaign.js';
 
 const dt=1/60;
 function circuit(slot,shift=1,view='flank'){
@@ -99,5 +99,22 @@ test('archive flight line, escape mouth, ground lock, train vent and current exi
     train.step(dt);assert.ok(engine.hp<hp);
     const tide=new Flight(TIDE,id);tide.p.x=-.92;tide.t=2;tide.advanceMission(dt);
     tide.tide.distance=TIDE_LENGTH-.001;tide.advanceMission(dt);assert.equal(tide.state,'clear');
+  }
+});
+
+
+test('the tide exit has its own depth and clears when the pilot crosses it',()=>{
+  for(const {id} of VIEWS){
+    const f=new Flight(TIDE,id);
+    f.tide.distance=TIDE_LENGTH-3;
+    const exit=tideExitZ(f),progress=tideProgress(f);
+    f.p.z=exit-.02;
+    assert.equal(tideExitZ(f),exit);
+    assert.ok(tideProgress(f)>progress);
+    f.advanceMission(0);
+    assert.equal(f.state,'flying');
+    f.step(.05,0,1);
+    assert.equal(f.state,'clear');
+    assert.equal(tideProgress(f),1);
   }
 });

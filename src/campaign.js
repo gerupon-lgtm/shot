@@ -1,3 +1,5 @@
+import {PILOT_START_Z} from './gates.js?v=3.12.41';
+
 // Sector ids remain stable so earlier difficulty records and direct starts still work.
 export const DECK=5;
 export const TIDE=6;
@@ -6,6 +8,17 @@ export const AID_SECONDS=12;
 const ARCHIVE_REPAIR_CHANCE=.05, FINAL_REPAIR_CHANCE=.25;
 const MIRA_PILOT='援護機・ミラの操縦士';
 export const TIDE_LENGTH=106;
+const TIDE_DEPTH_SCALE=.078;
+export function tideGroundDistance(f){
+  const departure=f.clearAt==null?0:(f.t-f.clearAt)*.78;
+  return (f.tide.distance+departure)*TIDE_DEPTH_SCALE;
+}
+export function tideExitZ(f){
+  return PILOT_START_Z+TIDE_LENGTH*TIDE_DEPTH_SCALE-tideGroundDistance(f);
+}
+export function tideProgress(f){
+  return Math.max(0,Math.min(1,1-(tideExitZ(f)-f.p.z)/(TIDE_LENGTH*TIDE_DEPTH_SCALE)));
+}
 const TIDE_CENTERS=[-.27,.42,-.43,.49,-.46,.23];
 export const OPERATIONS=[
   {name:'紫環突破',start:0,sectors:[0,1]},
@@ -245,7 +258,7 @@ function tideFlight(f,dt){
   }
   crossfire(f,u,u.guns.filter(gun=>!gun.dead).map(body=>({body,offset:0})),section<2?4.5:section<5?3.65:2.85);
   if(section>u.beacon){u.beacon=section;f.chargeBurst(9);f.event('gate');}
-  if(u.distance>=TIDE_LENGTH)f.finish(true,'潮流回廊を突破　出口ビーコン通過');
+  if(f.p.z>=tideExitZ(f))f.finish(true,'潮流回廊を突破　出口ビーコン通過');
 }
 function railFlight(f){
   const r=f.rail;

@@ -1,5 +1,6 @@
 // Gate widths and crossings are measured in the same x/z plane as the pilot.
 export const FLIGHT_EDGE=.94;
+export const PILOT_START_Z=.20;
 export const RELAY_HALF=.20;
 export const RELAY_INLET=.235;
 export const ARCHIVE_HALF=.25;

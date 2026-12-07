@@ -1,5 +1,6 @@
-import {drawVista} from './art.js?v=3.12.40';
-import {AIR,SKYLINE,DROP,EYE_OFFSET,focalLength,modelUnit,chaseZoom,projectPoint} from './geometry.js?v=3.12.40';
+import {tideGroundDistance} from './campaign.js?v=3.12.41';
+import {drawVista} from './art.js?v=3.12.41';
+import {AIR,SKYLINE,DROP,EYE_OFFSET,focalLength,modelUnit,chaseZoom,projectPoint} from './geometry.js?v=3.12.41';
 
 // Dark bedrock, sunlit ridges, mineral veins, distant haze.
 const worlds=[
@@ -25,10 +26,13 @@ function noise(u,v,frequency,offset){
   const b=table[by+ax]+(table[by+bx]-table[by+ax])*fx;
   return a+(b-a)*fy;
 }
+export function sceneryTime(f){
+  return f.t+(f.briefingElapsed??0)+(f.sceneryOffset??0);
+}
 // Scenery and distance posts share a ground speed, including during the train's sprint.
 export function railGroundDistance(f){
   const sprintTime=Math.max(0,f.t-(f.rail.sprintAt??f.t));
-  return .24*(f.t+sprintTime);
+  return .24*(sceneryTime(f)+sprintTime);
 }
 function reliefMap(c,sector,railBed){
   let tiles=patterns.get(c);if(!tiles){tiles=new Map();patterns.set(c,tiles);}
@@ -73,9 +77,10 @@ function sky(c,f,w,height,t){
   c.save();c.translate(-margin-shift,0);drawVista(c,w+2*margin,height,t,f.sector);c.restore();
 }
 export function landscape(c,f,w,h){
-  const {view,sector,p}=f,t=f.t+(f.sceneryOffset??0),fog=worlds[sector][3];
+  const {view,sector,p}=f,t=sceneryTime(f),fog=worlds[sector][3];
   const railBed=view==='orbit'&&Boolean(f.rail);
-  const unit=modelUnit(w,h),travel=railBed?railGroundDistance(f):t*.045;
+  const unit=modelUnit(w,h);
+  const travel=railBed?railGroundDistance(f):f.tide?tideGroundDistance(f)+(f.briefingElapsed??0)*.045:t*.045;
   if(view==='flank'){
     const farGround=Math.min(h*.265,projectPoint(view,1.40,0,w,h,p,0).y-h*.015);
     sky(c,f,w,farGround*1.25,t);

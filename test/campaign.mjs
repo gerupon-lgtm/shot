@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {Flight,BRIEFING_TIME,SECTORS} from '../src/flight.js';
 import {newRun,nextLeg,phaseOf,operationOf,operationBurstWindow,updateSupport,TIDE,RAIL,DECK} from '../src/campaign.js';
+import {railGroundDistance,sceneryTime} from '../src/landscape.js';
 import {flightSnapshot,restoreFlight} from '../src/logbook.js';
 function frames(f,n){for(let i=0;i<n;i++)f.step(1/60);}
 test('both archive routes visit eight distinct phases, and start a fresh chart on lap two',()=>{
@@ -206,13 +207,17 @@ test('each stage briefing leaves time to read and fly before hostiles or mission
     f.briefingRemaining=BRIEFING_TIME;
     f.step(1/60,1,0);
     assert.ok(f.p.x>0&&f.shots.length>0);
+    assert.equal(sceneryTime(f),1/60);
+    if(f.rail)assert.ok(railGroundDistance(f)>0);
     const resumed=restoreFlight(new Flight(sector),flightSnapshot(f));
     frames(resumed,Math.round(BRIEFING_TIME*60)-1);
     assert.equal(resumed.briefingRemaining,0);
     assert.equal(resumed.t,0);
     assert.equal(resumed.frame,0);
     assert.equal(resumed.enemies.length+resumed.hostile.length+resumed.ground.length,0);
+    const before=sceneryTime(resumed);
     resumed.step(1/60);
     assert.equal(resumed.t,1/60);
+    assert.ok(Math.abs(sceneryTime(resumed)-before-1/60)<1e-9);
   }
 });

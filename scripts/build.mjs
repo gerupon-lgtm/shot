@@ -4,7 +4,7 @@ import {createHash} from 'node:crypto';
 import {writeIcons} from './icons.mjs';
 writeIcons();
 const read = name => readFileSync(new URL('../src/' + name, import.meta.url), 'utf8').replace(/\r\n/g, '\n');
-const modules = ['art', 'gates', 'geometry', 'landscape', 'music', 'instruments', 'soundtrack', 'audio', 'campaign', 'logbook', 'expedition', 'flight', 'training', 'avionics', 'spectacle', 'mooncat', 'models', 'render', 'attract', 'pwa', 'app'];
+const modules = ['art', 'gates', 'geometry', 'campaign', 'landscape', 'music', 'instruments', 'soundtrack', 'audio', 'logbook', 'expedition', 'flight', 'training', 'avionics', 'spectacle', 'mooncat', 'models', 'render', 'attract', 'pwa', 'app'];
 // Keep each module's private names local when building the offline HTML.
 const bundle = modules.map(name => {
   const source = read(name + '.js');

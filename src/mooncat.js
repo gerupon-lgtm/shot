@@ -1,6 +1,6 @@
-import {AIR} from './geometry.js?v=3.12.40';
+import {AIR} from './geometry.js?v=3.12.41';
 
-import {moonCatPose,moonCatPaw} from './expedition.js?v=3.12.40';
+import {moonCatPose,moonCatPaw} from './expedition.js?v=3.12.41';
 
 // The body, forelegs and head share a forward axis but can move independently.
 function buildTabby(){

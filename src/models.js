@@ -1,9 +1,9 @@
-import {FLIGHT_EDGE,RELAY_HALF,RELAY_INLET,MOON_EDGE} from './gates.js?v=3.12.40';
-import {AIR,box,drum,loft,sideViewFraction} from './geometry.js?v=3.12.40';
-import {WALL_HALF_DEPTH,EFFECT_TIME,TRAIN_VENT_OFFSET} from './flight.js?v=3.12.40';
-import {railGroundDistance} from './landscape.js?v=3.12.40';
-import {TIDE_LENGTH} from './campaign.js?v=3.12.40';
-import {sigil} from './spectacle.js?v=3.12.40';
+import {FLIGHT_EDGE,RELAY_HALF,RELAY_INLET,MOON_EDGE} from './gates.js?v=3.12.41';
+import {AIR,box,drum,loft,sideViewFraction} from './geometry.js?v=3.12.41';
+import {WALL_HALF_DEPTH,EFFECT_TIME,TRAIN_VENT_OFFSET} from './flight.js?v=3.12.41';
+import {railGroundDistance,sceneryTime} from './landscape.js?v=3.12.41';
+import {tideExitZ} from './campaign.js?v=3.12.41';
+import {sigil} from './spectacle.js?v=3.12.41';
 
 const turn=2*Math.PI;
 function front(g,x0,x1,lo,hi,z,ink,bias=-.0002){
@@ -416,7 +416,7 @@ export function ordnance(world,e,t){
 export function ruins(world,f){
   if(f.sector!==3&&f.sector!==4)return;
   for(let i=0;i<13;i++){
-    const side=i%2?1:-1,x=side*(1.05+(i%4)*.066),z=1.40-((f.t*.055+i*.134)%1.65),height=.12+(i%4)*.085;
+    const side=i%2?1:-1,x=side*(1.05+(i%4)*.066),z=1.40-((sceneryTime(f)*.055+i*.134)%1.65),height=.12+(i%4)*.085;
     if(world.view==='cockpit'&&z+.07<world.cameraZ)continue;
     const g=world.model(x,z,0);
     const archive=f.sector===3,stone=archive?'#39616c':'#695660';
@@ -542,6 +542,7 @@ export function railLandmarks(world,f){
   }
 }
 export function operationLandscape(world,f){
+  const t=sceneryTime(f);
   const volley=f.deck?.volley||f.rail?.volley||f.tide?.volley;
   if(volley)for(const {body,offset} of volley.mounts)if(!body.dead)aimTrace(world,body.x+offset,body.z,volley.target);
   if(f.rail){
@@ -551,7 +552,7 @@ export function operationLandscape(world,f){
     for(let i=0;i<18;i++){
       const z=-.15+i*.11;
       for(const dir of [-1,1])ribbon(world,trackX(z)+dir*.103,z,trackX(z+.11)+dir*.103,z+.11,.010,.008,'#b0a898');
-      const crossZ=z-(f.t*(r.phase==='coupling'?.008:r.phase==='sprint'?.48:.24))%.11;
+      const crossZ=z-(t*(r.phase==='coupling'?.008:r.phase==='sprint'?.48:.24))%.11;
       ribbon(world,trackX(crossZ)-.15,crossZ,trackX(crossZ)+.15,crossZ,.012,.006,'#625f62');
     }
     const remaining=(r.exitAt??104)-f.t;
@@ -564,7 +565,7 @@ export function operationLandscape(world,f){
   if(f.deck){
     box(world,0,.94,.92,.22,.002,.058,'#474f60','#565e6d');
     for(const x of [-.82,-.54,0,.54,.82])for(let i=0;i<5;i++){
-      capPlate(world,x,.76+i*.075,.008,.015,.060,(i+Math.floor(f.t*3))%5===0?'#fff4af':'#a58e6e');
+      capPlate(world,x,.76+i*.075,.008,.015,.060,(i+Math.floor(t*3))%5===0?'#fff4af':'#a58e6e');
     }
   }
   if(f.tide){
@@ -575,7 +576,7 @@ export function operationLandscape(world,f){
       ribbon(world,edge,-.15,edge,1.46,.008,AIR,'#3b827e72');
     }
     for(let i=0;i<10;i++){
-      const z=1.44-((i*.16+f.t*.23)%1.6);
+      const z=1.44-((i*.16+t*.23)%1.6);
       for(const edge of [left,right]){
         ribbon(world,edge,z,edge,z+.067,.008,AIR,'#8edbd4a8');
       }
@@ -586,14 +587,15 @@ export function operationLandscape(world,f){
     }
     // Low-contrast traces drift across the whole viewport, including outside the fast lane.
     for(let i=0;i<25;i++){
-      const x=sign*(-1.10+((i*.367+f.t*.37)%2.20));
+      const x=sign*(-1.10+((i*.367+t*.37)%2.20));
       const z=-.12+(i%9)*.177;
       const inStream=x>left&&x<right;
       const color=inStream?'#7ecfc979':'#b6a18857';
       ribbon(world,x-sign*.106,z-.012,x+sign*.039,z+.011,.005,.027,color);
       if(!inStream)ribbon(world,x+sign*.039,z+.011,x+sign*.004,z+.030,.005,.027,color);
     }
-    if(u.distance>89)gatePosts(world,0,f.p.z+(TIDE_LENGTH-u.distance)*.078,FLIGHT_EDGE,'#bcffe9');
+    const exit=tideExitZ(f);
+    if(exit<=1.52)gatePosts(world,0,exit,FLIGHT_EDGE,'#bcffe9');
   }
   if(f.sector===1&&f.t>122){
     const close=Math.min(1,(f.t-122)/22),gap=1-close,z=1.01;
