@@ -1,4 +1,4 @@
-import {PILOT_START_Z} from './gates.js?v=3.12.47';
+import {PILOT_START_Z} from './gates.js?v=3.12.48';
 
 // Sector ids remain stable so earlier difficulty records and direct starts still work.
 export const DECK=5;
@@ -38,7 +38,18 @@ export function newRun(start){
 }
 export function nextLeg(f){
   const won=f.state==='clear',run={...f.run,visited:[...f.run.visited,f.sector]};
-  if(f.sector===3)run.chart=won;
+  if(f.sector===2)run.archiveAmbush=Boolean(f.archiveAmbush);
+  if(f.sector===3){
+    run.chart=won&&f.chartUse!=='dispatch';
+    run.convoySupplied=won&&f.chartUse==='dispatch';
+    run.deckIntel=Boolean(f.deckIntel);
+  }
+  if(f.sector===RAIL){
+    run.deckFuel=Boolean(f.deckFuel||f.ground?.some(g=>g.kind==='fuel'&&g.supply&&g.hp>0));
+    run.deckFuelStopped=Boolean(f.deckFuelStopped);
+    run.deckRepair=Boolean(f.deckRepair||f.ground?.some(g=>g.kind==='hangar'&&g.supply&&g.hp>0));
+    run.deckIntel=Boolean(run.deckIntel||f.deckIntel);
+  }
   if(f.sector===2)run.mira=won;
   run.pursuit=Boolean(f.escaped);
   run.successes+=Number(won);
@@ -60,6 +71,106 @@ export function setupOperation(f){
   if(f.sector===3&&f.run.mira)f.aid={x:.48,z:.40,at:2,end:2+AID_SECONDS,joined:false,hold:0,shot:0,arrived:false};
 }
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+
+export function railInstallations(f,advance=0){
+  const index=f.surfaceWave,side=index===0?-1:1;
+  const sites=index===0
+    ?[{kind:'fuel',x:-.54,z:.95+advance,hp:1,flash:0,supply:true}]
+    :[{kind:'hangar',x:.57,z:.94+advance,hp:3,flash:0,supply:true}];
+  const seed=Math.imul(f.storySeed^(f.storySeed>>>16),0x45d9f3b)>>>0;
+  if(seed%10===0&&(seed>>>5)%2===index){
+    sites.push({kind:'relay',x:-side*(.35+.16*((seed>>>9)%3)),z:.84+advance,hp:1,flash:0});
+  }
+  return sites;
+}
+
+const CHATTER=[
+  {id:'catSand',sender:'輸送班',text:'帰りに猫砂買ってきてって言われてた\n……これ全機に入ってる？'},
+  {id:'shift',sender:'整備班',text:'昨日も夜勤だったんだけどな\n今度は休憩室の椅子まで故障した'},
+  {id:'catChair',sender:'整備班',text:'うちの猫、今朝また俺の椅子を取ってさ\n寝顔はうちの班でいちばんかわいい'},
+];
+const CAT_FOLLOWUP={id:'catSandReply',sender:'輸送班',text:'この前はどうも\n猫砂は買えたけど銘柄が違うって顔された'};
+const CAT_SIGHTING={id:'giantCat',sender:'整備班',text:'今の猫、うちのに似てる\nいや、うちのはもう少し脚が長い'};
+function quietChatter(f){
+  const gift=f.moonGift;
+  const cat=gift?.largeCat&&f.t>=gift.end+1.3&&f.t<gift.end+9;
+  if(!(cat||(f.sector===TIDE&&f.t>=5&&f.t<15)||(f.rail?.phase==='coupling'&&f.t>=6)))return;
+  if(f.chatterChecked||f.radio?.until>f.t||f.hostile.length||operationBurstWindow(f))return;
+  f.chatterChecked=true;
+  const roll=Math.imul(f.storySeed^(f.storySeed>>>14),0x27d4eb2d)>>>0;
+  if(roll%12!==0)return;
+  const heard=f.storyMemory?.heard??[];
+  const options=CHATTER.filter(call=>!heard.includes(call.id));
+  if(heard.includes('catSand')&&!heard.includes(CAT_FOLLOWUP.id))options.push(CAT_FOLLOWUP);
+  if(!options.length)options.push(...CHATTER);
+  const call=cat?CAT_SIGHTING:options[(roll>>>8)%options.length];
+  if(f.transmit(call.sender,call.text,4.4,{over:call.id==='catSand',ambient:true}))f.radio.storyId=call.id;
+}
+
+export function updateStory(f){
+  if(!f.storyEnabled)return;
+  if(f.ark&&f.t>=16&&!f.escortObserver){
+    f.escortObserver=f.spawn('observer',.68,.85,{hp:4,max:4,speed:0,shot:Infinity});
+    f.transmit('偵察班','右に観測機　書庫側へ報告される前に止められるか？',3.5,{over:true});
+  }
+  const observer=f.escortObserver;
+  if(observer&&!observer.dead){
+    observer.x=.68+.12*Math.sin(observer.age*1.9);
+    observer.z=.84+Math.max(0,observer.age-4.8)*.20;
+    if(observer.age>=6.6){observer.dead=true;f.archiveAmbush=true;}
+  }
+
+  if(f.archive?.room===1&&f.archive.phase==='read'&&f.storyMemory?.archiveHint&&!f.archiveHintSent){
+    f.archiveHintSent=f.transmit('偵察班','第二書庫は右の石板から読める\n行けそうか？',3.8,{ambient:true,over:true});
+  }
+
+  if(f.archive?.welcomed&&f.storyMemory?.recon&&f.t>=8&&!f.reconTarget){
+    f.reconTarget=f.spawn('observer',-.66,.77,{hp:5,max:5,speed:0,shot:Infinity});
+    f.transmit('偵察班','追加任務の観測端末を発見　左奥だ\n破壊できれば甲板の砲撃順を読める',3.8);
+  }
+  if(f.reconTarget&&!f.reconClosed){
+    if(f.reconTarget.dead){f.deckIntel=true;f.reconClosed=true;}
+    else if(f.t>=14){f.reconTarget.dead=true;f.reconClosed=true;}
+  }
+  quietChatter(f);
+}
+
+function deckReinforcement(f){
+  const d=f.deck;
+  if(d.supplyReported||f.t<5)return;
+  if(f.run.deckFuel||f.run.deckFuelStopped||f.run.convoySupplied){
+    if(f.radio?.until>f.t)return;
+    if(f.run.deckFuel){
+      f.transmit('偵察班','鉄路の燃料が甲板に届いた　予備編隊が発艦する',3.6);
+      for(const [i,x] of [-.71,0,.71].entries())f.spawn('wing',x,1.04+i*.06,{pattern:'cross',speed:.23,shot:1+i*.27});
+    }
+    if(!f.run.deckFuel&&f.run.deckFuelStopped)f.transmit('整備班','予備編隊は地上にいる　鉄路で燃料を止めたおかげだ',3.6);
+    if(f.run.convoySupplied)d.friendlyDropAt=f.t+(f.run.deckFuel||f.run.deckFuelStopped?4.3:0);
+  }
+  d.supplyReported=true;
+}
+
+function deckSupport(f){
+  const d=f.deck,chief=d.commander;
+  deckReinforcement(f);
+  if(d.friendlyDropAt!=null&&f.t>=d.friendlyDropAt&&!(f.radio?.until>f.t)){
+    d.friendlyDropAt=null;f.dropRepair();
+    f.transmit('輸送班','星図のおかげで抜けられた　修理キットを落とすよ',3.5);
+  }
+  if(!f.run.deckRepair||!chief||chief.hp<=0||chief.hp>chief.max*.65||d.repaired)return;
+  if(!d.repairDrone){
+    d.repairDrone=f.spawn('observer',.70,.98,{hp:5,max:5,speed:0,shot:Infinity,repairDrone:true});
+    f.transmit('偵察班','鉄路の整備庫からドローンが来た　接続される前に撃て',4);
+  }
+  const drone=d.repairDrone;
+  if(drone.dead){d.repaired=true;return;}
+  const u=clamp(drone.age/4,0,1);
+  drone.x=.70+(chief.x-.70)*u;drone.z=.98+(chief.z-.98)*u;
+  if(u===1){
+    chief.hp=Math.min(chief.max,chief.hp+Math.ceil(chief.max*.20));
+    d.repaired=true;drone.dead=true;f.popup('敵の整備が完了　指揮機の耐久が回復',3);
+  }
+}
 function finalMiraRepair(f){
   if(f.sector!==4||!f.run.mira)return;
   if(!f.miraRescueChecked&&f.p.hp===1){
@@ -91,7 +202,7 @@ export function updateSupport(f,dt){
     }else{a.x=f.p.x;a.z=f.p.z;}
     if(f.t>=a.shot&&(!a.joined||f.firing)){
       a.shot=f.t+(a.joined?.22:.45);
-      const sideTarget=f.enemies.filter(e=>!e.dead&&e.z>a.z).sort((x,y)=>Math.abs(y.x-f.p.x)-Math.abs(x.x-f.p.x))[0];
+      const sideTarget=f.enemies.find(e=>e.archiveAmbush&&!e.dead&&e.z>a.z)||f.enemies.filter(e=>!e.dead&&e.z>a.z).sort((x,y)=>Math.abs(y.x-f.p.x)-Math.abs(x.x-f.p.x))[0];
       const vx=a.joined?0:sideTarget?clamp((sideTarget.x-a.x)*1.35/Math.max(.15,sideTarget.z-a.z),-1.2,1.2):-.38*Math.sign(a.x);
       const group={kills:0};
       for(const offset of [-.038,.038])f.shots.push({x:a.x+offset,z:a.z+.05,vx,vz:1.35,kind:'support',damage:a.joined?2.7:1,life:1.3,group,seen:new Set()});
@@ -166,6 +277,7 @@ export function operationBurstWindow(f){
 }
 function deckFlight(f){
   const d=f.deck;
+  if(f.storyEnabled)deckSupport(f);
   // Advancing onto the second apron brings a fresh pair of batteries into range.
   const line=d.wave>=4?2:1;
   if(f.t>=1.3&&d.line!==line){
@@ -192,6 +304,10 @@ function deckFlight(f){
   }
   const mounts=(d.batteries||[]).filter(e=>!e.dead).map(body=>({body,offset:0}));
   if(d.commander)mounts.push({body:d.commander,offset:0});
+  if(f.storyEnabled&&f.run.deckIntel&&!d.intelUsed&&mounts.length>=2&&!d.volley&&f.t>=d.volleyAt-1.1){
+    const first=mounts[0].body.x<0?'左':'右';
+    d.intelUsed=f.transmit('偵察班','通信記録を照合　最初に撃つ砲座は'+first+'側だ',3);
+  }
   crossfire(f,d,mounts,d.commander?2.75:d.line===2?3.35:4.15,true);
   if(d.commander)return;
   const leader=d.group[0];

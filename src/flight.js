@@ -1,7 +1,7 @@
-import {FLIGHT_EDGE,PILOT_START_Z,RELAY_HALF,crossingX} from './gates.js?v=3.12.47';
-import {advanceExpedition,startArchive,giantCatPosition,catGreetingTime,moonCatPose,moonCatPaw} from './expedition.js?v=3.12.47';
-import {COMMANDER_HULL,DECK,newRun,setupOperation,applyTideCurrent,advanceOperation,updateSupport,disruptOperation} from './campaign.js?v=3.12.47';
-export const VERSION = '3.12.47';
+import {FLIGHT_EDGE,PILOT_START_Z,RELAY_HALF,crossingX} from './gates.js?v=3.12.48';
+import {advanceExpedition,startArchive,giantCatPosition,catGreetingTime,moonCatPose,moonCatPaw} from './expedition.js?v=3.12.48';
+import {COMMANDER_HULL,DECK,newRun,setupOperation,applyTideCurrent,advanceOperation,updateSupport,disruptOperation,railInstallations,updateStory} from './campaign.js?v=3.12.48';
+export const VERSION = '3.12.48';
 export const DIFFICULTIES = [
   {id:'easy',name:'Easy',fireRate:1,projectileSpeed:1,lockTime:1,openingTime:1,escapeTime:90,nodeHP:22,plateHP:22,
     fireGain:.50,projectileGain:.24,fanPairsAt:[.46],volleyRest:2.6},
@@ -124,6 +124,7 @@ export class Flight {
     this.difficulty=difficultyFor(difficultyId);
     this.sector=sector; this.view=view; this.arm=arm; this.lap=lap;
     this.rng=random(seed);this.fxRng=random(seed^5003);this.runeRng=random(seed^0x6b77);
+    this.storySeed=seed>>>0;
     this.miraRepairRoll=random(seed^Math.imul(sector+1,0x9e3779b1))();
     this.t=0; this.frame=0;this.briefingRemaining=0;this.briefingElapsed=0;this.bank=0;this.pitch=0; this.state='flying'; this.id=0;
     this.previousScore=carry?.score??0;this.run=carry?.run||newRun(sector);
@@ -174,8 +175,10 @@ export class Flight {
   lockedGround(sight,sites=this.ground){return sites.some(g=>g.hp>0&&near(g,sight,BOMB_LOCK.x,BOMB_LOCK.z));}
   get bombSight(){return {x:this.p.x,z:Math.min(1,this.p.z+.25)};}
   popup(s,time=3){this.notice=s;this.noticeTime=time;}
-  transmit(sender,message,duration=4){
-    this.radio={sender,message,at:this.t,until:this.t+duration};this.event('radio');
+  transmit(sender,message,duration=4,{over=false,ambient=false}={}){
+    if(ambient&&this.radio?.until>this.t)return false;
+    this.radio={sender,message,over,at:this.t,until:this.t+duration};this.event('radio');
+    return true;
   }
   event(k){this.events.push(k);}
   cycleView(){this.setView(VIEWS[(VIEWS.findIndex(v=>v.id===this.view)+1)%VIEWS.length].id);}
@@ -457,22 +460,31 @@ export class Flight {
     if(g.missile&&this.missile<=0){add(.05,0,'missile',1.45);if(g.missile>1)add(-.05,0,'missile',1.45);this.missile=1.10;}
     this.event('shot');
   }
-  get nextSurfaceTime(){return SURFACE_TIMES[this.sector]?.[this.surfaceWave]??Infinity;}
+  get nextSurfaceTime(){
+    if(this.rail&&this.storyEnabled)return [2,9][this.surfaceWave]??Infinity;
+    return SURFACE_TIMES[this.sector]?.[this.surfaceWave]??Infinity;
+  }
   surfaceLayout(secondsAhead=0){
     const index=this.surfaceWave,side=(index+this.sector)%2?1:-1;
     const x=side*(index%3===0?.32:.59);
     const advance=secondsAhead*SURFACE_DRIFT;
+    if(this.rail&&this.storyEnabled)return railInstallations(this,advance);
     return [{kind:'turret',x,z:.98+advance,hp:2,shot:2.3,flash:0},
       {kind:'fuel',x:x+side*.23,z:.91+advance,hp:1,shot:2.3,flash:0},
       {kind:'radar',x:x+side*.12,z:.86+advance,hp:2,flash:0,sendAt:this.t+secondsAhead+EFFECT_TIME.scan,sent:false}];
   }
   surfaceSite(){
-    if(this.surfaceWave===0)this.popup('レーダー基地接近　送信前に爆撃すると変形',3.5);
+    if(this.surfaceWave===0&&!this.rail)this.popup('レーダー基地接近　送信前に爆撃すると変形',3.5);
     this.ground.push(...this.surfaceLayout());
     this.surfaceWave++;
   }
   bombHit(g,group={kills:0}){
     if(g.hp<=0)return;
+    if(g.kind==='relay'&&!g.revealed){
+      g.revealed=true;g.flash=.25;this.event('radar');
+      this.popup('地中中継器が露出　もう一撃で通信記録を回収',3);
+      return;
+    }
     g.hp--;g.flash=.20;this.emit(g.x,g.z,'#ffc97e',5);
     if(g.hp){this.event('hit');return;}
     this.blasts.push({x:g.x,z:g.z,age:0,large:true});this.event('down');this.score+=g.kind==='fuel'?170:260;
@@ -486,9 +498,14 @@ export class Flight {
         this.popup(g.reinforceAt!=null?'増援要請を遮断　敵の速射も解除':'レーダー沈黙　敵の速射を解除',2.6);
       }
     }
+    if(g.kind==='relay'){
+      this.deckIntel=true;
+      this.transmit('偵察班','中継器の記録を回収　発艦甲板で使えるぞ',4);
+    }
     if(g.kind==='fuel'){
+      if(g.supply)this.deckFuelStopped=true;
       this.popup('燃料庫に命中　周囲に誘爆',1.8);
-      for(const other of this.ground)if(other.hp>0&&near(g,other,.34,.17)){other.hp=1;this.bombHit(other,group);}
+      for(const other of this.ground)if(other.hp>0&&(other.kind!=='relay'||other.revealed)&&near(g,other,.34,.17)){other.hp=1;this.bombHit(other,group);}
       this.hostile=this.hostile.filter(b=>!near(g,b,.35,.20));
     }
   }
@@ -498,6 +515,9 @@ export class Flight {
     for(const g of this.ground){
       g.z-=drift*dt;g.flash=Math.max(0,g.flash-dt);
       if(g.hp<=0)continue;
+      if(g.kind==='relay'&&!g.revealed&&near(g,this.p,.29,.45)&&g.z>this.p.z&&!g.hinted){
+        g.hinted=this.transmit('偵察班','今の雑音、そっちにも入った？\n近くの地表に反応あり　爆撃で調べて',3.4,{over:true,ambient:true});
+      }
       if(g.kind==='radar'&&!g.sent&&this.t>=g.sendAt){
         g.sent=true;this.alertSource=g;this.alertEnd=this.t+EFFECT_TIME.alert;
         if(!this.lesson)g.reinforceAt=this.t+RADAR_REINFORCEMENT_DELAY;
@@ -531,6 +551,12 @@ export class Flight {
         }
         this.popup('敵の増援が到着　左右から迎撃機',2.6);
         this.event('phaseAlert');
+      }
+    }
+    for(const g of this.ground){
+      if(g.supply&&g.hp>0&&g.z<=-.07){
+        if(g.kind==='fuel')this.deckFuel=true;
+        if(g.kind==='hangar')this.deckRepair=true;
       }
     }
     this.bombs=this.bombs.filter(b=>b.age<.3);this.ground=this.ground.filter(g=>g.z>-.07);
@@ -719,7 +745,7 @@ export class Flight {
     if(this.arkLost&&this.t>=ESCORT_TIME){this.finish(false,'ミラ護衛失敗　自機は安全圏へ離脱',true);return;}
     if(this.ark){
       const a=this.ark,gate=this.exitGate;
-      if(this.t>=2.5&&!a.hailed){a.hailed=true;this.transmit('輸送船ミラ','こちらミラ。出口まで、護衛をお願いします。',4.2);}
+      if(this.t>=2.5&&!a.hailed){a.hailed=true;this.transmit('輸送船ミラ','こちらミラ。出口まで、護衛をお願いします。',4.2,{over:true});}
       else if(a.hp<a.max*.45&&!a.distress){a.distress=true;this.transmit('輸送船ミラ','船体損傷！　近くで修復をお願いします。');}
       else if(this.t>=ESCORT_TIME-7&&!a.atExit){a.atExit=true;this.transmit('輸送船ミラ','出口を確認。護衛機、ありがとう！');}
       const approach=clamp((this.t-(ESCORT_TIME-9))/9,0,1);
@@ -821,8 +847,8 @@ export class Flight {
       }
     }
     this.advanceMission(dt,previousX,previousZ);
-    if(!this.lesson&&this.state==='flying')updateSupport(this,dt);
-    if(this.state!=='flying')return;
+    if(!this.lesson&&this.state==='flying'){updateSupport(this,dt);updateStory(this);}
+    if(this.state!=='flying'||this.archive?.phase==='dispatch')return;
     if(this.fire<=0&&this.firing)this.shoot();
     if(this.moonGift?.kind==='cat'&&this.t<this.moonGift.end&&this.t>=Math.max(this.moonGift.at+catGreetingTime(this.moonGift),this.moonGift.nextShot)){
       const cat=moonCatPose(this),group={kills:0},large=this.moonGift.largeCat;

@@ -397,7 +397,7 @@ body:not(.flying) .archiveHeading{justify-content:center}
 .auditionChoices button[aria-pressed=true]{background:#153c39;color:#a4f9dd;border-color:#71d9b9}
 #audioControls .auditionState{margin:.45em 0 1.1em;color:#a4c4c6;font-size:12px}
 #radioCall{position:absolute;bottom:4.5%;left:50%;transform:translateX(-50%);width:max-content;max-width:min(89%,360px);box-sizing:border-box;background:#0b202bed;border:1px solid #7ca9ad;border-left:3px solid #8cf4d6;border-radius:5px;color:#eef9f5;display:flex;align-items:center;gap:9px;padding:8px 12px;pointer-events:none;line-height:1.35;z-index:4;text-align:left}
-#radioCall[hidden]{display:none}#radioCall b,#radioCall div>span{display:block}#radioCall b{color:#9af3dc;font-size:11px;letter-spacing:.04em}#radioCall div>span{font-size:13px}.radioMark{color:#94ffe0;font:18px monospace}
+#radioCall[hidden]{display:none}#radioCall b,#radioCall div>span{display:block}#radioCall b{color:#9af3dc;font-size:11px;letter-spacing:.04em}#radioCall div>span{font-size:13px;white-space:pre-line}.radioMark{color:#94ffe0;font:18px monospace}
 #screen:has(#notice:not([hidden])) #radioCall{bottom:13%}
 .lapWeapons{display:flex;flex-wrap:wrap;justify-content:center;gap:5px}.lapWeapons button{min-height:42px;padding:7px 10px;font-size:13px}.resultactions:has(.lapWeapons){display:flex;flex-direction:column;align-items:center}.resultactions:has(.lapWeapons)>p{margin:4px}
 @media(max-height:470px){#radioCall{bottom:3%;padding:4px 7px;max-width:92%}#radioCall div>span{font-size:12px}.mask:has(.lapWeapons){overflow:auto;align-content:safe center}.resultbox:has(.lapWeapons) .resultstats{display:none}}

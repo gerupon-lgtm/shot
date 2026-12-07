@@ -1,9 +1,9 @@
-import {FLIGHT_EDGE,RELAY_HALF,RELAY_INLET,MOON_EDGE} from './gates.js?v=3.12.47';
-import {AIR,box,drum,loft,sideViewFraction} from './geometry.js?v=3.12.47';
-import {WALL_HALF_DEPTH,EFFECT_TIME,TRAIN_VENT_OFFSET} from './flight.js?v=3.12.47';
-import {railGroundDistance,sceneryTime} from './landscape.js?v=3.12.47';
-import {COMMANDER_HULL,tideExitZ} from './campaign.js?v=3.12.47';
-import {sigil} from './spectacle.js?v=3.12.47';
+import {FLIGHT_EDGE,RELAY_HALF,RELAY_INLET,MOON_EDGE} from './gates.js?v=3.12.48';
+import {AIR,box,drum,loft,sideViewFraction} from './geometry.js?v=3.12.48';
+import {WALL_HALF_DEPTH,EFFECT_TIME,TRAIN_VENT_OFFSET} from './flight.js?v=3.12.48';
+import {railGroundDistance,sceneryTime} from './landscape.js?v=3.12.48';
+import {COMMANDER_HULL,tideExitZ} from './campaign.js?v=3.12.48';
+import {sigil} from './spectacle.js?v=3.12.48';
 
 const turn=2*Math.PI;
 function front(g,x0,x1,lo,hi,z,ink,bias=-.0002){
@@ -135,6 +135,13 @@ function dish(g,x,z,time,signal){
 export function installation(world,f,site){
   const {x,z,kind}=site;
   const g=world.model(x,z,0,kind==='radar');
+  if(kind==='relay'&&!site.revealed){
+    if(z>f.p.z&&Math.abs(f.p.x-x)<.29&&z-f.p.z<.45){
+      const glow=Math.sin(f.t*16)>0?'#b6ffe3':'#31565c';
+      capPlate(g,x,z,.050,.004,.009,glow);
+    }
+    return g;
+  }
   shadow(g,x,z,.148,.112);
   const pad=[[-.118,-.063],[-.096,-.084],[.091,-.084],[.118,-.057],
     [.118,.060],[.095,.083],[-.094,.083],[-.118,.061]];
@@ -154,6 +161,14 @@ export function installation(world,f,site){
     front(g,x-.050,x+.050,.036,.053,z-.057,'#8ac9c7');
     drum(g,x,z,.041,.072,.139,'#485c69','#9aa6a0',8,.023);
     dish(g,x,z,f.t,site.sent?'#7f939d':'#ffd381');
+  }else if(kind==='hangar'){
+    box(g,x,z,.098,.066,.016,.080,'#4d6c74','#a7c1bc');
+    front(g,x-.060,x+.060,.024,.064,z-.067,'#28404b');
+    capPlate(g,x,z,.060,.012,.081,'#b2efd3');
+    capPlate(g,x,z,.012,.045,.081,'#b2efd3');
+  }else if(kind==='relay'){
+    drum(g,x,z,.037,.016,.147,'#2f6972','#aeffe1',8,.028);
+    capPlate(g,x,z,.051,.008,.129,'#83fed2');
   }else if(kind==='fuel'){
     for(const side of [-1,1]){
       const cx=x+side*.047;

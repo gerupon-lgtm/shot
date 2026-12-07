@@ -1,14 +1,15 @@
-import {archiveGateZ,FLIGHT_EDGE,RELAY_INLET,ARCHIVE_HALF,RETREAT_EDGE} from './gates.js?v=3.12.47';
-import {drawVista, drawHero} from './art.js?v=3.12.47';
-import {ARMS,SECTORS,EFFECT_TIME,ESCORT_TIME,BOMB_LOCK,MINE_BLAST,WALL_HALF_DEPTH,WALL_SCROLL_SPEED} from './flight.js?v=3.12.47';
-import {targetCallout,fieldTag,sweepDisplay,cockpitGlass,cockpitHitFrame,drawCockpitHitFrame,drawCockpitBombSight} from './avionics.js?v=3.12.47';
-import {archiveScene,moonInscription} from './spectacle.js?v=3.12.47';
-import {landscape} from './landscape.js?v=3.12.47';
-import {AIR,NEAR,World,projectPoint,modelUnit} from './geometry.js?v=3.12.47';
-import {bulkhead,installation,mothership,batteryModel,weakPoint,aircraft,sweptFighter,moonLandmarks,ordnance,ruins,gatePosts,relayModel,railwayCar,deckBattery,operationLandscape,railLandmarks} from './models.js?v=3.12.47';
-import {CAT_EXIT,GATE_LANES} from './expedition.js?v=3.12.47';
-import {COMMANDER_HULL} from './campaign.js?v=3.12.47';
-import {drawMoonCat} from './mooncat.js?v=3.12.47';
+import {archiveGateZ,FLIGHT_EDGE,RELAY_INLET,ARCHIVE_HALF,RETREAT_EDGE} from './gates.js?v=3.12.48';
+import {STAR_CHART_GATES} from './expedition.js?v=3.12.48';
+import {drawVista, drawHero} from './art.js?v=3.12.48';
+import {ARMS,SECTORS,EFFECT_TIME,ESCORT_TIME,BOMB_LOCK,MINE_BLAST,WALL_HALF_DEPTH,WALL_SCROLL_SPEED} from './flight.js?v=3.12.48';
+import {targetCallout,fieldTag,sweepDisplay,cockpitGlass,cockpitHitFrame,drawCockpitHitFrame,drawCockpitBombSight} from './avionics.js?v=3.12.48';
+import {archiveScene,moonInscription} from './spectacle.js?v=3.12.48';
+import {landscape} from './landscape.js?v=3.12.48';
+import {AIR,NEAR,World,projectPoint,modelUnit} from './geometry.js?v=3.12.48';
+import {bulkhead,installation,mothership,batteryModel,weakPoint,aircraft,sweptFighter,moonLandmarks,ordnance,ruins,gatePosts,relayModel,railwayCar,deckBattery,operationLandscape,railLandmarks} from './models.js?v=3.12.48';
+import {CAT_EXIT,GATE_LANES} from './expedition.js?v=3.12.48';
+import {COMMANDER_HULL} from './campaign.js?v=3.12.48';
+import {drawMoonCat} from './mooncat.js?v=3.12.48';
 const TAU=Math.PI*2;
 function path(c,pts,col,stroke){
   c.beginPath();pts.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));c.closePath();
@@ -133,15 +134,15 @@ function surface(c,f,P,unit,world,labels,pilot){
   const visibleSites=[];
   for(const g of f.ground){
     const before=world.layers.length,base=installation(world,f,g);
-    if(g.hp>0&&world.layers.length>before){
+    if(g.hp>0&&(g.kind!=='relay'||g.revealed)&&world.layers.length>before){
       const center=base.project(g.x,g.z,.018);
       if(center.x>=0&&center.x<=world.w&&center.y>=0&&center.y<=world.h)visibleSites.push(g);
     }
-    if(g.kind==='radar'&&g.hp>0){
+    if(g.hp>0&&(g.kind==='radar'||g.supply||g.kind==='relay'&&g.revealed)){
       const label=()=>{
         const q=base.project(g.x,g.z-.083,.027),alert=f.radarAlert&&f.alertSource===g;
         if(!Number.isFinite(base.bounds.bottom))return;
-        fieldTag(c,q,world.w,world.h,alert?'通信中':g.sent?'送信済':'レーダー',
+        fieldTag(c,q,world.w,world.h,g.kind==='fuel'?'燃料タンク':g.kind==='hangar'?'整備庫':g.kind==='relay'?'中継器':alert?'通信中':g.sent?'送信済':'レーダー',
           alert?'#ff977f':'#ffe4a0',pilot,{object:base.bounds,width:58,radius:12});
       };
       if(f.view==='cockpit')world.at(g.x,g.z-.083,.13,label,-.012);
@@ -253,6 +254,13 @@ export function scene(canvas,f,departure=f.recovering?f.t-f.clearAt:0){
     });
   }
   if(f.archive?.row)for(const [i,x] of GATE_LANES.entries())gatePosts(world,x,archiveGateZ(f.archive.row),ARCHIVE_HALF,['#f4c887','#8eddd8','#baa8ef'][f.archive.row.signs[i]]);
+  if(f.archive?.phase==='dispatch'){
+    const z=f.archive.choiceZ;
+    for(const {x,color,label} of STAR_CHART_GATES){
+      gatePosts(world,x,z,.24,color);
+      world.at(x,z,AIR,()=>fieldTag(c,P(x,z,AIR),w,h,label,color,pilot,{width:84,radius:10}));
+    }
+  }
   if(f.sector===2&&f.t>=ESCORT_TIME-14)gatePosts(world,f.exitGate.x,f.exitGate.z,.24,'#b1ffde');
   if(f.ark)world.at(f.exitGate.x,f.exitGate.z,AIR,()=>exitBeacon(c,f,P,unit,w,h,pilot));
   if(f.archive)world.at(0,f.archive.row?archiveGateZ(f.archive.row):f.p.z,AIR,()=>archiveScene(c,P,f,w,h));
@@ -384,7 +392,7 @@ export function scene(canvas,f,departure=f.recovering?f.t-f.clearAt:0){
           const q=P(f.targetX(e),e.z);
           c.lineWidth=1.6;oval(c,q.x,q.y,Math.max(8,s*.46),Math.max(8,s*.46),null,'#a5ffe7');
         }
-        const name={engine:open?'放熱口 OPEN':'機関車・装甲',railgun:f.rail?.phase==='sprint'?'切離済':'列車砲',observer:'観測機',commander:'指揮機',deckFlak:'砲座',tideFlak:'潮流砲台'}[e.kind];
+        const name={engine:open?'放熱口 OPEN':'機関車・装甲',railgun:f.rail?.phase==='sprint'?'切離済':'列車砲',observer:e.repairDrone?'整備ドローン':'観測機',commander:'指揮機',deckFlak:'砲座',tideFlak:'潮流砲台'}[e.kind];
         const radius=e.kind==='commander'?s*COMMANDER_HULL.halfWidth/.077:s;
         fieldTag(c,p,w,h,name,open?'#93ffe4':'#ffe5ae',pilot,{width:84,radius:Math.max(13,radius),above:true,progress:e.hp/e.max});
         return;

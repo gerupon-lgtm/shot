@@ -1,6 +1,6 @@
-import {MUSIC,OPENING_MUSIC} from './music.js?v=3.12.47';
-import {instrumentBank} from './instruments.js?v=3.12.47';
-import {TRACK_FRAMES,TRACK_GAIN,CUE_GAIN,CUES} from './soundtrack.js?v=3.12.47';
+import {MUSIC,OPENING_MUSIC} from './music.js?v=3.12.48';
+import {instrumentBank} from './instruments.js?v=3.12.48';
+import {TRACK_FRAMES,TRACK_GAIN,CUE_GAIN,CUES} from './soundtrack.js?v=3.12.48';
 export const DEFAULT_BGM_VOLUME = .76;
 export const DEFAULT_FX_VOLUME = .60;
 
@@ -571,6 +571,10 @@ export class SoundEngine {
         tone(980,650,.14,.28,'square',.017,0,1750);break;
       case 'radioText':
         hiss(.034,.36,3650);tone(1450,1020,.072,.32,'triangle',0,0,2700);break;
+      case 'radioEnd':
+        tone(1540,1460,.087,.25,'square',0,0,2400);
+        hiss(.056,.39,2250,'bandpass',.075);
+        hiss(.023,.16,4150,'highpass',.093);break;
       case 'jam': tone(600,105,.40,.21,'triangle');break;
       case 'pierce': hiss(.10,.18,2800);tone(955,300,.18,.19,'triangle');break;
       case 'dock':tone(133,386,.28,.23,'triangle');tone(390,783,.26,.17,'sawtooth',.13,.24,1400);break;
