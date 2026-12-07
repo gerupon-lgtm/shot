@@ -2,8 +2,8 @@
 <html lang="ja" data-worker="./sw.js">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#090d14">
-<link rel="manifest" href="./manifest.webmanifest?v=3.12.43">
-<link rel="apple-touch-icon" href="./icons/flight-192.png?v=3.12.43">
+<link rel="manifest" href="./manifest.webmanifest?v=3.12.44">
+<link rel="apple-touch-icon" href="./icons/flight-192.png?v=3.12.44">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>弾幕駆動｜SIKUMI LAB</title>
 <meta name="description" content="4つの視点で同じ宙域へ。オリジナル音楽とともに飛ぶアーケードシューティング。">
@@ -641,7 +641,7 @@ html:has(> body.flying),body.flying{overscroll-behavior:none}
 </head>
 <body>
 <header class="top"><div class="top-in">
-  <a class="brand" href="#deck" aria-label="弾幕駆動 フライトデッキ"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span><b>弾幕駆動</b><small class="buildTag">v3.12.43</small></a>
+  <a class="brand" href="#deck" aria-label="弾幕駆動 フライトデッキ"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span><b>弾幕駆動</b><small class="buildTag">v3.12.44</small></a>
   <nav aria-label="メインメニュー">
     <button class="nav on" data-open="deck"><span class="ico" data-icon="deck"></span>フライトデッキ</button>
     <button class="nav" data-open="hangar"><span class="ico" data-icon="gear"></span>格納庫</button>
@@ -714,7 +714,7 @@ html:has(> body.flying),body.flying{overscroll-behavior:none}
       <button id="activate" class="controlFace equipTrigger" type="button" hidden><span class="attackFrame" aria-hidden="true"></span><span id="equipIcon" class="attackIcon" aria-hidden="true"></span><span id="equipFace" class="attackCopy">装備</span></button>
     </div>
   </section>
-  <footer><span><i class="foot-dot"></i>SIKUMI LAB <b>v3.12.43</b></span><button id="installGame" class="foothelp">ホーム画面に追加</button><button class="foothelp" data-open="guide"><span class="ico" data-icon="keyboard"></span>操作ガイド</button></footer>
+  <footer><span><i class="foot-dot"></i>SIKUMI LAB <b>v3.12.44</b></span><button id="installGame" class="foothelp">ホーム画面に追加</button><button class="foothelp" data-open="guide"><span class="ico" data-icon="keyboard"></span>操作ガイド</button></footer>
 </main>
 <dialog id="dialog" aria-labelledby="modalTitle"><div class="dialogtop"><div><span class="tag" id="modalTag"></span><h2 id="modalTitle"></h2></div><button id="close" class="close" aria-label="閉じる">×</button></div><div id="modalBody"></div>
 <section id="audioControls" hidden>
@@ -1367,6 +1367,8 @@ const {PILOT_START_Z}=gatesModule;
 
 // Sector ids remain stable so earlier difficulty records and direct starts still work.
 const DECK=5;
+const COMMANDER_HULL={halfWidth:.150,halfDepth:.120,height:.034};
+function commanderDurability(f){return Math.ceil((f.partStrength('node')+14)*1.5);}
 const TIDE=6;
 const RAIL=7;
 const AID_SECONDS=12;
@@ -1546,7 +1548,7 @@ function deckFlight(f){
     chief.x=.40*Math.sin(chief.age*.75);
     chief.z=.85+Math.max(0,f.t-(d.departAt-3))*.09;
     for(const [i,w] of d.escorts.entries()){
-      w.x=chief.x+(i%2?1:-1)*(.19+.14*Math.floor(i/2));w.z=chief.z-.14-.04*Math.floor(i/2);
+      w.x=chief.x+(i%2?1:-1)*(.23+.14*Math.floor(i/2));w.z=chief.z-.17-.04*Math.floor(i/2);
       if(!w.dead&&f.t>=w.nextFire&&f.t>=(d.jamUntil??0)){
         f.hostileFan(w,f.p,1+f.extraFanShots,.16);w.nextFire=f.t+3.5/f.enemyFireRate;
       }
@@ -1562,7 +1564,7 @@ function deckFlight(f){
   if(d.group.length&&live.length===0){d.group=[];d.next=f.t+1.8;}
   if(!d.group.length&&f.t>=d.next){
     if(d.wave===6){
-      const hull=f.partStrength('node')+14;
+      const hull=commanderDurability(f);
       d.commander=f.spawn('commander',0,.85,{onDeck:true,hp:hull,max:hull,speed:0,shot:Infinity});
       d.departAt=f.t+19/f.difficulty.fireRate;d.escorts=[];
       for(let i=0;i<Math.min(6,d.escaped||0);i++)d.escorts.push(f.spawn('wing',0,.82,{onDeck:true,hp:3,max:3,nextFire:f.t+1+i*.41}));
@@ -1686,7 +1688,7 @@ function advanceOperation(f,dt){
   else deckFlight(f);
 }
 
-return {DECK,TIDE,RAIL,AID_SECONDS,TIDE_LENGTH,tideGroundDistance,tideExitZ,tideProgress,OPERATIONS,operationOf,phaseOf,newRun,nextLeg,setupOperation,updateSupport,disruptOperation,operationBurstWindow,applyTideCurrent,advanceOperation};
+return {DECK,COMMANDER_HULL,commanderDurability,TIDE,RAIL,AID_SECONDS,TIDE_LENGTH,tideGroundDistance,tideExitZ,tideProgress,OPERATIONS,operationOf,phaseOf,newRun,nextLeg,setupOperation,updateSupport,disruptOperation,operationBurstWindow,applyTideCurrent,advanceOperation};
 })();
 const landscapeModule=(()=>{
 const {tideGroundDistance}=campaignModule;
@@ -2890,6 +2892,8 @@ class SoundEngine {
 return {DEFAULT_BGM_VOLUME,DEFAULT_FX_VOLUME,SoundEngine};
 })();
 const logbookModule=(()=>{
+const {commanderDurability}=campaignModule;
+
 // Rebuild shared targets and projectile hit sets when a suspended flight resumes.
 function flightSnapshot(f){
   const ids=new Map(),objects=[];
@@ -2929,6 +2933,14 @@ function restoreFlight(f,snapshot){
         e.hp*=strength/e.plateHP;e.max*=strength/e.plateHP;e.plateHP=strength;
         if(e.kind==='boss'&&e.mode==='shield'&&!e.ringed)e.salvoAt=f.t+5;
       }
+    }
+  }
+  const commander=f.deck?.commander;
+  if(commander&&!commander.dead&&commander.max>0){
+    const max=commanderDurability(f);
+    if(commander.max<max){
+      commander.hp*=max/commander.max;
+      commander.max=max;
     }
   }
   return f;
@@ -3211,8 +3223,8 @@ return {SIGILS,GATE_LANES,CROWN_APPROACH,MOON_GIFTS,moonGiftName,catGreetingTime
 const flightModule=(()=>{
 const {FLIGHT_EDGE,PILOT_START_Z,RELAY_HALF,crossingX}=gatesModule;
 const {advanceExpedition,startArchive,giantCatPosition,catGreetingTime,moonCatPose,moonCatPaw}=expeditionModule;
-const {DECK,newRun,setupOperation,applyTideCurrent,advanceOperation,updateSupport,disruptOperation}=campaignModule;
-const VERSION = '3.12.43';
+const {COMMANDER_HULL,DECK,newRun,setupOperation,applyTideCurrent,advanceOperation,updateSupport,disruptOperation}=campaignModule;
+const VERSION = '3.12.44';
 const DIFFICULTIES = [
   {id:'easy',name:'Easy',fireRate:1,projectileSpeed:1,lockTime:1,openingTime:1,escapeTime:90,nodeHP:22,plateHP:22,
     fireGain:.50,projectileGain:.24,fanPairsAt:[.46],volleyRest:2.6},
@@ -4095,8 +4107,10 @@ class Flight {
       const prev=b.z;b.x+=b.vx*dt;b.z+=b.vz*dt;b.life-=dt;
       for(const e of this.enemies){
         if(e.dead||b.seen.has(e.id))continue;const big=['boss','core','engine','railgun'].includes(e.kind);
-        if(prev>e.z+.047||b.z<e.z-.047)continue;
-        const onBody=Math.abs(b.x-e.x)<(big?.16:.084)+(b.grade||0)*.038;
+        const hull=e.kind==='commander'?COMMANDER_HULL:null;
+        const halfDepth=hull?.halfDepth??.047,halfWidth=hull?.halfWidth??(big?.16:.084);
+        if(prev>e.z+halfDepth||b.z<e.z-halfDepth)continue;
+        const onBody=Math.abs(b.x-e.x)<halfWidth+(b.grade||0)*.038;
         const vent=e.kind==='engine'&&this.rail?.phase==='sprint'&&this.onTrainVent(e,b.x,(b.grade||0)>=2);
         if(onBody||vent){
           b.seen.add(e.id);
@@ -4911,7 +4925,7 @@ const {FLIGHT_EDGE,RELAY_HALF,RELAY_INLET,MOON_EDGE}=gatesModule;
 const {AIR,box,drum,loft,sideViewFraction}=geometryModule;
 const {WALL_HALF_DEPTH,EFFECT_TIME,TRAIN_VENT_OFFSET}=flightModule;
 const {railGroundDistance,sceneryTime}=landscapeModule;
-const {tideExitZ}=campaignModule;
+const {COMMANDER_HULL,tideExitZ}=campaignModule;
 const {sigil}=spectacleModule;
 
 const turn=2*Math.PI;
@@ -5222,12 +5236,14 @@ function aircraftPose(g,x,z,bank,pitch){
   }};
 }
 function aircraft(world,e,t,ally=false){
-  const {x,z,kind}=e,sg=ally?1:-1,heavy=kind==='gun'||kind==='hunter',ark=kind==='ark';
+  const {x,z,kind}=e,sg=ally?1:-1;
+  const commander=kind==='commander',heavy=commander||kind==='gun'||kind==='hunter',ark=kind==='ark';
   const model=world.model(x,z),g=aircraftPose(model,x,z,e.bank??0,e.pitch??0);
-  const span=ark?.077:kind==='player'?.084:heavy?.077:kind==='scout'?.046:.060;
-  const length=ark?.109:kind==='player'?.099:heavy?.058:.069,ht=ark?.031:heavy?.023:.015;
-  const coat=ally?'#385764':e.flash>0?'#ffe5bd':heavy?'#775364':'#785467';
-  const roof=ally?'#98b9c7':e.flash>0?'#fff9d9':heavy?'#cf9282':'#cb97ab';
+  const span=commander?COMMANDER_HULL.halfWidth:ark?.077:kind==='player'?.084:heavy?.077:kind==='scout'?.046:.060;
+  const length=commander?COMMANDER_HULL.halfDepth:ark?.109:kind==='player'?.099:heavy?.058:.069;
+  const ht=commander?COMMANDER_HULL.height:ark?.031:heavy?.023:.015;
+  const coat=ally?'#385764':e.flash>0?'#ffe5bd':commander?'#4d3b3e':heavy?'#775364':'#785467';
+  const roof=ally?'#98b9c7':e.flash>0?'#fff9d9':commander?'#b78965':heavy?'#cf9282':'#cb97ab';
   const outline=ark?[[-.68,-1],[.68,-1],[.93,.35],[.52,.91],[0,1],[-.52,.91],[-.93,.35]]:
     [[-.26,-.86],[0,-.65],[.26,-.86],[.37,-.27],[1,-.72],[.94,-.20],[.25,.46],[0,1],[-.25,.46],[-.94,-.20],[-1,-.72],[-.37,-.27]];
   const plan=outline.map(([u,v])=>[u*span,v*length*sg]);if(sg<0)plan.reverse();
@@ -5242,7 +5258,7 @@ function aircraft(world,e,t,ally=false){
     '#203947',ally?'#458d9f':'#82565e');
   for(const side of [-1,1]){
     g.face([deck(side*.39,-.33,ht+.001),deck(side*.80,-.56,ht+.001),deck(side*.77,-.43,ht+.001),
-      deck(side*.37,-.16,ht+.001)],ally?'#3c687d':heavy?'#dc935f':'#945c75',false,-.003);
+      deck(side*.37,-.16,ht+.001)],ally?'#3c687d':commander?'#ffda83':heavy?'#dc935f':'#945c75',false,-.003);
     if(!ark){
       const fin=[deck(side*.40,-.66,ht),deck(side*.40,-.22,ht),deck(side*.44,-.65,ht*2.85)];
       g.face(fin,ally?'#5b8899':'#9b687a',false,-.0015);
@@ -5536,6 +5552,7 @@ const {landscape}=landscapeModule;
 const {AIR,NEAR,World,projectPoint,modelUnit}=geometryModule;
 const {bulkhead,installation,mothership,batteryModel,weakPoint,aircraft,sweptFighter,moonLandmarks,ordnance,ruins,gatePosts,relayModel,railwayCar,deckBattery,operationLandscape,railLandmarks}=modelsModule;
 const {CAT_EXIT,GATE_LANES}=expeditionModule;
+const {COMMANDER_HULL}=campaignModule;
 const {drawMoonCat}=mooncatModule;
 const TAU=Math.PI*2;
 function path(c,pts,col,stroke){
@@ -5895,7 +5912,7 @@ function scene(canvas,f,departure=f.recovering?f.t-f.clearAt:0){
     else if(e.kind==='mine'||e.kind==='torpedo')ordnance(world,e,t);
     else if(e.kind==='engine'||e.kind==='railgun')railwayCar(world,e,t,f.rail?.recoilUntil>t,f.rail?.ventSide);
     else if(e.kind==='deckFlak'||e.kind==='tideFlak')deckBattery(world,e,(f.deck||f.tide)?.volley,t);
-    else if(!e.battery)aircraft(world,e.kind==='commander'?{...e,kind:'gun'}:e,t);
+    else if(!e.battery)aircraft(world,e,t);
     inAir(e,()=>{
       const p=P(e.x,e.z),big=e.kind==='core'||e.kind==='boss',s=unit*p.s*(big?2.45:1);
       if(['engine','railgun','observer','commander','deckFlak','tideFlak'].includes(e.kind)){
@@ -5905,7 +5922,8 @@ function scene(canvas,f,departure=f.recovering?f.t-f.clearAt:0){
           c.lineWidth=1.6;oval(c,q.x,q.y,Math.max(8,s*.46),Math.max(8,s*.46),null,'#a5ffe7');
         }
         const name={engine:open?'放熱口 OPEN':'機関車・装甲',railgun:f.rail?.phase==='sprint'?'切離済':'列車砲',observer:'観測機',commander:'指揮機',deckFlak:'砲座',tideFlak:'潮流砲台'}[e.kind];
-        fieldTag(c,p,w,h,name,open?'#93ffe4':'#ffe5ae',pilot,{width:84,radius:Math.max(13,s),above:true,progress:e.hp/e.max});
+        const radius=e.kind==='commander'?s*COMMANDER_HULL.halfWidth/.077:s;
+        fieldTag(c,p,w,h,name,open?'#93ffe4':'#ffe5ae',pilot,{width:84,radius:Math.max(13,radius),above:true,progress:e.hp/e.max});
         return;
       }
       if(e.kind==='bossNode'){

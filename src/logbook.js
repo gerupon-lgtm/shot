@@ -1,3 +1,5 @@
+import {commanderDurability} from './campaign.js?v=3.12.44';
+
 // Rebuild shared targets and projectile hit sets when a suspended flight resumes.
 export function flightSnapshot(f){
   const ids=new Map(),objects=[];
@@ -37,6 +39,14 @@ export function restoreFlight(f,snapshot){
         e.hp*=strength/e.plateHP;e.max*=strength/e.plateHP;e.plateHP=strength;
         if(e.kind==='boss'&&e.mode==='shield'&&!e.ringed)e.salvoAt=f.t+5;
       }
+    }
+  }
+  const commander=f.deck?.commander;
+  if(commander&&!commander.dead&&commander.max>0){
+    const max=commanderDurability(f);
+    if(commander.max<max){
+      commander.hp*=max/commander.max;
+      commander.max=max;
     }
   }
   return f;

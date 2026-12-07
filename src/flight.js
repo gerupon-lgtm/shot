@@ -1,7 +1,7 @@
-import {FLIGHT_EDGE,PILOT_START_Z,RELAY_HALF,crossingX} from './gates.js?v=3.12.43';
-import {advanceExpedition,startArchive,giantCatPosition,catGreetingTime,moonCatPose,moonCatPaw} from './expedition.js?v=3.12.43';
-import {DECK,newRun,setupOperation,applyTideCurrent,advanceOperation,updateSupport,disruptOperation} from './campaign.js?v=3.12.43';
-export const VERSION = '3.12.43';
+import {FLIGHT_EDGE,PILOT_START_Z,RELAY_HALF,crossingX} from './gates.js?v=3.12.44';
+import {advanceExpedition,startArchive,giantCatPosition,catGreetingTime,moonCatPose,moonCatPaw} from './expedition.js?v=3.12.44';
+import {COMMANDER_HULL,DECK,newRun,setupOperation,applyTideCurrent,advanceOperation,updateSupport,disruptOperation} from './campaign.js?v=3.12.44';
+export const VERSION = '3.12.44';
 export const DIFFICULTIES = [
   {id:'easy',name:'Easy',fireRate:1,projectileSpeed:1,lockTime:1,openingTime:1,escapeTime:90,nodeHP:22,plateHP:22,
     fireGain:.50,projectileGain:.24,fanPairsAt:[.46],volleyRest:2.6},
@@ -884,8 +884,10 @@ export class Flight {
       const prev=b.z;b.x+=b.vx*dt;b.z+=b.vz*dt;b.life-=dt;
       for(const e of this.enemies){
         if(e.dead||b.seen.has(e.id))continue;const big=['boss','core','engine','railgun'].includes(e.kind);
-        if(prev>e.z+.047||b.z<e.z-.047)continue;
-        const onBody=Math.abs(b.x-e.x)<(big?.16:.084)+(b.grade||0)*.038;
+        const hull=e.kind==='commander'?COMMANDER_HULL:null;
+        const halfDepth=hull?.halfDepth??.047,halfWidth=hull?.halfWidth??(big?.16:.084);
+        if(prev>e.z+halfDepth||b.z<e.z-halfDepth)continue;
+        const onBody=Math.abs(b.x-e.x)<halfWidth+(b.grade||0)*.038;
         const vent=e.kind==='engine'&&this.rail?.phase==='sprint'&&this.onTrainVent(e,b.x,(b.grade||0)>=2);
         if(onBody||vent){
           b.seen.add(e.id);

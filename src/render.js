@@ -1,13 +1,14 @@
-import {archiveGateZ,FLIGHT_EDGE,RELAY_INLET,ARCHIVE_HALF,RETREAT_EDGE} from './gates.js?v=3.12.43';
-import {drawVista, drawHero} from './art.js?v=3.12.43';
-import {ARMS,SECTORS,EFFECT_TIME,ESCORT_TIME,BOMB_LOCK,MINE_BLAST,WALL_HALF_DEPTH,WALL_SCROLL_SPEED} from './flight.js?v=3.12.43';
-import {targetCallout,fieldTag,sweepDisplay,cockpitGlass,cockpitHitFrame,drawCockpitHitFrame} from './avionics.js?v=3.12.43';
-import {archiveScene,moonInscription} from './spectacle.js?v=3.12.43';
-import {landscape} from './landscape.js?v=3.12.43';
-import {AIR,NEAR,World,projectPoint,modelUnit} from './geometry.js?v=3.12.43';
-import {bulkhead,installation,mothership,batteryModel,weakPoint,aircraft,sweptFighter,moonLandmarks,ordnance,ruins,gatePosts,relayModel,railwayCar,deckBattery,operationLandscape,railLandmarks} from './models.js?v=3.12.43';
-import {CAT_EXIT,GATE_LANES} from './expedition.js?v=3.12.43';
-import {drawMoonCat} from './mooncat.js?v=3.12.43';
+import {archiveGateZ,FLIGHT_EDGE,RELAY_INLET,ARCHIVE_HALF,RETREAT_EDGE} from './gates.js?v=3.12.44';
+import {drawVista, drawHero} from './art.js?v=3.12.44';
+import {ARMS,SECTORS,EFFECT_TIME,ESCORT_TIME,BOMB_LOCK,MINE_BLAST,WALL_HALF_DEPTH,WALL_SCROLL_SPEED} from './flight.js?v=3.12.44';
+import {targetCallout,fieldTag,sweepDisplay,cockpitGlass,cockpitHitFrame,drawCockpitHitFrame} from './avionics.js?v=3.12.44';
+import {archiveScene,moonInscription} from './spectacle.js?v=3.12.44';
+import {landscape} from './landscape.js?v=3.12.44';
+import {AIR,NEAR,World,projectPoint,modelUnit} from './geometry.js?v=3.12.44';
+import {bulkhead,installation,mothership,batteryModel,weakPoint,aircraft,sweptFighter,moonLandmarks,ordnance,ruins,gatePosts,relayModel,railwayCar,deckBattery,operationLandscape,railLandmarks} from './models.js?v=3.12.44';
+import {CAT_EXIT,GATE_LANES} from './expedition.js?v=3.12.44';
+import {COMMANDER_HULL} from './campaign.js?v=3.12.44';
+import {drawMoonCat} from './mooncat.js?v=3.12.44';
 const TAU=Math.PI*2;
 function path(c,pts,col,stroke){
   c.beginPath();pts.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));c.closePath();
@@ -366,7 +367,7 @@ export function scene(canvas,f,departure=f.recovering?f.t-f.clearAt:0){
     else if(e.kind==='mine'||e.kind==='torpedo')ordnance(world,e,t);
     else if(e.kind==='engine'||e.kind==='railgun')railwayCar(world,e,t,f.rail?.recoilUntil>t,f.rail?.ventSide);
     else if(e.kind==='deckFlak'||e.kind==='tideFlak')deckBattery(world,e,(f.deck||f.tide)?.volley,t);
-    else if(!e.battery)aircraft(world,e.kind==='commander'?{...e,kind:'gun'}:e,t);
+    else if(!e.battery)aircraft(world,e,t);
     inAir(e,()=>{
       const p=P(e.x,e.z),big=e.kind==='core'||e.kind==='boss',s=unit*p.s*(big?2.45:1);
       if(['engine','railgun','observer','commander','deckFlak','tideFlak'].includes(e.kind)){
@@ -376,7 +377,8 @@ export function scene(canvas,f,departure=f.recovering?f.t-f.clearAt:0){
           c.lineWidth=1.6;oval(c,q.x,q.y,Math.max(8,s*.46),Math.max(8,s*.46),null,'#a5ffe7');
         }
         const name={engine:open?'放熱口 OPEN':'機関車・装甲',railgun:f.rail?.phase==='sprint'?'切離済':'列車砲',observer:'観測機',commander:'指揮機',deckFlak:'砲座',tideFlak:'潮流砲台'}[e.kind];
-        fieldTag(c,p,w,h,name,open?'#93ffe4':'#ffe5ae',pilot,{width:84,radius:Math.max(13,s),above:true,progress:e.hp/e.max});
+        const radius=e.kind==='commander'?s*COMMANDER_HULL.halfWidth/.077:s;
+        fieldTag(c,p,w,h,name,open?'#93ffe4':'#ffe5ae',pilot,{width:84,radius:Math.max(13,radius),above:true,progress:e.hp/e.max});
         return;
       }
       if(e.kind==='bossNode'){

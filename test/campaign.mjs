@@ -68,6 +68,43 @@ test('commander and train each have a real kill and escape outcome',()=>{
     f.advanceMission(0);assert.equal(f.state,kill?'clear':'withdrawn');
   }
 });
+test('the final deck commander has a larger hit area and retains its health fraction across updates',()=>{
+  const f=new Flight(DECK);f.t=10;f.deck.wave=6;f.advanceMission(0);
+  const commander=f.deck.commander;
+  assert.equal(commander.max,66);
+  assert.equal(commander.hp,66);
+  f.autoFire=false;
+  f.pulse(commander.x+.18,commander.z-.10,0,'wingPulse',3);
+  f.pulse(commander.x+.12,commander.z-.10,0,'wingPulse',3);
+  frames(f,1);
+  assert.equal(commander.hp,66-3*.66);
+
+  commander.max=44;commander.hp=22;
+  const restore=flight=>restoreFlight(new Flight(DECK),JSON.parse(JSON.stringify(flightSnapshot(flight))));
+  const updated=restore(f);
+  assert.equal(updated.deck.commander,updated.enemies.find(e=>e.kind==='commander'));
+  assert.equal(updated.deck.commander.max,66);
+  assert.equal(updated.deck.commander.hp,33);
+  assert.equal(restore(updated).deck.commander.hp,33);
+});
+test('a pilot with initial equipment can stop the strengthened commander on all difficulties even with max escorts',()=>{
+  for(const [difficulty,durability] of [['easy',54],['normal',66],['hard',75]]){
+    const f=new Flight(DECK,'orbit','seek',1,29,null,difficulty);
+    f.t=10;f.deck.wave=6;f.deck.escaped=6;f.advanceMission(0);
+    const commander=f.deck.commander;
+    assert.equal(commander.max,durability);
+    assert.equal(f.deck.escorts.length,6);
+    f.beginCharge();
+    while(f.state==='flying'&&f.t<f.deck.departAt){
+      const target=f.deck.escorts.find(e=>!e.dead)||commander;
+      const steer=Math.max(-1,Math.min(1,(target.x-f.p.x)*8));
+      f.step(1/60,steer);
+      if(f.charge>=1.65){f.releaseCharge();f.beginCharge();}
+    }
+    assert.equal(f.state,'clear');
+    assert(f.t<f.deck.departAt);
+  }
+});
 test('deck batteries fire on the marked position, and knocking out a mount cancels its pending rounds',()=>{
   const f=new Flight(DECK);f.autoFire=false;frames(f,180);
   const d=f.deck,volley=d.volley;assert(volley);

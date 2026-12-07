@@ -1,7 +1,9 @@
-import {PILOT_START_Z} from './gates.js?v=3.12.43';
+import {PILOT_START_Z} from './gates.js?v=3.12.44';
 
 // Sector ids remain stable so earlier difficulty records and direct starts still work.
 export const DECK=5;
+export const COMMANDER_HULL={halfWidth:.150,halfDepth:.120,height:.034};
+export function commanderDurability(f){return Math.ceil((f.partStrength('node')+14)*1.5);}
 export const TIDE=6;
 export const RAIL=7;
 export const AID_SECONDS=12;
@@ -181,7 +183,7 @@ function deckFlight(f){
     chief.x=.40*Math.sin(chief.age*.75);
     chief.z=.85+Math.max(0,f.t-(d.departAt-3))*.09;
     for(const [i,w] of d.escorts.entries()){
-      w.x=chief.x+(i%2?1:-1)*(.19+.14*Math.floor(i/2));w.z=chief.z-.14-.04*Math.floor(i/2);
+      w.x=chief.x+(i%2?1:-1)*(.23+.14*Math.floor(i/2));w.z=chief.z-.17-.04*Math.floor(i/2);
       if(!w.dead&&f.t>=w.nextFire&&f.t>=(d.jamUntil??0)){
         f.hostileFan(w,f.p,1+f.extraFanShots,.16);w.nextFire=f.t+3.5/f.enemyFireRate;
       }
@@ -197,7 +199,7 @@ function deckFlight(f){
   if(d.group.length&&live.length===0){d.group=[];d.next=f.t+1.8;}
   if(!d.group.length&&f.t>=d.next){
     if(d.wave===6){
-      const hull=f.partStrength('node')+14;
+      const hull=commanderDurability(f);
       d.commander=f.spawn('commander',0,.85,{onDeck:true,hp:hull,max:hull,speed:0,shot:Infinity});
       d.departAt=f.t+19/f.difficulty.fireRate;d.escorts=[];
       for(let i=0;i<Math.min(6,d.escaped||0);i++)d.escorts.push(f.spawn('wing',0,.82,{onDeck:true,hp:3,max:3,nextFire:f.t+1+i*.41}));

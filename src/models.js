@@ -1,9 +1,9 @@
-import {FLIGHT_EDGE,RELAY_HALF,RELAY_INLET,MOON_EDGE} from './gates.js?v=3.12.43';
-import {AIR,box,drum,loft,sideViewFraction} from './geometry.js?v=3.12.43';
-import {WALL_HALF_DEPTH,EFFECT_TIME,TRAIN_VENT_OFFSET} from './flight.js?v=3.12.43';
-import {railGroundDistance,sceneryTime} from './landscape.js?v=3.12.43';
-import {tideExitZ} from './campaign.js?v=3.12.43';
-import {sigil} from './spectacle.js?v=3.12.43';
+import {FLIGHT_EDGE,RELAY_HALF,RELAY_INLET,MOON_EDGE} from './gates.js?v=3.12.44';
+import {AIR,box,drum,loft,sideViewFraction} from './geometry.js?v=3.12.44';
+import {WALL_HALF_DEPTH,EFFECT_TIME,TRAIN_VENT_OFFSET} from './flight.js?v=3.12.44';
+import {railGroundDistance,sceneryTime} from './landscape.js?v=3.12.44';
+import {COMMANDER_HULL,tideExitZ} from './campaign.js?v=3.12.44';
+import {sigil} from './spectacle.js?v=3.12.44';
 
 const turn=2*Math.PI;
 function front(g,x0,x1,lo,hi,z,ink,bias=-.0002){
@@ -313,12 +313,14 @@ function aircraftPose(g,x,z,bank,pitch){
   }};
 }
 export function aircraft(world,e,t,ally=false){
-  const {x,z,kind}=e,sg=ally?1:-1,heavy=kind==='gun'||kind==='hunter',ark=kind==='ark';
+  const {x,z,kind}=e,sg=ally?1:-1;
+  const commander=kind==='commander',heavy=commander||kind==='gun'||kind==='hunter',ark=kind==='ark';
   const model=world.model(x,z),g=aircraftPose(model,x,z,e.bank??0,e.pitch??0);
-  const span=ark?.077:kind==='player'?.084:heavy?.077:kind==='scout'?.046:.060;
-  const length=ark?.109:kind==='player'?.099:heavy?.058:.069,ht=ark?.031:heavy?.023:.015;
-  const coat=ally?'#385764':e.flash>0?'#ffe5bd':heavy?'#775364':'#785467';
-  const roof=ally?'#98b9c7':e.flash>0?'#fff9d9':heavy?'#cf9282':'#cb97ab';
+  const span=commander?COMMANDER_HULL.halfWidth:ark?.077:kind==='player'?.084:heavy?.077:kind==='scout'?.046:.060;
+  const length=commander?COMMANDER_HULL.halfDepth:ark?.109:kind==='player'?.099:heavy?.058:.069;
+  const ht=commander?COMMANDER_HULL.height:ark?.031:heavy?.023:.015;
+  const coat=ally?'#385764':e.flash>0?'#ffe5bd':commander?'#4d3b3e':heavy?'#775364':'#785467';
+  const roof=ally?'#98b9c7':e.flash>0?'#fff9d9':commander?'#b78965':heavy?'#cf9282':'#cb97ab';
   const outline=ark?[[-.68,-1],[.68,-1],[.93,.35],[.52,.91],[0,1],[-.52,.91],[-.93,.35]]:
     [[-.26,-.86],[0,-.65],[.26,-.86],[.37,-.27],[1,-.72],[.94,-.20],[.25,.46],[0,1],[-.25,.46],[-.94,-.20],[-1,-.72],[-.37,-.27]];
   const plan=outline.map(([u,v])=>[u*span,v*length*sg]);if(sg<0)plan.reverse();
@@ -333,7 +335,7 @@ export function aircraft(world,e,t,ally=false){
     '#203947',ally?'#458d9f':'#82565e');
   for(const side of [-1,1]){
     g.face([deck(side*.39,-.33,ht+.001),deck(side*.80,-.56,ht+.001),deck(side*.77,-.43,ht+.001),
-      deck(side*.37,-.16,ht+.001)],ally?'#3c687d':heavy?'#dc935f':'#945c75',false,-.003);
+      deck(side*.37,-.16,ht+.001)],ally?'#3c687d':commander?'#ffda83':heavy?'#dc935f':'#945c75',false,-.003);
     if(!ark){
       const fin=[deck(side*.40,-.66,ht),deck(side*.40,-.22,ht),deck(side*.44,-.65,ht*2.85)];
       g.face(fin,ally?'#5b8899':'#9b687a',false,-.0015);
