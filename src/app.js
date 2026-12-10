@@ -1,15 +1,15 @@
-import {Flight, VERSION, SECTORS, BRIEFING_TIME, ARMS, VIEWS, UPGRADES, FLAGSHIP_APPROACH, ESCORT_TIME, EFFECT_TIME, EXIT_BOOST_TIME, exitBoostProgress, RADAR_REINFORCEMENT_DELAY, DIFFICULTIES, HULL_MAX, BURST_MAX, difficultyFor} from './flight.js?v=3.12.63';
-import {scene,extraction,failureScene,project} from './render.js?v=3.12.63';
-import {dragTarget} from './geometry.js?v=3.12.63';
-import {SoundEngine,DEFAULT_BGM_VOLUME,DEFAULT_FX_VOLUME} from './audio.js?v=3.12.63';
-import {TrainingFlight,LESSONS} from './training.js?v=3.12.63';
-import {makeDemo,flyDemo,DEMO_REEL} from './attract.js?v=3.12.63';
-import {drawArchiveRibbon} from './spectacle.js?v=3.12.63';
-import {SIGILS, ARCHIVE_ROOMS, CROWN_APPROACH, moonGiftName, archiveStoneIndex} from './expedition.js?v=3.12.63';
-import {OPERATIONS,tideProgress,AID_SECONDS,DECK,TIDE,nextLeg,phaseOf,operationOf,operationBurstWindow} from './campaign.js?v=3.12.63';
-import {flightSnapshot,restoreFlight,putEntry} from './logbook.js?v=3.12.63';
-import {MUSIC} from './music.js?v=3.12.63';
-import {connectPwa} from './pwa.js?v=3.12.63';
+import {Flight, VERSION, SECTORS, BRIEFING_TIME, ARMS, VIEWS, UPGRADES, FLAGSHIP_APPROACH, ESCORT_TIME, EFFECT_TIME, EXIT_BOOST_TIME, exitBoostProgress, RADAR_REINFORCEMENT_DELAY, DIFFICULTIES, HULL_MAX, BURST_MAX, difficultyFor} from './flight.js?v=3.12.64';
+import {scene,extraction,failureScene,project} from './render.js?v=3.12.64';
+import {dragTarget} from './geometry.js?v=3.12.64';
+import {SoundEngine,DEFAULT_BGM_VOLUME,DEFAULT_FX_VOLUME} from './audio.js?v=3.12.64';
+import {TrainingFlight,LESSONS} from './training.js?v=3.12.64';
+import {makeDemo,flyDemo,DEMO_REEL} from './attract.js?v=3.12.64';
+import {drawArchiveRibbon} from './spectacle.js?v=3.12.64';
+import {SIGILS, ARCHIVE_ROOMS, CROWN_APPROACH, moonGiftName, archiveStoneIndex} from './expedition.js?v=3.12.64';
+import {OPERATIONS,tideProgress,AID_SECONDS,DECK,TIDE,nextLeg,phaseOf,operationOf,operationBurstWindow} from './campaign.js?v=3.12.64';
+import {flightSnapshot,restoreFlight,putEntry} from './logbook.js?v=3.12.64';
+import {MUSIC} from './music.js?v=3.12.64';
+import {connectPwa} from './pwa.js?v=3.12.64';
 const $=q=>document.getElementById(q);
 const RADIO_REVEAL_DELAY=.24;
 function setText(id,value){const el=$(id);if(el.textContent!==value)el.textContent=value;}
@@ -634,7 +634,7 @@ function guideBody(){
     '<h3>地上への投弾</h3><p>攻撃できる地上施設が画面に見えたら、自機の前の小さな「＋」を施設に合わせます。投弾できる位置に入ると、金色の枠が点灯します。自動連射ONならそのまま投弾します。OFFなら射撃を押し続けてください。燃料庫に命中すると隣の砲座やレーダーも誘爆します。</p>'+
     '<h3>通信と航路の選択</h3><p>通信欄に味方のヒントや雑談が入ることがあります。通常出撃では、星図を解読したあと、左の「先制攻撃」で連結前の列車を攻撃するか、右の「補給要請」で後の発艦甲板に修理キットを届けてもらえます。鉄路の燃料タンクと整備庫を残すと、次の作戦で敵が補給を受けます。</p>'+
     '<h3>レーダー送信と遊撃形態</h3><p>レーダー基地が送信すると、敵が速射を始め、2.5秒後に増援が到着します。出現前に発信元を壊せば増援を阻止できます。送信前にレーダー基地を破壊すると、サイベリアンが12秒間、後退翼の遊撃形態に変形します。射撃中は前方へ左右交互に連射し、近くの敵には左右各1機までWing Beamも照射します。水色の点線が射程です。枠が付いた敵は、機首を向け直さず後方にも撃てます。射撃を押すか自動連射をONにして、敵の間へ飛び込んでください。Charge Shotと地上への投弾も使えます。送信されると敵機が8秒間速射します。その間に送信元を壊せば解除できます。</p>'+
-    '<h3>探査宙域</h3><p>碑文には月・翼・星の3種類の印があります。第一書庫は左から、第二は右から読み、欠けた石には残る1種類を補います。第三は各石に刻まれていない印を、中央→左→右の順に選びます。門の中央を通ると判定。別の門なら今の書庫の一手目へ、門に入らなければその一手をやり直します。第一・第二書庫を一度も間違えずに抜けると耐久が1回復します。第一書庫の出口では、小さな石板に月と矢印が浮かびます。矢印が示す左・中央・右で月の塔を通ると、隠れ猫の援護機、耐久全回復、無敵、三連星砲のどれかが自動で発動します。円弧の矢印が出たら、塔の手前から光る目印を順にくぐって半周します。成功すると猫の援護が長く続き、耐久が1回復します。耐久満タンなら全回復は抽選されません。通常の猫の援護は登場から8秒です。合流時にこちらを振り向いてから前足で撃ちます。隠れ猫を引いたときの8分の1で、巨大なトラ猫が後方から駆けてきます。巨大猫の援護は登場から10.1秒です。自機の横で顔を上げてゆっくり振り返り、前方3方向に撃ったあと、機体を追い越して走り去ります。環蝕の天蓋では、外環・中環・内環の回転軸を順に撃ち、中心核を狙ってください。書庫は鏡潮航路の中で訪れます。連続して誤ると、端に「退避」の灯が現れます。</p>'+
+    '<h3>探査宙域</h3><p>碑文には月・翼・星の3種類の印があります。第一書庫は左から、第二は右から読み、欠けた石には残る1種類を補います。第三は各石に刻まれていない印を、中央→左→右の順に選びます。門の中央を通ると判定。別の門なら今の書庫の一手目へ、門に入らなければその一手をやり直します。第一・第二書庫を一度も間違えずに抜けると耐久が1回復します。第一書庫の出口では、小さな石板に月と矢印が浮かびます。矢印が示す左・中央・右で月の塔を通ると、隠れ猫の援護機、耐久全回復、無敵、三連星砲のどれかが自動で発動します。円弧の矢印が出たら、塔の手前から光る目印を順にくぐって半周します。成功すると猫の援護が長く続き、耐久が1回復します。耐久満タンなら全回復は抽選されません。通常の猫の援護は登場から8秒です。合流時にこちらを振り向いてから前足で撃ちます。隠れ猫を引いたときの8分の1で、巨大なトラ猫が後方から駆けてきます。茶トラのほかに、白い胸と赤い首輪のキジ白もいます。巨大猫の援護は登場から10.1秒です。自機の横で顔を上げてゆっくり振り返り、前方3方向に撃ったあと、機体を追い越して走り去ります。環蝕の天蓋では、外環・中環・内環の回転軸を順に撃ち、中心核を狙ってください。書庫は鏡潮航路の中で訪れます。連続して誤ると、端に「退避」の灯が現れます。</p>'+
     '<h3>隔壁</h3><p>背景の岩壁や地上施設には、機体が重なっても通れます。赤橙の斜線部分は、機体の中心が前・後ろ・横のどこから触れても被弾します。緑の矢印と「通過口」のある隙間に機体の中心を合わせてください。</p>'+
     '<h3>任意の中継回路</h3><p>金色の光が電源からどの門へ届くかを見て、その門の青緑の線を機体の中心で横切ってください。3灯点けば通電完了。8秒間だけ、敵弾が近づいて回収できる緑の星に変わります。ほかの門を選んでも、次の回路で続きを狙えます。</p>'+
     '<p class="note">視点は自由に変更できます。スマホでは片方の指で画面をドラッグしながら、もう片方で下のボタンを操作できます。</p>';

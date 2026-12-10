@@ -1,4 +1,4 @@
-import {archiveGateZ,ARCHIVE_HALF,RETREAT_EDGE,MOON_EDGE,FLIGHT_EDGE,crossingX} from './gates.js?v=3.12.63';
+import {archiveGateZ,ARCHIVE_HALF,RETREAT_EDGE,MOON_EDGE,FLIGHT_EDGE,crossingX} from './gates.js?v=3.12.64';
 export const SIGILS=['月','翼','星'];
 export const GATE_LANES=[-.64,0,.64];
 export const CROWN_APPROACH=50;
@@ -218,6 +218,10 @@ function finishMoonPass(f,trail,success){
     const duration=(arc?MOON_ARC_CAT_SECONDS:gift.seconds)+(largeCat?LARGE_CAT_GREETING-SMALL_CAT_GREETING:0);
     f.moonGift={kind,largeCat,at:f.t,end:f.t+duration,side:trail.side,nextShot:f.t,
       fromX:trail.towerX,fromZ:trail.towerZ};
+    if(largeCat){
+      const coatRoll=Math.imul(f.storySeed^(f.storySeed>>>16),0x45d9f3b)>>>31;
+      f.moonGift.coat=coatRoll?'tabbyWhite':'ginger';
+    }
     const repaired=arc&&f.repairHull(1)>0;
     if(kind==='repair')f.repairHull(f.maxHull);
     if(kind==='guard')f.p.inv=f.p.invSpan=Math.max(f.p.inv,gift.seconds);

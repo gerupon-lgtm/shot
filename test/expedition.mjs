@@ -197,10 +197,12 @@ test('the giant tabby alternates its front paws while running alongside and firi
   const pose=poseAt(2);
   assert.equal(moonCatPaw(-1,pose).z,moonCatPaw(1,pose).z);
 });
-test('the tabby model glances towards either pilot and fires beyond its forward-facing nose',()=>{
+test('both giant coats glance towards the pilot and fire beyond their forward-facing nose',()=>{
+  const coats=new Set();
   for(const seed of [49,122]){
     const f=reachMoonTower(seed,2);passTower(f,f.archive.moonTrail.side);
     assert.ok(f.moonGift.largeCat);
+    coats.add(f.moonGift.coat);
     // The nose is the triangle on the muzzle. Its centre and the actual paw mesh must
     // end up on the same side of the body as an outgoing beam, independent of camera.
     const colours=new Map();
@@ -208,7 +210,8 @@ test('the tabby model glances towards either pilot and fires beyond its forward-
       if(!colours.has(colour))colours.set(colour,[]);
       colours.get(colour).push(...points);
     }})};
-    const nose=()=>colours.get('#7b4849')[2],cream=()=>colours.get('#ffe4b4');
+    const nose=()=>colours.get('#7b4849')[2];
+    const paws=()=>colours.get(f.moonGift.coat==='tabbyWhite'?'#fff9e9':'#ffe4b4');
     f.t=f.moonGift.at+1.86;
     assert.ok(Math.abs(f.moonGift.end-f.moonGift.at-catGreetingTime(f.moonGift)-(8-1.25))<1e-8);
     const poseAt=elapsed=>{f.t=f.moonGift.at+elapsed;return moonCatPose(f);};
@@ -230,8 +233,28 @@ test('the tabby model glances towards either pilot and fires beyond its forward-
     for(const beam of f.shots.filter(b=>b.kind==='catBeam')){
       const x=beam.x-(beam.z-beam.launchZ)*beam.vx/beam.vz;
       assert.ok(beam.launchZ>firing[2]&&beam.z>beam.launchZ);
-      assert.ok(cream().some(([px,py,pz])=>Math.abs(px-x)<.006&&Math.abs(pz-beam.launchZ)<.006));
+      assert.ok(paws().some(([px,py,pz])=>Math.abs(px-x)<.006&&Math.abs(pz-beam.launchZ)<.006));
     }
+  }
+  assert.deepEqual(coats,new Set(['ginger','tabbyWhite']));
+});
+test('a ground sighting is rare, survives resume and has no effect on the flight',()=>{
+  for(const sector of [0,2]){
+    const walks=[];
+    for(let seed=0;seed<4096;seed++){
+      const f=new Flight(sector,'orbit','fan',1,seed);
+      if(f.catWalk)walks.push(f);
+    }
+    assert.ok(walks.length>225&&walks.length<480);
+    assert.equal(new Set(walks.map(f=>f.catWalk.side)).size,2);
+    const f=walks[0],plain=new Flight(sector,'orbit','fan',1,f.storySeed);
+    plain.catWalk=null;f.autoFire=plain.autoFire=false;
+    const step=flight=>{flight.p.inv=5;flight.step(1/60);};
+    while(f.t<f.catWalk.at+14){step(f);step(plain);}
+    const restored=restoreFlight(new Flight(sector),flightSnapshot(f));
+    assert.deepEqual(restored.catWalk,f.catWalk);
+    f.catWalk=null;
+    assert.deepEqual(flightSnapshot(f),flightSnapshot(plain));
   }
 });
 test('the large cat crosses above cockpit aim in portrait and landscape',()=>{

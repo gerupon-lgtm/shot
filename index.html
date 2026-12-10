@@ -2,8 +2,8 @@
 <html lang="ja" data-worker="./sw.js">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#090d14">
-<link rel="manifest" href="./manifest.webmanifest?v=3.12.63">
-<link rel="apple-touch-icon" href="./icons/flight-192.png?v=3.12.63">
+<link rel="manifest" href="./manifest.webmanifest?v=3.12.64">
+<link rel="apple-touch-icon" href="./icons/flight-192.png?v=3.12.64">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>弾幕駆動｜SIKUMI LAB</title>
 <meta name="description" content="4つの視点で同じ宙域へ。オリジナル音楽とともに飛ぶアーケードシューティング。">
@@ -690,7 +690,7 @@ body.attracting{overflow:hidden}
 </head>
 <body>
 <header class="top"><div class="top-in">
-  <a class="brand" href="#deck" aria-label="弾幕駆動 フライトデッキ"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span><b>弾幕駆動</b><small class="buildTag">v3.12.63</small></a>
+  <a class="brand" href="#deck" aria-label="弾幕駆動 フライトデッキ"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span><b>弾幕駆動</b><small class="buildTag">v3.12.64</small></a>
   <nav aria-label="メインメニュー">
     <button class="nav on" data-open="deck"><span class="ico" data-icon="deck"></span>フライトデッキ</button>
     <button class="nav" data-open="hangar"><span class="ico" data-icon="gear"></span>格納庫</button>
@@ -767,7 +767,7 @@ body.attracting{overflow:hidden}
       <button id="activate" class="controlFace equipTrigger" type="button" hidden><span class="attackFrame" aria-hidden="true"></span><span id="equipIcon" class="attackIcon" aria-hidden="true"></span><span id="equipFace" class="attackCopy">装備</span></button>
     </div>
   </section>
-  <footer><span><i class="foot-dot"></i>SIKUMI LAB <b>v3.12.63</b></span><button id="installGame" class="foothelp">ホーム画面に追加</button><button class="foothelp" data-open="guide"><span class="ico" data-icon="keyboard"></span>操作ガイド</button></footer>
+  <footer><span><i class="foot-dot"></i>SIKUMI LAB <b>v3.12.64</b></span><button id="installGame" class="foothelp">ホーム画面に追加</button><button class="foothelp" data-open="guide"><span class="ico" data-icon="keyboard"></span>操作ガイド</button></footer>
 </main>
 <div id="attractScreen" role="dialog" aria-modal="true" aria-label="自動デモ。タップまたはキー操作でタイトルに戻ります" tabindex="-1" hidden>
   <canvas id="attractGame" aria-hidden="true"></canvas>
@@ -3415,6 +3415,10 @@ function finishMoonPass(f,trail,success){
     const duration=(arc?MOON_ARC_CAT_SECONDS:gift.seconds)+(largeCat?LARGE_CAT_GREETING-SMALL_CAT_GREETING:0);
     f.moonGift={kind,largeCat,at:f.t,end:f.t+duration,side:trail.side,nextShot:f.t,
       fromX:trail.towerX,fromZ:trail.towerZ};
+    if(largeCat){
+      const coatRoll=Math.imul(f.storySeed^(f.storySeed>>>16),0x45d9f3b)>>>31;
+      f.moonGift.coat=coatRoll?'tabbyWhite':'ginger';
+    }
     const repaired=arc&&f.repairHull(1)>0;
     if(kind==='repair')f.repairHull(f.maxHull);
     if(kind==='guard')f.p.inv=f.p.invSpan=Math.max(f.p.inv,gift.seconds);
@@ -3562,7 +3566,7 @@ const flightModule=(()=>{
 const {FLIGHT_EDGE,PILOT_START_Z,RELAY_HALF,crossingX}=gatesModule;
 const {advanceExpedition,startArchive,giantCatPosition,catGreetingTime,moonCatPose,moonCatPaw}=expeditionModule;
 const {COMMANDER_HULL,DECK,newRun,setupOperation,applyTideCurrent,advanceOperation,updateSupport,disruptOperation,railInstallations,updateStory}=campaignModule;
-const VERSION = '3.12.63';
+const VERSION = '3.12.64';
 const DIFFICULTIES = [
   {id:'easy',name:'Easy',fireRate:1,projectileSpeed:1,lockTime:1,openingTime:1,escapeTime:90,nodeHP:22,plateHP:22,
     fireGain:.50,projectileGain:.24,fanPairsAt:[.46],volleyRest:2.6},
@@ -3698,6 +3702,10 @@ class Flight {
     this.sector=sector; this.view=view; this.arm=arm; this.lap=lap;
     this.rng=random(seed);this.fxRng=random(seed^5003);this.runeRng=random(seed^0x6b77);
     this.storySeed=seed>>>0;
+    // Scenery has its own roll so a sighting never shifts waves or puzzle rewards.
+    const scenery=random(seed^Math.imul(sector+1,0x751ce629));
+    this.catWalk=(sector===0||sector===2)&&scenery()<1/12
+      ?{at:14+scenery()*22,side:scenery()<.5?-1:1,lane:(scenery()-.5)*.48}:null;
     this.miraRepairRoll=random(seed^Math.imul(sector+1,0x9e3779b1))();
     this.t=0; this.frame=0;this.briefingRemaining=0;this.briefingElapsed=0;this.bank=0;this.pitch=0; this.state='flying'; this.id=0;
     this.previousScore=carry?.score??0;this.run=carry?.run||newRun(sector);
@@ -5318,14 +5326,20 @@ const {AIR}=geometryModule;
 const {moonCatPose,moonCatPaw}=expeditionModule;
 
 // The body, forelegs and head share a forward axis but can move independently.
-function buildTabby(){
+function buildTabby(pied=false,walking=false){
   const faces=[],tau=Math.PI*2;
-  const fur='#d8914f',cream='#ffe4b4',stripe='#945332',ink='#293340';
+  const fur=pied?'#847c6d':'#d8914f',cream=pied?'#fff9e9':'#ffe4b4';
+  const stripe=pied?'#302d2c':'#945332',ink='#293340';
   let part='body';
   const identity=(x,y,z)=>[x,y,z];
   const add=(points,color,lit=true,solid=false)=>faces.push({points,color,lit,solid,part});
   function oval(x,y,z,rx,ry,rz,color,pose=identity){
     const pads=part==='foreleg',parts=pads?12:10,bands=pads?6:5,rings=[];
+    const coatAt=(band,i)=>{
+      if(typeof color!=='function')return color;
+      const lat=Math.PI*((band+.5)/bands-.5),a=tau*(i+.5)/parts;
+      return color(Math.cos(lat)*Math.cos(a),Math.sin(lat),Math.cos(lat)*Math.sin(a));
+    };
     for(let j=1;j<bands;j++){
       const lat=Math.PI*(j/bands-.5);
       rings.push(Array.from({length:parts},(_,i)=>{
@@ -5335,9 +5349,9 @@ function buildTabby(){
     }
     for(let i=0;i<parts;i++){
       const k=(i+1)%parts;
-      add([pose(x,y-ry,z),rings[0][i],rings[0][k]],color,true,true);
-      for(let j=1;j<rings.length;j++)add([rings[j-1][i],rings[j][i],rings[j][k],rings[j-1][k]],color,true,true);
-      add([rings.at(-1)[i],pose(x,y+ry,z),rings.at(-1)[k]],color,true,true);
+      add([pose(x,y-ry,z),rings[0][i],rings[0][k]],coatAt(0,i),true,true);
+      for(let j=1;j<rings.length;j++)add([rings[j-1][i],rings[j][i],rings[j][k],rings[j-1][k]],coatAt(j,i),true,true);
+      add([rings.at(-1)[i],pose(x,y+ry,z),rings.at(-1)[k]],coatAt(bands-1,i),true,true);
     }
   }
   // A section perpendicular to each segment gives the tail thickness even in profile.
@@ -5355,58 +5369,87 @@ function buildTabby(){
   });
   for(let j=1;j<rings.length;j++)for(let i=0;i<8;i++){
     const k=(i+1)%8;
-    add([rings[j-1][i],rings[j-1][k],rings[j][k],rings[j][i]],j===7?cream:j%2?fur:stripe);
+    add([rings[j-1][i],rings[j-1][k],rings[j][k],rings[j][i]],j===7?(pied?stripe:cream):j%2?fur:stripe);
   }
 
   part='body';
-  oval(0,.03,.21,.46,.49,.69,fur);
+  const bodyCoat=(_u,v,d)=>v<-.46&&d<.42?cream:v>.63?stripe:fur;
+  oval(0,.03,.21,.46,.49,.69,pied?bodyCoat:fur);
   // Taper the tabby's markings around the back so they can also be read from above.
-  for(const z of [-.05,.20,.46]){
-    const skin=(angle,along)=>{
-      const ring=Math.sqrt(1-((along-.21)/.69)**2);
-      return [.467*ring*Math.sin(angle),.03+.498*ring*Math.cos(angle),along];
-    };
+  const skinBack=(angle,along)=>{
+    const ring=Math.sqrt(1-((along-.21)/.69)**2);
+    return [.467*ring*Math.sin(angle),.03+.498*ring*Math.cos(angle),along];
+  };
+  if(pied){
+    const back=[-.39,-.23,.02,.26,.52,.72,.84];
+    for(let i=1;i<back.length;i++)for(const s of [-1,1]){
+      const a=back[i-1],b=back[i];
+      const width=z=>.50+.25*Math.cos(5*z);
+      add([skinBack(0,a),skinBack(s*width(a),a),skinBack(s*width(b),b),skinBack(0,b)],stripe,false);
+    }
+  }
+  for(const z of (pied?[-.22,.06,.36,.61]:[-.05,.20,.46])){
     for(const side of [-1,1]){
-      const angles=[.07,.39,.72,1.05,1.33];
+      const angles=pied?[.08,.45,.85,1.25,1.62]:[.07,.39,.72,1.05,1.33];
       for(let i=1;i<angles.length;i++){
-        const edge=(angle,sign)=>skin(side*angle,z-.10*Math.sin(angle)+sign*.049*(1-angle/1.33));
+        const edge=(angle,sign)=>skinBack(side*angle,z-(pied?.18:.10)*Math.sin(angle)+sign*(pied?.098:.049)*(1-angle/angles.at(-1)));
         const a=angles[i-1],b=angles[i];
         add([edge(a,-1),edge(a,1),edge(b,1),edge(b,-1)],stripe,false);
       }
     }
   }
   part='hindleg';
-  for(const s of [-1,1]){
+  if(!walking)for(const s of [-1,1]){
     oval(s*.34,-.21,.42,.26,.30,.36,fur);
     oval(s*.38,-.39,.50,.17,.16,.23,cream);
   }
   part='body';
-  oval(0,.11,-.27,.38,.40,.35,cream);
+  oval(0,.11,-.27,pied?.414:.38,pied?.45:.40,pied?.43:.35,cream);
 
   // Rotate the original sculpt so the neck leads and the curled tail trails the ship.
   for(const face of faces)face.points=face.points.map(([x,y,z])=>[-x,y,-z]);
-  for(const side of [-1,1]){
+  if(walking){
+    for(const side of [-1,1])for(const fore of [false,true]){
+      part=fore?'foreleg':'hindleg';
+      const x=side*(fore?.25:.29),z=fore?.34:-.43;
+      oval(x,-.23,z,.145,.25,.16,fur);
+      oval(x,-.48,z,.10,.19,.11,cream);
+      oval(x,-.65,z+.05,.12,.085,.155,cream);
+    }
+  }else for(const side of [-1,1]){
     part='foreleg';
     const {x}=moonCatPaw(side,{reach:1});
     oval(x,.06,.40,.14,.15,.43,fur);
     oval(x,0,.80,.16,.14,.20,cream);
   }
 
+  if(pied){
+    part='body';
+    // A slanted neckband wraps down over the white bib. The bell hangs at the front.
+    const collar=(i,h)=>{const a=tau*i/16;return [.405*Math.cos(a),.27-.16*Math.sin(a)+h,.37+.38*Math.sin(a)];};
+    for(let i=0;i<16;i++)add([collar(i,0),collar(i+1,0),collar(i+1,.088),collar(i,.088)],'#b73e39',false);
+    oval(0,.066,.756,.074,.076,.052,'#dfcb9e');
+  }
   part='head';
   const head=(x,y,z)=>[-x,y*.90-z*.436,-y*.436-z*.90];
-  oval(0,0,0,.57,.46,.44,fur,head);
+  const headCoat=(u,v,d)=>v<-.18&&d<.15?cream:v>.44&&Math.abs(u)<.4?stripe:fur;
+  oval(0,0,0,.57,.46,.44,pied?headCoat:fur,head);
   function patch(points,color){add(points.map(p=>head(...p)),color,false);}
   for(const s of [-1,1]){
     const tip=[s*.50,.76,.07],outer=[s*.55,.16,-.11],inner=[s*.17,.31,-.22],back=[s*.38,.20,.24];
-    patch([outer,inner,tip],'#e9a863');patch([outer,tip,back],stripe);patch([inner,back,tip],fur);
+    patch([outer,inner,tip],pied?'#ac9a7e':'#e9a863');patch([outer,tip,back],stripe);patch([inner,back,tip],fur);
     patch([[s*.46,.62,.012],[s*.46,.26,-.14],[s*.255,.32,-.197]],'#f1a29a');
   }
   // Markings hug the ellipsoidal face instead of turning to face the camera.
   const skin=(u,v)=>head(.57*u,.46*v,-.45*Math.sqrt(Math.max(.018,1-u*u-v*v)));
   function mark(points,color){add(points.map(([u,v])=>skin(u,v)),color,false);}
+  if(pied){
+    mark([[-.19,-.30],[-.13,.08],[.025,.57],[.12,.32],[.13,.08],[.22,-.30]],cream);
+    for(const s of [-1,1])mark([[s*.92,-.09],[s*.80,-.22],[s*.46,-.26],[s*.57,-.17]],stripe);
+  }
   for(const s of [-1,1]){
     mark([[s*.72,.15],[s*.52,.29],[s*.25,.16],[s*.38,-.007],[s*.60,.018]],ink);
-    mark([[s*.63,.13],[s*.48,.195],[s*.34,.13],[s*.45,.047],[s*.56,.06]],'#abd9a9');
+    mark([[s*.63,.13],[s*.48,.195],[s*.34,.13],[s*.45,.047],[s*.56,.06]],pied?'#b3cb83':'#abd9a9');
     mark([[s*.50,.19],[s*.53,.12],[s*.49,.045],[s*.46,.12]],ink);
     mark([[s*.11,.83],[s*.25,.84],[s*.21,.45]],stripe);
     mark([[s*.61,.59],[s*.72,.49],[s*.41,.35]],stripe);
@@ -5419,6 +5462,8 @@ function buildTabby(){
   return faces;
 }
 const tabby=buildTabby();
+const tabbyWhite=buildTabby(true);
+const walkingTabby=buildTabby(true,true);
 function drawMoonCat(world,f){
   const pose=moonCatPose(f),{x,z,lift,rise,scale,yaw,lookUp,reach,run,stride}=pose;
   const gait=f.moonGift.largeCat?.28+.72*run:0;
@@ -5443,13 +5488,55 @@ function drawMoonCat(world,f){
       const lift=Math.max(0,Math.min(1,d))*(paw.y-pawHeight);
       return body([u,pawHeight+v+lift,.21+d*(paw.z-.21)]);
     }};
-  for(const {points,color,lit,solid,part} of tabby){
+  const coat=f.moonGift.coat==='tabbyWhite'?tabbyWhite:tabby;
+  for(const {points,color,lit,solid,part} of coat){
     g.face(points.map(parts[part]),color,lit,0,solid);
   }
   return g.bounds;
 }
 
-return {drawMoonCat};
+const WALK_SECONDS=14;
+function drawWalkingCat(world,f){
+  const walk=f.catWalk;
+  if(!walk||f.lesson)return;
+  const age=f.t-walk.at;
+  if(age<0||age>=WALK_SECONDS)return;
+  const progress=age/WALK_SECONDS,stride=age*4.7,scale=.185;
+  const x=walk.lane+walk.side*(progress-.5)*1.90,z=1.55-2.15*progress;
+  // When flying over the cat, it passes below the cockpit's field of view.
+  const forward=Math.max(0,Math.min(1,(z-world.cameraZ-.25)/.24));
+  const visibility=view=>view==='cockpit'?forward:1;
+  const cameraAlpha=world.old?visibility(world.old)*(1-world.blend)+visibility(world.view)*world.blend:visibility(world.view);
+  if(cameraAlpha<=0)return;
+  // Subtract the forward scroll to get the direction the cat walks on the ground.
+  const heading=Math.atan2(walk.side*1.90,-2.15+.045*WALK_SECONDS);
+  const cos=Math.cos(heading),sin=Math.sin(heading),height=scale*.73;
+  const g=world.model(x,z,height);
+  const point=(u,v,d)=>[x+scale*(u*cos+d*sin),height+scale*v,z+scale*(d*cos-u*sin)];
+  const shadow=Array.from({length:18},(_,i)=>{
+    const a=i*2*Math.PI/18;return point(.48*Math.cos(a),-.73,.97*Math.sin(a));
+  });
+  g.face(shadow,'#0a111c66',false);
+  const bob=.025*Math.cos(2*stride);
+  function leg([u,v,d],fore){
+    const pivot=fore?.34:-.43,phase=stride+(u<0?Math.PI:0)+(fore?0:1.65);
+    const angle=.49*Math.sin(phase),co=Math.cos(angle),si=Math.sin(angle);
+    const dy=v+.08,dz=d-pivot;
+    return point(u,-.08+dy*co-dz*si+.055*Math.max(0,-Math.cos(phase)),pivot+dy*si+dz*co);
+  }
+  const parts={
+    body:([u,v,d])=>point(u,v+bob,d),
+    head:([u,v,d])=>point(u,v+.43+bob,.50+d+.025*Math.sin(stride)),
+    tail:([u,v,d])=>point(u+.13*Math.sin(stride*.5)*Math.max(0,-d-.55),v+bob,d),
+    foreleg:p=>leg(p,true),hindleg:p=>leg(p,false)
+  };
+  for(const {points,color,lit,solid,part} of walkingTabby)g.face(points.map(parts[part]),color,lit,0,solid);
+  // Draw it into the scenery before gameplay objects, including shots passing over it.
+  const c=world.c;c.save();c.globalAlpha*=Math.min(1,age,WALK_SECONDS-age)*cameraAlpha;
+  world.flush();world.layers.length=0;c.restore();
+}
+
+return {drawMoonCat,drawWalkingCat};
 })();
 const modelsModule=(()=>{
 const {FLIGHT_EDGE,RELAY_HALF,RELAY_INLET,MOON_EDGE}=gatesModule;
@@ -6105,7 +6192,7 @@ const {AIR,NEAR,World,projectPoint,modelUnit}=geometryModule;
 const {bulkhead,installation,mothership,batteryModel,weakPoint,aircraft,sweptFighter,moonLandmarks,ordnance,ruins,gatePosts,relayModel,railwayCar,deckBattery,operationLandscape,railLandmarks}=modelsModule;
 const {CAT_EXIT,GATE_LANES}=expeditionModule;
 const {COMMANDER_HULL}=campaignModule;
-const {drawMoonCat}=mooncatModule;
+const {drawMoonCat,drawWalkingCat}=mooncatModule;
 const TAU=Math.PI*2;
 function path(c,pts,col,stroke){
   c.beginPath();pts.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));c.closePath();
@@ -6320,6 +6407,7 @@ function scene(canvas,f,departure=f.recovering?f.t-f.clearAt:0){
   const bank=reducedMotion?0:f.bank,pitch=reducedMotion?0:f.pitch;
   landscape(c,f,w,h);
   const world=new World(c,v,f.p,w,h,P,f.walls,WALL_HALF_DEPTH,f.oldView,blend);
+  drawWalkingCat(world,f);
   if(f.rail){
     railLandmarks(world,f);
     world.flush();world.layers.length=0;
@@ -7571,7 +7659,7 @@ function guideBody(){
     '<h3>地上への投弾</h3><p>攻撃できる地上施設が画面に見えたら、自機の前の小さな「＋」を施設に合わせます。投弾できる位置に入ると、金色の枠が点灯します。自動連射ONならそのまま投弾します。OFFなら射撃を押し続けてください。燃料庫に命中すると隣の砲座やレーダーも誘爆します。</p>'+
     '<h3>通信と航路の選択</h3><p>通信欄に味方のヒントや雑談が入ることがあります。通常出撃では、星図を解読したあと、左の「先制攻撃」で連結前の列車を攻撃するか、右の「補給要請」で後の発艦甲板に修理キットを届けてもらえます。鉄路の燃料タンクと整備庫を残すと、次の作戦で敵が補給を受けます。</p>'+
     '<h3>レーダー送信と遊撃形態</h3><p>レーダー基地が送信すると、敵が速射を始め、2.5秒後に増援が到着します。出現前に発信元を壊せば増援を阻止できます。送信前にレーダー基地を破壊すると、サイベリアンが12秒間、後退翼の遊撃形態に変形します。射撃中は前方へ左右交互に連射し、近くの敵には左右各1機までWing Beamも照射します。水色の点線が射程です。枠が付いた敵は、機首を向け直さず後方にも撃てます。射撃を押すか自動連射をONにして、敵の間へ飛び込んでください。Charge Shotと地上への投弾も使えます。送信されると敵機が8秒間速射します。その間に送信元を壊せば解除できます。</p>'+
-    '<h3>探査宙域</h3><p>碑文には月・翼・星の3種類の印があります。第一書庫は左から、第二は右から読み、欠けた石には残る1種類を補います。第三は各石に刻まれていない印を、中央→左→右の順に選びます。門の中央を通ると判定。別の門なら今の書庫の一手目へ、門に入らなければその一手をやり直します。第一・第二書庫を一度も間違えずに抜けると耐久が1回復します。第一書庫の出口では、小さな石板に月と矢印が浮かびます。矢印が示す左・中央・右で月の塔を通ると、隠れ猫の援護機、耐久全回復、無敵、三連星砲のどれかが自動で発動します。円弧の矢印が出たら、塔の手前から光る目印を順にくぐって半周します。成功すると猫の援護が長く続き、耐久が1回復します。耐久満タンなら全回復は抽選されません。通常の猫の援護は登場から8秒です。合流時にこちらを振り向いてから前足で撃ちます。隠れ猫を引いたときの8分の1で、巨大なトラ猫が後方から駆けてきます。巨大猫の援護は登場から10.1秒です。自機の横で顔を上げてゆっくり振り返り、前方3方向に撃ったあと、機体を追い越して走り去ります。環蝕の天蓋では、外環・中環・内環の回転軸を順に撃ち、中心核を狙ってください。書庫は鏡潮航路の中で訪れます。連続して誤ると、端に「退避」の灯が現れます。</p>'+
+    '<h3>探査宙域</h3><p>碑文には月・翼・星の3種類の印があります。第一書庫は左から、第二は右から読み、欠けた石には残る1種類を補います。第三は各石に刻まれていない印を、中央→左→右の順に選びます。門の中央を通ると判定。別の門なら今の書庫の一手目へ、門に入らなければその一手をやり直します。第一・第二書庫を一度も間違えずに抜けると耐久が1回復します。第一書庫の出口では、小さな石板に月と矢印が浮かびます。矢印が示す左・中央・右で月の塔を通ると、隠れ猫の援護機、耐久全回復、無敵、三連星砲のどれかが自動で発動します。円弧の矢印が出たら、塔の手前から光る目印を順にくぐって半周します。成功すると猫の援護が長く続き、耐久が1回復します。耐久満タンなら全回復は抽選されません。通常の猫の援護は登場から8秒です。合流時にこちらを振り向いてから前足で撃ちます。隠れ猫を引いたときの8分の1で、巨大なトラ猫が後方から駆けてきます。茶トラのほかに、白い胸と赤い首輪のキジ白もいます。巨大猫の援護は登場から10.1秒です。自機の横で顔を上げてゆっくり振り返り、前方3方向に撃ったあと、機体を追い越して走り去ります。環蝕の天蓋では、外環・中環・内環の回転軸を順に撃ち、中心核を狙ってください。書庫は鏡潮航路の中で訪れます。連続して誤ると、端に「退避」の灯が現れます。</p>'+
     '<h3>隔壁</h3><p>背景の岩壁や地上施設には、機体が重なっても通れます。赤橙の斜線部分は、機体の中心が前・後ろ・横のどこから触れても被弾します。緑の矢印と「通過口」のある隙間に機体の中心を合わせてください。</p>'+
     '<h3>任意の中継回路</h3><p>金色の光が電源からどの門へ届くかを見て、その門の青緑の線を機体の中心で横切ってください。3灯点けば通電完了。8秒間だけ、敵弾が近づいて回収できる緑の星に変わります。ほかの門を選んでも、次の回路で続きを狙えます。</p>'+
     '<p class="note">視点は自由に変更できます。スマホでは片方の指で画面をドラッグしながら、もう片方で下のボタンを操作できます。</p>';
