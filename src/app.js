@@ -1,15 +1,15 @@
-import {Flight, VERSION, SECTORS, BRIEFING_TIME, ARMS, VIEWS, UPGRADES, FLAGSHIP_APPROACH, ESCORT_TIME, EFFECT_TIME, EXIT_BOOST_TIME, exitBoostProgress, RADAR_REINFORCEMENT_DELAY, DIFFICULTIES, HULL_MAX, BURST_MAX, difficultyFor} from './flight.js?v=3.12.62';
-import {scene,extraction,failureScene,project} from './render.js?v=3.12.62';
-import {dragTarget} from './geometry.js?v=3.12.62';
-import {SoundEngine,DEFAULT_BGM_VOLUME,DEFAULT_FX_VOLUME} from './audio.js?v=3.12.62';
-import {TrainingFlight,LESSONS} from './training.js?v=3.12.62';
-import {makeDemo,flyDemo,DEMO_REEL} from './attract.js?v=3.12.62';
-import {drawArchiveRibbon} from './spectacle.js?v=3.12.62';
-import {SIGILS, ARCHIVE_ROOMS, CROWN_APPROACH, moonGiftName, archiveStoneIndex} from './expedition.js?v=3.12.62';
-import {OPERATIONS,tideProgress,AID_SECONDS,DECK,TIDE,nextLeg,phaseOf,operationOf,operationBurstWindow} from './campaign.js?v=3.12.62';
-import {flightSnapshot,restoreFlight,putEntry} from './logbook.js?v=3.12.62';
-import {MUSIC} from './music.js?v=3.12.62';
-import {connectPwa} from './pwa.js?v=3.12.62';
+import {Flight, VERSION, SECTORS, BRIEFING_TIME, ARMS, VIEWS, UPGRADES, FLAGSHIP_APPROACH, ESCORT_TIME, EFFECT_TIME, EXIT_BOOST_TIME, exitBoostProgress, RADAR_REINFORCEMENT_DELAY, DIFFICULTIES, HULL_MAX, BURST_MAX, difficultyFor} from './flight.js?v=3.12.63';
+import {scene,extraction,failureScene,project} from './render.js?v=3.12.63';
+import {dragTarget} from './geometry.js?v=3.12.63';
+import {SoundEngine,DEFAULT_BGM_VOLUME,DEFAULT_FX_VOLUME} from './audio.js?v=3.12.63';
+import {TrainingFlight,LESSONS} from './training.js?v=3.12.63';
+import {makeDemo,flyDemo,DEMO_REEL} from './attract.js?v=3.12.63';
+import {drawArchiveRibbon} from './spectacle.js?v=3.12.63';
+import {SIGILS, ARCHIVE_ROOMS, CROWN_APPROACH, moonGiftName, archiveStoneIndex} from './expedition.js?v=3.12.63';
+import {OPERATIONS,tideProgress,AID_SECONDS,DECK,TIDE,nextLeg,phaseOf,operationOf,operationBurstWindow} from './campaign.js?v=3.12.63';
+import {flightSnapshot,restoreFlight,putEntry} from './logbook.js?v=3.12.63';
+import {MUSIC} from './music.js?v=3.12.63';
+import {connectPwa} from './pwa.js?v=3.12.63';
 const $=q=>document.getElementById(q);
 const RADIO_REVEAL_DELAY=.24;
 function setText(id,value){const el=$(id);if(el.textContent!==value)el.textContent=value;}
@@ -119,15 +119,44 @@ OPERATIONS.forEach(op=>freeGroup.append(new Option(op.name,String(op.start))));
 $('routeSelect').append(freeGroup);
 const DEMO_IDLE_MS=12000;
 const demoEffects=new Set(['shot','chargeReady','chargeFire','chargeFull','hit','down','beam','lock','phaseAlert','burst','gate','radar','break','shift','damage','pickup','wingPulse','discovery','multiKill']);
-let reelIndex=0,demo=makeDemo(4,view,arm),previewChoice=false,lastDeckInput=performance.now(),demoActive=false;
+let reelIndex=0,demo=makeTitleMonitor(),previewChoice=false,lastDeckInput=performance.now(),demoActive=false;
 const attractScreen=$('attractScreen'),titleSurfaces=document.querySelectorAll('header.top,main');
-let titleFocus=null;
-function resetTitleMonitor(){
-  previewChoice=false;demo=makeDemo(4,view,arm);
+let titleFocus=null,demoWakeLock=null,demoWakePending=false;
+function makeTitleMonitor(){
+  const monitor=makeDemo(4,view,arm);
+  monitor.f.shots=[];
+  return monitor;
 }
+function resetTitleMonitor(){
+  previewChoice=false;demo=makeTitleMonitor();
+}
+async function keepDemoScreenAwake(){
+  if(!demoActive||document.hidden||!navigator.wakeLock||demoWakeLock||demoWakePending)return;
+  demoWakePending=true;
+  try{
+    const lock=await navigator.wakeLock.request('screen');
+    if(!demoActive||document.hidden){
+      await lock.release();
+    }else if(!lock.released){
+      demoWakeLock=lock;
+      lock.addEventListener('release',()=>{if(demoWakeLock===lock)demoWakeLock=null;},{once:true});
+    }
+  }catch{
+    // The browser can decline to keep the screen awake.
+  }finally{
+    demoWakePending=false;
+  }
+}
+function releaseDemoScreen(){
+  const lock=demoWakeLock;
+  demoWakeLock=null;
+  if(lock&&!lock.released)lock.release().catch(()=>{});
+}
+window.addEventListener('pagehide',releaseDemoScreen);
 function stopAttract(){
   if(!demoActive)return;
   demoActive=false;lastDeckInput=performance.now();
+  releaseDemoScreen();
   document.body.classList.remove('attracting');
   attractScreen.hidden=true;
   for(const surface of titleSurfaces)surface.inert=false;
@@ -140,6 +169,7 @@ function beginDemoClip(index){
   reelIndex=index;
   const clip=DEMO_REEL[reelIndex];
   demo=makeDemo(clip.sector,clip.view,clip.arm,clip);
+  keepDemoScreenAwake();
 }
 function startAttract(){
   openingWanted=false;sound.setPlaying(false);sound.silenceCue();

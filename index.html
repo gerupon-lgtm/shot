@@ -2,8 +2,8 @@
 <html lang="ja" data-worker="./sw.js">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#090d14">
-<link rel="manifest" href="./manifest.webmanifest?v=3.12.62">
-<link rel="apple-touch-icon" href="./icons/flight-192.png?v=3.12.62">
+<link rel="manifest" href="./manifest.webmanifest?v=3.12.63">
+<link rel="apple-touch-icon" href="./icons/flight-192.png?v=3.12.63">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>弾幕駆動｜SIKUMI LAB</title>
 <meta name="description" content="4つの視点で同じ宙域へ。オリジナル音楽とともに飛ぶアーケードシューティング。">
@@ -690,7 +690,7 @@ body.attracting{overflow:hidden}
 </head>
 <body>
 <header class="top"><div class="top-in">
-  <a class="brand" href="#deck" aria-label="弾幕駆動 フライトデッキ"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span><b>弾幕駆動</b><small class="buildTag">v3.12.62</small></a>
+  <a class="brand" href="#deck" aria-label="弾幕駆動 フライトデッキ"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span><b>弾幕駆動</b><small class="buildTag">v3.12.63</small></a>
   <nav aria-label="メインメニュー">
     <button class="nav on" data-open="deck"><span class="ico" data-icon="deck"></span>フライトデッキ</button>
     <button class="nav" data-open="hangar"><span class="ico" data-icon="gear"></span>格納庫</button>
@@ -767,7 +767,7 @@ body.attracting{overflow:hidden}
       <button id="activate" class="controlFace equipTrigger" type="button" hidden><span class="attackFrame" aria-hidden="true"></span><span id="equipIcon" class="attackIcon" aria-hidden="true"></span><span id="equipFace" class="attackCopy">装備</span></button>
     </div>
   </section>
-  <footer><span><i class="foot-dot"></i>SIKUMI LAB <b>v3.12.62</b></span><button id="installGame" class="foothelp">ホーム画面に追加</button><button class="foothelp" data-open="guide"><span class="ico" data-icon="keyboard"></span>操作ガイド</button></footer>
+  <footer><span><i class="foot-dot"></i>SIKUMI LAB <b>v3.12.63</b></span><button id="installGame" class="foothelp">ホーム画面に追加</button><button class="foothelp" data-open="guide"><span class="ico" data-icon="keyboard"></span>操作ガイド</button></footer>
 </main>
 <div id="attractScreen" role="dialog" aria-modal="true" aria-label="自動デモ。タップまたはキー操作でタイトルに戻ります" tabindex="-1" hidden>
   <canvas id="attractGame" aria-hidden="true"></canvas>
@@ -3562,7 +3562,7 @@ const flightModule=(()=>{
 const {FLIGHT_EDGE,PILOT_START_Z,RELAY_HALF,crossingX}=gatesModule;
 const {advanceExpedition,startArchive,giantCatPosition,catGreetingTime,moonCatPose,moonCatPaw}=expeditionModule;
 const {COMMANDER_HULL,DECK,newRun,setupOperation,applyTideCurrent,advanceOperation,updateSupport,disruptOperation,railInstallations,updateStory}=campaignModule;
-const VERSION = '3.12.62';
+const VERSION = '3.12.63';
 const DIFFICULTIES = [
   {id:'easy',name:'Easy',fireRate:1,projectileSpeed:1,lockTime:1,openingTime:1,escapeTime:90,nodeHP:22,plateHP:22,
     fireGain:.50,projectileGain:.24,fanPairsAt:[.46],volleyRest:2.6},
@@ -7056,15 +7056,44 @@ OPERATIONS.forEach(op=>freeGroup.append(new Option(op.name,String(op.start))));
 $('routeSelect').append(freeGroup);
 const DEMO_IDLE_MS=12000;
 const demoEffects=new Set(['shot','chargeReady','chargeFire','chargeFull','hit','down','beam','lock','phaseAlert','burst','gate','radar','break','shift','damage','pickup','wingPulse','discovery','multiKill']);
-let reelIndex=0,demo=makeDemo(4,view,arm),previewChoice=false,lastDeckInput=performance.now(),demoActive=false;
+let reelIndex=0,demo=makeTitleMonitor(),previewChoice=false,lastDeckInput=performance.now(),demoActive=false;
 const attractScreen=$('attractScreen'),titleSurfaces=document.querySelectorAll('header.top,main');
-let titleFocus=null;
-function resetTitleMonitor(){
-  previewChoice=false;demo=makeDemo(4,view,arm);
+let titleFocus=null,demoWakeLock=null,demoWakePending=false;
+function makeTitleMonitor(){
+  const monitor=makeDemo(4,view,arm);
+  monitor.f.shots=[];
+  return monitor;
 }
+function resetTitleMonitor(){
+  previewChoice=false;demo=makeTitleMonitor();
+}
+async function keepDemoScreenAwake(){
+  if(!demoActive||document.hidden||!navigator.wakeLock||demoWakeLock||demoWakePending)return;
+  demoWakePending=true;
+  try{
+    const lock=await navigator.wakeLock.request('screen');
+    if(!demoActive||document.hidden){
+      await lock.release();
+    }else if(!lock.released){
+      demoWakeLock=lock;
+      lock.addEventListener('release',()=>{if(demoWakeLock===lock)demoWakeLock=null;},{once:true});
+    }
+  }catch{
+    // The browser can decline to keep the screen awake.
+  }finally{
+    demoWakePending=false;
+  }
+}
+function releaseDemoScreen(){
+  const lock=demoWakeLock;
+  demoWakeLock=null;
+  if(lock&&!lock.released)lock.release().catch(()=>{});
+}
+window.addEventListener('pagehide',releaseDemoScreen);
 function stopAttract(){
   if(!demoActive)return;
   demoActive=false;lastDeckInput=performance.now();
+  releaseDemoScreen();
   document.body.classList.remove('attracting');
   attractScreen.hidden=true;
   for(const surface of titleSurfaces)surface.inert=false;
@@ -7077,6 +7106,7 @@ function beginDemoClip(index){
   reelIndex=index;
   const clip=DEMO_REEL[reelIndex];
   demo=makeDemo(clip.sector,clip.view,clip.arm,clip);
+  keepDemoScreenAwake();
 }
 function startAttract(){
   openingWanted=false;sound.setPlaying(false);sound.silenceCue();
