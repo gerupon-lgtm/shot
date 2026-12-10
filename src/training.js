@@ -1,4 +1,4 @@
-import {Flight, UPGRADES, EFFECT_TIME, WALL_SCROLL_SPEED, HULL_MAX} from './flight.js?v=3.12.50';
+import {Flight, UPGRADES, EFFECT_TIME, WALL_SCROLL_SPEED, HULL_MAX} from './flight.js?v=3.12.51';
 
 export const LESSONS=[
   {id:'flight',title:'動いて撃つ',success:'正面の敵に連射が命中しました。自動連射は飛行中にも切り替えられます。'},

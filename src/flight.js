@@ -1,7 +1,7 @@
-import {FLIGHT_EDGE,PILOT_START_Z,RELAY_HALF,crossingX} from './gates.js?v=3.12.50';
-import {advanceExpedition,startArchive,giantCatPosition,catGreetingTime,moonCatPose,moonCatPaw} from './expedition.js?v=3.12.50';
-import {COMMANDER_HULL,DECK,newRun,setupOperation,applyTideCurrent,advanceOperation,updateSupport,disruptOperation,railInstallations,updateStory} from './campaign.js?v=3.12.50';
-export const VERSION = '3.12.50';
+import {FLIGHT_EDGE,PILOT_START_Z,RELAY_HALF,crossingX} from './gates.js?v=3.12.51';
+import {advanceExpedition,startArchive,giantCatPosition,catGreetingTime,moonCatPose,moonCatPaw} from './expedition.js?v=3.12.51';
+import {COMMANDER_HULL,DECK,newRun,setupOperation,applyTideCurrent,advanceOperation,updateSupport,disruptOperation,railInstallations,updateStory} from './campaign.js?v=3.12.51';
+export const VERSION = '3.12.51';
 export const DIFFICULTIES = [
   {id:'easy',name:'Easy',fireRate:1,projectileSpeed:1,lockTime:1,openingTime:1,escapeTime:90,nodeHP:22,plateHP:22,
     fireGain:.50,projectileGain:.24,fanPairsAt:[.46],volleyRest:2.6},
@@ -30,6 +30,7 @@ const SURFACE_DRIFT=.045;
 export const RADAR_REINFORCEMENT_DELAY=2.5;
 export const SWEEP_RANGE={x:.75,z:.48};
 export const EFFECT_TIME = {form:12, scan:5, alert:8, stars:8, chain:2.35};
+const ECHO_WARNING_SECONDS=2;
 export const BRIEFING_TIME=4;
 export const SECTORS = [
   {id:'vesper-ring', boss:true, name:'紫環の外縁', en:'VESPER RING', type:'迎撃', order:'旗艦ヴェスパーを撃破せよ',goal:'金色の隊長機を先に落とすと、僚機が連鎖爆発。敵編隊を突破して旗艦ヴェスパーへ。', color:'#9c97ff'},
@@ -170,6 +171,7 @@ export class Flight {
   get transformed(){return this.t<this.formEnd;}
   get maxHull(){return HULL_MAX;}
   get radarAlert(){return this.t<this.alertEnd;}
+  get echoWarning(){return this.t<this.echoEnd&&this.echoEnd-this.t<=ECHO_WARNING_SECONDS;}
   get escortProgress(){return Math.min(1,this.t/ESCORT_TIME);}
   get exitGate(){return {x:0,z:.79};}
   lockedGround(sight,sites=this.ground){return sites.some(g=>g.hp>0&&near(g,sight,BOMB_LOCK.x,BOMB_LOCK.z));}
@@ -802,11 +804,15 @@ export class Flight {
     if(!this.controllable)return;
     const recovering=this.recovering;
     const briefing=this.briefingRemaining>0;
-    const wasTransformed=this.transformed,p=this.p;
+    const wasTransformed=this.transformed,previousTime=this.t,p=this.p;
     if(briefing){
       this.briefingElapsed+=Math.min(dt,this.briefingRemaining);
       this.briefingRemaining=Math.max(0,this.briefingRemaining-dt-Number.EPSILON);
     }else{this.t+=dt;this.frame++;}
+    if(!recovering&&this.echoWarning&&[ECHO_WARNING_SECONDS,1].some(seconds=>{
+      const warningAt=this.echoEnd-seconds;
+      return previousTime<warningAt&&this.t>=warningAt;
+    }))this.event('echoWarning');
     if(wasTransformed&&!this.transformed){this.popup('通常形態に復帰',1.5);this.event('revert');}
     if(this.links.length)this.links=this.links.filter(link=>this.t-link.at<.18);
     const due=this.pendingHits.filter(h=>h.when<=this.t);this.pendingHits=this.pendingHits.filter(h=>h.when>this.t);

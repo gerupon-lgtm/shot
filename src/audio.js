@@ -1,6 +1,6 @@
-import {MUSIC,OPENING_MUSIC} from './music.js?v=3.12.50';
-import {instrumentBank} from './instruments.js?v=3.12.50';
-import {TRACK_FRAMES,TRACK_GAIN,CUE_GAIN,CUES} from './soundtrack.js?v=3.12.50';
+import {MUSIC,OPENING_MUSIC} from './music.js?v=3.12.51';
+import {instrumentBank} from './instruments.js?v=3.12.51';
+import {TRACK_FRAMES,TRACK_GAIN,CUE_GAIN,CUES} from './soundtrack.js?v=3.12.51';
 export const DEFAULT_BGM_VOLUME = .76;
 export const DEFAULT_FX_VOLUME = .60;
 
@@ -29,6 +29,7 @@ function protectPeaks(ctx, source) {
 
 const CUE_GAP = .30;
 const INTRO_WINDOW_MS = 1500;
+const TRACK_LOAD_WINDOW_MS = 2500;
 const VIEW_FILTER = { orbit: 12200, dive: 9700, flank: 13400, cockpit: 10800 };
 const hz = midi => 440 * 2 ** ((midi - 69) / 12);
 function glide(param, target, now, rate = .025) {
@@ -118,17 +119,19 @@ export class SoundEngine {
         ctx.onstatechange = () => {
           if(ctx.state!=='running'&&!this.routeIntro)this.silenceCue();
           this.syncClock();
+          this.onStateChange?.();
         };
       }
       if (this.ctx.state !== 'running') await this.ctx.resume();
       this.syncClock();
-      this.failed=false;return this.ctx.state === 'running';
+      this.failed=false;this.onStateChange?.();return this.ctx.state === 'running';
     } catch {
       this.failed=true;
       if(this.ctx&&!this.noiseBuffer){
         const partial=this.ctx;this.ctx=null;this.master=null;this.music=null;this.fx=null;this.timbre=null;this.analyser=null;
         if(partial.state!=='closed')try{await partial.close();}catch{}
       }
+      this.onStateChange?.();
       return false;
     }
   }
@@ -250,7 +253,7 @@ export class SoundEngine {
     return at+.50;
   }
 
-  playCues(names, after = 0, deadline = Infinity) {
+  playCues(names, after = 0, deadline = Infinity, launchFallback = false) {
     if(!this.soundtrackBase||!this.ctx||this.ctx.state!=='running'||this.muted||!names.length)
       return Promise.resolve(after);
     const request=this.cueRequest;
@@ -263,16 +266,20 @@ export class SoundEngine {
       loaded=Promise.race([loaded,expired]).finally(()=>clearTimeout(timeout));
     }
     this.cueQueue=loaded.then(result=>{
-      if(!result||performance.now()>deadline||request!==this.cueRequest||this.muted||this.ctx.state!=='running')return 0;
-      const [end,buffers]=result;
+      if(request!==this.cueRequest||this.muted||this.ctx.state!=='running')return 0;
+      const available=result&&performance.now()<=deadline;
+      if(!available&&!launchFallback)return 0;
+      const [end,buffers]=available?result:[0,[]];
       let finish=end;
-      for(const [index,buffer] of buffers.entries()){
+      for(const [index,name] of names.entries()){
         const start=Math.max(this.ctx.currentTime+.015,finish+CUE_GAP,notBefore);
+        const buffer=buffers[index];
         if(!buffer){
-          if(names[index]==='withdraw')finish=this.withdrawPhrase(start,this.cues);
+          if(name==='launch'&&launchFallback)finish=this.synthJingle('launch',start);
+          if(name==='withdraw'&&available)finish=this.withdrawPhrase(start,this.cues);
           continue;
         }
-        this.playClip(buffer,this.cues,start,CUE_GAIN[names[index]]);
+        this.playClip(buffer,this.cues,start,CUE_GAIN[name]);
         finish=start+buffer.duration;
       }
       this.cueEnd=Math.max(this.cueEnd||0,finish);
@@ -328,7 +335,13 @@ export class SoundEngine {
     const request=++this.trackRequest;
     this.trackPending=request;
     const ready=this.trackReady||Promise.resolve(this.musicEntry);
-    Promise.all([this.loadClip(String(index).padStart(2,'0')),ready]).then(([buffer,after])=>{
+    let timeout;
+    const loaded=this.loadClip(String(index).padStart(2,'0'));
+    const deadline=new Promise((_,reject)=>{
+      timeout=setTimeout(()=>reject(new Error('Soundtrack start timed out')),TRACK_LOAD_WINDOW_MS);
+    });
+    const track=Promise.race([loaded,deadline]).finally(()=>clearTimeout(timeout));
+    Promise.all([track,ready]).then(([buffer,after])=>{
       if(request!==this.trackRequest||!this.playing||this.muted)return;
       const length=Math.min(TRACK_FRAMES[index]/44100,buffer.duration);
       const start=Math.max(this.ctx.currentTime+.025,after||0);
@@ -356,7 +369,7 @@ export class SoundEngine {
     if(intro){
       this.routeIntro=null;
       if(performance.now()<=intro.deadline){
-        if(this.soundtrackBase)this.trackReady=this.playCues(intro.cues,0,intro.deadline);
+        if(this.soundtrackBase)this.trackReady=this.playCues(intro.cues,0,performance.now()+INTRO_WINDOW_MS,true);
         else if(intro.cues.includes('launch'))this.musicEntry=this.jingle('launch')||0;
       }
     }
@@ -520,9 +533,12 @@ export class SoundEngine {
   jingle(kind,delay=0){
     if(!this.ctx||this.ctx.state!=='running'||this.muted)return;
     this.silenceCue();
+    this.cueEnd=this.synthJingle(kind,this.ctx.currentTime+.012+delay);
+    return this.cueEnd;
+  }
+  synthJingle(kind,at){
     const score=MUSIC[this.level],theme=score.route.filter(bar=>bar.part==='drive');
     const root=theme[0].chord[0],third=theme[0].chord[1]-root,u=15/score.bpm;
-    const at=this.ctx.currentTime+.012+delay;
     // The launch quotes the hook. Clearance plays its answer with a held final note.
     const bar=kind==='launch'?theme[0]:theme.at(-1);
     const phrase=kind==='lose'?[[0,12,4],[4,7,4],[8,third,6],[16,0,9]]:
@@ -541,8 +557,7 @@ export class SoundEngine {
     }
     for(const [i,interval] of (kind==='clear'?[-12,third,7,14]:[-12,7]).entries())
       sound(last[0]+i*.12,interval,last[2],.13,kind==='lose'?'bass':'guitar',(i-1)*.22,kind==='lose'?2100:5250);
-    this.cueEnd=at+(last[0]+last[2]+1)*u;
-    return this.cueEnd;
+    return at+(last[0]+last[2]+1)*u;
   }
   startRoute(cues=['launch']){
     this.routeIntro=cues.length&&!this.muted?{cues,deadline:performance.now()+INTRO_WINDOW_MS}:null;
@@ -588,6 +603,7 @@ export class SoundEngine {
       case 'radar': tone(440,452,.11,.18,'square',0,0,1200);tone(560,575,.15,.18,'square',.17,0,1250);break;
       case 'sweep': tone(642,218,.12,.14,'sawtooth',0,0,1320);break;
       case 'wingPulse':tone(540,252,.075,.092,'triangle');break;
+      case 'echoWarning':tone(920,740,.12,.21,'triangle',0,0,1900);break;
       case 'starCannon':tone(344,103,.12,.15,'triangle');hiss(.045,.08,1850);break;
       case 'bombDrop': tone(318,103,.15,.14,'triangle',0,0,1100);break;
       case 'shot': hiss(.026,.095,2600);tone(240,98,.064,.10,'sine');break;

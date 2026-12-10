@@ -118,3 +118,22 @@ test('the tide exit has its own depth and clears when the pilot crosses it',()=>
     assert.equal(tideProgress(f),1);
   }
 });
+
+test('the star pickup warns twice before the original expiry restores enemy bullet damage',()=>{
+  const flight=new Flight(0);
+  flight.autoFire=false;flight.nextWave=Infinity;flight.raids=4;flight.surfaceWave=5;flight.t=10;flight.echoEnd=18;
+  const ticks=[];
+  for(let frame=0;frame<505;frame++){
+    if(frame===470||frame===485){
+      flight.p.inv=0;
+      flight.hostile.push({x:flight.p.x,z:flight.p.z,vx:0,vz:0,life:1});
+    }
+    flight.step(1/60);
+    if(flight.events.includes('echoWarning'))ticks.push(flight.t);
+    flight.events.length=0;
+  }
+  assert.equal(ticks.length,2);
+  assert.ok(Math.abs(ticks[0]-16)<.02&&Math.abs(ticks[1]-17)<.02);
+  assert.equal(flight.echoWarning,false);
+  assert.equal(flight.p.hp,4);
+});

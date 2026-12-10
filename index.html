@@ -2,8 +2,8 @@
 <html lang="ja" data-worker="./sw.js">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#090d14">
-<link rel="manifest" href="./manifest.webmanifest?v=3.12.50">
-<link rel="apple-touch-icon" href="./icons/flight-192.png?v=3.12.50">
+<link rel="manifest" href="./manifest.webmanifest?v=3.12.51">
+<link rel="apple-touch-icon" href="./icons/flight-192.png?v=3.12.51">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>弾幕駆動｜SIKUMI LAB</title>
 <meta name="description" content="4つの視点で同じ宙域へ。オリジナル音楽とともに飛ぶアーケードシューティング。">
@@ -644,7 +644,7 @@ html:has(> body.flying),body.flying{overscroll-behavior:none}
 </head>
 <body>
 <header class="top"><div class="top-in">
-  <a class="brand" href="#deck" aria-label="弾幕駆動 フライトデッキ"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span><b>弾幕駆動</b><small class="buildTag">v3.12.50</small></a>
+  <a class="brand" href="#deck" aria-label="弾幕駆動 フライトデッキ"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span><b>弾幕駆動</b><small class="buildTag">v3.12.51</small></a>
   <nav aria-label="メインメニュー">
     <button class="nav on" data-open="deck"><span class="ico" data-icon="deck"></span>フライトデッキ</button>
     <button class="nav" data-open="hangar"><span class="ico" data-icon="gear"></span>格納庫</button>
@@ -721,7 +721,7 @@ html:has(> body.flying),body.flying{overscroll-behavior:none}
       <button id="activate" class="controlFace equipTrigger" type="button" hidden><span class="attackFrame" aria-hidden="true"></span><span id="equipIcon" class="attackIcon" aria-hidden="true"></span><span id="equipFace" class="attackCopy">装備</span></button>
     </div>
   </section>
-  <footer><span><i class="foot-dot"></i>SIKUMI LAB <b>v3.12.50</b></span><button id="installGame" class="foothelp">ホーム画面に追加</button><button class="foothelp" data-open="guide"><span class="ico" data-icon="keyboard"></span>操作ガイド</button></footer>
+  <footer><span><i class="foot-dot"></i>SIKUMI LAB <b>v3.12.51</b></span><button id="installGame" class="foothelp">ホーム画面に追加</button><button class="foothelp" data-open="guide"><span class="ico" data-icon="keyboard"></span>操作ガイド</button></footer>
 </main>
 <dialog id="dialog" aria-labelledby="modalTitle"><div class="dialogtop"><div><span class="tag" id="modalTag"></span><h2 id="modalTitle"></h2></div><button id="close" class="close" aria-label="閉じる">×</button></div><div id="modalBody"></div>
 <section id="audioControls" hidden>
@@ -2423,6 +2423,7 @@ function protectPeaks(ctx, source) {
 
 const CUE_GAP = .30;
 const INTRO_WINDOW_MS = 1500;
+const TRACK_LOAD_WINDOW_MS = 2500;
 const VIEW_FILTER = { orbit: 12200, dive: 9700, flank: 13400, cockpit: 10800 };
 const hz = midi => 440 * 2 ** ((midi - 69) / 12);
 function glide(param, target, now, rate = .025) {
@@ -2512,17 +2513,19 @@ class SoundEngine {
         ctx.onstatechange = () => {
           if(ctx.state!=='running'&&!this.routeIntro)this.silenceCue();
           this.syncClock();
+          this.onStateChange?.();
         };
       }
       if (this.ctx.state !== 'running') await this.ctx.resume();
       this.syncClock();
-      this.failed=false;return this.ctx.state === 'running';
+      this.failed=false;this.onStateChange?.();return this.ctx.state === 'running';
     } catch {
       this.failed=true;
       if(this.ctx&&!this.noiseBuffer){
         const partial=this.ctx;this.ctx=null;this.master=null;this.music=null;this.fx=null;this.timbre=null;this.analyser=null;
         if(partial.state!=='closed')try{await partial.close();}catch{}
       }
+      this.onStateChange?.();
       return false;
     }
   }
@@ -2644,7 +2647,7 @@ class SoundEngine {
     return at+.50;
   }
 
-  playCues(names, after = 0, deadline = Infinity) {
+  playCues(names, after = 0, deadline = Infinity, launchFallback = false) {
     if(!this.soundtrackBase||!this.ctx||this.ctx.state!=='running'||this.muted||!names.length)
       return Promise.resolve(after);
     const request=this.cueRequest;
@@ -2657,16 +2660,20 @@ class SoundEngine {
       loaded=Promise.race([loaded,expired]).finally(()=>clearTimeout(timeout));
     }
     this.cueQueue=loaded.then(result=>{
-      if(!result||performance.now()>deadline||request!==this.cueRequest||this.muted||this.ctx.state!=='running')return 0;
-      const [end,buffers]=result;
+      if(request!==this.cueRequest||this.muted||this.ctx.state!=='running')return 0;
+      const available=result&&performance.now()<=deadline;
+      if(!available&&!launchFallback)return 0;
+      const [end,buffers]=available?result:[0,[]];
       let finish=end;
-      for(const [index,buffer] of buffers.entries()){
+      for(const [index,name] of names.entries()){
         const start=Math.max(this.ctx.currentTime+.015,finish+CUE_GAP,notBefore);
+        const buffer=buffers[index];
         if(!buffer){
-          if(names[index]==='withdraw')finish=this.withdrawPhrase(start,this.cues);
+          if(name==='launch'&&launchFallback)finish=this.synthJingle('launch',start);
+          if(name==='withdraw'&&available)finish=this.withdrawPhrase(start,this.cues);
           continue;
         }
-        this.playClip(buffer,this.cues,start,CUE_GAIN[names[index]]);
+        this.playClip(buffer,this.cues,start,CUE_GAIN[name]);
         finish=start+buffer.duration;
       }
       this.cueEnd=Math.max(this.cueEnd||0,finish);
@@ -2722,7 +2729,13 @@ class SoundEngine {
     const request=++this.trackRequest;
     this.trackPending=request;
     const ready=this.trackReady||Promise.resolve(this.musicEntry);
-    Promise.all([this.loadClip(String(index).padStart(2,'0')),ready]).then(([buffer,after])=>{
+    let timeout;
+    const loaded=this.loadClip(String(index).padStart(2,'0'));
+    const deadline=new Promise((_,reject)=>{
+      timeout=setTimeout(()=>reject(new Error('Soundtrack start timed out')),TRACK_LOAD_WINDOW_MS);
+    });
+    const track=Promise.race([loaded,deadline]).finally(()=>clearTimeout(timeout));
+    Promise.all([track,ready]).then(([buffer,after])=>{
       if(request!==this.trackRequest||!this.playing||this.muted)return;
       const length=Math.min(TRACK_FRAMES[index]/44100,buffer.duration);
       const start=Math.max(this.ctx.currentTime+.025,after||0);
@@ -2750,7 +2763,7 @@ class SoundEngine {
     if(intro){
       this.routeIntro=null;
       if(performance.now()<=intro.deadline){
-        if(this.soundtrackBase)this.trackReady=this.playCues(intro.cues,0,intro.deadline);
+        if(this.soundtrackBase)this.trackReady=this.playCues(intro.cues,0,performance.now()+INTRO_WINDOW_MS,true);
         else if(intro.cues.includes('launch'))this.musicEntry=this.jingle('launch')||0;
       }
     }
@@ -2914,9 +2927,12 @@ class SoundEngine {
   jingle(kind,delay=0){
     if(!this.ctx||this.ctx.state!=='running'||this.muted)return;
     this.silenceCue();
+    this.cueEnd=this.synthJingle(kind,this.ctx.currentTime+.012+delay);
+    return this.cueEnd;
+  }
+  synthJingle(kind,at){
     const score=MUSIC[this.level],theme=score.route.filter(bar=>bar.part==='drive');
     const root=theme[0].chord[0],third=theme[0].chord[1]-root,u=15/score.bpm;
-    const at=this.ctx.currentTime+.012+delay;
     // The launch quotes the hook. Clearance plays its answer with a held final note.
     const bar=kind==='launch'?theme[0]:theme.at(-1);
     const phrase=kind==='lose'?[[0,12,4],[4,7,4],[8,third,6],[16,0,9]]:
@@ -2935,8 +2951,7 @@ class SoundEngine {
     }
     for(const [i,interval] of (kind==='clear'?[-12,third,7,14]:[-12,7]).entries())
       sound(last[0]+i*.12,interval,last[2],.13,kind==='lose'?'bass':'guitar',(i-1)*.22,kind==='lose'?2100:5250);
-    this.cueEnd=at+(last[0]+last[2]+1)*u;
-    return this.cueEnd;
+    return at+(last[0]+last[2]+1)*u;
   }
   startRoute(cues=['launch']){
     this.routeIntro=cues.length&&!this.muted?{cues,deadline:performance.now()+INTRO_WINDOW_MS}:null;
@@ -2982,6 +2997,7 @@ class SoundEngine {
       case 'radar': tone(440,452,.11,.18,'square',0,0,1200);tone(560,575,.15,.18,'square',.17,0,1250);break;
       case 'sweep': tone(642,218,.12,.14,'sawtooth',0,0,1320);break;
       case 'wingPulse':tone(540,252,.075,.092,'triangle');break;
+      case 'echoWarning':tone(920,740,.12,.21,'triangle',0,0,1900);break;
       case 'starCannon':tone(344,103,.12,.15,'triangle');hiss(.045,.08,1850);break;
       case 'bombDrop': tone(318,103,.15,.14,'triangle',0,0,1100);break;
       case 'shot': hiss(.026,.095,2600);tone(240,98,.064,.10,'sine');break;
@@ -3441,7 +3457,7 @@ const flightModule=(()=>{
 const {FLIGHT_EDGE,PILOT_START_Z,RELAY_HALF,crossingX}=gatesModule;
 const {advanceExpedition,startArchive,giantCatPosition,catGreetingTime,moonCatPose,moonCatPaw}=expeditionModule;
 const {COMMANDER_HULL,DECK,newRun,setupOperation,applyTideCurrent,advanceOperation,updateSupport,disruptOperation,railInstallations,updateStory}=campaignModule;
-const VERSION = '3.12.50';
+const VERSION = '3.12.51';
 const DIFFICULTIES = [
   {id:'easy',name:'Easy',fireRate:1,projectileSpeed:1,lockTime:1,openingTime:1,escapeTime:90,nodeHP:22,plateHP:22,
     fireGain:.50,projectileGain:.24,fanPairsAt:[.46],volleyRest:2.6},
@@ -3470,6 +3486,7 @@ const SURFACE_DRIFT=.045;
 const RADAR_REINFORCEMENT_DELAY=2.5;
 const SWEEP_RANGE={x:.75,z:.48};
 const EFFECT_TIME = {form:12, scan:5, alert:8, stars:8, chain:2.35};
+const ECHO_WARNING_SECONDS=2;
 const BRIEFING_TIME=4;
 const SECTORS = [
   {id:'vesper-ring', boss:true, name:'紫環の外縁', en:'VESPER RING', type:'迎撃', order:'旗艦ヴェスパーを撃破せよ',goal:'金色の隊長機を先に落とすと、僚機が連鎖爆発。敵編隊を突破して旗艦ヴェスパーへ。', color:'#9c97ff'},
@@ -3610,6 +3627,7 @@ class Flight {
   get transformed(){return this.t<this.formEnd;}
   get maxHull(){return HULL_MAX;}
   get radarAlert(){return this.t<this.alertEnd;}
+  get echoWarning(){return this.t<this.echoEnd&&this.echoEnd-this.t<=ECHO_WARNING_SECONDS;}
   get escortProgress(){return Math.min(1,this.t/ESCORT_TIME);}
   get exitGate(){return {x:0,z:.79};}
   lockedGround(sight,sites=this.ground){return sites.some(g=>g.hp>0&&near(g,sight,BOMB_LOCK.x,BOMB_LOCK.z));}
@@ -4242,11 +4260,15 @@ class Flight {
     if(!this.controllable)return;
     const recovering=this.recovering;
     const briefing=this.briefingRemaining>0;
-    const wasTransformed=this.transformed,p=this.p;
+    const wasTransformed=this.transformed,previousTime=this.t,p=this.p;
     if(briefing){
       this.briefingElapsed+=Math.min(dt,this.briefingRemaining);
       this.briefingRemaining=Math.max(0,this.briefingRemaining-dt-Number.EPSILON);
     }else{this.t+=dt;this.frame++;}
+    if(!recovering&&this.echoWarning&&[ECHO_WARNING_SECONDS,1].some(seconds=>{
+      const warningAt=this.echoEnd-seconds;
+      return previousTime<warningAt&&this.t>=warningAt;
+    }))this.event('echoWarning');
     if(wasTransformed&&!this.transformed){this.popup('通常形態に復帰',1.5);this.event('revert');}
     if(this.links.length)this.links=this.links.filter(link=>this.t-link.at<.18);
     const due=this.pendingHits.filter(h=>h.when<=this.t);this.pendingHits=this.pendingHits.filter(h=>h.when>this.t);
@@ -6304,7 +6326,12 @@ function scene(canvas,f,departure=f.recovering?f.t-f.clearAt:0){
     const p=P(b.x,b.z),r=Math.max(3.7,unit*.31*p.s);
     const paint=()=>{
       if(v==='cockpit'||v==='flank')line(c,p,P(b.x+b.vx*.15,b.z+b.vz*.15),'#eea38155',1);
-      if(f.t<f.echoEnd){path(c,[[p.x,p.y-r*1.6],[p.x+r,p.y],[p.x,p.y+r*1.6],[p.x-r,p.y]],'#afffe0','#65cfae');return;}
+      if(f.t<f.echoEnd){
+        const edge=f.echoWarning?'#ffbf60':'#65cfae';
+        path(c,[[p.x,p.y-r*1.6],[p.x+r,p.y],[p.x,p.y+r*1.6],[p.x-r,p.y]],'#afffe0',edge);
+        if(f.echoWarning)oval(c,p.x,p.y,r*1.65,r*1.65,null,'#ffbb6678');
+        return;
+      }
       if(cockpitShots&&b.life>0)cockpitShots.push(p);
       oval(c,p.x,p.y,r*1.65,r*1.65,'#fb675743');oval(c,p.x,p.y,r,r,'#f79562','#ffdc99');oval(c,p.x,p.y,r*.44,r*.44,'#fff4cd');
     };
@@ -6715,7 +6742,7 @@ function remember(){try{localStorage.setItem(storeKey,JSON.stringify(book));save
 let selected=0,lap=1,view=VIEWS.some(x=>x.id===book.view)?book.view:'orbit',arm=ARMS.some(x=>x.id===book.arm)?book.arm:'fan',muted=book.muted===true;
 let f=null,paused=false,tracked=false,last=performance.now(),acc=0,lastPoster=-1,drag=null,hudAfter=0;
 let chargePointer=null;
-let departure=null,lossTime=0,lastShownRadio=null,lastBriefingFlight=null,radioFlash=null;
+let departure=null,lossTime=0,lastShownRadio=null,lastAudibleRadio=null,lastBriefingFlight=null,radioFlash=null;
 let autoFire=book.autoFire!==false,stick=null,gearTap=null,gearPress=null;
 const padFeels=[{name:'精密',radius:1.17},{name:'標準',radius:1},{name:'機敏',radius:.79}];
 let padFeel=Number.isInteger(book.padFeel)&&padFeels[book.padFeel]?book.padFeel:1;
@@ -6849,7 +6876,9 @@ function syncDeck(){
 function syncSoundSwitch(){
   const symbol=icon(muted?'mute':'audio'), button=$('soundToggle');
   button.setAttribute('aria-pressed',String(!muted));
-  setText('soundState',muted?'OFF':'ON');
+  const waiting=f&&!muted&&sound.ctx?.state!=='running';
+  button.setAttribute('aria-label',waiting?'ゲーム音の再生を試す':'ゲーム音');
+  setText('soundState',muted?'OFF':waiting?'待機':'ON');
   button.querySelector('.ico').innerHTML=symbol;
 }
 function changeMute(value){
@@ -6983,7 +7012,7 @@ function syncEffectTimes(){
     $('beamHint').textContent=last&&f.t-last.at<.65?(last.rear?'後方へ照射':last.count===2?'2機同時照射':'ビーム照射'):n?'捕捉 '+n+'/2　射撃':'前方連射＋近距離ビーム';
   }
   show('form','遊撃形態',f.formEnd-f.t,EFFECT_TIME.form,'mint');
-  show('echo','星を回収',f.echoEnd-f.t,EFFECT_TIME.stars,'mint');
+  show('echo',f.echoWarning?'通常弾に戻る':'星を回収',f.echoEnd-f.t,EFFECT_TIME.stars,f.echoWarning?'amber':'mint');
   show('burstLock','Burst冷却',f.cool,1,'cool');
   const radar=f.ground.find(g=>g.kind==='radar'&&g.hp>0&&!g.sent);
   if(radar&&radar.sendAt-f.t<=EFFECT_TIME.scan)show('scan','送信まで',radar.sendAt-f.t,EFFECT_TIME.scan,'amber');
@@ -7058,7 +7087,7 @@ function syncHud(){
   else if(f.tide)$('task').textContent=(f.tide.inStream?'順流・加速':'逆流・減速')+'　航程 '+Math.floor(100*tideProgress(f))+'%';
   else $('task').textContent='炉心停止 '+f.cores+' / 3';
   const signal=f.items.some(it=>it.type==='rune');
-  $('cipher').textContent=f.t<f.echoEnd?'緑の星を回収　残り'+Math.ceil(f.echoEnd-f.t)+'秒':f.secret?'中継器 3/3　通電完了':signal?'任意　電源の先の門へ　'+f.runes+'/3灯':f.runeN?'中継回路　'+f.runes+'/3灯':'PHASE '+phaseOf(f)+' / '+SECTORS[f.sector].en;
+  $('cipher').textContent=f.t<f.echoEnd?(f.echoWarning?'通常弾に戻るまで ':'緑の星を回収　残り')+Math.ceil(f.echoEnd-f.t)+'秒':f.secret?'中継器 3/3　通電完了':signal?'任意　電源の先の門へ　'+f.runes+'/3灯':f.runeN?'中継回路　'+f.runes+'/3灯':'PHASE '+phaseOf(f)+' / '+SECTORS[f.sector].en;
   if(!signal&&f.runeN&&f.runes+4-f.runeN<3&&!f.secret)$('cipher').textContent='中継終了　主作戦へ';
   const battery=f.armor,phase=battery?.mode;
   const double=battery&&(battery.kind==='boss'&&battery.plates===1||battery.kind==='core'&&f.cores===2);
@@ -7100,7 +7129,7 @@ function syncHud(){
     f.rail?.phase==='sprint'?(f.rail.recoilUntil>f.t?'放熱口が開いた　機関車を撃て':'側砲の発射後、緑の放熱口を狙え'):'';
   if(a?.welcomed&&f.t<15)archiveHint=f.aid?(f.t<5.5?'こちらミラ。今度はこちらが援護します':f.aid.joined?'合体　正面へ集中射撃':'僚機の翼灯に並ぶと合体'):'迎撃隊を突破して書庫へ';
   if(a?.row&&a.misses-a.missesAtEntry>=2)archiveHint='印の門で再挑戦　退避は端の灯へ';
-  const hint=urgent||archiveHint|| (f.t<f.echoEnd?'緑のひし形に近づいて回収':(phase==='lock'||phase==='fire')?prompt:tactical||prompt||(f.noticeTime>0?f.notice:''));
+  const hint=urgent||(f.echoWarning?'まもなく通常弾　緑の星から離れろ':'')||archiveHint|| (f.t<f.echoEnd?'緑のひし形に近づいて回収':(phase==='lock'||phase==='fire')?prompt:tactical||prompt||(f.noticeTime>0?f.notice:''));
   const radio=f.radio;
   const hasCall=radio&&f.t>=radio.at+RADIO_REVEAL_DELAY&&f.t<radio.until&&!paused&&f.state==='flying';
   $('radioCall').hidden=!hasCall;
@@ -7111,8 +7140,11 @@ function syncHud(){
     const text=radio.message.replace(/。+(?:[ \t]*\n[ \t]*)?/gu,'\n').trimEnd();
     setText('radioSender',radio.sender);
     setText('radioLine',text+(radio.over?'\n……オーバー':''));
-    lastShownRadio=radio;sound.effect('radioText');flashFlightInfo();
+    lastShownRadio=radio;flashFlightInfo();
     if(radio.storyId&&f.storyMemory)rememberCall(radio.storyId);
+  }
+  if(hasCall&&lastAudibleRadio!==radio&&(muted||sound.ctx?.state==='running')){
+    lastAudibleRadio=radio;sound.effect('radioText');
   }
   const hit=f.impact&&f.t-f.impact.at<(f.impact.loss?1.9:.85);
   $('hitLabel').hidden=!hit||paused||isPractice()||f.state!=='flying';
@@ -7298,7 +7330,12 @@ $('previewFx').onclick=async()=>{
   drawSound();
   if(await sound.unlock()&&$('dialog').open&&!$('audioControls').hidden)sound.effect('equip');
 };
-function toggleSound(){
+sound.onStateChange=syncSoundSwitch;
+function toggleSound(event){
+  if(event.currentTarget===$('soundToggle')&&!muted&&sound.ctx?.state!=='running'){
+    sound.unlock();
+    return;
+  }
   if(preview)stopPreview();
   changeMute(!muted);
   if(!muted){if(f)sound.unlock();else playOpening();}
@@ -7366,8 +7403,8 @@ function start(i=selected,carry=null,seed=null,cues=['launch'],snapshot=null){
   f.storyMode=sortie?.mode;
   f.storyMemory=sortie?.storyMemory??{};
   f.storyMemory.heard=storyHistory().heard;
-  lastShownRadio=null;
-  f.autoFire=autoFire;resetStick();activeUI(true);
+  lastShownRadio=null;lastAudibleRadio=null;
+  f.autoFire=autoFire;resetStick();activeUI(true);syncSoundSwitch();
   if(!snapshot)f.popup(f.tide&&touch()?'潮に逆らう方向へ指をずらして舵を当てる':autoFire?'自動連射 ON':touch()?'押して連射、そのままドラッグで移動':'Z長押しで連射 · Fで自動連射',3.4);
   $('entryName').textContent=SECTORS[i].name;
   $('entrySector').textContent='メインクーン司令部 / PHASE '+phaseOf(f);
@@ -7383,7 +7420,7 @@ function startPractice(index,continuing=false){
   if(!continuing)clearInput();
   paused=false;tracked=false;acc=0;last=performance.now();
   const previousSector=previous?.sector;
-  f=new TrainingFlight(index,initialView,continuing?previous:null);f.autoFire=autoFire;activeUI(true);
+  f=new TrainingFlight(index,initialView,continuing?previous:null);f.autoFire=autoFire;activeUI(true);syncSoundSwitch();
   chargePointer=null;
   $('lessonHintMeasure').replaceChildren(...f.chargeHintSamples(touch()).map(text=>{
     const line=document.createElement('p');line.textContent=text;return line;
@@ -7797,10 +7834,12 @@ window.addEventListener('keydown',e=>{
 });
 window.addEventListener('keyup',e=>{keys.delete(e.code);if(e.code==='Space'&&live()){e.preventDefault();f.releaseCharge();}});
 // A touch release (or a key press) can resume audio after a device interruption.
-function recoverFlightAudio(){
+function recoverFlightAudio(event){
+  if($('soundToggle').contains(event.target))return;
   if(!muted&&live()&&sound.ctx?.state!=='running')sound.unlock();
 }
 document.addEventListener('pointerup',recoverFlightAudio,true);
+document.addEventListener('click',recoverFlightAudio,true);
 document.addEventListener('keydown',recoverFlightAudio,true);
 document.addEventListener('visibilitychange',()=>{if(document.hidden){stopPreview();if(live())pauseGame();if(!f){sound.setPlaying(false);sound.silenceCue();}}else if(!f)playOpening();});
 window.addEventListener('storage',event=>{

@@ -161,3 +161,39 @@ test('an unread launch clip only holds the stage track until the intro deadline'
   ready({duration:1});await Promise.resolve();
   assert.deepEqual(played,[]);
 });
+
+test('a delayed launch recording plays one generated cue, with no late duplicate',async()=>{
+  const sound=new SoundEngine('soundtrack/');
+  sound.ctx={state:'running',currentTime:1};sound.cues={};
+  let finishLoading;
+  sound.loadClip=()=>new Promise(resolve=>{finishLoading=resolve;});
+  const notes=[],recorded=[];
+  sound.voice=note=>notes.push(note);
+  sound.playClip=(...args)=>recorded.push(args);
+  const finished=await sound.playCues(['launch'],0,performance.now()+16,true);
+  assert.ok(notes.length>0);
+  assert.ok(finished>sound.ctx.currentTime);
+  finishLoading({duration:1});
+  await Promise.resolve();
+  assert.deepEqual(recorded,[]);
+});
+
+test('a slow first backing track falls back without starting a second track later',async t=>{
+  t.mock.timers.enable({apis:['setTimeout']});
+  const sound=new SoundEngine('soundtrack/');
+  sound.ctx={state:'running',currentTime:1};sound.playing=true;
+  let finishLoading;
+  sound.loadClip=()=>new Promise(resolve=>{finishLoading=resolve;});
+  let fallback;
+  const started=new Promise(resolve=>{fallback=resolve;});
+  sound.syncClock=()=>fallback();
+  const recorded=[];
+  sound.playClip=(...args)=>recorded.push(args);
+  sound.startTrack();
+  t.mock.timers.tick(2501);
+  await started;
+  assert.equal(sound.trackFallback,true);
+  finishLoading({duration:1});
+  await Promise.resolve();
+  assert.deepEqual(recorded,[]);
+});

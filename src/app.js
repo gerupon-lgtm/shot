@@ -1,15 +1,15 @@
-import {Flight, VERSION, SECTORS, BRIEFING_TIME, ARMS, VIEWS, UPGRADES, FLAGSHIP_APPROACH, ESCORT_TIME, EFFECT_TIME, RADAR_REINFORCEMENT_DELAY, DIFFICULTIES, HULL_MAX, BURST_MAX, difficultyFor} from './flight.js?v=3.12.50';
-import {scene,extraction,failureScene,project} from './render.js?v=3.12.50';
-import {dragTarget} from './geometry.js?v=3.12.50';
-import {SoundEngine,DEFAULT_BGM_VOLUME,DEFAULT_FX_VOLUME} from './audio.js?v=3.12.50';
-import {TrainingFlight,LESSONS} from './training.js?v=3.12.50';
-import {makeDemo,flyDemo} from './attract.js?v=3.12.50';
-import {drawArchiveRibbon} from './spectacle.js?v=3.12.50';
-import {SIGILS, ARCHIVE_ROOMS, CROWN_APPROACH, moonGiftName, archiveStoneIndex} from './expedition.js?v=3.12.50';
-import {OPERATIONS,tideProgress,AID_SECONDS,DECK,TIDE,nextLeg,phaseOf,operationOf,operationBurstWindow} from './campaign.js?v=3.12.50';
-import {flightSnapshot,restoreFlight,putEntry} from './logbook.js?v=3.12.50';
-import {MUSIC} from './music.js?v=3.12.50';
-import {connectPwa} from './pwa.js?v=3.12.50';
+import {Flight, VERSION, SECTORS, BRIEFING_TIME, ARMS, VIEWS, UPGRADES, FLAGSHIP_APPROACH, ESCORT_TIME, EFFECT_TIME, RADAR_REINFORCEMENT_DELAY, DIFFICULTIES, HULL_MAX, BURST_MAX, difficultyFor} from './flight.js?v=3.12.51';
+import {scene,extraction,failureScene,project} from './render.js?v=3.12.51';
+import {dragTarget} from './geometry.js?v=3.12.51';
+import {SoundEngine,DEFAULT_BGM_VOLUME,DEFAULT_FX_VOLUME} from './audio.js?v=3.12.51';
+import {TrainingFlight,LESSONS} from './training.js?v=3.12.51';
+import {makeDemo,flyDemo} from './attract.js?v=3.12.51';
+import {drawArchiveRibbon} from './spectacle.js?v=3.12.51';
+import {SIGILS, ARCHIVE_ROOMS, CROWN_APPROACH, moonGiftName, archiveStoneIndex} from './expedition.js?v=3.12.51';
+import {OPERATIONS,tideProgress,AID_SECONDS,DECK,TIDE,nextLeg,phaseOf,operationOf,operationBurstWindow} from './campaign.js?v=3.12.51';
+import {flightSnapshot,restoreFlight,putEntry} from './logbook.js?v=3.12.51';
+import {MUSIC} from './music.js?v=3.12.51';
+import {connectPwa} from './pwa.js?v=3.12.51';
 const $=q=>document.getElementById(q);
 const RADIO_REVEAL_DELAY=.24;
 function setText(id,value){const el=$(id);if(el.textContent!==value)el.textContent=value;}
@@ -54,7 +54,7 @@ function remember(){try{localStorage.setItem(storeKey,JSON.stringify(book));save
 let selected=0,lap=1,view=VIEWS.some(x=>x.id===book.view)?book.view:'orbit',arm=ARMS.some(x=>x.id===book.arm)?book.arm:'fan',muted=book.muted===true;
 let f=null,paused=false,tracked=false,last=performance.now(),acc=0,lastPoster=-1,drag=null,hudAfter=0;
 let chargePointer=null;
-let departure=null,lossTime=0,lastShownRadio=null,lastBriefingFlight=null,radioFlash=null;
+let departure=null,lossTime=0,lastShownRadio=null,lastAudibleRadio=null,lastBriefingFlight=null,radioFlash=null;
 let autoFire=book.autoFire!==false,stick=null,gearTap=null,gearPress=null;
 const padFeels=[{name:'精密',radius:1.17},{name:'標準',radius:1},{name:'機敏',radius:.79}];
 let padFeel=Number.isInteger(book.padFeel)&&padFeels[book.padFeel]?book.padFeel:1;
@@ -188,7 +188,9 @@ function syncDeck(){
 function syncSoundSwitch(){
   const symbol=icon(muted?'mute':'audio'), button=$('soundToggle');
   button.setAttribute('aria-pressed',String(!muted));
-  setText('soundState',muted?'OFF':'ON');
+  const waiting=f&&!muted&&sound.ctx?.state!=='running';
+  button.setAttribute('aria-label',waiting?'ゲーム音の再生を試す':'ゲーム音');
+  setText('soundState',muted?'OFF':waiting?'待機':'ON');
   button.querySelector('.ico').innerHTML=symbol;
 }
 function changeMute(value){
@@ -322,7 +324,7 @@ function syncEffectTimes(){
     $('beamHint').textContent=last&&f.t-last.at<.65?(last.rear?'後方へ照射':last.count===2?'2機同時照射':'ビーム照射'):n?'捕捉 '+n+'/2　射撃':'前方連射＋近距離ビーム';
   }
   show('form','遊撃形態',f.formEnd-f.t,EFFECT_TIME.form,'mint');
-  show('echo','星を回収',f.echoEnd-f.t,EFFECT_TIME.stars,'mint');
+  show('echo',f.echoWarning?'通常弾に戻る':'星を回収',f.echoEnd-f.t,EFFECT_TIME.stars,f.echoWarning?'amber':'mint');
   show('burstLock','Burst冷却',f.cool,1,'cool');
   const radar=f.ground.find(g=>g.kind==='radar'&&g.hp>0&&!g.sent);
   if(radar&&radar.sendAt-f.t<=EFFECT_TIME.scan)show('scan','送信まで',radar.sendAt-f.t,EFFECT_TIME.scan,'amber');
@@ -397,7 +399,7 @@ function syncHud(){
   else if(f.tide)$('task').textContent=(f.tide.inStream?'順流・加速':'逆流・減速')+'　航程 '+Math.floor(100*tideProgress(f))+'%';
   else $('task').textContent='炉心停止 '+f.cores+' / 3';
   const signal=f.items.some(it=>it.type==='rune');
-  $('cipher').textContent=f.t<f.echoEnd?'緑の星を回収　残り'+Math.ceil(f.echoEnd-f.t)+'秒':f.secret?'中継器 3/3　通電完了':signal?'任意　電源の先の門へ　'+f.runes+'/3灯':f.runeN?'中継回路　'+f.runes+'/3灯':'PHASE '+phaseOf(f)+' / '+SECTORS[f.sector].en;
+  $('cipher').textContent=f.t<f.echoEnd?(f.echoWarning?'通常弾に戻るまで ':'緑の星を回収　残り')+Math.ceil(f.echoEnd-f.t)+'秒':f.secret?'中継器 3/3　通電完了':signal?'任意　電源の先の門へ　'+f.runes+'/3灯':f.runeN?'中継回路　'+f.runes+'/3灯':'PHASE '+phaseOf(f)+' / '+SECTORS[f.sector].en;
   if(!signal&&f.runeN&&f.runes+4-f.runeN<3&&!f.secret)$('cipher').textContent='中継終了　主作戦へ';
   const battery=f.armor,phase=battery?.mode;
   const double=battery&&(battery.kind==='boss'&&battery.plates===1||battery.kind==='core'&&f.cores===2);
@@ -439,7 +441,7 @@ function syncHud(){
     f.rail?.phase==='sprint'?(f.rail.recoilUntil>f.t?'放熱口が開いた　機関車を撃て':'側砲の発射後、緑の放熱口を狙え'):'';
   if(a?.welcomed&&f.t<15)archiveHint=f.aid?(f.t<5.5?'こちらミラ。今度はこちらが援護します':f.aid.joined?'合体　正面へ集中射撃':'僚機の翼灯に並ぶと合体'):'迎撃隊を突破して書庫へ';
   if(a?.row&&a.misses-a.missesAtEntry>=2)archiveHint='印の門で再挑戦　退避は端の灯へ';
-  const hint=urgent||archiveHint|| (f.t<f.echoEnd?'緑のひし形に近づいて回収':(phase==='lock'||phase==='fire')?prompt:tactical||prompt||(f.noticeTime>0?f.notice:''));
+  const hint=urgent||(f.echoWarning?'まもなく通常弾　緑の星から離れろ':'')||archiveHint|| (f.t<f.echoEnd?'緑のひし形に近づいて回収':(phase==='lock'||phase==='fire')?prompt:tactical||prompt||(f.noticeTime>0?f.notice:''));
   const radio=f.radio;
   const hasCall=radio&&f.t>=radio.at+RADIO_REVEAL_DELAY&&f.t<radio.until&&!paused&&f.state==='flying';
   $('radioCall').hidden=!hasCall;
@@ -450,8 +452,11 @@ function syncHud(){
     const text=radio.message.replace(/。+(?:[ \t]*\n[ \t]*)?/gu,'\n').trimEnd();
     setText('radioSender',radio.sender);
     setText('radioLine',text+(radio.over?'\n……オーバー':''));
-    lastShownRadio=radio;sound.effect('radioText');flashFlightInfo();
+    lastShownRadio=radio;flashFlightInfo();
     if(radio.storyId&&f.storyMemory)rememberCall(radio.storyId);
+  }
+  if(hasCall&&lastAudibleRadio!==radio&&(muted||sound.ctx?.state==='running')){
+    lastAudibleRadio=radio;sound.effect('radioText');
   }
   const hit=f.impact&&f.t-f.impact.at<(f.impact.loss?1.9:.85);
   $('hitLabel').hidden=!hit||paused||isPractice()||f.state!=='flying';
@@ -637,7 +642,12 @@ $('previewFx').onclick=async()=>{
   drawSound();
   if(await sound.unlock()&&$('dialog').open&&!$('audioControls').hidden)sound.effect('equip');
 };
-function toggleSound(){
+sound.onStateChange=syncSoundSwitch;
+function toggleSound(event){
+  if(event.currentTarget===$('soundToggle')&&!muted&&sound.ctx?.state!=='running'){
+    sound.unlock();
+    return;
+  }
   if(preview)stopPreview();
   changeMute(!muted);
   if(!muted){if(f)sound.unlock();else playOpening();}
@@ -705,8 +715,8 @@ function start(i=selected,carry=null,seed=null,cues=['launch'],snapshot=null){
   f.storyMode=sortie?.mode;
   f.storyMemory=sortie?.storyMemory??{};
   f.storyMemory.heard=storyHistory().heard;
-  lastShownRadio=null;
-  f.autoFire=autoFire;resetStick();activeUI(true);
+  lastShownRadio=null;lastAudibleRadio=null;
+  f.autoFire=autoFire;resetStick();activeUI(true);syncSoundSwitch();
   if(!snapshot)f.popup(f.tide&&touch()?'潮に逆らう方向へ指をずらして舵を当てる':autoFire?'自動連射 ON':touch()?'押して連射、そのままドラッグで移動':'Z長押しで連射 · Fで自動連射',3.4);
   $('entryName').textContent=SECTORS[i].name;
   $('entrySector').textContent='メインクーン司令部 / PHASE '+phaseOf(f);
@@ -722,7 +732,7 @@ function startPractice(index,continuing=false){
   if(!continuing)clearInput();
   paused=false;tracked=false;acc=0;last=performance.now();
   const previousSector=previous?.sector;
-  f=new TrainingFlight(index,initialView,continuing?previous:null);f.autoFire=autoFire;activeUI(true);
+  f=new TrainingFlight(index,initialView,continuing?previous:null);f.autoFire=autoFire;activeUI(true);syncSoundSwitch();
   chargePointer=null;
   $('lessonHintMeasure').replaceChildren(...f.chargeHintSamples(touch()).map(text=>{
     const line=document.createElement('p');line.textContent=text;return line;
@@ -1136,10 +1146,12 @@ window.addEventListener('keydown',e=>{
 });
 window.addEventListener('keyup',e=>{keys.delete(e.code);if(e.code==='Space'&&live()){e.preventDefault();f.releaseCharge();}});
 // A touch release (or a key press) can resume audio after a device interruption.
-function recoverFlightAudio(){
+function recoverFlightAudio(event){
+  if($('soundToggle').contains(event.target))return;
   if(!muted&&live()&&sound.ctx?.state!=='running')sound.unlock();
 }
 document.addEventListener('pointerup',recoverFlightAudio,true);
+document.addEventListener('click',recoverFlightAudio,true);
 document.addEventListener('keydown',recoverFlightAudio,true);
 document.addEventListener('visibilitychange',()=>{if(document.hidden){stopPreview();if(live())pauseGame();if(!f){sound.setPlaying(false);sound.silenceCue();}}else if(!f)playOpening();});
 window.addEventListener('storage',event=>{
