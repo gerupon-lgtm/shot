@@ -1,4 +1,4 @@
-import {PILOT_START_Z} from './gates.js?v=3.12.48';
+import {PILOT_START_Z} from './gates.js?v=3.12.49';
 
 // Sector ids remain stable so earlier difficulty records and direct starts still work.
 export const DECK=5;
@@ -85,11 +85,25 @@ export function railInstallations(f,advance=0){
 }
 
 const CHATTER=[
-  {id:'catSand',sender:'輸送班',text:'帰りに猫砂買ってきてって言われてた\n……これ全機に入ってる？'},
+  {id:'catSand',sender:'輸送班',text:'帰りに猫砂買ってきてって言われてた\n……これ全機に入ってる？',over:true},
   {id:'shift',sender:'整備班',text:'昨日も夜勤だったんだけどな\n今度は休憩室の椅子まで故障した'},
   {id:'catChair',sender:'整備班',text:'うちの猫、今朝また俺の椅子を取ってさ\n寝顔はうちの班でいちばんかわいい'},
+  {id:'catFood',sender:'整備班',text:'ウチの子、カリカリは金のスプーンで\nパウチはト◯プバリュのが好きなんだよな'},
+  {id:'catWater',sender:'整備班',text:'猫に水飲む機械を買ったんだけどさ\n今日も俺のコップから飲んでた'},
+  {id:'catBox',sender:'輸送班',text:'ベッド買ったらすぐ入ってくれたよ\n……ベッドが届いた箱のほうに'},
+  {id:'catPhoto',sender:'通信班',text:'司令の端末、待ち受けが猫になってた\nよく見たら副司令の端末も同じ猫'},
+  {id:'dogLaundry',sender:'輸送班',text:'靴下が片方ずつなくなると思ったら\n犬の寝床に七枚あった'},
+  {id:'birdCall',sender:'通信班',text:'うちのインコが「了解」だけ覚えた\nカゴに戻ってって言っても「了解」'},
+  {id:'wrench',sender:'整備班',text:'誰か10ミリのソケット持ってない？\n昨日の予備も今朝の予備も見当たらない',over:true},
+  {id:'report',sender:'管制補佐',text:'報告書を短くしろって言われてさ\nどこを削ったか別紙で出せって'},
+  {id:'microwave',sender:'通信班',text:'休憩室のレンジ、また順番待ちだよ\n温めてる本人はもう帰ったって'},
+  {id:'laundry',sender:'輸送班',text:'帰ったら洗濯物たたんどいてってさ\n今朝干したのも俺なんだけど'},
+  {id:'shoppingList',sender:'輸送班',text:'買い物メモに「いつもの」ってある\n食パンか牛乳か、どっちだと思う？',over:true},
 ];
-const CAT_FOLLOWUP={id:'catSandReply',sender:'輸送班',text:'この前はどうも\n猫砂は買えたけど銘柄が違うって顔された'};
+const CHATTER_FOLLOWUPS=[
+  {id:'catSandReply',after:'catSand',sender:'輸送班',text:'この前はどうも\n猫砂は買えたけど銘柄が違うって顔された'},
+  {id:'catFoodReply',after:'catFood',sender:'整備班',text:'この前のパウチ、まとめ買いしたんだ\n今日に限ってカリカリしか食べない'},
+];
 const CAT_SIGHTING={id:'giantCat',sender:'整備班',text:'今の猫、うちのに似てる\nいや、うちのはもう少し脚が長い'};
 function quietChatter(f){
   const gift=f.moonGift;
@@ -100,11 +114,11 @@ function quietChatter(f){
   const roll=Math.imul(f.storySeed^(f.storySeed>>>14),0x27d4eb2d)>>>0;
   if(roll%12!==0)return;
   const heard=f.storyMemory?.heard??[];
-  const options=CHATTER.filter(call=>!heard.includes(call.id));
-  if(heard.includes('catSand')&&!heard.includes(CAT_FOLLOWUP.id))options.push(CAT_FOLLOWUP);
+  const options=[...CHATTER,...CHATTER_FOLLOWUPS.filter(call=>heard.includes(call.after))]
+    .filter(call=>!heard.includes(call.id));
   if(!options.length)options.push(...CHATTER);
   const call=cat?CAT_SIGHTING:options[(roll>>>8)%options.length];
-  if(f.transmit(call.sender,call.text,4.4,{over:call.id==='catSand',ambient:true}))f.radio.storyId=call.id;
+  if(f.transmit(call.sender,call.text,4.4,{over:call.over,ambient:true}))f.radio.storyId=call.id;
 }
 
 export function updateStory(f){

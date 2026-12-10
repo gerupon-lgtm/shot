@@ -2,8 +2,8 @@
 <html lang="ja" data-worker="./sw.js">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#090d14">
-<link rel="manifest" href="./manifest.webmanifest?v=3.12.48">
-<link rel="apple-touch-icon" href="./icons/flight-192.png?v=3.12.48">
+<link rel="manifest" href="./manifest.webmanifest?v=3.12.49">
+<link rel="apple-touch-icon" href="./icons/flight-192.png?v=3.12.49">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>弾幕駆動｜SIKUMI LAB</title>
 <meta name="description" content="4つの視点で同じ宙域へ。オリジナル音楽とともに飛ぶアーケードシューティング。">
@@ -644,7 +644,7 @@ html:has(> body.flying),body.flying{overscroll-behavior:none}
 </head>
 <body>
 <header class="top"><div class="top-in">
-  <a class="brand" href="#deck" aria-label="弾幕駆動 フライトデッキ"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span><b>弾幕駆動</b><small class="buildTag">v3.12.48</small></a>
+  <a class="brand" href="#deck" aria-label="弾幕駆動 フライトデッキ"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span><b>弾幕駆動</b><small class="buildTag">v3.12.49</small></a>
   <nav aria-label="メインメニュー">
     <button class="nav on" data-open="deck"><span class="ico" data-icon="deck"></span>フライトデッキ</button>
     <button class="nav" data-open="hangar"><span class="ico" data-icon="gear"></span>格納庫</button>
@@ -721,7 +721,7 @@ html:has(> body.flying),body.flying{overscroll-behavior:none}
       <button id="activate" class="controlFace equipTrigger" type="button" hidden><span class="attackFrame" aria-hidden="true"></span><span id="equipIcon" class="attackIcon" aria-hidden="true"></span><span id="equipFace" class="attackCopy">装備</span></button>
     </div>
   </section>
-  <footer><span><i class="foot-dot"></i>SIKUMI LAB <b>v3.12.48</b></span><button id="installGame" class="foothelp">ホーム画面に追加</button><button class="foothelp" data-open="guide"><span class="ico" data-icon="keyboard"></span>操作ガイド</button></footer>
+  <footer><span><i class="foot-dot"></i>SIKUMI LAB <b>v3.12.49</b></span><button id="installGame" class="foothelp">ホーム画面に追加</button><button class="foothelp" data-open="guide"><span class="ico" data-icon="keyboard"></span>操作ガイド</button></footer>
 </main>
 <dialog id="dialog" aria-labelledby="modalTitle"><div class="dialogtop"><div><span class="tag" id="modalTag"></span><h2 id="modalTitle"></h2></div><button id="close" class="close" aria-label="閉じる">×</button></div><div id="modalBody"></div>
 <section id="audioControls" hidden>
@@ -1457,11 +1457,25 @@ function railInstallations(f,advance=0){
 }
 
 const CHATTER=[
-  {id:'catSand',sender:'輸送班',text:'帰りに猫砂買ってきてって言われてた\n……これ全機に入ってる？'},
+  {id:'catSand',sender:'輸送班',text:'帰りに猫砂買ってきてって言われてた\n……これ全機に入ってる？',over:true},
   {id:'shift',sender:'整備班',text:'昨日も夜勤だったんだけどな\n今度は休憩室の椅子まで故障した'},
   {id:'catChair',sender:'整備班',text:'うちの猫、今朝また俺の椅子を取ってさ\n寝顔はうちの班でいちばんかわいい'},
+  {id:'catFood',sender:'整備班',text:'ウチの子、カリカリは金のスプーンで\nパウチはト◯プバリュのが好きなんだよな'},
+  {id:'catWater',sender:'整備班',text:'猫に水飲む機械を買ったんだけどさ\n今日も俺のコップから飲んでた'},
+  {id:'catBox',sender:'輸送班',text:'ベッド買ったらすぐ入ってくれたよ\n……ベッドが届いた箱のほうに'},
+  {id:'catPhoto',sender:'通信班',text:'司令の端末、待ち受けが猫になってた\nよく見たら副司令の端末も同じ猫'},
+  {id:'dogLaundry',sender:'輸送班',text:'靴下が片方ずつなくなると思ったら\n犬の寝床に七枚あった'},
+  {id:'birdCall',sender:'通信班',text:'うちのインコが「了解」だけ覚えた\nカゴに戻ってって言っても「了解」'},
+  {id:'wrench',sender:'整備班',text:'誰か10ミリのソケット持ってない？\n昨日の予備も今朝の予備も見当たらない',over:true},
+  {id:'report',sender:'管制補佐',text:'報告書を短くしろって言われてさ\nどこを削ったか別紙で出せって'},
+  {id:'microwave',sender:'通信班',text:'休憩室のレンジ、また順番待ちだよ\n温めてる本人はもう帰ったって'},
+  {id:'laundry',sender:'輸送班',text:'帰ったら洗濯物たたんどいてってさ\n今朝干したのも俺なんだけど'},
+  {id:'shoppingList',sender:'輸送班',text:'買い物メモに「いつもの」ってある\n食パンか牛乳か、どっちだと思う？',over:true},
 ];
-const CAT_FOLLOWUP={id:'catSandReply',sender:'輸送班',text:'この前はどうも\n猫砂は買えたけど銘柄が違うって顔された'};
+const CHATTER_FOLLOWUPS=[
+  {id:'catSandReply',after:'catSand',sender:'輸送班',text:'この前はどうも\n猫砂は買えたけど銘柄が違うって顔された'},
+  {id:'catFoodReply',after:'catFood',sender:'整備班',text:'この前のパウチ、まとめ買いしたんだ\n今日に限ってカリカリしか食べない'},
+];
 const CAT_SIGHTING={id:'giantCat',sender:'整備班',text:'今の猫、うちのに似てる\nいや、うちのはもう少し脚が長い'};
 function quietChatter(f){
   const gift=f.moonGift;
@@ -1472,11 +1486,11 @@ function quietChatter(f){
   const roll=Math.imul(f.storySeed^(f.storySeed>>>14),0x27d4eb2d)>>>0;
   if(roll%12!==0)return;
   const heard=f.storyMemory?.heard??[];
-  const options=CHATTER.filter(call=>!heard.includes(call.id));
-  if(heard.includes('catSand')&&!heard.includes(CAT_FOLLOWUP.id))options.push(CAT_FOLLOWUP);
+  const options=[...CHATTER,...CHATTER_FOLLOWUPS.filter(call=>heard.includes(call.after))]
+    .filter(call=>!heard.includes(call.id));
   if(!options.length)options.push(...CHATTER);
   const call=cat?CAT_SIGHTING:options[(roll>>>8)%options.length];
-  if(f.transmit(call.sender,call.text,4.4,{over:call.id==='catSand',ambient:true}))f.radio.storyId=call.id;
+  if(f.transmit(call.sender,call.text,4.4,{over:call.over,ambient:true}))f.radio.storyId=call.id;
 }
 
 function updateStory(f){
@@ -3426,7 +3440,7 @@ const flightModule=(()=>{
 const {FLIGHT_EDGE,PILOT_START_Z,RELAY_HALF,crossingX}=gatesModule;
 const {advanceExpedition,startArchive,giantCatPosition,catGreetingTime,moonCatPose,moonCatPaw}=expeditionModule;
 const {COMMANDER_HULL,DECK,newRun,setupOperation,applyTideCurrent,advanceOperation,updateSupport,disruptOperation,railInstallations,updateStory}=campaignModule;
-const VERSION = '3.12.48';
+const VERSION = '3.12.49';
 const DIFFICULTIES = [
   {id:'easy',name:'Easy',fireRate:1,projectileSpeed:1,lockTime:1,openingTime:1,escapeTime:90,nodeHP:22,plateHP:22,
     fireGain:.50,projectileGain:.24,fanPairsAt:[.46],volleyRest:2.6},
