@@ -1,4 +1,4 @@
-import {archiveGateZ,ARCHIVE_HALF,RETREAT_EDGE,MOON_EDGE,crossingX} from './gates.js?v=3.12.51';
+import {archiveGateZ,ARCHIVE_HALF,RETREAT_EDGE,MOON_EDGE,crossingX} from './gates.js?v=3.12.52';
 export const SIGILS=['月','翼','星'];
 export const GATE_LANES=[-.64,0,.64];
 export const CROWN_APPROACH=50;
@@ -219,9 +219,10 @@ export const STAR_CHART_GATES=[
 function archiveRun(f,dt,previousX,previousZ){
   const a=f.archive;
   if(a.phase==='dispatch'){
-    if(f.t<a.choiceOpensAt)return;
     const previous=a.choiceZ;
-    a.choiceZ-=dt*.17;
+    const announcing=f.t<a.choiceOpensAt;
+    a.choiceZ-=dt*(announcing?.032:.17);
+    if(announcing)return;
     const x=crossingX(previousX,f.p.x,previousZ-previous,f.p.z-a.choiceZ);
     const gate=x===null?null:STAR_CHART_GATES.find(g=>Math.abs(g.x-x)<.24);
     if(gate||a.choiceZ<=-.12){
@@ -284,9 +285,9 @@ function archiveRun(f,dt,previousX,previousZ){
         if(f.mirrorWing){f.score+=2400;f.emit(f.p.x,f.p.z,'#ffdb9a',36);}
         const result=f.mirrorWing?'反照翼を発見！　次の宙域へ遊撃形態で突入':'星図解読　潮流の近道から補給駅へ先回り';
         if(f.storyEnabled&&f.storyMode==='normal'){
-          a.phase='dispatch';a.choiceZ=1.03;a.choiceOpensAt=f.t+4;a.clearReason=result;
+          a.phase='dispatch';a.choiceZ=1.16;a.choiceOpensAt=f.t+4;a.clearReason=result;
           f.hostile=[];f.pendingHits=[];f.enemies=[];f.armor=null;
-          f.transmit('作戦管制','左なら連結前の列車を叩ける\n右なら発艦甲板で修理キットを落とす\nどっちで行く？',5.5,{over:true});
+          f.transmit('作戦管制','左は先制攻撃　連結前の列車を叩ける\n右は補給要請　発艦甲板で修理キット',5.5,{over:true});
         }else f.finish(true,result);
         return;
       }

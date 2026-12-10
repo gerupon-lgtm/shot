@@ -505,11 +505,15 @@ body:not(.flying) .archiveHeading{justify-content:center}
 }
 .flightInfo .entryCard.missionBriefing :is(small,b){font-size:10px;line-height:1.2}
 .flightInfo .entryCard.missionBriefing b{color:#b9d7d9}
-.flightInfo .entryCard.missionBriefing span{
-  grid-column:1/-1;font-size:clamp(18px,5vw,28px);font-weight:800;line-height:1.10;color:#f2fbff;
+.flightInfo .entryCard.missionBriefing #entryGoal{
+  grid-column:1/-1;font-size:clamp(16px,4.6vw,28px);font-weight:800;line-height:1.15;color:#f2fbff;
+  overflow-wrap:normal;line-break:strict;text-wrap:balance;
+}
+.flightInfo .entryCard.missionBriefing #entryGoal .briefPhrase{
+  display:inline-block;white-space:nowrap;font:inherit;
 }
 @media (orientation:landscape) and (max-height:620px){
-  .flightInfo .entryCard.missionBriefing span{font-size:clamp(18px,3vw,24px)}
+  .flightInfo .entryCard.missionBriefing #entryGoal{font-size:clamp(18px,3vw,24px)}
 }
 
 .brand b{font-style:normal;letter-spacing:.04em}

@@ -1,15 +1,15 @@
-import {Flight, VERSION, SECTORS, BRIEFING_TIME, ARMS, VIEWS, UPGRADES, FLAGSHIP_APPROACH, ESCORT_TIME, EFFECT_TIME, RADAR_REINFORCEMENT_DELAY, DIFFICULTIES, HULL_MAX, BURST_MAX, difficultyFor} from './flight.js?v=3.12.51';
-import {scene,extraction,failureScene,project} from './render.js?v=3.12.51';
-import {dragTarget} from './geometry.js?v=3.12.51';
-import {SoundEngine,DEFAULT_BGM_VOLUME,DEFAULT_FX_VOLUME} from './audio.js?v=3.12.51';
-import {TrainingFlight,LESSONS} from './training.js?v=3.12.51';
-import {makeDemo,flyDemo} from './attract.js?v=3.12.51';
-import {drawArchiveRibbon} from './spectacle.js?v=3.12.51';
-import {SIGILS, ARCHIVE_ROOMS, CROWN_APPROACH, moonGiftName, archiveStoneIndex} from './expedition.js?v=3.12.51';
-import {OPERATIONS,tideProgress,AID_SECONDS,DECK,TIDE,nextLeg,phaseOf,operationOf,operationBurstWindow} from './campaign.js?v=3.12.51';
-import {flightSnapshot,restoreFlight,putEntry} from './logbook.js?v=3.12.51';
-import {MUSIC} from './music.js?v=3.12.51';
-import {connectPwa} from './pwa.js?v=3.12.51';
+import {Flight, VERSION, SECTORS, BRIEFING_TIME, ARMS, VIEWS, UPGRADES, FLAGSHIP_APPROACH, ESCORT_TIME, EFFECT_TIME, RADAR_REINFORCEMENT_DELAY, DIFFICULTIES, HULL_MAX, BURST_MAX, difficultyFor} from './flight.js?v=3.12.52';
+import {scene,extraction,failureScene,project} from './render.js?v=3.12.52';
+import {dragTarget} from './geometry.js?v=3.12.52';
+import {SoundEngine,DEFAULT_BGM_VOLUME,DEFAULT_FX_VOLUME} from './audio.js?v=3.12.52';
+import {TrainingFlight,LESSONS} from './training.js?v=3.12.52';
+import {makeDemo,flyDemo} from './attract.js?v=3.12.52';
+import {drawArchiveRibbon} from './spectacle.js?v=3.12.52';
+import {SIGILS, ARCHIVE_ROOMS, CROWN_APPROACH, moonGiftName, archiveStoneIndex} from './expedition.js?v=3.12.52';
+import {OPERATIONS,tideProgress,AID_SECONDS,DECK,TIDE,nextLeg,phaseOf,operationOf,operationBurstWindow} from './campaign.js?v=3.12.52';
+import {flightSnapshot,restoreFlight,putEntry} from './logbook.js?v=3.12.52';
+import {MUSIC} from './music.js?v=3.12.52';
+import {connectPwa} from './pwa.js?v=3.12.52';
 const $=q=>document.getElementById(q);
 const RADIO_REVEAL_DELAY=.24;
 function setText(id,value){const el=$(id);if(el.textContent!==value)el.textContent=value;}
@@ -137,8 +137,16 @@ function drawDemo(dt){
     reelIndex=(reelIndex+1)%reel.length;previewChoice=false;demoClock=0;demo=makeDemo(reel[reelIndex],demoViews[reelIndex],reelIndex===1?'seek':'fan');
   }
 }
+function showMissionOrder(order){
+  const target=$('entryGoal'),split=order.indexOf('を')+1;
+  if(split===0||split===order.length){target.textContent=order;return;}
+  const subject=document.createElement('span'),action=document.createElement('span');
+  subject.className=action.className='briefPhrase';
+  subject.textContent=order.slice(0,split);action.textContent=order.slice(split);
+  target.replaceChildren(subject,document.createElement('wbr'),action);
+}
 function archiveHud(f){
-  const a=f.archive;$('archiveHud').hidden=!a||f.briefingRemaining>0||Boolean(a.moonTrail)||f.state!=='flying'||(a.welcomed&&f.t<15);
+  const a=f.archive;$('archiveHud').hidden=!a||f.briefingRemaining>0||a.phase==='dispatch'||Boolean(a.moonTrail)||f.state!=='flying'||(a.welcomed&&f.t<15);
   if(!a)return;
   const room=ARCHIVE_ROOMS[a.room],key=[a.room,a.step,...a.stones.map(stone=>stone.join(''))].join('/');
   if($('inscription').dataset.pattern===key)return;
@@ -373,6 +381,8 @@ function syncHud(){
   if(!f)return;
   $('score').textContent=numeric(f.previousScore+f.score);syncHull();
   const bossFight=Boolean(f.boss),escort=f.sector===2;
+  const selectingRoute=f.archive?.phase==='dispatch';
+  const routeWait=selectingRoute?Math.ceil((f.archive.choiceOpensAt??0)-f.t):0;
   archiveHud(f);
   const track=$('missionTrack');track.hidden=(isPractice()&&f.lesson.id!=='flagship')||(!escort&&!bossFight&&f.sector!==0);
   if(escort){
@@ -392,14 +402,15 @@ function syncHud(){
     $('task').textContent='旗艦到達まで '+Math.max(0,Math.ceil(FLAGSHIP_APPROACH-f.t))+'秒';
     $('trackStart').textContent='航路';$('trackEnd').textContent='旗艦';track.classList.toggle('bossTrack',false);
     $('trackFill').setAttribute('style','width:'+Math.min(100,f.t/FLAGSHIP_APPROACH*100)+'%');
-  }else if(f.archive)$('task').textContent='書庫 '+(f.archive.room+1)+'/3　封印 '+f.archive.step+'/3';
+  }else if(selectingRoute)$('task').textContent=routeWait>0?'航路選択まで '+routeWait+'秒':'進む門を選べ';
+  else if(f.archive)$('task').textContent='書庫 '+(f.archive.room+1)+'/3　封印 '+f.archive.step+'/3';
   else if(f.sector===4)$('task').textContent='環蝕機まで '+Math.max(0,Math.ceil(CROWN_APPROACH-f.t))+'秒';
   else if(f.deck)$('task').textContent=f.deck.commander?'指揮機を離陸前に撃破':'発艦阻止　甲板 '+Math.min(6,f.deck.wave)+'/6';
   else if(f.rail)$('task').textContent=(f.rail.phase==='sprint'?'機関車が単独逃走':f.rail.phase==='coupling'?'補給駅・先回り':'装甲列車を追跡')+'　坑口まで '+Math.max(0,Math.ceil((f.rail.exitAt??104)-f.t))+'秒';
   else if(f.tide)$('task').textContent=(f.tide.inStream?'順流・加速':'逆流・減速')+'　航程 '+Math.floor(100*tideProgress(f))+'%';
   else $('task').textContent='炉心停止 '+f.cores+' / 3';
   const signal=f.items.some(it=>it.type==='rune');
-  $('cipher').textContent=f.t<f.echoEnd?(f.echoWarning?'通常弾に戻るまで ':'緑の星を回収　残り')+Math.ceil(f.echoEnd-f.t)+'秒':f.secret?'中継器 3/3　通電完了':signal?'任意　電源の先の門へ　'+f.runes+'/3灯':f.runeN?'中継回路　'+f.runes+'/3灯':'PHASE '+phaseOf(f)+' / '+SECTORS[f.sector].en;
+  $('cipher').textContent=selectingRoute?'操縦できます':f.t<f.echoEnd?(f.echoWarning?'通常弾に戻るまで ':'緑の星を回収　残り')+Math.ceil(f.echoEnd-f.t)+'秒':f.secret?'中継器 3/3　通電完了':signal?'任意　電源の先の門へ　'+f.runes+'/3灯':f.runeN?'中継回路　'+f.runes+'/3灯':'PHASE '+phaseOf(f)+' / '+SECTORS[f.sector].en;
   if(!signal&&f.runeN&&f.runes+4-f.runeN<3&&!f.secret)$('cipher').textContent='中継終了　主作戦へ';
   const battery=f.armor,phase=battery?.mode;
   const double=battery&&(battery.kind==='boss'&&battery.plates===1||battery.kind==='core'&&f.cores===2);
@@ -720,7 +731,7 @@ function start(i=selected,carry=null,seed=null,cues=['launch'],snapshot=null){
   if(!snapshot)f.popup(f.tide&&touch()?'潮に逆らう方向へ指をずらして舵を当てる':autoFire?'自動連射 ON':touch()?'押して連射、そのままドラッグで移動':'Z長押しで連射 · Fで自動連射',3.4);
   $('entryName').textContent=SECTORS[i].name;
   $('entrySector').textContent='メインクーン司令部 / PHASE '+phaseOf(f);
-  $('entryGoal').textContent=SECTORS[i].order;
+  showMissionOrder(SECTORS[i].order);
   if(sound.ctx)sound.stopVoices(sound.fx);sound.setLevel(i);sound.setView(f.view);
   sound.startRoute(cues);
   syncHud();drawFlight();checkpointAt=f.t+5;window.scrollTo(0,0);
@@ -914,7 +925,8 @@ function end(){
     lap=nextLap;start(nextEntry.i,carry,nextEntry.seed);saveCheckpoint();
     if(!transfer)return;
     const result=f.rail?(f.run.chart?'書庫の星図で補給駅に先回り。連結前の砲車を狙え。':f.run.convoySupplied?'星図は輸送班へ。出発した装甲列車を追う。':'書庫を退避。出発した装甲列車を追う。'):report;
-    $('entryGoal').textContent=result;f.popup(result,3);
+    if(f.rail)showMissionOrder(f.run.chart?'連結前の砲車を狙え':'装甲列車を追撃せよ');
+    f.popup(result,3);
   };
   const queueDeparture=(go,delay,next)=>{departure={time:0,go,delay,next,lost,remainingCue:()=>{
     if(!cueReady)return Infinity;

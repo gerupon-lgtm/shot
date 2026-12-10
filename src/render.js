@@ -1,15 +1,15 @@
-import {archiveGateZ,FLIGHT_EDGE,RELAY_INLET,ARCHIVE_HALF,RETREAT_EDGE} from './gates.js?v=3.12.51';
-import {STAR_CHART_GATES} from './expedition.js?v=3.12.51';
-import {drawVista, drawHero} from './art.js?v=3.12.51';
-import {ARMS,SECTORS,EFFECT_TIME,ESCORT_TIME,BOMB_LOCK,MINE_BLAST,WALL_HALF_DEPTH,WALL_SCROLL_SPEED} from './flight.js?v=3.12.51';
-import {targetCallout,fieldTag,sweepDisplay,cockpitGlass,cockpitHitFrame,drawCockpitHitFrame,drawCockpitBombSight} from './avionics.js?v=3.12.51';
-import {archiveScene,moonInscription} from './spectacle.js?v=3.12.51';
-import {landscape} from './landscape.js?v=3.12.51';
-import {AIR,NEAR,World,projectPoint,modelUnit} from './geometry.js?v=3.12.51';
-import {bulkhead,installation,mothership,batteryModel,weakPoint,aircraft,sweptFighter,moonLandmarks,ordnance,ruins,gatePosts,relayModel,railwayCar,deckBattery,operationLandscape,railLandmarks} from './models.js?v=3.12.51';
-import {CAT_EXIT,GATE_LANES} from './expedition.js?v=3.12.51';
-import {COMMANDER_HULL} from './campaign.js?v=3.12.51';
-import {drawMoonCat} from './mooncat.js?v=3.12.51';
+import {archiveGateZ,FLIGHT_EDGE,RELAY_INLET,ARCHIVE_HALF,RETREAT_EDGE} from './gates.js?v=3.12.52';
+import {STAR_CHART_GATES} from './expedition.js?v=3.12.52';
+import {drawVista, drawHero} from './art.js?v=3.12.52';
+import {ARMS,SECTORS,EFFECT_TIME,ESCORT_TIME,BOMB_LOCK,MINE_BLAST,WALL_HALF_DEPTH,WALL_SCROLL_SPEED} from './flight.js?v=3.12.52';
+import {targetCallout,fieldTag,sweepDisplay,cockpitGlass,cockpitHitFrame,drawCockpitHitFrame,drawCockpitBombSight} from './avionics.js?v=3.12.52';
+import {archiveScene,moonInscription} from './spectacle.js?v=3.12.52';
+import {landscape} from './landscape.js?v=3.12.52';
+import {AIR,NEAR,World,projectPoint,modelUnit} from './geometry.js?v=3.12.52';
+import {bulkhead,installation,mothership,batteryModel,weakPoint,aircraft,sweptFighter,moonLandmarks,ordnance,ruins,gatePosts,relayModel,railwayCar,deckBattery,operationLandscape,railLandmarks} from './models.js?v=3.12.52';
+import {CAT_EXIT,GATE_LANES} from './expedition.js?v=3.12.52';
+import {COMMANDER_HULL} from './campaign.js?v=3.12.52';
+import {drawMoonCat} from './mooncat.js?v=3.12.52';
 const TAU=Math.PI*2;
 function path(c,pts,col,stroke){
   c.beginPath();pts.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));c.closePath();

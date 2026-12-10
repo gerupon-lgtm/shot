@@ -1,6 +1,6 @@
-import {MUSIC,OPENING_MUSIC} from './music.js?v=3.12.51';
-import {instrumentBank} from './instruments.js?v=3.12.51';
-import {TRACK_FRAMES,TRACK_GAIN,CUE_GAIN,CUES} from './soundtrack.js?v=3.12.51';
+import {MUSIC,OPENING_MUSIC} from './music.js?v=3.12.52';
+import {instrumentBank} from './instruments.js?v=3.12.52';
+import {TRACK_FRAMES,TRACK_GAIN,CUE_GAIN,CUES} from './soundtrack.js?v=3.12.52';
 export const DEFAULT_BGM_VOLUME = .76;
 export const DEFAULT_FX_VOLUME = .60;
 
