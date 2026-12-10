@@ -1,8 +1,15 @@
-import {Flight,FLAGSHIP_APPROACH} from './flight.js?v=3.12.57';
-import {archiveAnswer,GATE_LANES,CROWN_APPROACH} from './expedition.js?v=3.12.57';
+import {Flight,FLAGSHIP_APPROACH} from './flight.js?v=3.12.58';
+import {archiveAnswer,GATE_LANES,CROWN_APPROACH,moonGuide} from './expedition.js?v=3.12.58';
 const steer=(d,gain)=>Math.max(-1,Math.min(1,d*gain));
-export function makeDemo(sector,view,arm){
-  const f=new Flight(sector,view,arm,1,97311,null,'normal');
+export const DEMO_REEL=[
+  {sector:0,view:'orbit',arm:'lance',seconds:16,caption:'溜め撃ちで旗艦の装甲を割る'},
+  {sector:3,view:'flank',arm:'seek',seconds:18,caption:'石板を読み、月の塔を半周',seed:97317,moon:true},
+  {sector:5,view:'cockpit',arm:'lance',seconds:15,caption:'斉射をかわし、隊長機の発艦を阻止'},
+  {sector:4,view:'dive',arm:'fan',seconds:18,caption:'三重の環を破り、中心核へ'},
+];
+export function makeDemo(sector,view,arm,clip){
+  const f=new Flight(sector,view,arm,1,clip?.seed??97311,null,'normal');
+  f.showcase=Boolean(clip);
   f.attract=true;f.autoFire=true;f.gear.power=2;f.ranks[arm]=3;f.p.shield=2;
   // The demonstration begins at an authored checkpoint, then uses the normal flight model.
   if(sector===4||sector===0){
@@ -10,11 +17,24 @@ export function makeDemo(sector,view,arm){
     f.p.z=.23;f.step(1/60);
   }else if(sector===2){f.t=22;f.nextWave=22;}
   else if(sector===1){f.t=6.8;f.nextWave=8;}
+  if(clip?.moon){
+    const a=f.archive;
+    for(let i=0;i<3;i++){
+      f.t=a.until;f.advanceMission(1/60);
+      f.p.x=GATE_LANES[a.row.signs.indexOf(archiveAnswer(a))];
+      a.row.z=f.p.z;f.advanceMission(1/60);
+    }
+  }
+  f.events.length=0;
   return {f,age:0,outro:0,acc:0};
 }
-export function flyDemo(d,dt){
+export function flyDemo(d,dt,onEffect){
   const f=d.f;d.age+=dt;
-  if(f.recovering){f.step(dt);f.events.length=0;return;}
+  const finish=()=>{
+    if(onEffect)for(const event of f.events)onEffect(event);
+    f.events.length=0;
+  };
+  if(f.recovering){f.step(dt);finish();return;}
   if(f.state!=='flying'){d.outro+=dt;return;}
   const b=f.boss||f.armor;
   let x=.52*Math.sin(d.age*.68),z=.22+.055*Math.sin(d.age*.9);
@@ -42,11 +62,15 @@ export function flyDemo(d,dt){
   else if(f.archive?.row){
     const a=f.archive;x=GATE_LANES[a.row.signs.indexOf(archiveAnswer(a))];z=.28;
   }else if(f.archive?.moonTrail&&!f.archive.moonTrail.passed){
-    x=f.archive.moonTrail.towerX+f.archive.moonTrail.side*.34;
+    const trail=f.archive.moonTrail,guide=moonGuide(trail,f.p,f.view);
+    if(trail.route==='arc')x=guide?(guide.left+guide.right)/2:trail.towerX;
+    else x=trail.towerX+(trail.route==='center'?0:trail.side*.34);
   }else if(f.ark)x=f.ark.x;
   else if(f.charging&&!f.archive)f.releaseCharge();
   const crossing=f.archive?.row&&f.archive.row.z-f.p.z<.16;
-  if(f.p.inv<.12){
+  const guidingMoon=f.showcase&&f.archive?.moonTrail&&!f.archive.moonTrail.passed;
+  if(guidingMoon)z=.43;
+  if(f.p.inv<.12&&!guidingMoon){
     const incoming=f.hostile.filter(b=>Math.abs(b.x-f.p.x)<.44&&Math.abs(b.z-f.p.z)<.24);
     const nearby=f.enemies.filter(e=>!e.dead&&!e.battery&&Math.abs(e.x-f.p.x)<.40&&Math.abs(e.z-f.p.z)<.19);
     if(incoming.length||nearby.length){
@@ -72,5 +96,5 @@ export function flyDemo(d,dt){
       if(best<1.7&&f.energy>=100)f.burst();
     }
   }
-  f.step(dt,steer(x-f.p.x,8),steer(z-f.p.z,8));f.events.length=0;
+  f.step(dt,steer(x-f.p.x,8),steer(z-f.p.z,8));finish();
 }

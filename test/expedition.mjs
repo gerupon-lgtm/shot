@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {Flight,VIEWS,ARMS,HULL_MAX} from '../src/flight.js';
 import {flightSnapshot,restoreFlight} from '../src/logbook.js';
-import {makeDemo,flyDemo} from '../src/attract.js';
+import {makeDemo,flyDemo,DEMO_REEL} from '../src/attract.js';
 import {archiveAnswer,GATE_LANES,moonRoute,moonRouteGates,moonGuide,CAT_EXIT,catGreetingTime,moonCatPose,moonCatPaw} from '../src/expedition.js';
 import {MUSIC} from '../src/music.js';
 import {World,projectPoint} from '../src/geometry.js';
@@ -386,4 +386,19 @@ test('moon guidance follows the revealed path and converts left or right to side
   assert.equal(moonGuide(trail,{x:-.29,z:.2},'flank').label,'2/3　高さが合った');
   assert.equal(moonGuide(trail,{x:-.29,z:.75},'flank').label,'目印を通り過ぎた');
   assert.equal(moonGuide({...trail,passed:true},pilot,'cockpit'),null);
+});
+
+test('the attract reel shows combat, a completed moon arc and use of the full flight simulation',()=>{
+  for(const clip of DEMO_REEL){
+    const demo=makeDemo(clip.sector,clip.view,clip.arm,clip),events=new Set();
+    for(let frame=0;frame<clip.seconds*60;frame++)flyDemo(demo,1/60,event=>events.add(event));
+    assert.ok(events.has('shot'));
+    assert.equal(demo.f.showcase,true);
+    if(clip.moon){
+      assert.equal(demo.f.archive.arcSolved,true);
+      assert.equal(demo.f.moonGift.kind,'cat');
+    }
+    if(demo.f.boss)assert.ok(demo.f.boss.nodeIndex>=2);
+    if(demo.f.deck)assert.ok(demo.f.deck.wave>=2);
+  }
 });

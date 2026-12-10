@@ -1,15 +1,15 @@
-import {Flight, VERSION, SECTORS, BRIEFING_TIME, ARMS, VIEWS, UPGRADES, FLAGSHIP_APPROACH, ESCORT_TIME, EFFECT_TIME, EXIT_BOOST_TIME, exitBoostProgress, RADAR_REINFORCEMENT_DELAY, DIFFICULTIES, HULL_MAX, BURST_MAX, difficultyFor} from './flight.js?v=3.12.57';
-import {scene,extraction,failureScene,project} from './render.js?v=3.12.57';
-import {dragTarget} from './geometry.js?v=3.12.57';
-import {SoundEngine,DEFAULT_BGM_VOLUME,DEFAULT_FX_VOLUME} from './audio.js?v=3.12.57';
-import {TrainingFlight,LESSONS} from './training.js?v=3.12.57';
-import {makeDemo,flyDemo} from './attract.js?v=3.12.57';
-import {drawArchiveRibbon} from './spectacle.js?v=3.12.57';
-import {SIGILS, ARCHIVE_ROOMS, CROWN_APPROACH, moonGiftName, archiveStoneIndex} from './expedition.js?v=3.12.57';
-import {OPERATIONS,tideProgress,AID_SECONDS,DECK,TIDE,nextLeg,phaseOf,operationOf,operationBurstWindow} from './campaign.js?v=3.12.57';
-import {flightSnapshot,restoreFlight,putEntry} from './logbook.js?v=3.12.57';
-import {MUSIC} from './music.js?v=3.12.57';
-import {connectPwa} from './pwa.js?v=3.12.57';
+import {Flight, VERSION, SECTORS, BRIEFING_TIME, ARMS, VIEWS, UPGRADES, FLAGSHIP_APPROACH, ESCORT_TIME, EFFECT_TIME, EXIT_BOOST_TIME, exitBoostProgress, RADAR_REINFORCEMENT_DELAY, DIFFICULTIES, HULL_MAX, BURST_MAX, difficultyFor} from './flight.js?v=3.12.58';
+import {scene,extraction,failureScene,project} from './render.js?v=3.12.58';
+import {dragTarget} from './geometry.js?v=3.12.58';
+import {SoundEngine,DEFAULT_BGM_VOLUME,DEFAULT_FX_VOLUME} from './audio.js?v=3.12.58';
+import {TrainingFlight,LESSONS} from './training.js?v=3.12.58';
+import {makeDemo,flyDemo,DEMO_REEL} from './attract.js?v=3.12.58';
+import {drawArchiveRibbon} from './spectacle.js?v=3.12.58';
+import {SIGILS, ARCHIVE_ROOMS, CROWN_APPROACH, moonGiftName, archiveStoneIndex} from './expedition.js?v=3.12.58';
+import {OPERATIONS,tideProgress,AID_SECONDS,DECK,TIDE,nextLeg,phaseOf,operationOf,operationBurstWindow} from './campaign.js?v=3.12.58';
+import {flightSnapshot,restoreFlight,putEntry} from './logbook.js?v=3.12.58';
+import {MUSIC} from './music.js?v=3.12.58';
+import {connectPwa} from './pwa.js?v=3.12.58';
 const $=q=>document.getElementById(q);
 const RADIO_REVEAL_DELAY=.24;
 function setText(id,value){const el=$(id);if(el.textContent!==value)el.textContent=value;}
@@ -117,25 +117,64 @@ $('routeSelect').add(new Option('通常出撃','normal'));
 const freeGroup=document.createElement('optgroup');freeGroup.label='自由出撃　作戦を選ぶ';
 OPERATIONS.forEach(op=>freeGroup.append(new Option(op.name,String(op.start))));
 $('routeSelect').append(freeGroup);
-const reel=[4,3,0],demoViews=['orbit','dive','flank'];
-let reelIndex=0,demo=makeDemo(4,view,arm),previewChoice=false,demoClock=0;
+const DEMO_IDLE_MS=12000;
+const demoEffects=new Set(['shot','chargeReady','chargeFire','chargeFull','hit','down','beam','lock','phaseAlert','burst','gate','radar','break','shift','damage','pickup','wingPulse','discovery','multiKill']);
+let reelIndex=0,demo=makeDemo(4,view,arm),previewChoice=false,lastDeckInput=performance.now(),demoActive=false;
+function resetTitleMonitor(){
+  previewChoice=false;demo=makeDemo(4,view,arm);
+}
+function stopAttract(){
+  if(!demoActive)return;
+  demoActive=false;document.body.classList.remove('attracting');
+  if(sound.ctx)sound.stopVoices(sound.fx);
+  resetTitleMonitor();openingLabel();
+}
+function beginDemoClip(index){
+  reelIndex=index;
+  const clip=DEMO_REEL[reelIndex];
+  demo=makeDemo(clip.sector,clip.view,clip.arm,clip);
+}
+function startAttract(){
+  openingWanted=false;sound.setPlaying(false);sound.silenceCue();
+  demoActive=true;previewChoice=false;document.body.classList.add('attracting');openingLabel();
+  beginDemoClip(0);
+}
+function demoEffect(event){
+  if(demoEffects.has(event))sound.effect(event==='discovery'?'gate':event);
+}
+function noteDeckInput(event){
+  if(f||!event.isTrusted)return;
+  const button=event.target.closest?.('#demoLaunch,#standby');
+  if(demoActive&&button)return;
+  lastDeckInput=performance.now();
+  if(demoActive){stopAttract();drawDemo(0);}
+  if(!muted&&sound.ctx?.state!=='running'&&(event.type==='click'||event.type==='keydown'))sound.unlock();
+}
+for(const event of ['pointerdown','keydown','click','wheel'])
+  document.addEventListener(event,noteDeckInput,true);
 function previewLoadout(){
+  stopAttract();lastDeckInput=performance.now();
   demo=makeDemo(selected,view,arm);demo.f.autoFire=true;
   demo.f.ranks[arm]=1;demo.f.gear.power=0;demo.f.shots=[];demo.f.fire=0;
   if(selected===0||selected===4){demo.f.p.z=.26;}
-  previewChoice=true;demoClock=0;
+  previewChoice=true;
 }
 function drawDemo(dt){
-  demo.acc+=dt;while(demo.acc>=1/60){flyDemo(demo,1/60);demo.acc-=1/60;}
-  const f=demo.f,s=SECTORS[f.sector];demoClock+=dt;
+  if(!demoActive&&performance.now()-lastDeckInput>=DEMO_IDLE_MS)startAttract();
+  if(demoActive||previewChoice){
+    demo.acc+=dt;
+    while(demo.acc>=1/60){flyDemo(demo,1/60,demoActive?demoEffect:undefined);demo.acc-=1/60;}
+  }
+  const f=demo.f,s=SECTORS[f.sector];
   if(!f.controllable&&(f.state==='clear'||f.state==='withdrawn'))extraction($('game'),f,demo.outro);else if(f.state==='lost')failureScene($('game'),f,demo.outro);else scene($('game'),f);
   setText('skyLabel',OPERATIONS[operationOf(f.sector)].name+' / '+s.en);
   setText('demoName',f.state==='clear'?'作戦完了':f.boss?(f.boss.ringed?'環蝕機アステリオン':'旗艦ヴェスパー'):s.name);
-  setText('demoMode',previewChoice?'装備プレビュー　'+VIEWS.find(v=>v.id===f.view).name+' × '+ARMS.find(a=>a.id===f.arm).name:'自動デモ　'+s.type);
+  setText('demoMode',demoActive?'自動デモ　'+DEMO_REEL[reelIndex].caption:
+    previewChoice?'装備プレビュー　'+VIEWS.find(v=>v.id===f.view).name+' × '+ARMS.find(a=>a.id===f.arm).name:'');
+  $('demoLaunch').hidden=!(demoActive||previewChoice);
   if(f.archive)archiveHud(f);else $('archiveHud').hidden=true;
-  if(demo.outro>2.6||demoClock>(previewChoice?9:65)){
-    reelIndex=(reelIndex+1)%reel.length;previewChoice=false;demoClock=0;demo=makeDemo(reel[reelIndex],demoViews[reelIndex],reelIndex===1?'seek':'fan');
-  }
+  if(demoActive&&(demo.outro>1.6||demo.age>=DEMO_REEL[reelIndex].seconds))beginDemoClip((reelIndex+1)%DEMO_REEL.length);
+  else if(previewChoice&&(demo.outro>1.6||demo.age>=9))resetTitleMonitor();
 }
 function showMissionOrder(order){
   const target=$('entryGoal'),split=order.indexOf('を')+1;
@@ -205,14 +244,25 @@ function changeMute(value){
   muted=value;book.muted=value;remember();sound.setMuted(value);syncSoundSwitch();
 }
 function openingLabel(){
+  if(demoActive){
+    const audible=!muted&&sound.ctx?.state==='running';
+    $('standby').setAttribute('aria-pressed',String(audible));
+    setText('openingLabel',audible?'♪ デモ効果音 ON':'♪ デモ効果音を鳴らす');
+    return;
+  }
   $('standby').setAttribute('aria-pressed',String(openingWanted));
   setText('openingLabel',openingWanted?'♫ オープニング停止':'♪ オープニング再生');
 }
 function playOpening(){
-  if(f||preview||!openingWanted||muted||document.hidden||sound.ctx?.state!=='running')return;
+  if(f||demoActive||preview||!openingWanted||muted||document.hidden||sound.ctx?.state!=='running')return;
   sound.startOpening();
 }
 $('standby').onclick=async()=>{
+  if(demoActive){
+    if(!muted&&sound.ctx?.state==='running')changeMute(true);
+    else{if(muted)changeMute(false);await sound.unlock();}
+    openingLabel();return;
+  }
   openingWanted=!openingWanted;openingLabel();
   if(!openingWanted){sound.setPlaying(false);sound.silenceCue();return;}
   if(muted)changeMute(false);
@@ -662,7 +712,7 @@ $('previewFx').onclick=async()=>{
   drawSound();
   if(await sound.unlock()&&$('dialog').open&&!$('audioControls').hidden)sound.effect('equip');
 };
-sound.onStateChange=syncSoundSwitch;
+sound.onStateChange=()=>{syncSoundSwitch();if(demoActive)openingLabel();};
 function toggleSound(event){
   if(event.currentTarget===$('soundToggle')&&!muted&&sound.ctx?.state!=='running'){
     sound.unlock();
@@ -703,7 +753,7 @@ window.addEventListener('popstate',event=>{
 });
 
 function activeUI(on){
-  if(on)holdFlightHistory();
+  if(on){stopAttract();holdFlightHistory();}
   else if(history.state?.sikumiFlight){
     returningFromFlight=true;
     history.back();
@@ -1174,7 +1224,12 @@ function recoverFlightAudio(event){
 document.addEventListener('pointerup',recoverFlightAudio,true);
 document.addEventListener('click',recoverFlightAudio,true);
 document.addEventListener('keydown',recoverFlightAudio,true);
-document.addEventListener('visibilitychange',()=>{if(document.hidden){stopPreview();if(live())pauseGame();if(!f){sound.setPlaying(false);sound.silenceCue();}}else if(!f)playOpening();});
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden){
+    stopPreview();if(live())pauseGame();
+    if(!f){stopAttract();sound.setPlaying(false);sound.silenceCue();}
+  }else if(!f){lastDeckInput=performance.now();playOpening();}
+});
 window.addEventListener('storage',event=>{
   if(event.key!==resumeKey)return;
   if(event.newValue)pendingFirstSave=null;

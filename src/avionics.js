@@ -1,7 +1,7 @@
-import {SWEEP_RANGE,PILOT_BULLET_BOX,ESCORT_TIME} from './flight.js?v=3.12.57';
-import {FLIGHT_EDGE,ARCHIVE_HALF,archiveGateZ} from './gates.js?v=3.12.57';
-import {GATE_LANES,STAR_CHART_GATES,moonGuide} from './expedition.js?v=3.12.57';
-import {tideExitZ} from './campaign.js?v=3.12.57';
+import {SWEEP_RANGE,PILOT_BULLET_BOX,ESCORT_TIME} from './flight.js?v=3.12.58';
+import {FLIGHT_EDGE,ARCHIVE_HALF,archiveGateZ} from './gates.js?v=3.12.58';
+import {GATE_LANES,STAR_CHART_GATES,moonGuide} from './expedition.js?v=3.12.58';
+import {tideExitZ} from './campaign.js?v=3.12.58';
 
 const TAU=Math.PI*2;
 const clamp=(n,lo,hi)=>Math.min(hi,Math.max(lo,n));
@@ -239,7 +239,7 @@ export function cockpitGlass(c,w,h,f,bank=0,pitch=0){
   c.restore();
 }
 export function flightRadar(c,w,h,f){
-  if(f.attract)return;
+  if(f.attract&&!f.showcase)return;
   const width=clamp(w*.29,94,146),height=clamp(h*.30,74,108);
   const x=8,y=h-height-8-(f.lesson&&w>h?Math.min(66,h*.20):0);
   const left=x+7,right=x+width-7,top=y+15,bottom=y+height-17;
