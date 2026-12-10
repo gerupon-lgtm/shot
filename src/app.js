@@ -1,15 +1,15 @@
-import {Flight, VERSION, SECTORS, BRIEFING_TIME, ARMS, VIEWS, UPGRADES, FLAGSHIP_APPROACH, ESCORT_TIME, EFFECT_TIME, EXIT_BOOST_TIME, exitBoostProgress, RADAR_REINFORCEMENT_DELAY, DIFFICULTIES, HULL_MAX, BURST_MAX, difficultyFor} from './flight.js?v=3.12.58';
-import {scene,extraction,failureScene,project} from './render.js?v=3.12.58';
-import {dragTarget} from './geometry.js?v=3.12.58';
-import {SoundEngine,DEFAULT_BGM_VOLUME,DEFAULT_FX_VOLUME} from './audio.js?v=3.12.58';
-import {TrainingFlight,LESSONS} from './training.js?v=3.12.58';
-import {makeDemo,flyDemo,DEMO_REEL} from './attract.js?v=3.12.58';
-import {drawArchiveRibbon} from './spectacle.js?v=3.12.58';
-import {SIGILS, ARCHIVE_ROOMS, CROWN_APPROACH, moonGiftName, archiveStoneIndex} from './expedition.js?v=3.12.58';
-import {OPERATIONS,tideProgress,AID_SECONDS,DECK,TIDE,nextLeg,phaseOf,operationOf,operationBurstWindow} from './campaign.js?v=3.12.58';
-import {flightSnapshot,restoreFlight,putEntry} from './logbook.js?v=3.12.58';
-import {MUSIC} from './music.js?v=3.12.58';
-import {connectPwa} from './pwa.js?v=3.12.58';
+import {Flight, VERSION, SECTORS, BRIEFING_TIME, ARMS, VIEWS, UPGRADES, FLAGSHIP_APPROACH, ESCORT_TIME, EFFECT_TIME, EXIT_BOOST_TIME, exitBoostProgress, RADAR_REINFORCEMENT_DELAY, DIFFICULTIES, HULL_MAX, BURST_MAX, difficultyFor} from './flight.js?v=3.12.59';
+import {scene,extraction,failureScene,project} from './render.js?v=3.12.59';
+import {dragTarget} from './geometry.js?v=3.12.59';
+import {SoundEngine,DEFAULT_BGM_VOLUME,DEFAULT_FX_VOLUME} from './audio.js?v=3.12.59';
+import {TrainingFlight,LESSONS} from './training.js?v=3.12.59';
+import {makeDemo,flyDemo,DEMO_REEL} from './attract.js?v=3.12.59';
+import {drawArchiveRibbon} from './spectacle.js?v=3.12.59';
+import {SIGILS, ARCHIVE_ROOMS, CROWN_APPROACH, moonGiftName, archiveStoneIndex} from './expedition.js?v=3.12.59';
+import {OPERATIONS,tideProgress,AID_SECONDS,DECK,TIDE,nextLeg,phaseOf,operationOf,operationBurstWindow} from './campaign.js?v=3.12.59';
+import {flightSnapshot,restoreFlight,putEntry} from './logbook.js?v=3.12.59';
+import {MUSIC} from './music.js?v=3.12.59';
+import {connectPwa} from './pwa.js?v=3.12.59';
 const $=q=>document.getElementById(q);
 const RADIO_REVEAL_DELAY=.24;
 function setText(id,value){const el=$(id);if(el.textContent!==value)el.textContent=value;}
@@ -160,17 +160,23 @@ function previewLoadout(){
   previewChoice=true;
 }
 function drawDemo(dt){
-  if(!demoActive&&performance.now()-lastDeckInput>=DEMO_IDLE_MS)startAttract();
+  const wait=Math.max(0,DEMO_IDLE_MS-(performance.now()-lastDeckInput));
+  if(!demoActive&&wait===0)startAttract();
   if(demoActive||previewChoice){
     demo.acc+=dt;
     while(demo.acc>=1/60){flyDemo(demo,1/60,demoActive?demoEffect:undefined);demo.acc-=1/60;}
+  }else if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
+    const f=demo.f;
+    f.sceneryOffset=(f.sceneryOffset??0)+dt*.85;
+    f.p.x=.20*Math.sin(f.sceneryOffset*.63);
+    f.p.z=.23+.028*Math.sin(f.sceneryOffset*.87);
   }
   const f=demo.f,s=SECTORS[f.sector];
   if(!f.controllable&&(f.state==='clear'||f.state==='withdrawn'))extraction($('game'),f,demo.outro);else if(f.state==='lost')failureScene($('game'),f,demo.outro);else scene($('game'),f);
   setText('skyLabel',OPERATIONS[operationOf(f.sector)].name+' / '+s.en);
   setText('demoName',f.state==='clear'?'作戦完了':f.boss?(f.boss.ringed?'環蝕機アステリオン':'旗艦ヴェスパー'):s.name);
   setText('demoMode',demoActive?'自動デモ　'+DEMO_REEL[reelIndex].caption:
-    previewChoice?'装備プレビュー　'+VIEWS.find(v=>v.id===f.view).name+' × '+ARMS.find(a=>a.id===f.arm).name:'');
+    previewChoice?'装備プレビュー　'+VIEWS.find(v=>v.id===f.view).name+' × '+ARMS.find(a=>a.id===f.arm).name:'デモまで '+Math.ceil(wait/1000)+'秒');
   $('demoLaunch').hidden=!(demoActive||previewChoice);
   if(f.archive)archiveHud(f);else $('archiveHud').hidden=true;
   if(demoActive&&(demo.outro>1.6||demo.age>=DEMO_REEL[reelIndex].seconds))beginDemoClip((reelIndex+1)%DEMO_REEL.length);

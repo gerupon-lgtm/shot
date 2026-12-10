@@ -1,5 +1,5 @@
-import {archiveGateZ,ARCHIVE_HALF} from './gates.js?v=3.12.58';
-import {GATE_LANES,SIGILS,ARCHIVE_ROOMS,archiveStoneIndex,moonRouteGates,moonRouteLabel} from './expedition.js?v=3.12.58';
+import {archiveGateZ,ARCHIVE_HALF} from './gates.js?v=3.12.59';
+import {GATE_LANES,SIGILS,ARCHIVE_ROOMS,archiveStoneIndex,moonRouteGates,moonRouteLabel} from './expedition.js?v=3.12.59';
 const tau=Math.PI*2;
 function face(c,pts,fill,edge){
   c.beginPath();pts.forEach((p,i)=>i?c.lineTo(p.x,p.y):c.moveTo(p.x,p.y));c.closePath();
