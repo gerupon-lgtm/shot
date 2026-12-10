@@ -137,3 +137,28 @@ test('the star pickup warns twice before the original expiry restores enemy bull
   assert.equal(flight.echoWarning,false);
   assert.equal(flight.p.hp,4);
 });
+
+test('ground installations approach during the briefing without starting the mission clock',()=>{
+  const flight=new Flight(0);
+  flight.briefingRemaining=4;
+  const before=flight.surfaceLayout(flight.surfacePreviewLead)[0].z;
+  flight.step(.5);
+  assert.equal(flight.t,0);
+  assert.equal(flight.ground.length,0);
+  assert.ok(flight.surfaceLayout(flight.surfacePreviewLead)[0].z<before);
+  for(let i=0;i<7;i++)flight.step(.5);
+  assert.equal(flight.surfacePreviewLead,flight.nextSurfaceTime);
+});
+
+test('player shots move and expire while the star chart radio is on',()=>{
+  const flight=new Flight(3);
+  flight.t=40;flight.autoFire=false;
+  Object.assign(flight.archive,{phase:'dispatch',choiceZ:1.16,choiceOpensAt:44});
+  const bullet={z:.3,x:0,vx:0,vz:1,life:.2};
+  flight.shots.push(bullet);
+  flight.step(.1);
+  assert.ok(bullet.z>.3);
+  assert.ok(flight.shots.includes(bullet));
+  flight.step(.1);
+  assert.equal(flight.shots.length,0);
+});

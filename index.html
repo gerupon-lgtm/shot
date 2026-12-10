@@ -2,8 +2,8 @@
 <html lang="ja" data-worker="./sw.js">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#090d14">
-<link rel="manifest" href="./manifest.webmanifest?v=3.12.52">
-<link rel="apple-touch-icon" href="./icons/flight-192.png?v=3.12.52">
+<link rel="manifest" href="./manifest.webmanifest?v=3.12.53">
+<link rel="apple-touch-icon" href="./icons/flight-192.png?v=3.12.53">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>弾幕駆動｜SIKUMI LAB</title>
 <meta name="description" content="4つの視点で同じ宙域へ。オリジナル音楽とともに飛ぶアーケードシューティング。">
@@ -644,11 +644,32 @@ html:has(> body.flying),body.flying{overscroll-behavior:none}
 
 #flightOptions:not([hidden]){display:flex;flex-wrap:wrap;gap:4px 12px}
 #flightOptions input{accent-color:#8cf4d6;vertical-align:middle}
+
+.flying #screen > #radioCall:is(.routeCall,.chatterCall){
+  top:clamp(42px,14%,96px);bottom:auto;z-index:5;
+  width:min(92%,540px);max-width:none;
+  padding:9px 12px;align-items:flex-start;
+  background:#0a1b28ee;box-shadow:0 5px 18px #0008;
+}
+.flying #screen > #radioCall.routeCall div>span{font-size:clamp(14px,3.7vw,21px);font-weight:750}
+.flying #screen > #radioCall.chatterCall{
+  width:max-content;max-width:min(92%,440px);border-color:#f2cf88;
+}
+.flying #screen > #radioCall.chatterCall :is(b,.radioMark){color:#ffe0a4}
+@media(prefers-reduced-motion:no-preference){
+  .flying #screen > #radioCall.chatterCall:not([hidden]) .radioMark{
+    animation:chatter-receive .7s ease-out both;
+  }
+}
+@keyframes chatter-receive{
+  0%,35%{opacity:.45}
+  16%,64%,100%{opacity:1}
+}
 </style>
 </head>
 <body>
 <header class="top"><div class="top-in">
-  <a class="brand" href="#deck" aria-label="弾幕駆動 フライトデッキ"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span><b>弾幕駆動</b><small class="buildTag">v3.12.52</small></a>
+  <a class="brand" href="#deck" aria-label="弾幕駆動 フライトデッキ"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span><b>弾幕駆動</b><small class="buildTag">v3.12.53</small></a>
   <nav aria-label="メインメニュー">
     <button class="nav on" data-open="deck"><span class="ico" data-icon="deck"></span>フライトデッキ</button>
     <button class="nav" data-open="hangar"><span class="ico" data-icon="gear"></span>格納庫</button>
@@ -725,7 +746,7 @@ html:has(> body.flying),body.flying{overscroll-behavior:none}
       <button id="activate" class="controlFace equipTrigger" type="button" hidden><span class="attackFrame" aria-hidden="true"></span><span id="equipIcon" class="attackIcon" aria-hidden="true"></span><span id="equipFace" class="attackCopy">装備</span></button>
     </div>
   </section>
-  <footer><span><i class="foot-dot"></i>SIKUMI LAB <b>v3.12.52</b></span><button id="installGame" class="foothelp">ホーム画面に追加</button><button class="foothelp" data-open="guide"><span class="ico" data-icon="keyboard"></span>操作ガイド</button></footer>
+  <footer><span><i class="foot-dot"></i>SIKUMI LAB <b>v3.12.53</b></span><button id="installGame" class="foothelp">ホーム画面に追加</button><button class="foothelp" data-open="guide"><span class="ico" data-icon="keyboard"></span>操作ガイド</button></footer>
 </main>
 <dialog id="dialog" aria-labelledby="modalTitle"><div class="dialogtop"><div><span class="tag" id="modalTag"></span><h2 id="modalTitle"></h2></div><button id="close" class="close" aria-label="閉じる">×</button></div><div id="modalBody"></div>
 <section id="audioControls" hidden>
@@ -1494,7 +1515,7 @@ function quietChatter(f){
     .filter(call=>!heard.includes(call.id));
   if(!options.length)options.push(...CHATTER);
   const call=cat?CAT_SIGHTING:options[(roll>>>8)%options.length];
-  if(f.transmit(call.sender,call.text,4.4,{over:call.over,ambient:true}))f.radio.storyId=call.id;
+  if(f.transmit(call.sender,call.text,6.2,{over:call.over,ambient:true}))f.radio.storyId=call.id;
 }
 
 function updateStory(f){
@@ -1772,7 +1793,10 @@ function tideFlight(f,dt){
   }
   crossfire(f,u,u.guns.filter(gun=>!gun.dead).map(body=>({body,offset:0})),section<2?4.5:section<5?3.65:2.85);
   if(section>u.beacon){u.beacon=section;f.chargeBurst(9);f.event('gate');}
-  if(f.p.z>=tideExitZ(f))f.finish(true,'潮流回廊を突破　出口ビーコン通過');
+  if(f.p.z>=tideExitZ(f)){
+    f.event('pilotBoost');
+    f.finish(true,'潮流回廊を突破　出口ビーコン通過');
+  }
 }
 function railFlight(f){
   const r=f.rail;
@@ -2794,7 +2818,7 @@ class SoundEngine {
     }
   }
 
-  voice({ at, dur, amp, bus, type = 'sine', from, to, pan = 0, noise, cutoff, attack = .005, hold = 0, release = .09 }) {
+  voice({ at, dur, amp, bus, type = 'sine', from, to, pan = 0, noise, cutoff, cutoffTo, attack = .005, hold = 0, release = .09 }) {
     const ctx = this.ctx;
     if (!ctx || this.voices.size >= 80 || dur <= 0) return;
     if(this.previewRide&&bus===this.music&&!type.startsWith('ride'))return;
@@ -2822,6 +2846,10 @@ class SoundEngine {
       filter.type = noise || 'lowpass';
       const top=Math.min(cutoff || 2400, ctx.sampleRate / 2 - 1);
       filter.frequency.value=top;
+      if(cutoffTo){
+        filter.frequency.setValueAtTime(top,at);
+        filter.frequency.exponentialRampToValueAtTime(Math.min(cutoffTo,ctx.sampleRate/2-1),end);
+      }
       filter.Q.value = .65;
       nodes.push(filter);
     }
@@ -2984,6 +3012,10 @@ class SoundEngine {
         tone(980,650,.14,.28,'square',.017,0,1750);break;
       case 'radioText':
         hiss(.034,.36,3650);tone(1450,1020,.072,.32,'triangle',0,0,2700);break;
+      case 'chatterText':
+        tone(760,760,.09,.25,'triangle');
+        tone(1120,1070,.13,.22,'triangle',.085);
+        hiss(.04,.14,2600);break;
       case 'radioEnd':
         tone(1540,1460,.087,.25,'square',0,0,2400);
         hiss(.056,.39,2250,'bandpass',.075);
@@ -3025,6 +3057,14 @@ class SoundEngine {
       case 'graze': tone(1200,880,.045,.063); break;
       case 'break': hiss(.46,.45,970,'lowpass');tone(160,39,.49,.4);phrase([62,69,74],.060,.26,.16);break;
       case 'burstReady': phrase([69,76,81],.06,.21,.16);break;
+      case 'miraBoost':
+      case 'pilotBoost': {
+        const mira=name==='miraBoost',dur=mira?.62:.48,pan=mira?.18:0;
+        this.voice({at:now,dur,amp:mira?.43:.48,noise:'bandpass',cutoff:mira?330:620,
+          cutoffTo:mira?2200:3300,pan,attack:.12,hold:.62,release:.19,bus:this.fx});
+        tone(mira?104:155,mira?296:470,dur*.74,.19,'triangle',.025,pan,1300);
+        break;
+      }
       case 'gate': phrase([63, 70, 77, 82], .082, .29, .19, 'sine'); break;
       case 'burst': hiss(.48, .57, 1800, 'lowpass'); tone(320, 32, .51, .42); tone(1550, 180, .31, .16, 'triangle'); break;
       case 'multiKill':hiss(.095,.30,3350);tone(960,510,.10,.24,'triangle',.012);break;
@@ -3462,7 +3502,7 @@ const flightModule=(()=>{
 const {FLIGHT_EDGE,PILOT_START_Z,RELAY_HALF,crossingX}=gatesModule;
 const {advanceExpedition,startArchive,giantCatPosition,catGreetingTime,moonCatPose,moonCatPaw}=expeditionModule;
 const {COMMANDER_HULL,DECK,newRun,setupOperation,applyTideCurrent,advanceOperation,updateSupport,disruptOperation,railInstallations,updateStory}=campaignModule;
-const VERSION = '3.12.52';
+const VERSION = '3.12.53';
 const DIFFICULTIES = [
   {id:'easy',name:'Easy',fireRate:1,projectileSpeed:1,lockTime:1,openingTime:1,escapeTime:90,nodeHP:22,plateHP:22,
     fireGain:.50,projectileGain:.24,fanPairsAt:[.46],volleyRest:2.6},
@@ -3927,6 +3967,7 @@ class Flight {
     if(this.rail&&this.storyEnabled)return [2,9][this.surfaceWave]??Infinity;
     return SURFACE_TIMES[this.sector]?.[this.surfaceWave]??Infinity;
   }
+  get surfacePreviewLead(){return this.nextSurfaceTime-this.t+this.briefingRemaining;}
   surfaceLayout(secondsAhead=0){
     const index=this.surfaceWave,side=(index+this.sector)%2?1:-1;
     const x=side*(index%3===0?.32:.59);
@@ -4315,8 +4356,13 @@ class Flight {
     }
     this.advanceMission(dt,previousX,previousZ);
     if(!this.lesson&&this.state==='flying'){updateSupport(this,dt);updateStory(this);}
-    if(this.state!=='flying'||this.archive?.phase==='dispatch')return;
+    if(this.state!=='flying')return;
     if(this.fire<=0&&this.firing)this.shoot();
+    if(this.archive?.phase==='dispatch'){
+      this.advanceFreeShots(dt);
+      this.updateItems(dt,previousX,previousZ);
+      return;
+    }
     if(this.moonGift?.kind==='cat'&&this.t<this.moonGift.end&&this.t>=Math.max(this.moonGift.at+catGreetingTime(this.moonGift),this.moonGift.nextShot)){
       const cat=moonCatPose(this),group={kills:0},large=this.moonGift.largeCat;
       for(const side of (large?[-1,0,1]:[-1,1])){
@@ -4415,8 +4461,10 @@ class Flight {
     if(this.boss?.deadline!=null&&!this.boss.dead&&this.t>=this.boss.deadline&&this.state==='flying'){
       this.escaped=true;this.finish(false,'撃破失敗　時間切れ・旗艦離脱',true);
     }
-    if(this.ark&&this.ark.hp>0&&this.t>=ESCORT_TIME&&near(this.ark,this.exitGate,.02,.02))
+    if(this.ark&&this.ark.hp>0&&this.t>=ESCORT_TIME&&near(this.ark,this.exitGate,.02,.02)){
+      this.event('miraBoost');
       this.finish(true,'輸送船ミラが出口ゲートを通過');
+    }
     this.walls=this.walls.filter(w=>w.z+(w.halfDepth??0)>-.08);
   }
 }
@@ -6023,7 +6071,7 @@ function sprite(c,x,y,size,angle,kind,t,flash=false,open=false){
   c.restore();
 }
 function surface(c,f,P,unit,world,labels,pilot){
-  const ahead=f.nextSurfaceTime-f.t;
+  const ahead=f.surfacePreviewLead;
   if(!f.lesson&&Number.isFinite(ahead)&&ahead>0){
     for(const site of f.surfaceLayout(ahead))installation(world,f,site);
   }
@@ -7148,19 +7196,28 @@ function syncHud(){
   const hint=urgent||(f.echoWarning?'まもなく通常弾　緑の星から離れろ':'')||archiveHint|| (f.t<f.echoEnd?'緑のひし形に近づいて回収':(phase==='lock'||phase==='fire')?prompt:tactical||prompt||(f.noticeTime>0?f.notice:''));
   const radio=f.radio;
   const hasCall=radio&&f.t>=radio.at+RADIO_REVEAL_DELAY&&f.t<radio.until&&!paused&&f.state==='flying';
-  $('radioCall').hidden=!hasCall;
+  const call=$('radioCall'),chatter=Boolean(hasCall&&radio.storyId);
+  const overlay=hasCall&&!isPractice()&&(selectingRoute||chatter);
+  const destination=overlay?$('screen'):$('notice').parentElement;
+  if(call.parentElement!==destination){
+    if(overlay)destination.append(call);
+    else destination.insertBefore(call,$('notice'));
+  }
+  call.classList.toggle('routeCall',Boolean(overlay&&selectingRoute));
+  call.classList.toggle('chatterCall',Boolean(overlay&&chatter));
+  call.hidden=!hasCall;
   if(!paused&&lastShownRadio&&(!hasCall||lastShownRadio!==radio)){
     sound.effect('radioEnd');lastShownRadio=null;
   }
   if(hasCall&&lastShownRadio!==radio){
     const text=radio.message.replace(/。+(?:[ \t]*\n[ \t]*)?/gu,'\n').trimEnd();
-    setText('radioSender',radio.sender);
+    setText('radioSender',chatter?'雑談　'+radio.sender:radio.sender);
     setText('radioLine',text+(radio.over?'\n……オーバー':''));
     lastShownRadio=radio;flashFlightInfo();
     if(radio.storyId&&f.storyMemory)rememberCall(radio.storyId);
   }
   if(hasCall&&lastAudibleRadio!==radio&&(muted||sound.ctx?.state==='running')){
-    lastAudibleRadio=radio;sound.effect('radioText');
+    lastAudibleRadio=radio;sound.effect(chatter?'chatterText':'radioText');
   }
   const hit=f.impact&&f.t-f.impact.at<(f.impact.loss?1.9:.85);
   $('hitLabel').hidden=!hit||paused||isPractice()||f.state!=='flying';
@@ -7938,7 +7995,7 @@ function tick(now){
       return;
     }
     if(!tracked&&!f.controllable)end();
-    for(const event of events){if(flown!==f)continue;if(tracked&&f.state!=='flying'&&!['clear','lose','withdraw','multiKill'].includes(event))continue;if(event==='boss'){
+    for(const event of events){if(flown!==f)continue;if(tracked&&f.state!=='flying'&&!['clear','lose','withdraw','multiKill','miraBoost','pilotBoost'].includes(event))continue;if(event==='boss'){
         if(soundtrackBase){if(!isPractice())sound.playBossCue();}
         else sound.setLevel(f.sector,true);
       }else{

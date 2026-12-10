@@ -1,6 +1,6 @@
-import {MUSIC,OPENING_MUSIC} from './music.js?v=3.12.52';
-import {instrumentBank} from './instruments.js?v=3.12.52';
-import {TRACK_FRAMES,TRACK_GAIN,CUE_GAIN,CUES} from './soundtrack.js?v=3.12.52';
+import {MUSIC,OPENING_MUSIC} from './music.js?v=3.12.53';
+import {instrumentBank} from './instruments.js?v=3.12.53';
+import {TRACK_FRAMES,TRACK_GAIN,CUE_GAIN,CUES} from './soundtrack.js?v=3.12.53';
 export const DEFAULT_BGM_VOLUME = .76;
 export const DEFAULT_FX_VOLUME = .60;
 
@@ -396,7 +396,7 @@ export class SoundEngine {
     }
   }
 
-  voice({ at, dur, amp, bus, type = 'sine', from, to, pan = 0, noise, cutoff, attack = .005, hold = 0, release = .09 }) {
+  voice({ at, dur, amp, bus, type = 'sine', from, to, pan = 0, noise, cutoff, cutoffTo, attack = .005, hold = 0, release = .09 }) {
     const ctx = this.ctx;
     if (!ctx || this.voices.size >= 80 || dur <= 0) return;
     if(this.previewRide&&bus===this.music&&!type.startsWith('ride'))return;
@@ -424,6 +424,10 @@ export class SoundEngine {
       filter.type = noise || 'lowpass';
       const top=Math.min(cutoff || 2400, ctx.sampleRate / 2 - 1);
       filter.frequency.value=top;
+      if(cutoffTo){
+        filter.frequency.setValueAtTime(top,at);
+        filter.frequency.exponentialRampToValueAtTime(Math.min(cutoffTo,ctx.sampleRate/2-1),end);
+      }
       filter.Q.value = .65;
       nodes.push(filter);
     }
@@ -586,6 +590,10 @@ export class SoundEngine {
         tone(980,650,.14,.28,'square',.017,0,1750);break;
       case 'radioText':
         hiss(.034,.36,3650);tone(1450,1020,.072,.32,'triangle',0,0,2700);break;
+      case 'chatterText':
+        tone(760,760,.09,.25,'triangle');
+        tone(1120,1070,.13,.22,'triangle',.085);
+        hiss(.04,.14,2600);break;
       case 'radioEnd':
         tone(1540,1460,.087,.25,'square',0,0,2400);
         hiss(.056,.39,2250,'bandpass',.075);
@@ -627,6 +635,14 @@ export class SoundEngine {
       case 'graze': tone(1200,880,.045,.063); break;
       case 'break': hiss(.46,.45,970,'lowpass');tone(160,39,.49,.4);phrase([62,69,74],.060,.26,.16);break;
       case 'burstReady': phrase([69,76,81],.06,.21,.16);break;
+      case 'miraBoost':
+      case 'pilotBoost': {
+        const mira=name==='miraBoost',dur=mira?.62:.48,pan=mira?.18:0;
+        this.voice({at:now,dur,amp:mira?.43:.48,noise:'bandpass',cutoff:mira?330:620,
+          cutoffTo:mira?2200:3300,pan,attack:.12,hold:.62,release:.19,bus:this.fx});
+        tone(mira?104:155,mira?296:470,dur*.74,.19,'triangle',.025,pan,1300);
+        break;
+      }
       case 'gate': phrase([63, 70, 77, 82], .082, .29, .19, 'sine'); break;
       case 'burst': hiss(.48, .57, 1800, 'lowpass'); tone(320, 32, .51, .42); tone(1550, 180, .31, .16, 'triangle'); break;
       case 'multiKill':hiss(.095,.30,3350);tone(960,510,.10,.24,'triangle',.012);break;

@@ -1,7 +1,7 @@
-import {FLIGHT_EDGE,PILOT_START_Z,RELAY_HALF,crossingX} from './gates.js?v=3.12.52';
-import {advanceExpedition,startArchive,giantCatPosition,catGreetingTime,moonCatPose,moonCatPaw} from './expedition.js?v=3.12.52';
-import {COMMANDER_HULL,DECK,newRun,setupOperation,applyTideCurrent,advanceOperation,updateSupport,disruptOperation,railInstallations,updateStory} from './campaign.js?v=3.12.52';
-export const VERSION = '3.12.52';
+import {FLIGHT_EDGE,PILOT_START_Z,RELAY_HALF,crossingX} from './gates.js?v=3.12.53';
+import {advanceExpedition,startArchive,giantCatPosition,catGreetingTime,moonCatPose,moonCatPaw} from './expedition.js?v=3.12.53';
+import {COMMANDER_HULL,DECK,newRun,setupOperation,applyTideCurrent,advanceOperation,updateSupport,disruptOperation,railInstallations,updateStory} from './campaign.js?v=3.12.53';
+export const VERSION = '3.12.53';
 export const DIFFICULTIES = [
   {id:'easy',name:'Easy',fireRate:1,projectileSpeed:1,lockTime:1,openingTime:1,escapeTime:90,nodeHP:22,plateHP:22,
     fireGain:.50,projectileGain:.24,fanPairsAt:[.46],volleyRest:2.6},
@@ -466,6 +466,7 @@ export class Flight {
     if(this.rail&&this.storyEnabled)return [2,9][this.surfaceWave]??Infinity;
     return SURFACE_TIMES[this.sector]?.[this.surfaceWave]??Infinity;
   }
+  get surfacePreviewLead(){return this.nextSurfaceTime-this.t+this.briefingRemaining;}
   surfaceLayout(secondsAhead=0){
     const index=this.surfaceWave,side=(index+this.sector)%2?1:-1;
     const x=side*(index%3===0?.32:.59);
@@ -854,8 +855,13 @@ export class Flight {
     }
     this.advanceMission(dt,previousX,previousZ);
     if(!this.lesson&&this.state==='flying'){updateSupport(this,dt);updateStory(this);}
-    if(this.state!=='flying'||this.archive?.phase==='dispatch')return;
+    if(this.state!=='flying')return;
     if(this.fire<=0&&this.firing)this.shoot();
+    if(this.archive?.phase==='dispatch'){
+      this.advanceFreeShots(dt);
+      this.updateItems(dt,previousX,previousZ);
+      return;
+    }
     if(this.moonGift?.kind==='cat'&&this.t<this.moonGift.end&&this.t>=Math.max(this.moonGift.at+catGreetingTime(this.moonGift),this.moonGift.nextShot)){
       const cat=moonCatPose(this),group={kills:0},large=this.moonGift.largeCat;
       for(const side of (large?[-1,0,1]:[-1,1])){
@@ -954,8 +960,10 @@ export class Flight {
     if(this.boss?.deadline!=null&&!this.boss.dead&&this.t>=this.boss.deadline&&this.state==='flying'){
       this.escaped=true;this.finish(false,'撃破失敗　時間切れ・旗艦離脱',true);
     }
-    if(this.ark&&this.ark.hp>0&&this.t>=ESCORT_TIME&&near(this.ark,this.exitGate,.02,.02))
+    if(this.ark&&this.ark.hp>0&&this.t>=ESCORT_TIME&&near(this.ark,this.exitGate,.02,.02)){
+      this.event('miraBoost');
       this.finish(true,'輸送船ミラが出口ゲートを通過');
+    }
     this.walls=this.walls.filter(w=>w.z+(w.halfDepth??0)>-.08);
   }
 }

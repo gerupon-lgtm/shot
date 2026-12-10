@@ -1,15 +1,15 @@
-import {Flight, VERSION, SECTORS, BRIEFING_TIME, ARMS, VIEWS, UPGRADES, FLAGSHIP_APPROACH, ESCORT_TIME, EFFECT_TIME, RADAR_REINFORCEMENT_DELAY, DIFFICULTIES, HULL_MAX, BURST_MAX, difficultyFor} from './flight.js?v=3.12.52';
-import {scene,extraction,failureScene,project} from './render.js?v=3.12.52';
-import {dragTarget} from './geometry.js?v=3.12.52';
-import {SoundEngine,DEFAULT_BGM_VOLUME,DEFAULT_FX_VOLUME} from './audio.js?v=3.12.52';
-import {TrainingFlight,LESSONS} from './training.js?v=3.12.52';
-import {makeDemo,flyDemo} from './attract.js?v=3.12.52';
-import {drawArchiveRibbon} from './spectacle.js?v=3.12.52';
-import {SIGILS, ARCHIVE_ROOMS, CROWN_APPROACH, moonGiftName, archiveStoneIndex} from './expedition.js?v=3.12.52';
-import {OPERATIONS,tideProgress,AID_SECONDS,DECK,TIDE,nextLeg,phaseOf,operationOf,operationBurstWindow} from './campaign.js?v=3.12.52';
-import {flightSnapshot,restoreFlight,putEntry} from './logbook.js?v=3.12.52';
-import {MUSIC} from './music.js?v=3.12.52';
-import {connectPwa} from './pwa.js?v=3.12.52';
+import {Flight, VERSION, SECTORS, BRIEFING_TIME, ARMS, VIEWS, UPGRADES, FLAGSHIP_APPROACH, ESCORT_TIME, EFFECT_TIME, RADAR_REINFORCEMENT_DELAY, DIFFICULTIES, HULL_MAX, BURST_MAX, difficultyFor} from './flight.js?v=3.12.53';
+import {scene,extraction,failureScene,project} from './render.js?v=3.12.53';
+import {dragTarget} from './geometry.js?v=3.12.53';
+import {SoundEngine,DEFAULT_BGM_VOLUME,DEFAULT_FX_VOLUME} from './audio.js?v=3.12.53';
+import {TrainingFlight,LESSONS} from './training.js?v=3.12.53';
+import {makeDemo,flyDemo} from './attract.js?v=3.12.53';
+import {drawArchiveRibbon} from './spectacle.js?v=3.12.53';
+import {SIGILS, ARCHIVE_ROOMS, CROWN_APPROACH, moonGiftName, archiveStoneIndex} from './expedition.js?v=3.12.53';
+import {OPERATIONS,tideProgress,AID_SECONDS,DECK,TIDE,nextLeg,phaseOf,operationOf,operationBurstWindow} from './campaign.js?v=3.12.53';
+import {flightSnapshot,restoreFlight,putEntry} from './logbook.js?v=3.12.53';
+import {MUSIC} from './music.js?v=3.12.53';
+import {connectPwa} from './pwa.js?v=3.12.53';
 const $=q=>document.getElementById(q);
 const RADIO_REVEAL_DELAY=.24;
 function setText(id,value){const el=$(id);if(el.textContent!==value)el.textContent=value;}
@@ -455,19 +455,28 @@ function syncHud(){
   const hint=urgent||(f.echoWarning?'まもなく通常弾　緑の星から離れろ':'')||archiveHint|| (f.t<f.echoEnd?'緑のひし形に近づいて回収':(phase==='lock'||phase==='fire')?prompt:tactical||prompt||(f.noticeTime>0?f.notice:''));
   const radio=f.radio;
   const hasCall=radio&&f.t>=radio.at+RADIO_REVEAL_DELAY&&f.t<radio.until&&!paused&&f.state==='flying';
-  $('radioCall').hidden=!hasCall;
+  const call=$('radioCall'),chatter=Boolean(hasCall&&radio.storyId);
+  const overlay=hasCall&&!isPractice()&&(selectingRoute||chatter);
+  const destination=overlay?$('screen'):$('notice').parentElement;
+  if(call.parentElement!==destination){
+    if(overlay)destination.append(call);
+    else destination.insertBefore(call,$('notice'));
+  }
+  call.classList.toggle('routeCall',Boolean(overlay&&selectingRoute));
+  call.classList.toggle('chatterCall',Boolean(overlay&&chatter));
+  call.hidden=!hasCall;
   if(!paused&&lastShownRadio&&(!hasCall||lastShownRadio!==radio)){
     sound.effect('radioEnd');lastShownRadio=null;
   }
   if(hasCall&&lastShownRadio!==radio){
     const text=radio.message.replace(/。+(?:[ \t]*\n[ \t]*)?/gu,'\n').trimEnd();
-    setText('radioSender',radio.sender);
+    setText('radioSender',chatter?'雑談　'+radio.sender:radio.sender);
     setText('radioLine',text+(radio.over?'\n……オーバー':''));
     lastShownRadio=radio;flashFlightInfo();
     if(radio.storyId&&f.storyMemory)rememberCall(radio.storyId);
   }
   if(hasCall&&lastAudibleRadio!==radio&&(muted||sound.ctx?.state==='running')){
-    lastAudibleRadio=radio;sound.effect('radioText');
+    lastAudibleRadio=radio;sound.effect(chatter?'chatterText':'radioText');
   }
   const hit=f.impact&&f.t-f.impact.at<(f.impact.loss?1.9:.85);
   $('hitLabel').hidden=!hit||paused||isPractice()||f.state!=='flying';
@@ -1245,7 +1254,7 @@ function tick(now){
       return;
     }
     if(!tracked&&!f.controllable)end();
-    for(const event of events){if(flown!==f)continue;if(tracked&&f.state!=='flying'&&!['clear','lose','withdraw','multiKill'].includes(event))continue;if(event==='boss'){
+    for(const event of events){if(flown!==f)continue;if(tracked&&f.state!=='flying'&&!['clear','lose','withdraw','multiKill','miraBoost','pilotBoost'].includes(event))continue;if(event==='boss'){
         if(soundtrackBase){if(!isPractice())sound.playBossCue();}
         else sound.setLevel(f.sector,true);
       }else{
