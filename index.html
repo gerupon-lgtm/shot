@@ -2,8 +2,8 @@
 <html lang="ja" data-worker="./sw.js">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#090d14">
-<link rel="manifest" href="./manifest.webmanifest?v=3.12.55">
-<link rel="apple-touch-icon" href="./icons/flight-192.png?v=3.12.55">
+<link rel="manifest" href="./manifest.webmanifest?v=3.12.56">
+<link rel="apple-touch-icon" href="./icons/flight-192.png?v=3.12.56">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>弾幕駆動｜SIKUMI LAB</title>
 <meta name="description" content="4つの視点で同じ宙域へ。オリジナル音楽とともに飛ぶアーケードシューティング。">
@@ -669,7 +669,7 @@ html:has(> body.flying),body.flying{overscroll-behavior:none}
 </head>
 <body>
 <header class="top"><div class="top-in">
-  <a class="brand" href="#deck" aria-label="弾幕駆動 フライトデッキ"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span><b>弾幕駆動</b><small class="buildTag">v3.12.55</small></a>
+  <a class="brand" href="#deck" aria-label="弾幕駆動 フライトデッキ"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span><b>弾幕駆動</b><small class="buildTag">v3.12.56</small></a>
   <nav aria-label="メインメニュー">
     <button class="nav on" data-open="deck"><span class="ico" data-icon="deck"></span>フライトデッキ</button>
     <button class="nav" data-open="hangar"><span class="ico" data-icon="gear"></span>格納庫</button>
@@ -746,7 +746,7 @@ html:has(> body.flying),body.flying{overscroll-behavior:none}
       <button id="activate" class="controlFace equipTrigger" type="button" hidden><span class="attackFrame" aria-hidden="true"></span><span id="equipIcon" class="attackIcon" aria-hidden="true"></span><span id="equipFace" class="attackCopy">装備</span></button>
     </div>
   </section>
-  <footer><span><i class="foot-dot"></i>SIKUMI LAB <b>v3.12.55</b></span><button id="installGame" class="foothelp">ホーム画面に追加</button><button class="foothelp" data-open="guide"><span class="ico" data-icon="keyboard"></span>操作ガイド</button></footer>
+  <footer><span><i class="foot-dot"></i>SIKUMI LAB <b>v3.12.56</b></span><button id="installGame" class="foothelp">ホーム画面に追加</button><button class="foothelp" data-open="guide"><span class="ico" data-icon="keyboard"></span>操作ガイド</button></footer>
 </main>
 <dialog id="dialog" aria-labelledby="modalTitle"><div class="dialogtop"><div><span class="tag" id="modalTag"></span><h2 id="modalTitle"></h2></div><button id="close" class="close" aria-label="閉じる">×</button></div><div id="modalBody"></div>
 <section id="audioControls" hidden>
@@ -3170,7 +3170,7 @@ function putEntry(log,entry){
 return {flightSnapshot,restoreFlight,putEntry};
 })();
 const expeditionModule=(()=>{
-const {archiveGateZ,ARCHIVE_HALF,RETREAT_EDGE,MOON_EDGE,crossingX}=gatesModule;
+const {archiveGateZ,ARCHIVE_HALF,RETREAT_EDGE,MOON_EDGE,FLIGHT_EDGE,crossingX}=gatesModule;
 const SIGILS=['月','翼','星'];
 const GATE_LANES=[-.64,0,.64];
 const CROWN_APPROACH=50;
@@ -3301,6 +3301,25 @@ function moonRouteLabel(trail){
 }
 function moonRouteGates(trail){
   return [{x:0,z:-.22,width:.24},{x:trail.side*.29,z:0,width:.15},{x:0,z:.22,width:.24}];
+}
+function moonGuide(trail,pilot,view){
+  if(!trail||trail.readAt==null||trail.passed)return null;
+  const index=trail.arcGates??0;
+  const gate=trail.route==='arc'?moonRouteGates(trail)[index]:null;
+  if(trail.route==='arc'&&!gate)return null;
+  const z=trail.towerZ+(gate?.z??0),x=trail.towerX+(gate?.x??0);
+  const half=gate?.width??MOON_EDGE;
+  let left=x-half,right=x+half;
+  if(!gate&&trail.route!=='center'){
+    if(trail.side<0){right=left;left=-FLIGHT_EDGE;}
+    else{left=right;right=FLIGHT_EDGE;}
+  }
+  const sideRoute=!gate&&trail.route!=='center';
+  const below=pilot.x<left||sideRoute&&trail.side>0&&pilot.x===left;
+  const above=pilot.x>right||sideRoute&&trail.side<0&&pilot.x===right;
+  const direction=below?1:above?-1:0;
+  const steering=view==='flank'?['上へ','高さが合った','下へ']:['左へ','横位置が合った','右へ'];
+  return {left,right,z,label:gate&&pilot.z>z+.015?'目印を通り過ぎた':(gate?(index+1)+'/3　':'')+steering[direction+1]};
 }
 const MOON_RESERVES_AT=[2.4,4.9];
 function passageWave(f){
@@ -3512,13 +3531,13 @@ function advanceExpedition(f,dt,previousX,previousZ){
   if(f.sector===3)archiveRun(f,dt,previousX,previousZ);else ringRun(f);
 }
 
-return {SIGILS,GATE_LANES,CROWN_APPROACH,MOON_GIFTS,moonGiftName,catGreetingTime,CAT_EXIT,giantCatPosition,moonCatPose,moonCatPaw,ARCHIVE_ROOMS,startArchive,archiveStoneIndex,archiveAnswer,moonRoute,moonRouteLabel,moonRouteGates,STAR_CHART_GATES,advanceExpedition};
+return {SIGILS,GATE_LANES,CROWN_APPROACH,MOON_GIFTS,moonGiftName,catGreetingTime,CAT_EXIT,giantCatPosition,moonCatPose,moonCatPaw,ARCHIVE_ROOMS,startArchive,archiveStoneIndex,archiveAnswer,moonRoute,moonRouteLabel,moonRouteGates,moonGuide,STAR_CHART_GATES,advanceExpedition};
 })();
 const flightModule=(()=>{
 const {FLIGHT_EDGE,PILOT_START_Z,RELAY_HALF,crossingX}=gatesModule;
 const {advanceExpedition,startArchive,giantCatPosition,catGreetingTime,moonCatPose,moonCatPaw}=expeditionModule;
 const {COMMANDER_HULL,DECK,newRun,setupOperation,applyTideCurrent,advanceOperation,updateSupport,disruptOperation,railInstallations,updateStory}=campaignModule;
-const VERSION = '3.12.55';
+const VERSION = '3.12.56';
 const DIFFICULTIES = [
   {id:'easy',name:'Easy',fireRate:1,projectileSpeed:1,lockTime:1,openingTime:1,escapeTime:90,nodeHP:22,plateHP:22,
     fireGain:.50,projectileGain:.24,fanPairsAt:[.46],volleyRest:2.6},
@@ -4801,7 +4820,10 @@ class TrainingFlight extends Flight{
 return {LESSONS,TrainingFlight};
 })();
 const avionicsModule=(()=>{
-const {SWEEP_RANGE,PILOT_BULLET_BOX}=flightModule;
+const {SWEEP_RANGE,PILOT_BULLET_BOX,ESCORT_TIME}=flightModule;
+const {FLIGHT_EDGE,ARCHIVE_HALF,archiveGateZ}=gatesModule;
+const {GATE_LANES,STAR_CHART_GATES,moonGuide}=expeditionModule;
+const {tideExitZ}=campaignModule;
 
 const TAU=Math.PI*2;
 const clamp=(n,lo,hi)=>Math.min(hi,Math.max(lo,n));
@@ -5036,35 +5058,83 @@ function cockpitGlass(c,w,h,f,bank=0,pitch=0){
     const b={x:cx+s*w*.15,y:level+s*tilt*1.65};
     stroke(c,[a,b,{x:b.x,y:b.y+5}],'#89cbb094');
   }
-  // Plan-view radar stays fixed to the aircraft's heading, including contacts behind it.
-  const rr=clamp(Math.min(w,h)*.072,19,32);
-  const drillOffset=f.lesson&&w>h?Math.min(88,h*.23):0;
-  const rc={x:rr+10,y:h-rr-10-drillOffset};
-  c.font='bold 9px monospace';c.fillStyle='#b9edd9';c.textAlign='left';
-  c.fillText('RDR',rc.x+rr+4,rc.y+2);
-  circle(c,rc,rr,'#0b1e24e6','#6dac9c');circle(c,rc,rr*.53,null,'#355a54');
-  stroke(c,[{x:rc.x,y:rc.y-rr},{x:rc.x,y:rc.y+rr}],'#385e55');
-  stroke(c,[{x:rc.x-rr,y:rc.y},{x:rc.x+rr,y:rc.y}],'#385e55');
-  const locks=f.transformed?f.sweepTargets():[];
-  const blip=(x,z)=>{
-    const dx=(x-f.p.x)/1.4,dy=(f.p.z-z)/1.12,k=(rr-3)/Math.max(1,Math.hypot(dx,dy));
-    return {x:rc.x+dx*k,y:rc.y+dy*k};
-  };
-  c.fillStyle='#ffb194';
-  for(const shot of f.hostile){
-    if(Math.abs(shot.x-f.p.x)>.7||Math.abs(shot.z-f.p.z)>.52)continue;
-    const p=blip(shot.x,shot.z);c.fillRect(p.x-1,p.y-1,2,2);
+  c.restore();
+}
+function flightRadar(c,w,h,f){
+  if(f.attract)return;
+  const width=clamp(w*.29,94,146),height=clamp(h*.30,74,108);
+  const x=8,y=h-height-8-(f.lesson&&w>h?Math.min(66,h*.20):0);
+  const left=x+7,right=x+width-7,top=y+15,bottom=y+height-17;
+  const span=right-left;
+  const pos=(x,z)=>({x:left+(x+FLIGHT_EDGE)/(2*FLIGHT_EDGE)*span,y:top+(.88+f.p.z-z)*(bottom-top)/1.30});
+  const guide=moonGuide(f.archive?.moonTrail,f.p,f.view);
+  const segment=(lo,hi,z,color,weight=2)=>stroke(c,[pos(lo,z),pos(hi,z)],color,weight);
+  c.save();
+  c.fillStyle='#081922eb';c.fillRect(x,y,width,height);
+  c.strokeStyle=guide?'#f6d28a':'#6da995';c.lineWidth=1;c.strokeRect(x+.5,y+.5,width-1,height-1);
+  c.fillStyle='#d5f4e9';c.font='bold 10px sans-serif';c.textAlign='left';c.textBaseline='top';
+  c.fillText(guide?'月の塔・上から':'レーダー・上から',left,y+3,span);
+  c.save();c.beginPath();c.rect(left,top,span,bottom-top);c.clip();
+  stroke(c,[{x:left+span/2,y:top},{x:left+span/2,y:bottom}],'#37605d');
+  segment(-FLIGHT_EDGE,FLIGHT_EDGE,f.p.z,'#416660',1);
+  for(const wall of f.walls){
+    if(wall.halfWidth!==undefined){
+      const a=pos(wall.x-wall.halfWidth,wall.z+wall.halfDepth),b=pos(wall.x+wall.halfWidth,wall.z-wall.halfDepth);
+      c.fillStyle='#af814d';c.fillRect(a.x,a.y,b.x-a.x,b.y-a.y);
+    }else{
+      const half=wall.width/2;
+      segment(-FLIGHT_EDGE,wall.gap-half,wall.z,'#ba9359');
+      segment(wall.gap+half,FLIGHT_EDGE,wall.z,'#ba9359');
+    }
   }
-  for(const e of f.enemies){if(e.dead)continue;
-    const p=blip(e.x,e.z),target=f.boss&&(f.boss.nodes?.[f.boss.nodeIndex]||f.boss)===e;
+  for(const site of f.ground){
+    if(site.hp<=0||site.kind==='relay'&&!site.revealed)continue;
+    const p=pos(site.x,site.z);
+    c.fillStyle='#cfad7c';c.fillRect(p.x-2,p.y-2,4,4);
+  }
+  if(f.archive?.row){
+    for(const lane of GATE_LANES)segment(lane-ARCHIVE_HALF,lane+ARCHIVE_HALF,archiveGateZ(f.archive.row),'#82e5c9',2.3);
+  }
+  if(f.archive?.phase==='dispatch'){
+    for(const gate of STAR_CHART_GATES)segment(gate.x-.24,gate.x+.24,f.archive.choiceZ,gate.color);
+  }
+  if(f.tide){
+    if(f.tide.width){
+      const a=pos(f.tide.center-f.tide.width,f.p.z),b=pos(f.tide.center+f.tide.width,f.p.z);
+      c.fillStyle='#48bdad26';c.fillRect(a.x,top,b.x-a.x,bottom-top);
+    }
+    segment(-FLIGHT_EDGE,FLIGHT_EDGE,tideExitZ(f),'#9fffe2',2.5);
+  }
+  if(f.ark?.hp>0){
+    if(f.t>=ESCORT_TIME-14)segment(f.exitGate.x-.24,f.exitGate.x+.24,f.exitGate.z,'#9fffe2',2.5);
+    circle(c,pos(f.ark.x,f.ark.z),2.7,'#9fffe2');
+  }
+  c.fillStyle=f.t<f.echoEnd?'#a4ffdb':'#ffb194';
+  for(const shot of f.hostile){
+    if(Math.abs(shot.x-f.p.x)>.82||Math.abs(shot.z-f.p.z)>.7)continue;
+    const p=pos(shot.x,shot.z);c.fillRect(p.x-.75,p.y-.75,1.5,1.5);
+  }
+  const locks=f.transformed?f.sweepTargets():[];
+  for(const e of f.enemies){
+    if(e.dead)continue;
+    const p=pos(e.x,e.z),target=f.boss&&(f.boss.nodes?.[f.boss.nodeIndex]||f.boss)===e;
     circle(c,p,target?2.9:1.65,target?'#ffe397':'#f49c81');
     if(locks.includes(e))circle(c,p,4,null,'#95f7db');
   }
-  panel(c,[{x:rc.x,y:rc.y-3},{x:rc.x-2.6,y:rc.y+2},{x:rc.x+2.6,y:rc.y+2}],tint);
+  if(guide){
+    const z=Math.max(f.p.z-.28,Math.min(f.p.z+.85,guide.z));
+    segment(guide.left,guide.right,z,'#0a1319',6);
+    segment(guide.left,guide.right,z,'#ffe395',3);
+  }
+  const p=pos(f.p.x,f.p.z);
+  panel(c,[{x:p.x,y:p.y-5},{x:p.x-4,y:p.y+3},{x:p.x+4,y:p.y+3}],'#c3fff0','#172a30');
+  c.restore();
+  c.fillStyle=guide?'#ffe395':'#9fc9bf';
+  c.fillText(guide?.label??'上が進行方向',left,bottom+4,span);
   c.restore();
 }
 
-return {fieldTag,targetCallout,sweepDisplay,cockpitHitFrame,cockpitEdgeGlow,drawCockpitHitFrame,drawCockpitBombSight,cockpitGlass};
+return {fieldTag,targetCallout,sweepDisplay,cockpitHitFrame,cockpitEdgeGlow,drawCockpitHitFrame,drawCockpitBombSight,cockpitGlass,flightRadar};
 })();
 const spectacleModule=(()=>{
 const {archiveGateZ,ARCHIVE_HALF}=gatesModule;
@@ -5978,7 +6048,7 @@ const {archiveGateZ,FLIGHT_EDGE,RELAY_INLET,ARCHIVE_HALF,RETREAT_EDGE}=gatesModu
 const {STAR_CHART_GATES}=expeditionModule;
 const {drawVista, drawHero}=artModule;
 const {ARMS,SECTORS,EFFECT_TIME,ESCORT_TIME,EXIT_BOOST_TIME,exitBoostProgress,BOMB_LOCK,MINE_BLAST,WALL_HALF_DEPTH,WALL_SCROLL_SPEED}=flightModule;
-const {targetCallout,fieldTag,sweepDisplay,cockpitGlass,cockpitHitFrame,drawCockpitHitFrame,drawCockpitBombSight}=avionicsModule;
+const {targetCallout,fieldTag,sweepDisplay,cockpitGlass,flightRadar,cockpitHitFrame,drawCockpitHitFrame,drawCockpitBombSight}=avionicsModule;
 const {archiveScene,moonInscription}=spectacleModule;
 const {landscape}=landscapeModule;
 const {AIR,NEAR,World,projectPoint,modelUnit}=geometryModule;
@@ -6473,6 +6543,7 @@ function scene(canvas,f,departure=f.recovering?f.t-f.clearAt:0){
   }
   for(const label of labels){c.save();label();c.restore();}
   if(v==='cockpit')cockpitGlass(c,w,h,f,bank,pitch);
+  if(v==='cockpit'||v==='flank')flightRadar(c,w,h,f);
   if(groundSight)drawCockpitBombSight(c,w,h,groundSight.centre,groundSight.frame,groundSight.locked);
   moonInscription(c,P,f,w,h);
   if(v==='cockpit'){
@@ -7322,7 +7393,7 @@ function guideBody(){
     '<h3>音量設定</h3><p>タイトル画面の「音量設定」、または飛行中の「ポーズ → 音量設定」で、BGMと効果音を試聴しながら個別に調整できます。設定は自動で保存されます。</p>'+
     '<h3>難易度</h3><p>出撃前に選べます。Easyは敵弾が遅く、砲撃をかわす時間と反撃の隙が長め。Hardは敵弾が速く、回避と反撃の判断が早く求められます。練習飛行は全員共通です。</p>'+ 
     '<h3>装備を育てる</h3><p>橙の「P」で次の装備が点灯します。右上の装備表示に装備名と「装備可」が出ます。スマホでは戦闘画面の右下と自機の左上に同じ装備名が出ます。どちらかに触れると装着します。移動中は別の指で戦場を軽くタップしても装着できます。PCでは装備ボタンか C キーで装着。任務達成後は3.2秒間、自機を動かして残ったアイテムの回収や装備ができます。緑の番号チップは主砲を切り替え、同じ番号ならレベルが上がります。上限の装備は灰色の鍵付きです。シールドがない状態で被弾すると、最も育った装備が1段階損傷します。装備がなければ使用中の主砲が1段階下がります。Pや同じ番号のチップで再強化できます。</p>'+
-    '<div class="gearLegend">'+UPGRADES.map((n,i)=>'<span>'+icon(gearKeys[i])+n+'</span>').join('')+'</div><h3>Cockpitと巨大旗艦</h3><p>Cockpitでは機首から前方を見ます。横移動して敵を中央の照準に合わせます。画面下の水色の四隅が、敵弾の当たる範囲です。敵弾が近づくと、その側の辺が光ります。弾の中心が四隅の内側に入ると命中します。左下のレーダーは上が前方、下が後方。旗艦では照準枠が示す部位を①→②→③の順に破壊し、時間内に中央装甲を3枚破壊してください。</p><h3>敵の大砲を逆手に取る</h3><p>砲台の点線は自機を追います。線が止まったら帯の外へ。砲撃が終わったら、光る放熱口を正面に0.5秒捉えると通常弾が通ります。Ⅱ以上のCharge Shotで装甲が割れると、3秒間は通常弾で追撃できます。旗艦の斉射直前にBurstを放つと、敵弾が消え、敵砲が3秒停止します。無傷でかわして放熱口を壊すと、砲列の弾が消え、周囲の敵も爆発に巻き込まれます。敵弾をかすめたり砲座を破壊したりするとBurstが充填されます。最大2回分を貯められ、1回ずつ使えます。</p>'+
+    '<div class="gearLegend">'+UPGRADES.map((n,i)=>'<span>'+icon(gearKeys[i])+n+'</span>').join('')+'</div><h3>Cockpitと巨大旗艦</h3><p>Cockpitでは機首から前方を見ます。横移動して敵を中央の照準に合わせます。画面下の水色の四隅が、敵弾の当たる範囲です。敵弾が近づくと、その側の辺が光ります。弾の中心が四隅の内側に入ると命中します。左下のレーダーは自機と周囲を上から見た図です。Side（横視点）にも表示し、図の左側は戦闘画面の上側にあたります。月の塔では次にくぐる範囲が金色になります。旗艦では照準枠が示す部位を①→②→③の順に破壊し、時間内に中央装甲を3枚破壊してください。</p><h3>敵の大砲を逆手に取る</h3><p>砲台の点線は自機を追います。線が止まったら帯の外へ。砲撃が終わったら、光る放熱口を正面に0.5秒捉えると通常弾が通ります。Ⅱ以上のCharge Shotで装甲が割れると、3秒間は通常弾で追撃できます。旗艦の斉射直前にBurstを放つと、敵弾が消え、敵砲が3秒停止します。無傷でかわして放熱口を壊すと、砲列の弾が消え、周囲の敵も爆発に巻き込まれます。敵弾をかすめたり砲座を破壊したりするとBurstが充填されます。最大2回分を貯められ、1回ずつ使えます。</p>'+
     '<h3>宙域ごとの攻め方</h3><p>迎撃では金色の輪が隊長機の印です。先に撃墜すると、線でつながった僚機に爆発が伝わります。鋳造炉では青緑の誘導灯に沿って隔壁を回り、炉心の左右の冷却弁を撃ってください。両方を壊すと装甲が5秒間開きます。護衛ではミラへ向かう赤い魚雷を遠くで落とすと盾を1枚獲得します。盾は2枚までで、1枚につき攻撃を1回防ぎます。</p>'+
     '<h3>地上への投弾</h3><p>攻撃できる地上施設が画面に見えたら、自機の前の小さな「＋」を施設に合わせます。投弾できる位置に入ると、金色の枠が点灯します。自動連射ONならそのまま投弾します。OFFなら射撃を押し続けてください。燃料庫に命中すると隣の砲座やレーダーも誘爆します。</p>'+
     '<h3>通信と航路の選択</h3><p>通信欄に味方のヒントや雑談が入ることがあります。通常出撃では、星図を解読したあと、左の「先制攻撃」で連結前の列車を攻撃するか、右の「補給要請」で後の発艦甲板に修理キットを届けてもらえます。鉄路の燃料タンクと整備庫を残すと、次の作戦で敵が補給を受けます。</p>'+

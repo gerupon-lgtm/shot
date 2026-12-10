@@ -1,4 +1,4 @@
-import {archiveGateZ,ARCHIVE_HALF,RETREAT_EDGE,MOON_EDGE,crossingX} from './gates.js?v=3.12.55';
+import {archiveGateZ,ARCHIVE_HALF,RETREAT_EDGE,MOON_EDGE,FLIGHT_EDGE,crossingX} from './gates.js?v=3.12.56';
 export const SIGILS=['月','翼','星'];
 export const GATE_LANES=[-.64,0,.64];
 export const CROWN_APPROACH=50;
@@ -129,6 +129,25 @@ export function moonRouteLabel(trail){
 }
 export function moonRouteGates(trail){
   return [{x:0,z:-.22,width:.24},{x:trail.side*.29,z:0,width:.15},{x:0,z:.22,width:.24}];
+}
+export function moonGuide(trail,pilot,view){
+  if(!trail||trail.readAt==null||trail.passed)return null;
+  const index=trail.arcGates??0;
+  const gate=trail.route==='arc'?moonRouteGates(trail)[index]:null;
+  if(trail.route==='arc'&&!gate)return null;
+  const z=trail.towerZ+(gate?.z??0),x=trail.towerX+(gate?.x??0);
+  const half=gate?.width??MOON_EDGE;
+  let left=x-half,right=x+half;
+  if(!gate&&trail.route!=='center'){
+    if(trail.side<0){right=left;left=-FLIGHT_EDGE;}
+    else{left=right;right=FLIGHT_EDGE;}
+  }
+  const sideRoute=!gate&&trail.route!=='center';
+  const below=pilot.x<left||sideRoute&&trail.side>0&&pilot.x===left;
+  const above=pilot.x>right||sideRoute&&trail.side<0&&pilot.x===right;
+  const direction=below?1:above?-1:0;
+  const steering=view==='flank'?['上へ','高さが合った','下へ']:['左へ','横位置が合った','右へ'];
+  return {left,right,z,label:gate&&pilot.z>z+.015?'目印を通り過ぎた':(gate?(index+1)+'/3　':'')+steering[direction+1]};
 }
 const MOON_RESERVES_AT=[2.4,4.9];
 function passageWave(f){

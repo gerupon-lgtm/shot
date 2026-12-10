@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {Flight,VIEWS,ARMS,HULL_MAX} from '../src/flight.js';
 import {flightSnapshot,restoreFlight} from '../src/logbook.js';
 import {makeDemo,flyDemo} from '../src/attract.js';
-import {archiveAnswer,GATE_LANES,moonRoute,moonRouteGates,CAT_EXIT,catGreetingTime,moonCatPose,moonCatPaw} from '../src/expedition.js';
+import {archiveAnswer,GATE_LANES,moonRoute,moonRouteGates,moonGuide,CAT_EXIT,catGreetingTime,moonCatPose,moonCatPaw} from '../src/expedition.js';
 import {MUSIC} from '../src/music.js';
 import {World,projectPoint} from '../src/geometry.js';
 import {drawMoonCat} from '../src/mooncat.js';
@@ -369,4 +369,21 @@ test('the giant tabby enters from behind and keeps running beyond every camera a
       assert.equal(visible(end+CAT_EXIT-.01),false,view.id);
     }
   }
+});
+
+test('moon guidance follows the revealed path and converts left or right to side-view height',()=>{
+  const pilot={x:0,z:.2};
+  const trail={route:'side',towerX:0,towerZ:.7,side:-1,readAt:null};
+  assert.equal(moonGuide(trail,pilot,'flank'),null);
+  trail.readAt=1;
+  assert.equal(moonGuide(trail,pilot,'flank').label,'上へ');
+  assert.equal(moonGuide(trail,pilot,'cockpit').label,'左へ');
+  assert.equal(moonGuide({...trail,side:1},pilot,'flank').label,'下へ');
+  trail.route='arc';trail.arcGates=1;
+  const next=moonGuide(trail,pilot,'flank');
+  assert.equal(next.label,'2/3　上へ');
+  assert.ok(next.left<-.29&&next.right>-.29);
+  assert.equal(moonGuide(trail,{x:-.29,z:.2},'flank').label,'2/3　高さが合った');
+  assert.equal(moonGuide(trail,{x:-.29,z:.75},'flank').label,'目印を通り過ぎた');
+  assert.equal(moonGuide({...trail,passed:true},pilot,'cockpit'),null);
 });

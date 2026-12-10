@@ -1,4 +1,7 @@
-import {SWEEP_RANGE,PILOT_BULLET_BOX} from './flight.js?v=3.12.55';
+import {SWEEP_RANGE,PILOT_BULLET_BOX,ESCORT_TIME} from './flight.js?v=3.12.56';
+import {FLIGHT_EDGE,ARCHIVE_HALF,archiveGateZ} from './gates.js?v=3.12.56';
+import {GATE_LANES,STAR_CHART_GATES,moonGuide} from './expedition.js?v=3.12.56';
+import {tideExitZ} from './campaign.js?v=3.12.56';
 
 const TAU=Math.PI*2;
 const clamp=(n,lo,hi)=>Math.min(hi,Math.max(lo,n));
@@ -233,30 +236,78 @@ export function cockpitGlass(c,w,h,f,bank=0,pitch=0){
     const b={x:cx+s*w*.15,y:level+s*tilt*1.65};
     stroke(c,[a,b,{x:b.x,y:b.y+5}],'#89cbb094');
   }
-  // Plan-view radar stays fixed to the aircraft's heading, including contacts behind it.
-  const rr=clamp(Math.min(w,h)*.072,19,32);
-  const drillOffset=f.lesson&&w>h?Math.min(88,h*.23):0;
-  const rc={x:rr+10,y:h-rr-10-drillOffset};
-  c.font='bold 9px monospace';c.fillStyle='#b9edd9';c.textAlign='left';
-  c.fillText('RDR',rc.x+rr+4,rc.y+2);
-  circle(c,rc,rr,'#0b1e24e6','#6dac9c');circle(c,rc,rr*.53,null,'#355a54');
-  stroke(c,[{x:rc.x,y:rc.y-rr},{x:rc.x,y:rc.y+rr}],'#385e55');
-  stroke(c,[{x:rc.x-rr,y:rc.y},{x:rc.x+rr,y:rc.y}],'#385e55');
-  const locks=f.transformed?f.sweepTargets():[];
-  const blip=(x,z)=>{
-    const dx=(x-f.p.x)/1.4,dy=(f.p.z-z)/1.12,k=(rr-3)/Math.max(1,Math.hypot(dx,dy));
-    return {x:rc.x+dx*k,y:rc.y+dy*k};
-  };
-  c.fillStyle='#ffb194';
-  for(const shot of f.hostile){
-    if(Math.abs(shot.x-f.p.x)>.7||Math.abs(shot.z-f.p.z)>.52)continue;
-    const p=blip(shot.x,shot.z);c.fillRect(p.x-1,p.y-1,2,2);
+  c.restore();
+}
+export function flightRadar(c,w,h,f){
+  if(f.attract)return;
+  const width=clamp(w*.29,94,146),height=clamp(h*.30,74,108);
+  const x=8,y=h-height-8-(f.lesson&&w>h?Math.min(66,h*.20):0);
+  const left=x+7,right=x+width-7,top=y+15,bottom=y+height-17;
+  const span=right-left;
+  const pos=(x,z)=>({x:left+(x+FLIGHT_EDGE)/(2*FLIGHT_EDGE)*span,y:top+(.88+f.p.z-z)*(bottom-top)/1.30});
+  const guide=moonGuide(f.archive?.moonTrail,f.p,f.view);
+  const segment=(lo,hi,z,color,weight=2)=>stroke(c,[pos(lo,z),pos(hi,z)],color,weight);
+  c.save();
+  c.fillStyle='#081922eb';c.fillRect(x,y,width,height);
+  c.strokeStyle=guide?'#f6d28a':'#6da995';c.lineWidth=1;c.strokeRect(x+.5,y+.5,width-1,height-1);
+  c.fillStyle='#d5f4e9';c.font='bold 10px sans-serif';c.textAlign='left';c.textBaseline='top';
+  c.fillText(guide?'月の塔・上から':'レーダー・上から',left,y+3,span);
+  c.save();c.beginPath();c.rect(left,top,span,bottom-top);c.clip();
+  stroke(c,[{x:left+span/2,y:top},{x:left+span/2,y:bottom}],'#37605d');
+  segment(-FLIGHT_EDGE,FLIGHT_EDGE,f.p.z,'#416660',1);
+  for(const wall of f.walls){
+    if(wall.halfWidth!==undefined){
+      const a=pos(wall.x-wall.halfWidth,wall.z+wall.halfDepth),b=pos(wall.x+wall.halfWidth,wall.z-wall.halfDepth);
+      c.fillStyle='#af814d';c.fillRect(a.x,a.y,b.x-a.x,b.y-a.y);
+    }else{
+      const half=wall.width/2;
+      segment(-FLIGHT_EDGE,wall.gap-half,wall.z,'#ba9359');
+      segment(wall.gap+half,FLIGHT_EDGE,wall.z,'#ba9359');
+    }
   }
-  for(const e of f.enemies){if(e.dead)continue;
-    const p=blip(e.x,e.z),target=f.boss&&(f.boss.nodes?.[f.boss.nodeIndex]||f.boss)===e;
+  for(const site of f.ground){
+    if(site.hp<=0||site.kind==='relay'&&!site.revealed)continue;
+    const p=pos(site.x,site.z);
+    c.fillStyle='#cfad7c';c.fillRect(p.x-2,p.y-2,4,4);
+  }
+  if(f.archive?.row){
+    for(const lane of GATE_LANES)segment(lane-ARCHIVE_HALF,lane+ARCHIVE_HALF,archiveGateZ(f.archive.row),'#82e5c9',2.3);
+  }
+  if(f.archive?.phase==='dispatch'){
+    for(const gate of STAR_CHART_GATES)segment(gate.x-.24,gate.x+.24,f.archive.choiceZ,gate.color);
+  }
+  if(f.tide){
+    if(f.tide.width){
+      const a=pos(f.tide.center-f.tide.width,f.p.z),b=pos(f.tide.center+f.tide.width,f.p.z);
+      c.fillStyle='#48bdad26';c.fillRect(a.x,top,b.x-a.x,bottom-top);
+    }
+    segment(-FLIGHT_EDGE,FLIGHT_EDGE,tideExitZ(f),'#9fffe2',2.5);
+  }
+  if(f.ark?.hp>0){
+    if(f.t>=ESCORT_TIME-14)segment(f.exitGate.x-.24,f.exitGate.x+.24,f.exitGate.z,'#9fffe2',2.5);
+    circle(c,pos(f.ark.x,f.ark.z),2.7,'#9fffe2');
+  }
+  c.fillStyle=f.t<f.echoEnd?'#a4ffdb':'#ffb194';
+  for(const shot of f.hostile){
+    if(Math.abs(shot.x-f.p.x)>.82||Math.abs(shot.z-f.p.z)>.7)continue;
+    const p=pos(shot.x,shot.z);c.fillRect(p.x-.75,p.y-.75,1.5,1.5);
+  }
+  const locks=f.transformed?f.sweepTargets():[];
+  for(const e of f.enemies){
+    if(e.dead)continue;
+    const p=pos(e.x,e.z),target=f.boss&&(f.boss.nodes?.[f.boss.nodeIndex]||f.boss)===e;
     circle(c,p,target?2.9:1.65,target?'#ffe397':'#f49c81');
     if(locks.includes(e))circle(c,p,4,null,'#95f7db');
   }
-  panel(c,[{x:rc.x,y:rc.y-3},{x:rc.x-2.6,y:rc.y+2},{x:rc.x+2.6,y:rc.y+2}],tint);
+  if(guide){
+    const z=Math.max(f.p.z-.28,Math.min(f.p.z+.85,guide.z));
+    segment(guide.left,guide.right,z,'#0a1319',6);
+    segment(guide.left,guide.right,z,'#ffe395',3);
+  }
+  const p=pos(f.p.x,f.p.z);
+  panel(c,[{x:p.x,y:p.y-5},{x:p.x-4,y:p.y+3},{x:p.x+4,y:p.y+3}],'#c3fff0','#172a30');
+  c.restore();
+  c.fillStyle=guide?'#ffe395':'#9fc9bf';
+  c.fillText(guide?.label??'上が進行方向',left,bottom+4,span);
   c.restore();
 }
