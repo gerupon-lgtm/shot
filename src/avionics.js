@@ -1,7 +1,7 @@
-import {SWEEP_RANGE,PILOT_BULLET_BOX,ESCORT_TIME} from './flight.js?v=3.12.56';
-import {FLIGHT_EDGE,ARCHIVE_HALF,archiveGateZ} from './gates.js?v=3.12.56';
-import {GATE_LANES,STAR_CHART_GATES,moonGuide} from './expedition.js?v=3.12.56';
-import {tideExitZ} from './campaign.js?v=3.12.56';
+import {SWEEP_RANGE,PILOT_BULLET_BOX,ESCORT_TIME} from './flight.js?v=3.12.57';
+import {FLIGHT_EDGE,ARCHIVE_HALF,archiveGateZ} from './gates.js?v=3.12.57';
+import {GATE_LANES,STAR_CHART_GATES,moonGuide} from './expedition.js?v=3.12.57';
+import {tideExitZ} from './campaign.js?v=3.12.57';
 
 const TAU=Math.PI*2;
 const clamp=(n,lo,hi)=>Math.min(hi,Math.max(lo,n));
@@ -245,11 +245,12 @@ export function flightRadar(c,w,h,f){
   const left=x+7,right=x+width-7,top=y+15,bottom=y+height-17;
   const span=right-left;
   const pos=(x,z)=>({x:left+(x+FLIGHT_EDGE)/(2*FLIGHT_EDGE)*span,y:top+(.88+f.p.z-z)*(bottom-top)/1.30});
-  const guide=moonGuide(f.archive?.moonTrail,f.p,f.view);
+  const trail=f.archive?.moonTrail,guide=moonGuide(trail,f.p,f.view);
+  const textHint=guide&&f.difficulty.id==='easy';
   const segment=(lo,hi,z,color,weight=2)=>stroke(c,[pos(lo,z),pos(hi,z)],color,weight);
   c.save();
   c.fillStyle='#081922eb';c.fillRect(x,y,width,height);
-  c.strokeStyle=guide?'#f6d28a':'#6da995';c.lineWidth=1;c.strokeRect(x+.5,y+.5,width-1,height-1);
+  c.strokeStyle=textHint?'#f6d28a':'#6da995';c.lineWidth=1;c.strokeRect(x+.5,y+.5,width-1,height-1);
   c.fillStyle='#d5f4e9';c.font='bold 10px sans-serif';c.textAlign='left';c.textBaseline='top';
   c.fillText(guide?'月の塔・上から':'レーダー・上から',left,y+3,span);
   c.save();c.beginPath();c.rect(left,top,span,bottom-top);c.clip();
@@ -301,13 +302,19 @@ export function flightRadar(c,w,h,f){
   }
   if(guide){
     const z=Math.max(f.p.z-.28,Math.min(f.p.z+.85,guide.z));
-    segment(guide.left,guide.right,z,'#0a1319',6);
-    segment(guide.left,guide.right,z,'#ffe395',3);
+    if(textHint){
+      segment(guide.left,guide.right,z,'#0a1319',6);
+      segment(guide.left,guide.right,z,'#ffe395',3);
+    }else{
+      segment(-FLIGHT_EDGE,FLIGHT_EDGE,z,'#9ac9bc',1.5);
+      const tower=pos(trail.towerX,trail.towerZ);
+      circle(c,tower,3,'#081922','#b9e4d8');
+    }
   }
   const p=pos(f.p.x,f.p.z);
   panel(c,[{x:p.x,y:p.y-5},{x:p.x-4,y:p.y+3},{x:p.x+4,y:p.y+3}],'#c3fff0','#172a30');
   c.restore();
-  c.fillStyle=guide?'#ffe395':'#9fc9bf';
-  c.fillText(guide?.label??'上が進行方向',left,bottom+4,span);
+  c.fillStyle=textHint?'#ffe395':'#9fc9bf';
+  c.fillText(textHint?guide.label:'上が進行方向',left,bottom+4,span);
   c.restore();
 }
