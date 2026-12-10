@@ -655,3 +655,24 @@ html:has(> body.flying),body.flying{overscroll-behavior:none}
   0%,35%{opacity:.45}
   16%,64%,100%{opacity:1}
 }
+
+body.attracting{overflow:hidden}
+#attractScreen{
+  position:fixed;inset:0;z-index:60;display:grid;place-items:center;
+  overflow:hidden;touch-action:none;cursor:pointer;background:#08121e;outline:none;
+}
+#attractScreen[hidden]{display:none}
+#attractGame{position:absolute;inset:0;width:100%;height:100%;display:block}
+#attractReturn{
+  position:relative;pointer-events:none;
+  padding-inline:12px;text-align:center;
+  font:750 clamp(14px,3.8vw,28px)/1.3 var(--mono);letter-spacing:.13em;color:#f1fffb;
+  text-shadow:0 2px 4px #05121c,0 0 12px #05121c,0 0 23px #05121c;
+}
+@media(prefers-reduced-motion:no-preference){
+  #attractReturn{animation:attract-return-pulse 3.2s ease-in-out infinite}
+}
+@keyframes attract-return-pulse{
+  0%,100%{opacity:1}
+  50%{opacity:.24}
+}

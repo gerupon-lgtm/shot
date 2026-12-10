@@ -1,11 +1,11 @@
-import {Flight,FLAGSHIP_APPROACH} from './flight.js?v=3.12.59';
-import {archiveAnswer,GATE_LANES,CROWN_APPROACH,moonGuide} from './expedition.js?v=3.12.59';
+import {Flight,FLAGSHIP_APPROACH} from './flight.js?v=3.12.60';
+import {archiveAnswer,GATE_LANES,CROWN_APPROACH,moonGuide} from './expedition.js?v=3.12.60';
 const steer=(d,gain)=>Math.max(-1,Math.min(1,d*gain));
 export const DEMO_REEL=[
-  {sector:0,view:'orbit',arm:'lance',seconds:16,caption:'溜め撃ちで旗艦の装甲を割る'},
-  {sector:3,view:'flank',arm:'seek',seconds:18,caption:'石板を読み、月の塔を半周',seed:97317,moon:true},
-  {sector:5,view:'cockpit',arm:'lance',seconds:15,caption:'斉射をかわし、隊長機の発艦を阻止'},
-  {sector:4,view:'dive',arm:'fan',seconds:18,caption:'三重の環を破り、中心核へ'},
+  {sector:0,view:'orbit',arm:'lance',seconds:16},
+  {sector:3,view:'flank',arm:'seek',seconds:18,seed:97317,moon:true},
+  {sector:5,view:'cockpit',arm:'lance',seconds:15},
+  {sector:4,view:'dive',arm:'fan',seconds:18},
 ];
 export function makeDemo(sector,view,arm,clip){
   const f=new Flight(sector,view,arm,1,clip?.seed??97311,null,'normal');
