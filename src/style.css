@@ -113,9 +113,9 @@ footer .foothelp{color:var(--muted);background:none;border:0;min-height:32px}
 .gearStrip span{display:grid;place-items:center;width:22px;height:20px;color:#8a9ca9;background:#10212bbf;border:1px solid #3e5059;border-radius:3px}
 .gearStrip span.active{color:#ffdc8f;border-color:#f2bf72;background:#4d3826;box-shadow:inset 0 -2px #fbd68a}
 .gearStrip span:not(.active):not(.capped){color:#addfd7}
-.gearStrip span.capped{position:relative;color:#838c93;background:#272d32;border-color:#59616a;box-shadow:none}
+.gearStrip span.capped{position:relative;color:#8db8bf;background:#0c2533db;border-color:#466772;box-shadow:none}
 .gearStrip span.capped.active{outline:1px dashed #e8c386;outline-offset:1px}
-.gearStrip .capped::after{content:"";position:absolute;right:-1px;bottom:-1px;width:8px;height:9px;background:#31373c url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 11'%3E%3Cpath d='M3 5V3a2 2 0 0 1 4 0v2' fill='none' stroke='%23dde1e4' stroke-width='1.3'/%3E%3Crect x='1' y='5' width='8' height='5' rx='1' fill='%23dde1e4'/%3E%3C/svg%3E") center/contain no-repeat}
+.gearStrip .capped::after{content:"";position:absolute;right:-1px;bottom:-1px;width:8px;height:9px;background:#13303e url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 11'%3E%3Cpath d='M3 5V3a2 2 0 0 1 4 0v2' fill='none' stroke='%23dde1e4' stroke-width='1.3'/%3E%3Crect x='1' y='5' width='8' height='5' rx='1' fill='%23dde1e4'/%3E%3C/svg%3E") center/contain no-repeat}
 .gearStrip svg,.gearCue svg,.gearLegend svg,.equipTrigger .attackIcon svg,#formDetail svg{display:block;width:100%;height:100%;stroke-linejoin:round;stroke-linecap:round}
 .gearStrip svg{width:16px;height:16px}.gearLegend{display:flex;gap:10px;flex-wrap:wrap}.gearLegend span{display:flex;align-items:center;gap:3px}.gearLegend svg{width:23px;height:23px;color:#ffd590}
 .gearCue{position:absolute;z-index:2;pointer-events:none;white-space:nowrap;display:flex;align-items:center;gap:4px;transform:translate(var(--gear-gap,24px),-115%);background:#181e2266;text-shadow:0 1px 3px #07111a;color:#ffdc90;border-left:2px solid currentColor;border-radius:2px;padding:2px 5px;font:650 11px/1.1 var(--body)}
@@ -379,7 +379,7 @@ body:not(.flying) .archiveHeading{justify-content:center}
 .top .nav,.best,.best b,.sectorhud,.standby,.battlehead,.inHud,.combo,.foothelp{font-family:var(--body);font-variant-numeric:tabular-nums}
 .flying .battlebar,.flying .pilotRail{background:linear-gradient(145deg,#14232f,#0b1723);border-color:#405664}
 .flying :is(.battlekeys button,#pause,#autoFire){border-radius:9px}
-.flying .inHud .rh{background:linear-gradient(100deg,#0a18213d,#10212ec2);border-radius:8px}
+.flying .inHud .rh{background:none;text-shadow:0 1px 2px #050c16,0 0 5px #050c16,0 0 9px #050c16}
 .flying .lh strong{letter-spacing:.035em}
 .flying #archiveHud{border-radius:8px;background:#102733f0}
 .flying .notice{background:#10242fe8;border-radius:8px}
@@ -619,7 +619,7 @@ body:not(.flying) .archiveHeading{justify-content:center}
 #hullRecovery{display:block;width:max-content;margin-top:2px;padding:2px 5px;border-radius:3px;background:#102c27ed;color:#aaffdd;font-size:12px;font-weight:750}
 #hullRecovery[hidden]{display:none}
 
-.gearStrip span{width:24px;height:26px;grid-template-rows:1fr 3px;padding:1px 2px 2px;background:#14242ef2}
+.gearStrip span{width:24px;height:26px;grid-template-rows:1fr 3px;padding:1px 2px 2px;background:#102938df}
 .gearStrip svg{width:18px;height:18px}
 .gearStrip span.active:not(.capped){color:#302111;background:#ffdc91;border-color:#fff1c9;box-shadow:none}
 .gearLevel{display:flex;gap:2px;width:100%}.gearLevel i{height:3px;flex:1;background:#69777b}

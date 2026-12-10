@@ -1,9 +1,9 @@
-import {FLIGHT_EDGE,RELAY_HALF,RELAY_INLET,MOON_EDGE} from './gates.js?v=3.12.54';
-import {AIR,box,drum,loft,sideViewFraction} from './geometry.js?v=3.12.54';
-import {WALL_HALF_DEPTH,EFFECT_TIME,TRAIN_VENT_OFFSET} from './flight.js?v=3.12.54';
-import {railGroundDistance,sceneryTime} from './landscape.js?v=3.12.54';
-import {COMMANDER_HULL,tideExitZ} from './campaign.js?v=3.12.54';
-import {sigil} from './spectacle.js?v=3.12.54';
+import {FLIGHT_EDGE,RELAY_HALF,RELAY_INLET,MOON_EDGE} from './gates.js?v=3.12.55';
+import {AIR,box,drum,loft,sideViewFraction} from './geometry.js?v=3.12.55';
+import {WALL_HALF_DEPTH,EFFECT_TIME,TRAIN_VENT_OFFSET} from './flight.js?v=3.12.55';
+import {railGroundDistance,sceneryTime} from './landscape.js?v=3.12.55';
+import {COMMANDER_HULL,tideExitZ} from './campaign.js?v=3.12.55';
+import {sigil} from './spectacle.js?v=3.12.55';
 
 const turn=2*Math.PI;
 function front(g,x0,x1,lo,hi,z,ink,bias=-.0002){
@@ -580,7 +580,12 @@ export function operationLandscape(world,f){
     }
   }
   if(f.deck){
-    box(world,0,.94,.92,.22,.002,.058,'#474f60','#565e6d');
+    box(world,0,.94,.92,.22,.002,.058,'#1c293b','#273b50');
+    for(const side of [-1,1]){
+      capPlate(world,side*.897,.94,.010,.214,.059,'#456270');
+      capPlate(world,side*.855,.729,.046,.005,.059,'#65828c');
+    }
+    for(const z of [.84,.96,1.08])capPlate(world,0,z,.904,.002,.059,'#32495c');
     for(const x of [-.82,-.54,0,.54,.82])for(let i=0;i<5;i++){
       capPlate(world,x,.76+i*.075,.008,.015,.060,(i+Math.floor(t*3))%5===0?'#fff4af':'#a58e6e');
     }
