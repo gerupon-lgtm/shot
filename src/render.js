@@ -1,15 +1,15 @@
-import {archiveGateZ,FLIGHT_EDGE,RELAY_INLET,ARCHIVE_HALF,RETREAT_EDGE} from './gates.js?v=3.12.53';
-import {STAR_CHART_GATES} from './expedition.js?v=3.12.53';
-import {drawVista, drawHero} from './art.js?v=3.12.53';
-import {ARMS,SECTORS,EFFECT_TIME,ESCORT_TIME,BOMB_LOCK,MINE_BLAST,WALL_HALF_DEPTH,WALL_SCROLL_SPEED} from './flight.js?v=3.12.53';
-import {targetCallout,fieldTag,sweepDisplay,cockpitGlass,cockpitHitFrame,drawCockpitHitFrame,drawCockpitBombSight} from './avionics.js?v=3.12.53';
-import {archiveScene,moonInscription} from './spectacle.js?v=3.12.53';
-import {landscape} from './landscape.js?v=3.12.53';
-import {AIR,NEAR,World,projectPoint,modelUnit} from './geometry.js?v=3.12.53';
-import {bulkhead,installation,mothership,batteryModel,weakPoint,aircraft,sweptFighter,moonLandmarks,ordnance,ruins,gatePosts,relayModel,railwayCar,deckBattery,operationLandscape,railLandmarks} from './models.js?v=3.12.53';
-import {CAT_EXIT,GATE_LANES} from './expedition.js?v=3.12.53';
-import {COMMANDER_HULL} from './campaign.js?v=3.12.53';
-import {drawMoonCat} from './mooncat.js?v=3.12.53';
+import {archiveGateZ,FLIGHT_EDGE,RELAY_INLET,ARCHIVE_HALF,RETREAT_EDGE} from './gates.js?v=3.12.54';
+import {STAR_CHART_GATES} from './expedition.js?v=3.12.54';
+import {drawVista, drawHero} from './art.js?v=3.12.54';
+import {ARMS,SECTORS,EFFECT_TIME,ESCORT_TIME,EXIT_BOOST_TIME,exitBoostProgress,BOMB_LOCK,MINE_BLAST,WALL_HALF_DEPTH,WALL_SCROLL_SPEED} from './flight.js?v=3.12.54';
+import {targetCallout,fieldTag,sweepDisplay,cockpitGlass,cockpitHitFrame,drawCockpitHitFrame,drawCockpitBombSight} from './avionics.js?v=3.12.54';
+import {archiveScene,moonInscription} from './spectacle.js?v=3.12.54';
+import {landscape} from './landscape.js?v=3.12.54';
+import {AIR,NEAR,World,projectPoint,modelUnit} from './geometry.js?v=3.12.54';
+import {bulkhead,installation,mothership,batteryModel,weakPoint,aircraft,sweptFighter,moonLandmarks,ordnance,ruins,gatePosts,relayModel,railwayCar,deckBattery,operationLandscape,railLandmarks} from './models.js?v=3.12.54';
+import {CAT_EXIT,GATE_LANES} from './expedition.js?v=3.12.54';
+import {COMMANDER_HULL} from './campaign.js?v=3.12.54';
+import {drawMoonCat} from './mooncat.js?v=3.12.54';
 const TAU=Math.PI*2;
 function path(c,pts,col,stroke){
   c.beginPath();pts.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));c.closePath();
@@ -446,7 +446,9 @@ export function scene(canvas,f,departure=f.recovering?f.t-f.clearAt:0){
     if(catBounds&&p.x+r>=catBounds.left&&p.x-r<=catBounds.right&&p.y+r>=catBounds.top&&p.y-r<=catBounds.bottom)labels.push(paint);
     else inAir(b,paint);
   }
-  if(f.ark&&f.ark.hp>0){const a=f.ark,az=a.z+departure*.17,p=P(a.x,az);
+  const boost=exitBoostProgress(f);
+  if(f.ark?.hp>0&&boost?.kind!=='mira'){
+    const a=f.ark,az=a.z+departure*.17,p=P(a.x,az);
     aircraft(world,{x:a.x,z:az,kind:'ark'},t,true);
     world.at(a.x,az,AIR,()=>{
     if(departure>0)for(const side of [-.027,.027]){
@@ -483,6 +485,16 @@ export function scene(canvas,f,departure=f.recovering?f.t-f.clearAt:0){
     c.globalAlpha=1-u;c.lineWidth=(1-u)*2.6+.5;oval(c,q.x,q.y,r,r*.83,null,b.large?'#ffd479':'#ffac95');
     if(u<.28)oval(c,q.x,q.y,r*.67,r*.52,'#fff2bc');});
   world.flush();
+  if(boost?.kind==='mira'&&boost.progress<1){
+    const origin=P(f.ark.x,f.ark.z),u=boost.progress,travel=u*u;
+    const limit=v==='flank'?{x:w+16,y:origin.y}:{x:origin.x,y:-16};
+    const x=origin.x+(limit.x-origin.x)*travel,y=origin.y+(limit.y-origin.y)*travel;
+    const radius=unit*1.45*(1-.61*u),angle=v==='flank'?Math.PI/2:0;
+    const tail=radius*(.65+2*u);
+    c.save();c.globalAlpha=Math.min(1,(1-u)*5);
+    line(c,{x,y},v==='flank'?{x:x-tail,y}:{x,y:y+tail},'#8dffe2',Math.max(1,radius*.18));
+    sprite(c,x,y,radius,angle,'ark',t);c.restore();
+  }
   for(const label of labels){c.save();label();c.restore();}
   if(v==='cockpit')cockpitGlass(c,w,h,f,bank,pitch);
   if(groundSight)drawCockpitBombSight(c,w,h,groundSight.centre,groundSight.frame,groundSight.locked);
@@ -573,7 +585,7 @@ function clearEffects(c,w,h,f,elapsed){
   if(f.archive){const radius=Math.min(w,h)*(.08+elapsed*.64);for(let i=0;i<4;i++)oval(c,q.x,q.y,radius*(1-i*.12),radius*(1-i*.12),null,['#9dffee','#81a5ff','#ddb5ff','#ffcd8c'][i]);}
   else if(f.boss||f.sector===1)wreck(c,q,Math.min(w,h),elapsed,f.boss?'boss':'core',f.view==='flank'?Math.PI*1.5:Math.PI,matchMedia('(prefers-reduced-motion: reduce)').matches);
 }
-export function extraction(canvas,f,elapsed){
+export function extraction(canvas,f,elapsed,pilotExitTime=elapsed){
   if(f.clearAt!=null)elapsed+=1.46;
   const {c,w,h}=fit(canvas);
   if(elapsed<1.46&&f.state==='withdrawn'){scene(canvas,f,f.escaped?elapsed:0);return;}
@@ -590,7 +602,15 @@ export function extraction(canvas,f,elapsed){
     const xx=((x-elapsed*(38+(i%7)*17))%w+w)%w;
     line(c,{x:xx,y},{x:xx+(i%5+1)*(1+3*u),y:y-1},'#a3d9ec72',1);
   }
-  if(f.ark?.hp>0) sprite(c,w*(.29+.57*u),h*(.47-.19*u),Math.min(w,h)*.037,Math.PI/2,'ark',elapsed);
+  if(f.ark?.hp>0&&f.clearAt==null)sprite(c,w*(.29+.57*u),h*(.47-.19*u),Math.min(w,h)*.037,Math.PI/2,'ark',elapsed);
+  if(f.tide&&f.clearAt!=null){
+    const progress=Math.min(1,pilotExitTime/EXIT_BOOST_TIME.pilot);
+    if(progress>=1)return;
+    c.save();c.translate(w*(.34+.81*progress*progress),h*(.48-.21*progress));c.rotate(-.17);
+    c.globalAlpha=Math.min(1,(1-progress)*5);
+    drawHero(c,0,0,Math.min(w/465,h/220)*(.93-.62*progress),elapsed);c.restore();
+    return;
+  }
   c.save();c.translate(w*(.18+.66*u),h*(.62-.29*u));c.rotate(-.17);
   drawHero(c,0,0,Math.min(w/465,h/220)*(1.1-.5*u),elapsed);c.restore();
 }

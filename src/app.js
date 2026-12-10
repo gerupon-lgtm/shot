@@ -1,15 +1,15 @@
-import {Flight, VERSION, SECTORS, BRIEFING_TIME, ARMS, VIEWS, UPGRADES, FLAGSHIP_APPROACH, ESCORT_TIME, EFFECT_TIME, RADAR_REINFORCEMENT_DELAY, DIFFICULTIES, HULL_MAX, BURST_MAX, difficultyFor} from './flight.js?v=3.12.53';
-import {scene,extraction,failureScene,project} from './render.js?v=3.12.53';
-import {dragTarget} from './geometry.js?v=3.12.53';
-import {SoundEngine,DEFAULT_BGM_VOLUME,DEFAULT_FX_VOLUME} from './audio.js?v=3.12.53';
-import {TrainingFlight,LESSONS} from './training.js?v=3.12.53';
-import {makeDemo,flyDemo} from './attract.js?v=3.12.53';
-import {drawArchiveRibbon} from './spectacle.js?v=3.12.53';
-import {SIGILS, ARCHIVE_ROOMS, CROWN_APPROACH, moonGiftName, archiveStoneIndex} from './expedition.js?v=3.12.53';
-import {OPERATIONS,tideProgress,AID_SECONDS,DECK,TIDE,nextLeg,phaseOf,operationOf,operationBurstWindow} from './campaign.js?v=3.12.53';
-import {flightSnapshot,restoreFlight,putEntry} from './logbook.js?v=3.12.53';
-import {MUSIC} from './music.js?v=3.12.53';
-import {connectPwa} from './pwa.js?v=3.12.53';
+import {Flight, VERSION, SECTORS, BRIEFING_TIME, ARMS, VIEWS, UPGRADES, FLAGSHIP_APPROACH, ESCORT_TIME, EFFECT_TIME, EXIT_BOOST_TIME, exitBoostProgress, RADAR_REINFORCEMENT_DELAY, DIFFICULTIES, HULL_MAX, BURST_MAX, difficultyFor} from './flight.js?v=3.12.54';
+import {scene,extraction,failureScene,project} from './render.js?v=3.12.54';
+import {dragTarget} from './geometry.js?v=3.12.54';
+import {SoundEngine,DEFAULT_BGM_VOLUME,DEFAULT_FX_VOLUME} from './audio.js?v=3.12.54';
+import {TrainingFlight,LESSONS} from './training.js?v=3.12.54';
+import {makeDemo,flyDemo} from './attract.js?v=3.12.54';
+import {drawArchiveRibbon} from './spectacle.js?v=3.12.54';
+import {SIGILS, ARCHIVE_ROOMS, CROWN_APPROACH, moonGiftName, archiveStoneIndex} from './expedition.js?v=3.12.54';
+import {OPERATIONS,tideProgress,AID_SECONDS,DECK,TIDE,nextLeg,phaseOf,operationOf,operationBurstWindow} from './campaign.js?v=3.12.54';
+import {flightSnapshot,restoreFlight,putEntry} from './logbook.js?v=3.12.54';
+import {MUSIC} from './music.js?v=3.12.54';
+import {connectPwa} from './pwa.js?v=3.12.54';
 const $=q=>document.getElementById(q);
 const RADIO_REVEAL_DELAY=.24;
 function setText(id,value){const el=$(id);if(el.textContent!==value)el.textContent=value;}
@@ -54,7 +54,7 @@ function remember(){try{localStorage.setItem(storeKey,JSON.stringify(book));save
 let selected=0,lap=1,view=VIEWS.some(x=>x.id===book.view)?book.view:'orbit',arm=ARMS.some(x=>x.id===book.arm)?book.arm:'fan',muted=book.muted===true;
 let f=null,paused=false,tracked=false,last=performance.now(),acc=0,lastPoster=-1,drag=null,hudAfter=0;
 let chargePointer=null;
-let departure=null,lossTime=0,lastShownRadio=null,lastAudibleRadio=null,lastBriefingFlight=null,radioFlash=null;
+let departure=null,pilotExitTime=0,lossTime=0,lastShownRadio=null,lastAudibleRadio=null,lastBriefingFlight=null,radioFlash=null;
 let autoFire=book.autoFire!==false,stick=null,gearTap=null,gearPress=null;
 const padFeels=[{name:'精密',radius:1.17},{name:'標準',radius:1},{name:'機敏',radius:.79}];
 let padFeel=Number.isInteger(book.padFeel)&&padFeels[book.padFeel]?book.padFeel:1;
@@ -711,7 +711,7 @@ function activeUI(on){
   lastShownRadio=null;
   document.body.classList.toggle('flying',on);
   syncVisibleHeight();
-  $('mask').classList.toggle('departing',false);$('mask').classList.toggle('lost',false);$('mask').classList.toggle('aboveWreck',false);departure=null;lossTime=0;
+  $('mask').classList.toggle('departing',false);$('mask').classList.toggle('lost',false);$('mask').classList.toggle('aboveWreck',false);departure=null;pilotExitTime=0;lossTime=0;sound.setExitBoost();
   $('hitLabel').hidden=true;$('entryCard').hidden=true;
   ['titleblock','standby','sectorhud','setup','shade','demoCaption'].forEach(id=>$(id).hidden=on);
   $('inHud').hidden=!on;$('pilotRail').hidden=!on;$('battlebar').hidden=!on;$('mask').hidden=true;
@@ -1201,7 +1201,8 @@ window.addEventListener('resize',()=>{
   syncVisibleHeight();
   if(!f){drawDemo(0);return;}
   clearInput();
-  if(departure&&!departure.lost)extraction($('game'),f,departure.time);
+  if(departure&&!departure.lost)extraction($('game'),f,departure.time,pilotExitTime);
+  else if(f.tide&&f.clearAt!=null&&!f.controllable)extraction($('game'),f,pilotExitTime,pilotExitTime);
   else if(f.state==='lost')failureScene($('game'),f,lossTime);
   else scene($('game'),f);
 });
@@ -1254,23 +1255,32 @@ function tick(now){
       return;
     }
     if(!tracked&&!f.controllable)end();
-    for(const event of events){if(flown!==f)continue;if(tracked&&f.state!=='flying'&&!['clear','lose','withdraw','multiKill','miraBoost','pilotBoost'].includes(event))continue;if(event==='boss'){
+    for(const event of events){if(flown!==f)continue;if(tracked&&f.state!=='flying'&&!['clear','lose','withdraw','multiKill'].includes(event))continue;if(event==='boss'){
         if(soundtrackBase){if(!isPractice())sound.playBossCue();}
         else sound.setLevel(f.sector,true);
       }else{
         sound.effect(event==='discovery'?'gate':event);
       }}
     if(tracked&&f.state==='lost'&&!document.hidden&&lossTime<1.8){lossTime+=dt;failureScene($('game'),f,lossTime);}
-    if(departure&&!document.hidden&&!$('dialog').open){
+    const showingExit=!paused&&!document.hidden&&!$('dialog').open;
+    const pilotLeaving=f.tide&&f.clearAt!=null&&!f.controllable;
+    if(showingExit&&pilotLeaving&&pilotExitTime<EXIT_BOOST_TIME.pilot){
+      pilotExitTime=Math.min(EXIT_BOOST_TIME.pilot,pilotExitTime+dt);
+      if(!departure)extraction($('game'),f,pilotExitTime,pilotExitTime);
+    }
+    sound.setExitBoost(showingExit?exitBoostProgress(f,pilotExitTime):null);
+    if(departure&&showingExit){
       departure.time+=dt;
-      const remaining=Math.max(departure.delay-departure.time,departure.remainingCue());
+      if(pilotLeaving)extraction($('game'),f,departure.time,pilotExitTime);
+      const remaining=Math.max(departure.delay-departure.time,departure.remainingCue(),
+        pilotLeaving?EXIT_BOOST_TIME.pilot-pilotExitTime:0);
       if(remaining<=0)departure.go();
       else{
         const finite=Number.isFinite(remaining);
         const seconds=finite?' '+Math.ceil(remaining)+'秒':'';
         $('resultStats').style.setProperty('--transfer',(finite?100*departure.time/(departure.time+remaining):0)+'%');
         $('resultInfo').textContent=f.reason+'　｜　'+departure.next+'へ'+seconds;
-        if(!departure.lost)extraction($('game'),f,departure.time);
+        if(!departure.lost&&!pilotLeaving)extraction($('game'),f,departure.time);
       }
     }
   }else if(!document.hidden&&!$('dialog').open){drawDemo(dt);}

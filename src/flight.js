@@ -1,7 +1,7 @@
-import {FLIGHT_EDGE,PILOT_START_Z,RELAY_HALF,crossingX} from './gates.js?v=3.12.53';
-import {advanceExpedition,startArchive,giantCatPosition,catGreetingTime,moonCatPose,moonCatPaw} from './expedition.js?v=3.12.53';
-import {COMMANDER_HULL,DECK,newRun,setupOperation,applyTideCurrent,advanceOperation,updateSupport,disruptOperation,railInstallations,updateStory} from './campaign.js?v=3.12.53';
-export const VERSION = '3.12.53';
+import {FLIGHT_EDGE,PILOT_START_Z,RELAY_HALF,crossingX} from './gates.js?v=3.12.54';
+import {advanceExpedition,startArchive,giantCatPosition,catGreetingTime,moonCatPose,moonCatPaw} from './expedition.js?v=3.12.54';
+import {COMMANDER_HULL,DECK,newRun,setupOperation,applyTideCurrent,advanceOperation,updateSupport,disruptOperation,railInstallations,updateStory} from './campaign.js?v=3.12.54';
+export const VERSION = '3.12.54';
 export const DIFFICULTIES = [
   {id:'easy',name:'Easy',fireRate:1,projectileSpeed:1,lockTime:1,openingTime:1,escapeTime:90,nodeHP:22,plateHP:22,
     fireGain:.50,projectileGain:.24,fanPairsAt:[.46],volleyRest:2.6},
@@ -29,6 +29,17 @@ const SURFACE_TIMES=[[3,22,40,55,71],[1,16,34,54,69],[8,30,52,74,92],[],[3,24]];
 const SURFACE_DRIFT=.045;
 export const RADAR_REINFORCEMENT_DELAY=2.5;
 export const SWEEP_RANGE={x:.75,z:.48};
+export const EXIT_BOOST_TIME={mira:2.4,pilot:1.45};
+export function exitBoostProgress(f,exitTime=0){
+  if(f.clearAt==null||f.state!=='clear')return null;
+  const elapsed=Math.max(0,f.t-f.clearAt);
+  if(f.ark?.hp>0)return {kind:'mira',progress:Math.min(1,elapsed/EXIT_BOOST_TIME.mira)};
+  if(f.tide){
+    const recovery=f.recoveryEnd-f.clearAt;
+    return {kind:'pilot',progress:Math.min(1,(Math.min(elapsed,recovery)+exitTime)/(recovery+EXIT_BOOST_TIME.pilot))};
+  }
+  return null;
+}
 export const EFFECT_TIME = {form:12, scan:5, alert:8, stars:8, chain:2.35};
 const ECHO_WARNING_SECONDS=2;
 export const BRIEFING_TIME=4;
@@ -961,7 +972,6 @@ export class Flight {
       this.escaped=true;this.finish(false,'撃破失敗　時間切れ・旗艦離脱',true);
     }
     if(this.ark&&this.ark.hp>0&&this.t>=ESCORT_TIME&&near(this.ark,this.exitGate,.02,.02)){
-      this.event('miraBoost');
       this.finish(true,'輸送船ミラが出口ゲートを通過');
     }
     this.walls=this.walls.filter(w=>w.z+(w.halfDepth??0)>-.08);

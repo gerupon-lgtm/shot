@@ -1,6 +1,6 @@
-import {MUSIC,OPENING_MUSIC} from './music.js?v=3.12.53';
-import {instrumentBank} from './instruments.js?v=3.12.53';
-import {TRACK_FRAMES,TRACK_GAIN,CUE_GAIN,CUES} from './soundtrack.js?v=3.12.53';
+import {MUSIC,OPENING_MUSIC} from './music.js?v=3.12.54';
+import {instrumentBank} from './instruments.js?v=3.12.54';
+import {TRACK_FRAMES,TRACK_GAIN,CUE_GAIN,CUES} from './soundtrack.js?v=3.12.54';
 export const DEFAULT_BGM_VOLUME = .76;
 export const DEFAULT_FX_VOLUME = .60;
 
@@ -175,6 +175,37 @@ export class SoundEngine {
       level.gain.cancelScheduledValues(t);level.gain.setTargetAtTime(0,t,.008);
       oscillator.stop(t+.04);sweep.stop(t+.04);
     }
+  }
+  setExitBoost(frame){
+    const ctx=this.ctx;
+    if(!frame||frame.progress>=1||this.muted||ctx?.state!=='running'){
+      if(this.exitBoost){
+        const {sources,level}=this.exitBoost,time=ctx.currentTime;
+        glide(level.gain,0,time,.009);
+        for(const source of sources)source.stop(time+.04);
+        this.exitBoost=null;
+      }
+      return;
+    }
+    const time=ctx.currentTime,u=frame.progress,mira=frame.kind==='mira';
+    if(!this.exitBoost){
+      const noise=ctx.createBufferSource(),motor=ctx.createOscillator(),filter=ctx.createBiquadFilter();
+      const level=ctx.createGain(),motorMix=ctx.createGain();
+      noise.buffer=this.noiseBuffer;noise.loop=true;filter.type='bandpass';filter.Q.value=.65;
+      level.gain.value=0;motor.type='triangle';motorMix.gain.value=.18;
+      noise.connect(filter).connect(level);motor.connect(motorMix).connect(level);
+      level.connect(this.fx);
+      noise.onended=()=>{noise.disconnect();filter.disconnect();};
+      motor.onended=()=>{motor.disconnect();motorMix.disconnect();level.disconnect();};
+      noise.start(time);motor.start(time);
+      this.exitBoost={sources:[noise,motor],filter,motor,level};
+    }
+    const {filter,motor,level}=this.exitBoost;
+    const rise=Math.min(1,u/.20),distance=Math.max(0,(u-.20)/.80);
+    const thrust=.25+.75*rise;
+    glide(level.gain,(mira?.43:.48)*thrust*(1-distance)**1.3,time,.025);
+    glide(filter.frequency,(mira?330:620)+(mira?1700:2400)*rise*(1-.76*distance),time);
+    glide(motor.frequency,(mira?104:155)+(mira?250:340)*rise*(1-.68*distance),time);
   }
   setMuted(value) {
     if(value&&!this.muted)this.silenceCue();
@@ -396,7 +427,7 @@ export class SoundEngine {
     }
   }
 
-  voice({ at, dur, amp, bus, type = 'sine', from, to, pan = 0, noise, cutoff, cutoffTo, attack = .005, hold = 0, release = .09 }) {
+  voice({ at, dur, amp, bus, type = 'sine', from, to, pan = 0, noise, cutoff, attack = .005, hold = 0, release = .09 }) {
     const ctx = this.ctx;
     if (!ctx || this.voices.size >= 80 || dur <= 0) return;
     if(this.previewRide&&bus===this.music&&!type.startsWith('ride'))return;
@@ -424,10 +455,6 @@ export class SoundEngine {
       filter.type = noise || 'lowpass';
       const top=Math.min(cutoff || 2400, ctx.sampleRate / 2 - 1);
       filter.frequency.value=top;
-      if(cutoffTo){
-        filter.frequency.setValueAtTime(top,at);
-        filter.frequency.exponentialRampToValueAtTime(Math.min(cutoffTo,ctx.sampleRate/2-1),end);
-      }
       filter.Q.value = .65;
       nodes.push(filter);
     }
@@ -635,14 +662,6 @@ export class SoundEngine {
       case 'graze': tone(1200,880,.045,.063); break;
       case 'break': hiss(.46,.45,970,'lowpass');tone(160,39,.49,.4);phrase([62,69,74],.060,.26,.16);break;
       case 'burstReady': phrase([69,76,81],.06,.21,.16);break;
-      case 'miraBoost':
-      case 'pilotBoost': {
-        const mira=name==='miraBoost',dur=mira?.62:.48,pan=mira?.18:0;
-        this.voice({at:now,dur,amp:mira?.43:.48,noise:'bandpass',cutoff:mira?330:620,
-          cutoffTo:mira?2200:3300,pan,attack:.12,hold:.62,release:.19,bus:this.fx});
-        tone(mira?104:155,mira?296:470,dur*.74,.19,'triangle',.025,pan,1300);
-        break;
-      }
       case 'gate': phrase([63, 70, 77, 82], .082, .29, .19, 'sine'); break;
       case 'burst': hiss(.48, .57, 1800, 'lowpass'); tone(320, 32, .51, .42); tone(1550, 180, .31, .16, 'triangle'); break;
       case 'multiKill':hiss(.095,.30,3350);tone(960,510,.10,.24,'triangle',.012);break;

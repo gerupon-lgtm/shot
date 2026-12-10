@@ -1,4 +1,4 @@
-import {PILOT_START_Z} from './gates.js?v=3.12.53';
+import {PILOT_START_Z} from './gates.js?v=3.12.54';
 
 // Sector ids remain stable so earlier difficulty records and direct starts still work.
 export const DECK=5;
@@ -396,10 +396,7 @@ function tideFlight(f,dt){
   }
   crossfire(f,u,u.guns.filter(gun=>!gun.dead).map(body=>({body,offset:0})),section<2?4.5:section<5?3.65:2.85);
   if(section>u.beacon){u.beacon=section;f.chargeBurst(9);f.event('gate');}
-  if(f.p.z>=tideExitZ(f)){
-    f.event('pilotBoost');
-    f.finish(true,'潮流回廊を突破　出口ビーコン通過');
-  }
+  if(f.p.z>=tideExitZ(f))f.finish(true,'潮流回廊を突破　出口ビーコン通過');
 }
 function railFlight(f){
   const r=f.rail;
