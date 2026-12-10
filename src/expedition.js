@@ -1,4 +1,4 @@
-import {archiveGateZ,ARCHIVE_HALF,RETREAT_EDGE,MOON_EDGE,crossingX} from './gates.js?v=3.12.49';
+import {archiveGateZ,ARCHIVE_HALF,RETREAT_EDGE,MOON_EDGE,crossingX} from './gates.js?v=3.12.50';
 export const SIGILS=['月','翼','星'];
 export const GATE_LANES=[-.64,0,.64];
 export const CROWN_APPROACH=50;
@@ -212,13 +212,14 @@ function finishMoonPass(f,trail,success){
   f.spawn('gun',-trail.side*.55,.91,{pattern:'cross',speed:.13,shot:.60,towerGuard:true});
 }
 export const STAR_CHART_GATES=[
-  {x:-.53,label:'先回り',color:'#b5ffe3',use:'shortcut'},
-  {x:.53,label:'味方に星図',color:'#ffe6a7',use:'dispatch'}
+  {x:-.53,label:'先制攻撃',color:'#b5ffe3',use:'shortcut'},
+  {x:.53,label:'補給要請',color:'#ffe6a7',use:'dispatch'}
 ];
 
 function archiveRun(f,dt,previousX,previousZ){
   const a=f.archive;
   if(a.phase==='dispatch'){
+    if(f.t<a.choiceOpensAt)return;
     const previous=a.choiceZ;
     a.choiceZ-=dt*.17;
     const x=crossingX(previousX,f.p.x,previousZ-previous,f.p.z-a.choiceZ);
@@ -283,9 +284,9 @@ function archiveRun(f,dt,previousX,previousZ){
         if(f.mirrorWing){f.score+=2400;f.emit(f.p.x,f.p.z,'#ffdb9a',36);}
         const result=f.mirrorWing?'反照翼を発見！　次の宙域へ遊撃形態で突入':'星図解読　潮流の近道から補給駅へ先回り';
         if(f.storyEnabled&&f.storyMode==='normal'){
-          a.phase='dispatch';a.choiceZ=1.03;a.clearReason=result;
+          a.phase='dispatch';a.choiceZ=1.03;a.choiceOpensAt=f.t+4;a.clearReason=result;
           f.hostile=[];f.pendingHits=[];f.enemies=[];f.armor=null;
-          f.transmit('作戦管制','左の門で先回り　右の門で輸送班に星図を渡せる',4);
+          f.transmit('作戦管制','左なら連結前の列車を叩ける\n右なら発艦甲板で修理キットを落とす\nどっちで行く？',5.5,{over:true});
         }else f.finish(true,result);
         return;
       }

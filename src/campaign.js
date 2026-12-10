@@ -1,4 +1,4 @@
-import {PILOT_START_Z} from './gates.js?v=3.12.49';
+import {PILOT_START_Z} from './gates.js?v=3.12.50';
 
 // Sector ids remain stable so earlier difficulty records and direct starts still work.
 export const DECK=5;
