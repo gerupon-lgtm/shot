@@ -1,5 +1,5 @@
-import {archiveGateZ,ARCHIVE_HALF} from './gates.js?v=3.12.56';
-import {GATE_LANES,SIGILS,ARCHIVE_ROOMS,archiveStoneIndex,moonRouteGates,moonRouteLabel} from './expedition.js?v=3.12.56';
+import {archiveGateZ,ARCHIVE_HALF} from './gates.js?v=3.12.57';
+import {GATE_LANES,SIGILS,ARCHIVE_ROOMS,archiveStoneIndex,moonRouteGates,moonRouteLabel} from './expedition.js?v=3.12.57';
 const tau=Math.PI*2;
 function face(c,pts,fill,edge){
   c.beginPath();pts.forEach((p,i)=>i?c.lineTo(p.x,p.y):c.moveTo(p.x,p.y));c.closePath();
@@ -25,6 +25,7 @@ function moonArrow(c,x,y,color,angle=0){
 export function moonInscription(c,P,f,w,h){
   const trail=f.archive?.moonTrail;
   if(!trail||trail.readAt===null||trail.passed)return;
+  const textHint=f.difficulty.id==='easy';
   const arc=trail.route==='arc',color=arc?'#ffda92':'#a7fff0';
   const stone=P(trail.stoneX,trail.stoneZ,.027);
   const x=w*.5,y=Math.max(40,h*.22);
@@ -37,7 +38,7 @@ export function moonInscription(c,P,f,w,h){
       if(z<f.p.z)continue;
       const p=P(mid,z),left=P(mid-gate.width,z),right=P(mid+gate.width,z);
       if(p.x<0||p.x>w||p.y<0||p.y>h)continue;
-      const active=index===(trail.arcGates??0);
+      const active=textHint&&index===(trail.arcGates??0);
       ray(c,left,right,'#10222e',active?6:4);
       ray(c,left,right,active?color:'#b0c7c5',active?2.6:1.25);
       const marks=[{x:p.x,y:p.y-9},{x:p.x+9,y:p.y},{x:p.x,y:p.y+9},{x:p.x-9,y:p.y}];
@@ -51,7 +52,7 @@ export function moonInscription(c,P,f,w,h){
   c.fillStyle='#10242ff2';c.fillRect(x-width/2,y-height/2,width,height);
   c.strokeStyle=color;c.lineWidth=1.4;c.strokeRect(x-width/2,y-height/2,width,height);
   c.font='bold 13px sans-serif';c.textAlign='center';c.textBaseline='middle';
-  c.fillStyle=color;c.fillText(moonRouteLabel(trail),x,y-height/2+13);
+  c.fillStyle=color;c.fillText(textHint?moonRouteLabel(trail):'月の塔',x,y-height/2+13);
   if(arc){
     const side=trail.side,cy=y+6;
     sigil(c,0,x,cy,12,color);
