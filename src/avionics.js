@@ -1,7 +1,7 @@
-import {SWEEP_RANGE,PILOT_BULLET_BOX,ESCORT_TIME} from './flight.js?v=3.12.61';
-import {FLIGHT_EDGE,ARCHIVE_HALF,archiveGateZ} from './gates.js?v=3.12.61';
-import {GATE_LANES,STAR_CHART_GATES,moonGuide} from './expedition.js?v=3.12.61';
-import {tideExitZ} from './campaign.js?v=3.12.61';
+import {SWEEP_RANGE,PILOT_BULLET_BOX,ESCORT_TIME} from './flight.js?v=3.12.62';
+import {FLIGHT_EDGE,ARCHIVE_HALF,archiveGateZ} from './gates.js?v=3.12.62';
+import {GATE_LANES,STAR_CHART_GATES,moonGuide} from './expedition.js?v=3.12.62';
+import {tideExitZ} from './campaign.js?v=3.12.62';
 
 const TAU=Math.PI*2;
 const clamp=(n,lo,hi)=>Math.min(hi,Math.max(lo,n));
@@ -249,12 +249,12 @@ export function flightRadar(c,w,h,f){
   if(f.attract&&!f.showcase)return;
   const width=clamp(w*.29,94,146),height=clamp(h*.30,74,108);
   const x=8,y=h-height-8-(f.lesson&&w>h?Math.min(66,h*.20):0);
-  const left=x+7,right=x+width-7,top=y+15,bottom=y+height-17;
+  const trail=f.archive?.moonTrail,guide=moonGuide(trail,f.p,f.view);
+  const textHint=guide&&f.difficulty.id==='easy';
+  const left=x+7,right=x+width-7,top=y+15,bottom=y+height-(textHint?17:7);
   const span=right-left,side=f.view==='flank';
   const frame={left,top,width:span,height:bottom-top};
   const pos=(x,z)=>radarPosition(f.view,x,z,f.p.z,frame);
-  const trail=f.archive?.moonTrail,guide=moonGuide(trail,f.p,f.view);
-  const textHint=guide&&f.difficulty.id==='easy';
   const segment=(lo,hi,z,color,weight=2)=>stroke(c,[pos(lo,z),pos(hi,z)],color,weight);
   const area=(lo,hi,near,far,color)=>{
     const a=pos(lo,far),b=pos(hi,near);
@@ -265,24 +265,24 @@ export function flightRadar(c,w,h,f){
   c.fillStyle='#081922eb';c.fillRect(x,y,width,height);
   c.strokeStyle=textHint?'#f6d28a':'#6da995';c.lineWidth=1;c.strokeRect(x+.5,y+.5,width-1,height-1);
   c.fillStyle='#d5f4e9';c.font='bold 10px sans-serif';c.textAlign='left';c.textBaseline='top';
-  c.fillText(guide?'月の塔':side?'レーダー・横から':'レーダー・上から',left,y+3,span);
+  c.fillText(guide?'月の塔':'レーダー',left,y+3,span);
   c.save();c.beginPath();c.rect(left,top,span,bottom-top);c.clip();
   const back=f.p.z-.42,front=f.p.z+.88;
   stroke(c,[pos(0,back),pos(0,front)],'#37605d');
   segment(-FLIGHT_EDGE,FLIGHT_EDGE,f.p.z,'#416660',1);
   for(const wall of f.walls){
     if(wall.halfWidth!==undefined){
-      area(wall.x-wall.halfWidth,wall.x+wall.halfWidth,wall.z-wall.halfDepth,wall.z+wall.halfDepth,'#af814d');
+      area(wall.x-wall.halfWidth,wall.x+wall.halfWidth,wall.z-wall.halfDepth,wall.z+wall.halfDepth,'#788c98');
     }else{
       const half=wall.width/2;
-      segment(-FLIGHT_EDGE,wall.gap-half,wall.z,'#ba9359');
+      segment(-FLIGHT_EDGE,wall.gap-half,wall.z,'#899ea7');
       segment(wall.gap+half,FLIGHT_EDGE,wall.z,'#ba9359');
     }
   }
   for(const site of f.ground){
     if(site.hp<=0||site.kind==='relay'&&!site.revealed)continue;
     const p=pos(site.x,site.z);
-    c.fillStyle='#cfad7c';c.fillRect(p.x-2,p.y-2,4,4);
+    c.fillStyle='#b4b7dc';c.fillRect(p.x-2,p.y-2,4,4);
   }
   if(f.archive?.row){
     for(const lane of GATE_LANES)segment(lane-ARCHIVE_HALF,lane+ARCHIVE_HALF,archiveGateZ(f.archive.row),'#82e5c9',2.3);
@@ -300,17 +300,17 @@ export function flightRadar(c,w,h,f){
     if(f.t>=ESCORT_TIME-14)segment(f.exitGate.x-.24,f.exitGate.x+.24,f.exitGate.z,'#9fffe2',2.5);
     circle(c,pos(f.ark.x,f.ark.z),2.7,'#9fffe2');
   }
-  c.fillStyle=f.t<f.echoEnd?'#a4ffdb':'#ffb194';
-  for(const shot of f.hostile){
-    if(Math.abs(shot.x-f.p.x)>.82||Math.abs(shot.z-f.p.z)>.7)continue;
-    const p=pos(shot.x,shot.z);c.fillRect(p.x-.75,p.y-.75,1.5,1.5);
-  }
   const locks=f.transformed?f.sweepTargets():[];
   for(const e of f.enemies){
     if(e.dead)continue;
     const p=pos(e.x,e.z),target=f.boss&&(f.boss.nodes?.[f.boss.nodeIndex]||f.boss)===e;
-    circle(c,p,target?2.9:1.65,target?'#ffe397':'#f49c81');
+    circle(c,p,target?2.9:1.65,target?'#d0f1ff':'#64c9f1');
     if(locks.includes(e))circle(c,p,4,null,'#95f7db');
+  }
+  c.fillStyle=f.t<f.echoEnd?'#c3ff6f':'#ff6b55';
+  for(const shot of f.hostile){
+    if(Math.abs(shot.x-f.p.x)>.82||Math.abs(shot.z-f.p.z)>.7)continue;
+    const p=pos(shot.x,shot.z);c.fillRect(p.x-1,p.y-1,2,2);
   }
   if(guide){
     const z=Math.max(f.p.z-.28,Math.min(f.p.z+.85,guide.z));
@@ -329,7 +329,9 @@ export function flightRadar(c,w,h,f){
     :[{x:p.x,y:p.y-5},{x:p.x-4,y:p.y+3},{x:p.x+4,y:p.y+3}];
   panel(c,pilot,'#c3fff0','#172a30');
   c.restore();
-  c.fillStyle=textHint?'#ffe395':'#9fc9bf';
-  c.fillText(textHint?guide.label:side?'右が進行方向 →':'上が進行方向',left,bottom+4,span);
+  if(textHint){
+    c.fillStyle='#ffe395';
+    c.fillText(guide.label,left,bottom+4,span);
+  }
   c.restore();
 }
