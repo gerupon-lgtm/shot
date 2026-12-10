@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {fieldTag,targetCallout} from '../src/avionics.js';
+import {fieldTag,targetCallout,radarPosition} from '../src/avionics.js';
 
 function recorder(){
   const fills=[],labels=[];
@@ -50,4 +50,24 @@ test('field tags move away from the player without hiding the marked object',()=
   assert(apart(box,pilot));
   assert(apart(box,object));
   assert(box.left>=0&&box.top>=0&&box.right<=200&&box.bottom<=190);
+});
+
+test('Side radar matches the screen, while Cockpit keeps forward at the top',()=>{
+  const frame={left:8,top:12,width:124,height:76};
+  for(const view of ['flank','cockpit']){
+    const pilot=radarPosition(view,0,.4,.4,frame);
+    const ahead=radarPosition(view,0,.8,.4,frame);
+    const leftLane=radarPosition(view,-.4,.4,.4,frame);
+    if(view==='flank'){
+      assert.ok(ahead.x>pilot.x);
+      assert.equal(ahead.y,pilot.y);
+      assert.ok(leftLane.y<pilot.y);
+      assert.equal(leftLane.x,pilot.x);
+    }else{
+      assert.ok(ahead.y<pilot.y);
+      assert.equal(ahead.x,pilot.x);
+      assert.ok(leftLane.x<pilot.x);
+      assert.equal(leftLane.y,pilot.y);
+    }
+  }
 });
