@@ -39,9 +39,43 @@ test('the sand encounter rests on the same patch through five scrapes, then walk
     assert.equal(p.x,stop);assert.equal(p.gait,0);
   }
   assert.equal(sandStrokeTime(pose(8.0).dustAge),-1);
+  assert.equal(pose(8.0).eager,null);
   assert.deepEqual(groundCatPose(resume(f)),groundCatPose(f));
   assert.equal(sandStrokeTime(pose(10.31).dustAge),-1);
   assert.notEqual(pose(11.1).x,stop);
+});
+
+test('both forepaws rake in turn, settle while the cat thinks, then resume faster',()=>{
+  const f=new Flight(2,'flank','fan',1,1);
+  assert.equal(f.catWalk.activity,'sand');assert.equal(f.catWalk.eagerSand,true);
+  const hits=[],sprays=[],stopX=[],still={reach:0,lift:0};
+  let previous=null,checkedPause=false;
+  for(let frame=0;frame<=8*240;frame++){
+    const time=frame/240;
+    f.t=f.catWalk.at+4.4+time;
+    const p=groundCatPose(f),e=p.eager;
+    if(!e)continue;
+    for(const side of ['left','right']){
+      if(e[side].reach>.60&&(previous?.[side].reach??0)<=.60)hits.push({time,side});
+    }
+    for(const s of e.sprays)if(s.age<1/240)sprays.push(s.side<0?'left':'right');
+    if(e.think>.9){
+      assert.deepEqual(e.left,still);assert.deepEqual(e.right,still);
+      if(!e.sprays.length&&!checkedPause){
+        assert.deepEqual(groundCatPose(resume(f)),p);checkedPause=true;
+      }
+    }
+    if(e.sprays.length||e.think>0)stopX.push(p.x);
+    previous=e;
+  }
+  assert.ok(checkedPause);assert.equal(new Set(stopX).size,1);
+  assert.equal(hits.length,16);
+  const sides=hits.map(h=>h.side);
+  assert.deepEqual(sides,Array.from({length:16},(_,i)=>i%2?'right':'left'));
+  assert.deepEqual(sprays,sides);
+  assert.ok(hits[6].time-hits[5].time>1);
+  assert.ok(hits[7].time-hits[6].time<hits[1].time-hits[0].time);
+  assert.notEqual(groundCatPose(f).x,stopX[0]);
 });
 
 test('three distinct rolls precede destruction, a single clear and three readable radio calls',()=>{

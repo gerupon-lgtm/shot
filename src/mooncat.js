@@ -1,7 +1,7 @@
-import {SAND_PERIOD,sandStrokeTime} from './catwalk.js?v=3.12.69';
-import {AIR} from './geometry.js?v=3.12.69';
+import {SAND_PERIOD,sandStrokeTime} from './catwalk.js?v=3.12.70';
+import {AIR} from './geometry.js?v=3.12.70';
 
-import {moonCatPose,moonCatPaw} from './expedition.js?v=3.12.69';
+import {moonCatPose,moonCatPaw} from './expedition.js?v=3.12.70';
 
 // The body, forelegs and head share a forward axis but can move independently.
 function buildTabby(pied=false,walking=false){
@@ -174,15 +174,16 @@ export function drawMoonCat(world,f){
 }
 
 // A little fan of grains lifts at the end of each backward scrape.
-function drawScrapedSand(g,point,elapsed,pawSide){
+function drawScrapedSand(g,point,elapsed,pawSide,eager=false){
   if(elapsed<0||elapsed>.64)return;
-  for(let i=0;i<11;i++){
+  const count=eager?17:11;
+  for(let i=0;i<count;i++){
     const u=(elapsed-(i%4)*.025)/.54;
     if(u<0||u>=1)continue;
-    const across=pawSide*.28+(i%5-2)*.13*u;
-    const back=.48-(1.0+(i%4)*.24)*u;
-    const y=-.68+(.28+(i%3)*.15)*4*u*(1-u);
-    const r=(.036+(i%3)*.016)*(1-.6*u);
+    const across=pawSide*(eager?.41+.38*u:.28)+(i%5-2)*.13*u;
+    const back=.48-(1.0+(i%4)*.24)*(eager?1.55:1)*u;
+    const y=-.68+(.28+(i%3)*.15)*(eager?1.45:1)*4*u*(1-u);
+    const r=(.036+(i%3)*.016)*(eager?1.18:1)*(1-.6*u);
     g.face([point(across-r,y,back),point(across+r,y,back+.02),
       point(across,y+r*1.4,back-r)],i%3===0?'#b39c7a':'#dac7a0',false);
   }
@@ -204,23 +205,42 @@ export function drawWalkingCat(world,pose){
     const a=i*2*Math.PI/18;return point(.48*Math.cos(a),-.73,.97*Math.sin(a));
   });
   g.face(shadow,'#0a111c66',false);
-  const bob=.025*gait*Math.cos(2*stride);
-  const scrapeTime=sandStrokeTime(pose.dustAge+.39);
+  const eager=pose.eager,think=eager?.think??0;
+  const lean=eager?scratch*(1-think):0;
+  const bob=.025*gait*Math.cos(2*stride)+(eager ? .05*(eager.left.lift+eager.right.lift) : 0);
+  const pitch=-.30*bow-.15*lean+.54*think;
+  const pitchCos=Math.cos(pitch),pitchSin=Math.sin(pitch);
+  const yaw=.38*think*pawSide,roll=.26*think*pawSide;
+  const yawCos=Math.cos(yaw),yawSin=Math.sin(yaw),rollCos=Math.cos(roll),rollSin=Math.sin(roll);
+  const scrapeTime=eager?-1:sandStrokeTime(pose.dustAge+.39);
   const sweep=scrapeTime<0?0:scratch*Math.sin(2*Math.PI*scrapeTime/SAND_PERIOD);
-  if(scratch)drawScrapedSand(g,point,sandStrokeTime(pose.dustAge),pawSide);
+  if(eager){
+    for(const {age,side} of eager.sprays)drawScrapedSand(g,point,age,side,true);
+  }else if(scratch)drawScrapedSand(g,point,sandStrokeTime(pose.dustAge),pawSide);
   function leg([u,v,d],fore){
     const pivot=fore?.34:-.43,phase=stride+(u<0?Math.PI:0)+(fore?0:1.65);
     const working=fore&&Math.sign(u)===pawSide;
     const angle=.49*gait*Math.sin(phase)+(working?.89*sweep-1.86*tap:0);
     const co=Math.cos(angle),si=Math.sin(angle);
     const dy=v+.08,dz=d-pivot;
-    return point(u,-.08+dy*co-dz*si+.055*gait*Math.max(0,-Math.cos(phase)),pivot+dy*si+dz*co);
+    const walkLift=.055*gait*Math.max(0,-Math.cos(phase));
+    if(eager&&fore){
+      const paw=u<0?eager.left:eager.right;
+      const foot=Math.max(0,Math.min(1,-dy/.57));
+      return point(u+Math.sign(u)*.16*foot*scratch,
+        -.08+dy*co-dz*si+walkLift+paw.lift*foot-.10*lean*(1-foot),
+        pivot+dy*si+dz*co+paw.reach*foot);
+    }
+    return point(u,-.08+dy*co-dz*si+walkLift,pivot+dy*si+dz*co);
   }
   const parts={
-    body:([u,v,d])=>point(u,v+bob,d),
+    body:([u,v,d])=>point(u,v+bob-.18*d*lean,d),
     head:([u,v,d])=>{
-      const pitch=-.30*bow,co=Math.cos(pitch),si=Math.sin(pitch);
-      return point(u,v*co+d*si+.43+bob-.10*bow,.50+d*co-v*si+.025*gait*Math.sin(stride));
+      const forward=d*pitchCos-v*pitchSin,up=v*pitchCos+d*pitchSin;
+      const across=u*rollCos-up*rollSin;
+      return point(across*yawCos+forward*yawSin,
+        up*rollCos+u*rollSin+.43+bob-.10*bow-.08*lean+.22*think,
+        .50+forward*yawCos-across*yawSin+.025*gait*Math.sin(stride));
     },
     tail:([u,v,d])=>point(u+.13*Math.sin(stride*.5)*Math.max(0,-d-.55),v+bob,d),
     foreleg:p=>leg(p,true),hindleg:p=>leg(p,false)

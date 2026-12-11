@@ -15,6 +15,37 @@ export function sandStrokeTime(time){
   const second=time-firstEnd-SAND_PAUSE;
   return second>=0&&second<LAST_SCRAPES*SAND_PERIOD?second%SAND_PERIOD:-1;
 }
+
+// Contact times are shared by the forelegs and the grains thrown from them.
+function alternatingScrapes(start,count,interval){
+  return Array.from({length:count},(_,i)=>({at:start+i*interval,interval,side:i%2?1:-1}));
+}
+const firstRun=alternatingScrapes(.24,6,.34);
+const lastContact=firstRun.at(-1);
+const thinkAt=lastContact.at+1.12*lastContact.interval;
+const thinkUntil=thinkAt+.76;
+const secondRun=alternatingScrapes(thinkUntil+.65*.235,10,.235);
+const eagerScrapes=[...firstRun,...secondRun];
+const EAGER_HOLD=.82+secondRun.at(-1).at+.72+.42;
+function sandHold(w){return w.eagerSand?EAGER_HOLD:SAND_HOLD;}
+
+function eagerSandPose(time){
+  const still={reach:0,lift:0};
+  const pose={left:still,right:still,sprays:[],think:0};
+  pose.think=smooth((time-thinkAt)/.19)*smooth((thinkUntil-time)/.16);
+  for(const {at,interval,side} of eagerScrapes){
+    const phase=(time-at)/interval;
+    if(phase>=-.65&&phase<=1.12){
+      // Reach forward in the air, rake backwards at ground level, then gather the paw.
+      const reach=.62*smooth((phase+.65)/.65)-1.13*smooth(phase/.58)+.51*smooth((phase-.58)/.54);
+      const lift=.30*Math.sin(Math.PI*clamp((phase+.65)/.65))+.15*Math.sin(Math.PI*clamp((phase-.58)/.54));
+      pose[side<0?'left':'right']={reach,lift};
+    }
+    const age=time-at-.29*interval;
+    if(age>=0&&age<.66)pose.sprays.push({side,age});
+  }
+  return pose;
+}
 const SHOVES=[2.8,5.0,7.25],BREAK_AT=8.32;
 const CALLS=[
   ['偵察二番機','本部、とんでもないことが起こった！\n巨大猫が装甲列車を転がして壊した！'],
@@ -28,7 +59,7 @@ export function planGroundCat(f){
   if(w.activity==='sand'&&!w.patchChosen){
     const stopX=w.lane+w.side*1.90*(STOP/14-.5),stopZ=1.55-2.15*STOP/14;
     const ahead=f.nextSurfaceTime-f.t;
-    const sites=ahead>=0&&ahead<STOP+SAND_HOLD?[...f.ground,...f.surfaceLayout(ahead)]:f.ground;
+    const sites=ahead>=0&&ahead<STOP+sandHold(w)?[...f.ground,...f.surfaceLayout(ahead)]:f.ground;
     const clear=offset=>sites.every(site=>Math.abs(site.x-stopX-offset)>.34||
       Math.abs(site.z-SURFACE_DRIFT*(w.at+STOP-f.t)-stopZ)>.29);
     w.lane+=[0,w.side*.44,-w.side*.44,w.side*.82,-w.side*.82].find(clear)??0;
@@ -127,7 +158,7 @@ export function groundCatPose(f){
   const age=f.t-w.at;if(age<0)return null;
   if(w.activity==='train')return trainPose(f,w,age);
   const toy=w.activity==='toy'&&w.target;
-  const hold=w.activity==='sand'?SAND_HOLD:toy?Math.min(DISH_HOLD,Math.max(0,(w.stoppedAt??Infinity)-w.at-STOP)):0;
+  const hold=w.activity==='sand'?sandHold(w):toy?Math.min(DISH_HOLD,Math.max(0,(w.stoppedAt??Infinity)-w.at-STOP)):0;
   const elapsed=age-STOP,paused=Math.min(hold,Math.max(0,elapsed));
   const moving=age-paused,remaining=14-moving;
   if(remaining<=0)return null;
@@ -145,5 +176,6 @@ export function groundCatPose(f){
   return {x,z,heading,scale,altitude:0,anchor:toy?w.target:null,anchorY:0,
     blend:toy?smooth((age-1)/2)*(1-smooth((elapsed-hold)/2)):0,tap,pawSide:side,
     stride:moving*4.7,gait:1-rest,bow:rest,scratch:w.activity==='sand'?rest:0,
-    dustAge:w.activity==='sand'?beat:-1,alpha:Math.min(1,age,remaining)};
+    dustAge:w.activity==='sand'?beat:-1,eager:w.eagerSand&&rest>0?eagerSandPose(beat):null,
+    alpha:Math.min(1,age,remaining)};
 }

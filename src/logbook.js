@@ -1,4 +1,4 @@
-import {commanderDurability} from './campaign.js?v=3.12.69';
+import {commanderDurability} from './campaign.js?v=3.12.70';
 
 // Rebuild shared targets and projectile hit sets when a suspended flight resumes.
 export function flightSnapshot(f){
