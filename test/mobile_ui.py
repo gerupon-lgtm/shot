@@ -9,6 +9,8 @@ from threading import Thread
 
 from playwright.sync_api import sync_playwright
 
+from cat_ground import check_ground_overlap
+
 
 ROOT = Path(__file__).resolve().parents[1]
 HOOK = """
@@ -120,6 +122,7 @@ if __name__ == "__main__":
             browser = playwright.chromium.launch(executable_path=os.getenv("CHROMIUM_PATH"))
             for viewport in [(393, 804), (874, 393)]:
                 check_controls(browser, f"http://127.0.0.1:{server.server_port}", *viewport)
+            check_ground_overlap(browser, f"http://127.0.0.1:{server.server_port}")
             browser.close()
     finally:
         server.shutdown()

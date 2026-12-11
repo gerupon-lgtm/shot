@@ -1,7 +1,7 @@
-import {SAND_PERIOD,sandStrokeTime} from './catwalk.js?v=3.12.71';
-import {AIR} from './geometry.js?v=3.12.71';
+import {SAND_PERIOD,sandStrokeTime} from './catwalk.js?v=3.12.72';
+import {AIR} from './geometry.js?v=3.12.72';
 
-import {moonCatPose,moonCatPaw} from './expedition.js?v=3.12.71';
+import {moonCatPose,moonCatPaw} from './expedition.js?v=3.12.72';
 
 // The body, forelegs and head share a forward axis but can move independently.
 function buildTabby(pied=false,walking=false){
@@ -246,7 +246,7 @@ export function drawWalkingCat(world,pose){
     foreleg:p=>leg(p,true),hindleg:p=>leg(p,false)
   };
   for(const {points,color,lit,solid,part} of walkingTabby)g.face(points.map(parts[part]),color,lit,0,solid);
-  // Sort the touching paw and the object in the same depth pass.
+  // Keep an opaque cat in the depth pass with moving objects such as the train.
   if(anchor&&blend>.5&&pose.alpha*cameraAlpha>.999)return g.bounds;
   // Remaining ground scenes sit behind gameplay objects.
   const c=world.c;c.save();c.globalAlpha*=pose.alpha*cameraAlpha;

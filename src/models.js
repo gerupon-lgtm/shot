@@ -1,10 +1,10 @@
-import {dishReaction} from './catwalk.js?v=3.12.71';
-import {FLIGHT_EDGE,RELAY_HALF,RELAY_INLET,MOON_EDGE} from './gates.js?v=3.12.71';
-import {AIR,box,drum,loft,sideViewFraction} from './geometry.js?v=3.12.71';
-import {WALL_HALF_DEPTH,EFFECT_TIME,TRAIN_VENT_OFFSET} from './flight.js?v=3.12.71';
-import {railGroundDistance,sceneryTime} from './landscape.js?v=3.12.71';
-import {COMMANDER_HULL,tideExitZ} from './campaign.js?v=3.12.71';
-import {sigil} from './spectacle.js?v=3.12.71';
+import {dishReaction} from './catwalk.js?v=3.12.72';
+import {FLIGHT_EDGE,RELAY_HALF,RELAY_INLET,MOON_EDGE} from './gates.js?v=3.12.72';
+import {AIR,box,drum,loft,sideViewFraction} from './geometry.js?v=3.12.72';
+import {WALL_HALF_DEPTH,EFFECT_TIME,TRAIN_VENT_OFFSET} from './flight.js?v=3.12.72';
+import {railGroundDistance,sceneryTime} from './landscape.js?v=3.12.72';
+import {COMMANDER_HULL,tideExitZ} from './campaign.js?v=3.12.72';
+import {sigil} from './spectacle.js?v=3.12.72';
 
 const turn=2*Math.PI;
 function front(g,x0,x1,lo,hi,z,ink,bias=-.0002){
@@ -133,9 +133,12 @@ function dish(g,x,z,time,signal,nudge){
   }
   drum(g,pole[0],pole[2],.009,pole[1]-.008,pole[1]+.008,signal,signal,6);
 }
+export function hasInstallationLabel(site){
+  return site.hp>0&&(site.kind==='radar'||site.supply||site.kind==='relay'&&site.revealed);
+}
 export function installation(world,f,site){
   const {x,z,kind}=site;
-  const g=world.model(x,z,0,kind==='radar');
+  const g=world.model(x,z,0,hasInstallationLabel(site));
   if(kind==='relay'&&!site.revealed){
     if(z>f.p.z&&Math.abs(f.p.x-x)<.29&&z-f.p.z<.45){
       const glow=Math.sin(f.t*16)>0?'#b6ffe3':'#31565c';
@@ -568,13 +571,16 @@ export function railLandmarks(world,f){
     capPlate(g,x,z,.043,.008,height+.002,'#c4c4b4');
   }
 }
-export function operationLandscape(world,f){
-  const t=sceneryTime(f);
+export function operationAim(world,f){
   const volley=f.deck?.volley||f.rail?.volley||f.tide?.volley;
   if(volley)for(const {body,offset} of volley.mounts)if(!body.dead)aimTrace(world,body.x+offset,body.z,volley.target);
+  const r=f.rail;
+  if(r&&r.shotUntil>f.t&&r.gun&&!r.gun.dead)aimTrace(world,r.gun.x,r.gun.z,{x:r.shotX,z:r.shotZ??f.p.z});
+}
+export function operationLandscape(world,f){
+  const t=sceneryTime(f);
   if(f.rail){
     const r=f.rail,center=f.catWalk?.start?.x??r.engine?.x??0;
-    if(r.shotUntil>f.t&&r.gun&&!r.gun.dead)aimTrace(world,r.gun.x,r.gun.z,{x:r.shotX,z:r.shotZ??f.p.z});
     const trackX=z=>r.phase==='chase'? .54*Math.sin((f.t-2)*.205+(z-r.engine.z)*1.75):center;
     for(let i=0;i<18;i++){
       const z=-.15+i*.11;
