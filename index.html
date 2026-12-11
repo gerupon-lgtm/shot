@@ -2,8 +2,8 @@
 <html lang="ja" data-worker="./sw.js">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#090d14">
-<link rel="manifest" href="./manifest.webmanifest?v=3.12.66">
-<link rel="apple-touch-icon" href="./icons/flight-192.png?v=3.12.66">
+<link rel="manifest" href="./manifest.webmanifest?v=3.12.67">
+<link rel="apple-touch-icon" href="./icons/flight-192.png?v=3.12.67">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>弾幕駆動｜SIKUMI LAB</title>
 <meta name="description" content="4つの視点で同じ宙域へ。オリジナル音楽とともに飛ぶアーケードシューティング。">
@@ -690,7 +690,7 @@ body.attracting{overflow:hidden}
 </head>
 <body>
 <header class="top"><div class="top-in">
-  <a class="brand" href="#deck" aria-label="弾幕駆動 フライトデッキ"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span><b>弾幕駆動</b><small class="buildTag">v3.12.66</small></a>
+  <a class="brand" href="#deck" aria-label="弾幕駆動 フライトデッキ"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span><b>弾幕駆動</b><small class="buildTag">v3.12.67</small></a>
   <nav aria-label="メインメニュー">
     <button class="nav on" data-open="deck"><span class="ico" data-icon="deck"></span>フライトデッキ</button>
     <button class="nav" data-open="hangar"><span class="ico" data-icon="gear"></span>格納庫</button>
@@ -767,7 +767,7 @@ body.attracting{overflow:hidden}
       <button id="activate" class="controlFace equipTrigger" type="button" hidden><span class="attackFrame" aria-hidden="true"></span><span id="equipIcon" class="attackIcon" aria-hidden="true"></span><span id="equipFace" class="attackCopy">装備</span></button>
     </div>
   </section>
-  <footer><span><i class="foot-dot"></i>SIKUMI LAB <b>v3.12.66</b></span><button id="installGame" class="foothelp">ホーム画面に追加</button><button class="foothelp" data-open="guide"><span class="ico" data-icon="keyboard"></span>操作ガイド</button></footer>
+  <footer><span><i class="foot-dot"></i>SIKUMI LAB <b>v3.12.67</b></span><button id="installGame" class="foothelp">ホーム画面に追加</button><button class="foothelp" data-open="guide"><span class="ico" data-icon="keyboard"></span>操作ガイド</button></footer>
 </main>
 <div id="attractScreen" role="dialog" aria-modal="true" aria-label="自動デモ。タップまたはキー操作でタイトルに戻ります" tabindex="-1" hidden>
   <canvas id="attractGame" aria-hidden="true"></canvas>
@@ -3712,7 +3712,7 @@ const {SURFACE_DRIFT,planGroundCat,reportTrainCat}=catwalkModule;
 const {FLIGHT_EDGE,PILOT_START_Z,RELAY_HALF,crossingX}=gatesModule;
 const {advanceExpedition,startArchive,giantCatPosition,catGreetingTime,moonCatPose,moonCatPaw}=expeditionModule;
 const {COMMANDER_HULL,DECK,newRun,setupOperation,applyTideCurrent,advanceOperation,updateSupport,disruptOperation,railInstallations,updateStory}=campaignModule;
-const VERSION = '3.12.66';
+const VERSION = '3.12.67';
 const DIFFICULTIES = [
   {id:'easy',name:'Easy',fireRate:1,projectileSpeed:1,lockTime:1,openingTime:1,escapeTime:90,nodeHP:22,plateHP:22,
     fireGain:.50,projectileGain:.24,fanPairsAt:[.46],volleyRest:2.6},
@@ -5471,7 +5471,6 @@ function drawArchiveRibbon(canvas,a){
 return {sigil,moonInscription,archiveScene,drawArchiveRibbon};
 })();
 const mooncatModule=(()=>{
-const {groundCatPose}=catwalkModule;
 const {AIR}=geometryModule;
 
 const {moonCatPose,moonCatPaw}=expeditionModule;
@@ -5663,8 +5662,7 @@ function drawScrapedSand(g,point,beat,pawSide){
     }
   }
 }
-function drawWalkingCat(world,f){
-  const pose=groundCatPose(f);
+function drawWalkingCat(world,pose){
   if(!pose)return;
   const {x,z,scale,heading,stride,gait,bow,scratch,tap,pawSide,anchor,blend}=pose;
   // When flying over the cat, it passes below the cockpit's field of view.
@@ -6377,6 +6375,7 @@ const {AIR,NEAR,World,projectPoint,modelUnit}=geometryModule;
 const {bulkhead,installation,mothership,batteryModel,weakPoint,aircraft,sweptFighter,moonLandmarks,ordnance,ruins,gatePosts,relayModel,railwayCar,deckBattery,operationLandscape,railLandmarks}=modelsModule;
 const {CAT_EXIT,GATE_LANES}=expeditionModule;
 const {COMMANDER_HULL}=campaignModule;
+const {groundCatPose}=catwalkModule;
 const {drawMoonCat,drawWalkingCat}=mooncatModule;
 const TAU=Math.PI*2;
 function path(c,pts,col,stroke){
@@ -6596,7 +6595,17 @@ function scene(canvas,f,departure=f.recovering?f.t-f.clearAt:0){
     railLandmarks(world,f);
     world.flush();world.layers.length=0;
   }
-  const groundCatBounds=drawWalkingCat(world,f);
+  const walk=groundCatPose(f),gift=f.moonGift;
+  const moonCat=gift?.kind==='cat'&&t<gift.end+(gift.largeCat?CAT_EXIT:0);
+  for(const it of f.items)if(it.type==='rune'){
+    relayModel(world,it,t);
+    if(it.powered)world.at(it.inlet,it.z-RELAY_INLET,AIR,()=>{const q=P(it.inlet,it.z-RELAY_INLET);c.fillStyle='#ffdd8e';c.font='bold 10px sans-serif';c.textAlign='center';c.fillText('電源',q.x,q.y-5);});
+  }
+  // Paint the complete circuit before either cat, including during a camera change or fade.
+  if(world.layers.length&&(walk||moonCat)){
+    world.flush();world.layers.length=0;
+  }
+  const groundCatBounds=drawWalkingCat(world,walk);
   const inAir=(e,draw,bias=0)=>world.at(e.x,e.z,AIR,draw,bias);
   const labels=[],pl=P(f.p.x,f.p.z);
   const wideCraft=f.transformed||f.gear.option>0;
@@ -6611,8 +6620,8 @@ function scene(canvas,f,departure=f.recovering?f.t-f.clearAt:0){
   operationLandscape(world,f);ruins(world,f);
   const groundSight=surface(c,f,P,unit,world,labels,pilot);
   if(f.archive?.moonTrail)moonLandmarks(world,f.archive.moonTrail,t);
-  const gift=f.moonGift,activeGift=gift&&gift.end>t?gift.kind:'';
-  const catBounds=gift?.kind==='cat'&&t<gift.end+(gift.largeCat?CAT_EXIT:0)?drawMoonCat(world,f):groundCatBounds;
+  const activeGift=gift&&gift.end>t?gift.kind:'';
+  const catBounds=moonCat?drawMoonCat(world,f):groundCatBounds;
   if(gift&&t-gift.at<.62&&gift.kind!=='cat'){
     const u=(t-gift.at)/.62,q=P(gift.fromX+(f.p.x-gift.fromX)*u,gift.fromZ+(f.p.z-gift.fromZ)*u,AIR+.035);
     labels.push(()=>{
@@ -6678,10 +6687,6 @@ function scene(canvas,f,departure=f.recovering?f.t-f.clearAt:0){
         if(firing)band(-.009,.009,'#fff1b9');
       }
     }
-  }
-  for(const it of f.items)if(it.type==='rune'){
-    relayModel(world,it,t);
-    if(it.powered)world.at(it.inlet,it.z-RELAY_INLET,AIR,()=>{const q=P(it.inlet,it.z-RELAY_INLET);c.fillStyle='#ffdd8e';c.font='bold 10px sans-serif';c.textAlign='center';c.fillText('電源',q.x,q.y-5);});
   }
   const retreat=f.archive?.row&&f.archive.misses-f.archive.missesAtEntry>=2;
   if(retreat){const z=archiveGateZ(f.archive.row),x=(RETREAT_EDGE+FLIGHT_EDGE)/2;gatePosts(world,x,z,(FLIGHT_EDGE-RETREAT_EDGE)/2,'#ffcb8d');world.at(x,z,AIR,()=>{const q=P(x,z);c.fillStyle='#ffdb9a';c.textAlign='right';c.font='bold 11px sans-serif';c.fillText('退避',q.x,q.y-8);});}

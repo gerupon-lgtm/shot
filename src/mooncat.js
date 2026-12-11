@@ -1,7 +1,6 @@
-import {groundCatPose} from './catwalk.js?v=3.12.66';
-import {AIR} from './geometry.js?v=3.12.66';
+import {AIR} from './geometry.js?v=3.12.67';
 
-import {moonCatPose,moonCatPaw} from './expedition.js?v=3.12.66';
+import {moonCatPose,moonCatPaw} from './expedition.js?v=3.12.67';
 
 // The body, forelegs and head share a forward axis but can move independently.
 function buildTabby(pied=false,walking=false){
@@ -190,8 +189,7 @@ function drawScrapedSand(g,point,beat,pawSide){
     }
   }
 }
-export function drawWalkingCat(world,f){
-  const pose=groundCatPose(f);
+export function drawWalkingCat(world,pose){
   if(!pose)return;
   const {x,z,scale,heading,stride,gait,bow,scratch,tap,pawSide,anchor,blend}=pose;
   // When flying over the cat, it passes below the cockpit's field of view.
