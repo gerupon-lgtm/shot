@@ -1,15 +1,15 @@
-import {Flight, VERSION, SECTORS, BRIEFING_TIME, ARMS, VIEWS, UPGRADES, FLAGSHIP_APPROACH, ESCORT_TIME, EFFECT_TIME, EXIT_BOOST_TIME, exitBoostProgress, RADAR_REINFORCEMENT_DELAY, DIFFICULTIES, HULL_MAX, BURST_MAX, difficultyFor} from './flight.js?v=3.12.68';
-import {scene,extraction,failureScene,project} from './render.js?v=3.12.68';
-import {dragTarget} from './geometry.js?v=3.12.68';
-import {SoundEngine,DEFAULT_BGM_VOLUME,DEFAULT_FX_VOLUME} from './audio.js?v=3.12.68';
-import {TrainingFlight,LESSONS} from './training.js?v=3.12.68';
-import {makeDemo,flyDemo,DEMO_REEL} from './attract.js?v=3.12.68';
-import {drawArchiveRibbon} from './spectacle.js?v=3.12.68';
-import {SIGILS, ARCHIVE_ROOMS, CROWN_APPROACH, moonGiftName, archiveStoneIndex} from './expedition.js?v=3.12.68';
-import {OPERATIONS,tideProgress,AID_SECONDS,DECK,TIDE,nextLeg,phaseOf,operationOf,operationBurstWindow} from './campaign.js?v=3.12.68';
-import {flightSnapshot,restoreFlight,putEntry} from './logbook.js?v=3.12.68';
-import {MUSIC} from './music.js?v=3.12.68';
-import {connectPwa} from './pwa.js?v=3.12.68';
+import {Flight, VERSION, SECTORS, BRIEFING_TIME, ARMS, VIEWS, UPGRADES, FLAGSHIP_APPROACH, ESCORT_TIME, EFFECT_TIME, EXIT_BOOST_TIME, exitBoostProgress, RADAR_REINFORCEMENT_DELAY, DIFFICULTIES, HULL_MAX, BURST_MAX, difficultyFor} from './flight.js?v=3.12.69';
+import {scene,extraction,failureScene,project} from './render.js?v=3.12.69';
+import {dragTarget} from './geometry.js?v=3.12.69';
+import {SoundEngine,DEFAULT_BGM_VOLUME,DEFAULT_FX_VOLUME} from './audio.js?v=3.12.69';
+import {TrainingFlight,LESSONS} from './training.js?v=3.12.69';
+import {makeDemo,flyDemo,DEMO_REEL} from './attract.js?v=3.12.69';
+import {drawArchiveRibbon} from './spectacle.js?v=3.12.69';
+import {SIGILS, ARCHIVE_ROOMS, CROWN_APPROACH, moonGiftName, archiveStoneIndex} from './expedition.js?v=3.12.69';
+import {OPERATIONS,tideProgress,AID_SECONDS,DECK,TIDE,nextLeg,phaseOf,operationOf,operationBurstWindow} from './campaign.js?v=3.12.69';
+import {flightSnapshot,restoreFlight,putEntry} from './logbook.js?v=3.12.69';
+import {MUSIC} from './music.js?v=3.12.69';
+import {connectPwa} from './pwa.js?v=3.12.69';
 const $=q=>document.getElementById(q);
 const RADIO_REVEAL_DELAY=.24;
 function setText(id,value){const el=$(id);if(el.textContent!==value)el.textContent=value;}
@@ -457,7 +457,14 @@ function flashFlightInfo(briefing=false){
   const lit=briefing
     ?{backgroundColor:'#2c6676',boxShadow:'inset 0 0 0 4px #a5f6e7'}
     :{backgroundColor:'#28636d',boxShadow:'inset 0 0 0 3px #a5f6e7'};
-  if(matchMedia('(prefers-reduced-motion: reduce)').matches){
+  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if(!briefing){
+    const beacon=$('radioBeacon');
+    for(const animation of beacon.getAnimations())animation.cancel();
+    const frames=reduced?[{opacity:1},{opacity:1}]:[{opacity:1},{opacity:0}];
+    beacon.animate(frames,{duration:reduced?650:420,easing:'ease-out'});
+  }
+  if(reduced){
     radioFlash=info.animate?.([lit,lit],{duration:720});
     return;
   }
@@ -809,6 +816,7 @@ function activeUI(on){
     history.back();
   }
   lastShownRadio=null;
+  for(const animation of $('radioBeacon').getAnimations())animation.cancel();
   document.body.classList.toggle('flying',on);
   syncVisibleHeight();
   $('mask').classList.toggle('departing',false);$('mask').classList.toggle('lost',false);$('mask').classList.toggle('aboveWreck',false);departure=null;pilotExitTime=0;lossTime=0;sound.setExitBoost();
