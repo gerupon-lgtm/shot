@@ -2,8 +2,8 @@
 <html lang="ja" data-worker="./sw.js">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#090d14">
-<link rel="manifest" href="./manifest.webmanifest?v=3.12.67">
-<link rel="apple-touch-icon" href="./icons/flight-192.png?v=3.12.67">
+<link rel="manifest" href="./manifest.webmanifest?v=3.12.68">
+<link rel="apple-touch-icon" href="./icons/flight-192.png?v=3.12.68">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>弾幕駆動｜SIKUMI LAB</title>
 <meta name="description" content="4つの視点で同じ宙域へ。オリジナル音楽とともに飛ぶアーケードシューティング。">
@@ -690,7 +690,7 @@ body.attracting{overflow:hidden}
 </head>
 <body>
 <header class="top"><div class="top-in">
-  <a class="brand" href="#deck" aria-label="弾幕駆動 フライトデッキ"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span><b>弾幕駆動</b><small class="buildTag">v3.12.67</small></a>
+  <a class="brand" href="#deck" aria-label="弾幕駆動 フライトデッキ"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span><b>弾幕駆動</b><small class="buildTag">v3.12.68</small></a>
   <nav aria-label="メインメニュー">
     <button class="nav on" data-open="deck"><span class="ico" data-icon="deck"></span>フライトデッキ</button>
     <button class="nav" data-open="hangar"><span class="ico" data-icon="gear"></span>格納庫</button>
@@ -767,7 +767,7 @@ body.attracting{overflow:hidden}
       <button id="activate" class="controlFace equipTrigger" type="button" hidden><span class="attackFrame" aria-hidden="true"></span><span id="equipIcon" class="attackIcon" aria-hidden="true"></span><span id="equipFace" class="attackCopy">装備</span></button>
     </div>
   </section>
-  <footer><span><i class="foot-dot"></i>SIKUMI LAB <b>v3.12.67</b></span><button id="installGame" class="foothelp">ホーム画面に追加</button><button class="foothelp" data-open="guide"><span class="ico" data-icon="keyboard"></span>操作ガイド</button></footer>
+  <footer><span><i class="foot-dot"></i>SIKUMI LAB <b>v3.12.68</b></span><button id="installGame" class="foothelp">ホーム画面に追加</button><button class="foothelp" data-open="guide"><span class="ico" data-icon="keyboard"></span>操作ガイド</button></footer>
 </main>
 <div id="attractScreen" role="dialog" aria-modal="true" aria-label="自動デモ。タップまたはキー操作でタイトルに戻ります" tabindex="-1" hidden>
   <canvas id="attractGame" aria-hidden="true"></canvas>
@@ -1424,7 +1424,19 @@ const catwalkModule=(()=>{
 const SURFACE_DRIFT=.045;
 const clamp=x=>Math.min(1,Math.max(0,x));
 function smooth(x){const u=clamp(x);return u*u*(3-2*u);}
-const STOP=4.4,HOLD=3.9;
+const STOP=4.4,DISH_HOLD=3.9;
+const SAND_PERIOD=.88;
+const FIRST_SCRAPES=3,LAST_SCRAPES=2,SAND_PAUSE=.40;
+const SAND_HOLD=.82+(FIRST_SCRAPES+LAST_SCRAPES)*SAND_PERIOD+SAND_PAUSE+.42;
+
+// Seconds into the current scrape. Both the paw and its spray follow these two runs.
+function sandStrokeTime(time){
+  if(time<0)return -1;
+  const firstEnd=FIRST_SCRAPES*SAND_PERIOD;
+  if(time<firstEnd)return time%SAND_PERIOD;
+  const second=time-firstEnd-SAND_PAUSE;
+  return second>=0&&second<LAST_SCRAPES*SAND_PERIOD?second%SAND_PERIOD:-1;
+}
 const SHOVES=[2.8,5.0,7.25],BREAK_AT=8.32;
 const CALLS=[
   ['偵察二番機','本部、とんでもないことが起こった！\n巨大猫が装甲列車を転がして壊した！'],
@@ -1438,7 +1450,7 @@ function planGroundCat(f){
   if(w.activity==='sand'&&!w.patchChosen){
     const stopX=w.lane+w.side*1.90*(STOP/14-.5),stopZ=1.55-2.15*STOP/14;
     const ahead=f.nextSurfaceTime-f.t;
-    const sites=ahead>=0&&ahead<STOP+HOLD?[...f.ground,...f.surfaceLayout(ahead)]:f.ground;
+    const sites=ahead>=0&&ahead<STOP+SAND_HOLD?[...f.ground,...f.surfaceLayout(ahead)]:f.ground;
     const clear=offset=>sites.every(site=>Math.abs(site.x-stopX-offset)>.34||
       Math.abs(site.z-SURFACE_DRIFT*(w.at+STOP-f.t)-stopZ)>.29);
     w.lane+=[0,w.side*.44,-w.side*.44,w.side*.82,-w.side*.82].find(clear)??0;
@@ -1536,8 +1548,8 @@ function groundCatPose(f){
   const w=f.catWalk;if(!w||f.lesson)return null;
   const age=f.t-w.at;if(age<0)return null;
   if(w.activity==='train')return trainPose(f,w,age);
-  const toy=w.activity==='toy'&&w.target,stops=toy||w.activity==='sand';
-  const hold=stops?HOLD*clamp(((w.stoppedAt??Infinity)-w.at-STOP)/HOLD):0;
+  const toy=w.activity==='toy'&&w.target;
+  const hold=w.activity==='sand'?SAND_HOLD:toy?Math.min(DISH_HOLD,Math.max(0,(w.stoppedAt??Infinity)-w.at-STOP)):0;
   const elapsed=age-STOP,paused=Math.min(hold,Math.max(0,elapsed));
   const moving=age-paused,remaining=14-moving;
   if(remaining<=0)return null;
@@ -1558,7 +1570,7 @@ function groundCatPose(f){
     dustAge:w.activity==='sand'?beat:-1,alpha:Math.min(1,age,remaining)};
 }
 
-return {SURFACE_DRIFT,planGroundCat,dishReaction,reportTrainCat,playWithTrain,groundCatPose};
+return {SURFACE_DRIFT,SAND_PERIOD,sandStrokeTime,planGroundCat,dishReaction,reportTrainCat,playWithTrain,groundCatPose};
 })();
 const campaignModule=(()=>{
 const {playWithTrain}=catwalkModule;
@@ -3712,7 +3724,7 @@ const {SURFACE_DRIFT,planGroundCat,reportTrainCat}=catwalkModule;
 const {FLIGHT_EDGE,PILOT_START_Z,RELAY_HALF,crossingX}=gatesModule;
 const {advanceExpedition,startArchive,giantCatPosition,catGreetingTime,moonCatPose,moonCatPaw}=expeditionModule;
 const {COMMANDER_HULL,DECK,newRun,setupOperation,applyTideCurrent,advanceOperation,updateSupport,disruptOperation,railInstallations,updateStory}=campaignModule;
-const VERSION = '3.12.67';
+const VERSION = '3.12.68';
 const DIFFICULTIES = [
   {id:'easy',name:'Easy',fireRate:1,projectileSpeed:1,lockTime:1,openingTime:1,escapeTime:90,nodeHP:22,plateHP:22,
     fireGain:.50,projectileGain:.24,fanPairsAt:[.46],volleyRest:2.6},
@@ -5471,6 +5483,7 @@ function drawArchiveRibbon(canvas,a){
 return {sigil,moonInscription,archiveScene,drawArchiveRibbon};
 })();
 const mooncatModule=(()=>{
+const {SAND_PERIOD,sandStrokeTime}=catwalkModule;
 const {AIR}=geometryModule;
 
 const {moonCatPose,moonCatPaw}=expeditionModule;
@@ -5646,20 +5659,17 @@ function drawMoonCat(world,f){
 }
 
 // A little fan of grains lifts at the end of each backward scrape.
-function drawScrapedSand(g,point,beat,pawSide){
-  for(let stroke=0;stroke<3;stroke++){
-    const elapsed=beat-stroke*.88;
-    if(elapsed<0||elapsed>.64)continue;
-    for(let i=0;i<11;i++){
-      const u=(elapsed-(i%4)*.025)/.54;
-      if(u<0||u>=1)continue;
-      const across=pawSide*.28+(i%5-2)*.13*u;
-      const back=.48-(1.0+(i%4)*.24)*u;
-      const y=-.68+(.28+(i%3)*.15)*4*u*(1-u);
-      const r=(.036+(i%3)*.016)*(1-.6*u);
-      g.face([point(across-r,y,back),point(across+r,y,back+.02),
-        point(across,y+r*1.4,back-r)],i%3===0?'#b39c7a':'#dac7a0',false);
-    }
+function drawScrapedSand(g,point,elapsed,pawSide){
+  if(elapsed<0||elapsed>.64)return;
+  for(let i=0;i<11;i++){
+    const u=(elapsed-(i%4)*.025)/.54;
+    if(u<0||u>=1)continue;
+    const across=pawSide*.28+(i%5-2)*.13*u;
+    const back=.48-(1.0+(i%4)*.24)*u;
+    const y=-.68+(.28+(i%3)*.15)*4*u*(1-u);
+    const r=(.036+(i%3)*.016)*(1-.6*u);
+    g.face([point(across-r,y,back),point(across+r,y,back+.02),
+      point(across,y+r*1.4,back-r)],i%3===0?'#b39c7a':'#dac7a0',false);
   }
 }
 function drawWalkingCat(world,pose){
@@ -5680,10 +5690,9 @@ function drawWalkingCat(world,pose){
   });
   g.face(shadow,'#0a111c66',false);
   const bob=.025*gait*Math.cos(2*stride);
-  const scrapeTime=pose.dustAge+.39;
-  const scraping=scrapeTime>=0&&scrapeTime<2.64?scratch:0;
-  const sweep=scraping*Math.sin(2*Math.PI*scrapeTime/.88);
-  if(scratch)drawScrapedSand(g,point,pose.dustAge,pawSide);
+  const scrapeTime=sandStrokeTime(pose.dustAge+.39);
+  const sweep=scrapeTime<0?0:scratch*Math.sin(2*Math.PI*scrapeTime/SAND_PERIOD);
+  if(scratch)drawScrapedSand(g,point,sandStrokeTime(pose.dustAge),pawSide);
   function leg([u,v,d],fore){
     const pivot=fore?.34:-.43,phase=stride+(u<0?Math.PI:0)+(fore?0:1.65);
     const working=fore&&Math.sign(u)===pawSide;

@@ -1,6 +1,7 @@
-import {AIR} from './geometry.js?v=3.12.67';
+import {SAND_PERIOD,sandStrokeTime} from './catwalk.js?v=3.12.68';
+import {AIR} from './geometry.js?v=3.12.68';
 
-import {moonCatPose,moonCatPaw} from './expedition.js?v=3.12.67';
+import {moonCatPose,moonCatPaw} from './expedition.js?v=3.12.68';
 
 // The body, forelegs and head share a forward axis but can move independently.
 function buildTabby(pied=false,walking=false){
@@ -173,20 +174,17 @@ export function drawMoonCat(world,f){
 }
 
 // A little fan of grains lifts at the end of each backward scrape.
-function drawScrapedSand(g,point,beat,pawSide){
-  for(let stroke=0;stroke<3;stroke++){
-    const elapsed=beat-stroke*.88;
-    if(elapsed<0||elapsed>.64)continue;
-    for(let i=0;i<11;i++){
-      const u=(elapsed-(i%4)*.025)/.54;
-      if(u<0||u>=1)continue;
-      const across=pawSide*.28+(i%5-2)*.13*u;
-      const back=.48-(1.0+(i%4)*.24)*u;
-      const y=-.68+(.28+(i%3)*.15)*4*u*(1-u);
-      const r=(.036+(i%3)*.016)*(1-.6*u);
-      g.face([point(across-r,y,back),point(across+r,y,back+.02),
-        point(across,y+r*1.4,back-r)],i%3===0?'#b39c7a':'#dac7a0',false);
-    }
+function drawScrapedSand(g,point,elapsed,pawSide){
+  if(elapsed<0||elapsed>.64)return;
+  for(let i=0;i<11;i++){
+    const u=(elapsed-(i%4)*.025)/.54;
+    if(u<0||u>=1)continue;
+    const across=pawSide*.28+(i%5-2)*.13*u;
+    const back=.48-(1.0+(i%4)*.24)*u;
+    const y=-.68+(.28+(i%3)*.15)*4*u*(1-u);
+    const r=(.036+(i%3)*.016)*(1-.6*u);
+    g.face([point(across-r,y,back),point(across+r,y,back+.02),
+      point(across,y+r*1.4,back-r)],i%3===0?'#b39c7a':'#dac7a0',false);
   }
 }
 export function drawWalkingCat(world,pose){
@@ -207,10 +205,9 @@ export function drawWalkingCat(world,pose){
   });
   g.face(shadow,'#0a111c66',false);
   const bob=.025*gait*Math.cos(2*stride);
-  const scrapeTime=pose.dustAge+.39;
-  const scraping=scrapeTime>=0&&scrapeTime<2.64?scratch:0;
-  const sweep=scraping*Math.sin(2*Math.PI*scrapeTime/.88);
-  if(scratch)drawScrapedSand(g,point,pose.dustAge,pawSide);
+  const scrapeTime=sandStrokeTime(pose.dustAge+.39);
+  const sweep=scrapeTime<0?0:scratch*Math.sin(2*Math.PI*scrapeTime/SAND_PERIOD);
+  if(scratch)drawScrapedSand(g,point,sandStrokeTime(pose.dustAge),pawSide);
   function leg([u,v,d],fore){
     const pivot=fore?.34:-.43,phase=stride+(u<0?Math.PI:0)+(fore?0:1.65);
     const working=fore&&Math.sign(u)===pawSide;

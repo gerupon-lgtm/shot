@@ -2,7 +2,19 @@
 export const SURFACE_DRIFT=.045;
 const clamp=x=>Math.min(1,Math.max(0,x));
 function smooth(x){const u=clamp(x);return u*u*(3-2*u);}
-const STOP=4.4,HOLD=3.9;
+const STOP=4.4,DISH_HOLD=3.9;
+export const SAND_PERIOD=.88;
+const FIRST_SCRAPES=3,LAST_SCRAPES=2,SAND_PAUSE=.40;
+const SAND_HOLD=.82+(FIRST_SCRAPES+LAST_SCRAPES)*SAND_PERIOD+SAND_PAUSE+.42;
+
+// Seconds into the current scrape. Both the paw and its spray follow these two runs.
+export function sandStrokeTime(time){
+  if(time<0)return -1;
+  const firstEnd=FIRST_SCRAPES*SAND_PERIOD;
+  if(time<firstEnd)return time%SAND_PERIOD;
+  const second=time-firstEnd-SAND_PAUSE;
+  return second>=0&&second<LAST_SCRAPES*SAND_PERIOD?second%SAND_PERIOD:-1;
+}
 const SHOVES=[2.8,5.0,7.25],BREAK_AT=8.32;
 const CALLS=[
   ['偵察二番機','本部、とんでもないことが起こった！\n巨大猫が装甲列車を転がして壊した！'],
@@ -16,7 +28,7 @@ export function planGroundCat(f){
   if(w.activity==='sand'&&!w.patchChosen){
     const stopX=w.lane+w.side*1.90*(STOP/14-.5),stopZ=1.55-2.15*STOP/14;
     const ahead=f.nextSurfaceTime-f.t;
-    const sites=ahead>=0&&ahead<STOP+HOLD?[...f.ground,...f.surfaceLayout(ahead)]:f.ground;
+    const sites=ahead>=0&&ahead<STOP+SAND_HOLD?[...f.ground,...f.surfaceLayout(ahead)]:f.ground;
     const clear=offset=>sites.every(site=>Math.abs(site.x-stopX-offset)>.34||
       Math.abs(site.z-SURFACE_DRIFT*(w.at+STOP-f.t)-stopZ)>.29);
     w.lane+=[0,w.side*.44,-w.side*.44,w.side*.82,-w.side*.82].find(clear)??0;
@@ -114,8 +126,8 @@ export function groundCatPose(f){
   const w=f.catWalk;if(!w||f.lesson)return null;
   const age=f.t-w.at;if(age<0)return null;
   if(w.activity==='train')return trainPose(f,w,age);
-  const toy=w.activity==='toy'&&w.target,stops=toy||w.activity==='sand';
-  const hold=stops?HOLD*clamp(((w.stoppedAt??Infinity)-w.at-STOP)/HOLD):0;
+  const toy=w.activity==='toy'&&w.target;
+  const hold=w.activity==='sand'?SAND_HOLD:toy?Math.min(DISH_HOLD,Math.max(0,(w.stoppedAt??Infinity)-w.at-STOP)):0;
   const elapsed=age-STOP,paused=Math.min(hold,Math.max(0,elapsed));
   const moving=age-paused,remaining=14-moving;
   if(remaining<=0)return null;

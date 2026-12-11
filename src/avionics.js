@@ -1,7 +1,7 @@
-import {SWEEP_RANGE,PILOT_BULLET_BOX,ESCORT_TIME} from './flight.js?v=3.12.67';
-import {FLIGHT_EDGE,ARCHIVE_HALF,archiveGateZ} from './gates.js?v=3.12.67';
-import {GATE_LANES,STAR_CHART_GATES,moonGuide} from './expedition.js?v=3.12.67';
-import {tideExitZ} from './campaign.js?v=3.12.67';
+import {SWEEP_RANGE,PILOT_BULLET_BOX,ESCORT_TIME} from './flight.js?v=3.12.68';
+import {FLIGHT_EDGE,ARCHIVE_HALF,archiveGateZ} from './gates.js?v=3.12.68';
+import {GATE_LANES,STAR_CHART_GATES,moonGuide} from './expedition.js?v=3.12.68';
+import {tideExitZ} from './campaign.js?v=3.12.68';
 
 const TAU=Math.PI*2;
 const clamp=(n,lo,hi)=>Math.min(hi,Math.max(lo,n));

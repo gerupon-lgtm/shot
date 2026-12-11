@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {Flight} from '../src/flight.js';
-import {groundCatPose,dishReaction} from '../src/catwalk.js';
+import {groundCatPose,dishReaction,sandStrokeTime} from '../src/catwalk.js';
 import {flightSnapshot,restoreFlight} from '../src/logbook.js';
 import {nextLeg} from '../src/campaign.js';
 
@@ -26,6 +26,22 @@ test('sand stays on the scrolling ground, only a live radar responds to the paw'
   assert.equal(groundCatPose(r).tap,0);assert.equal(dishReaction(r,dish),0);
   delete r.catWalk.activity;
   assert.equal(groundCatPose(r).gait,1); // Existing checkpoints used a plain walk.
+});
+
+test('the sand encounter rests on the same patch through five scrapes, then walks on',()=>{
+  const f=new Flight(0,'flank','fan',1,577);
+  const start=f.catWalk.at;
+  function pose(age){f.t=start+age;return groundCatPose(f);}
+  const stop=pose(5.22).x;
+  for(const age of [5.42,6.30,7.18,8.46,9.34]){
+    const p=pose(age);
+    assert.ok(Math.abs(sandStrokeTime(p.dustAge)-.2)<1e-8);
+    assert.equal(p.x,stop);assert.equal(p.gait,0);
+  }
+  assert.equal(sandStrokeTime(pose(8.0).dustAge),-1);
+  assert.deepEqual(groundCatPose(resume(f)),groundCatPose(f));
+  assert.equal(sandStrokeTime(pose(10.31).dustAge),-1);
+  assert.notEqual(pose(11.1).x,stop);
 });
 
 test('three distinct rolls precede destruction, a single clear and three readable radio calls',()=>{
