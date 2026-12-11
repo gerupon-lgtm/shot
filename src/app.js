@@ -1,15 +1,15 @@
-import {Flight, VERSION, SECTORS, BRIEFING_TIME, ARMS, VIEWS, UPGRADES, FLAGSHIP_APPROACH, ESCORT_TIME, EFFECT_TIME, EXIT_BOOST_TIME, exitBoostProgress, RADAR_REINFORCEMENT_DELAY, DIFFICULTIES, HULL_MAX, BURST_MAX, difficultyFor} from './flight.js?v=3.12.70';
-import {scene,extraction,failureScene,project} from './render.js?v=3.12.70';
-import {dragTarget} from './geometry.js?v=3.12.70';
-import {SoundEngine,DEFAULT_BGM_VOLUME,DEFAULT_FX_VOLUME} from './audio.js?v=3.12.70';
-import {TrainingFlight,LESSONS} from './training.js?v=3.12.70';
-import {makeDemo,flyDemo,DEMO_REEL} from './attract.js?v=3.12.70';
-import {drawArchiveRibbon} from './spectacle.js?v=3.12.70';
-import {SIGILS, ARCHIVE_ROOMS, CROWN_APPROACH, moonGiftName, archiveStoneIndex} from './expedition.js?v=3.12.70';
-import {OPERATIONS,tideProgress,AID_SECONDS,DECK,TIDE,nextLeg,phaseOf,operationOf,operationBurstWindow} from './campaign.js?v=3.12.70';
-import {flightSnapshot,restoreFlight,putEntry} from './logbook.js?v=3.12.70';
-import {MUSIC} from './music.js?v=3.12.70';
-import {connectPwa} from './pwa.js?v=3.12.70';
+import {Flight, VERSION, SECTORS, BRIEFING_TIME, ARMS, VIEWS, UPGRADES, FLAGSHIP_APPROACH, ESCORT_TIME, EFFECT_TIME, EXIT_BOOST_TIME, exitBoostProgress, RADAR_REINFORCEMENT_DELAY, DIFFICULTIES, HULL_MAX, BURST_MAX, difficultyFor} from './flight.js?v=3.12.71';
+import {scene,extraction,failureScene,project} from './render.js?v=3.12.71';
+import {dragTarget} from './geometry.js?v=3.12.71';
+import {SoundEngine,DEFAULT_BGM_VOLUME,DEFAULT_FX_VOLUME} from './audio.js?v=3.12.71';
+import {TrainingFlight,LESSONS} from './training.js?v=3.12.71';
+import {makeDemo,flyDemo,DEMO_REEL} from './attract.js?v=3.12.71';
+import {drawArchiveRibbon} from './spectacle.js?v=3.12.71';
+import {SIGILS, ARCHIVE_ROOMS, CROWN_APPROACH, moonGiftName, archiveStoneIndex} from './expedition.js?v=3.12.71';
+import {OPERATIONS,tideProgress,AID_SECONDS,DECK,TIDE,nextLeg,phaseOf,operationOf,operationBurstWindow} from './campaign.js?v=3.12.71';
+import {flightSnapshot,restoreFlight,putEntry} from './logbook.js?v=3.12.71';
+import {MUSIC} from './music.js?v=3.12.71';
+import {connectPwa} from './pwa.js?v=3.12.71';
 const $=q=>document.getElementById(q);
 const RADIO_REVEAL_DELAY=.24;
 function setText(id,value){const el=$(id);if(el.textContent!==value)el.textContent=value;}

@@ -1,8 +1,8 @@
-import {SURFACE_DRIFT,planGroundCat,reportTrainCat} from './catwalk.js?v=3.12.70';
-import {FLIGHT_EDGE,PILOT_START_Z,RELAY_HALF,crossingX} from './gates.js?v=3.12.70';
-import {advanceExpedition,startArchive,giantCatPosition,catGreetingTime,moonCatPose,moonCatPaw} from './expedition.js?v=3.12.70';
-import {COMMANDER_HULL,DECK,newRun,setupOperation,applyTideCurrent,advanceOperation,updateSupport,disruptOperation,railInstallations,updateStory} from './campaign.js?v=3.12.70';
-export const VERSION = '3.12.70';
+import {SURFACE_DRIFT,planGroundCat,reportTrainCat} from './catwalk.js?v=3.12.71';
+import {FLIGHT_EDGE,PILOT_START_Z,RELAY_HALF,crossingX} from './gates.js?v=3.12.71';
+import {advanceExpedition,startArchive,giantCatPosition,catGreetingTime,moonCatPose,moonCatPaw} from './expedition.js?v=3.12.71';
+import {COMMANDER_HULL,DECK,newRun,setupOperation,applyTideCurrent,advanceOperation,updateSupport,disruptOperation,railInstallations,updateStory} from './campaign.js?v=3.12.71';
+export const VERSION = '3.12.71';
 export const DIFFICULTIES = [
   {id:'easy',name:'Easy',fireRate:1,projectileSpeed:1,lockTime:1,openingTime:1,escapeTime:90,nodeHP:22,plateHP:22,
     fireGain:.50,projectileGain:.24,fanPairsAt:[.46],volleyRest:2.6},
