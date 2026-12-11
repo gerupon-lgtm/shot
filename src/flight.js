@@ -1,7 +1,8 @@
-import {FLIGHT_EDGE,PILOT_START_Z,RELAY_HALF,crossingX} from './gates.js?v=3.12.64';
-import {advanceExpedition,startArchive,giantCatPosition,catGreetingTime,moonCatPose,moonCatPaw} from './expedition.js?v=3.12.64';
-import {COMMANDER_HULL,DECK,newRun,setupOperation,applyTideCurrent,advanceOperation,updateSupport,disruptOperation,railInstallations,updateStory} from './campaign.js?v=3.12.64';
-export const VERSION = '3.12.64';
+import {SURFACE_DRIFT,planGroundCat,reportTrainCat} from './catwalk.js?v=3.12.65';
+import {FLIGHT_EDGE,PILOT_START_Z,RELAY_HALF,crossingX} from './gates.js?v=3.12.65';
+import {advanceExpedition,startArchive,giantCatPosition,catGreetingTime,moonCatPose,moonCatPaw} from './expedition.js?v=3.12.65';
+import {COMMANDER_HULL,DECK,newRun,setupOperation,applyTideCurrent,advanceOperation,updateSupport,disruptOperation,railInstallations,updateStory} from './campaign.js?v=3.12.65';
+export const VERSION = '3.12.65';
 export const DIFFICULTIES = [
   {id:'easy',name:'Easy',fireRate:1,projectileSpeed:1,lockTime:1,openingTime:1,escapeTime:90,nodeHP:22,plateHP:22,
     fireGain:.50,projectileGain:.24,fanPairsAt:[.46],volleyRest:2.6},
@@ -26,7 +27,7 @@ export const FLAGSHIP_APPROACH=86;
 const CORE_APPROACH=[10,42,76];
 const FORGE_SECOND_MAZE=4;
 const SURFACE_TIMES=[[3,22,40,55,71],[1,16,34,54,69],[8,30,52,74,92],[],[3,24]];
-const SURFACE_DRIFT=.045;
+
 export const RADAR_REINFORCEMENT_DELAY=2.5;
 export const SWEEP_RANGE={x:.75,z:.48};
 export const EXIT_BOOST_TIME={mira:2.4,pilot:1.45};
@@ -140,7 +141,8 @@ export class Flight {
     // Scenery has its own roll so a sighting never shifts waves or puzzle rewards.
     const scenery=random(seed^Math.imul(sector+1,0x751ce629));
     this.catWalk=(sector===0||sector===2)&&scenery()<1/12
-      ?{at:14+scenery()*22,side:scenery()<.5?-1:1,lane:(scenery()-.5)*.48}:null;
+      ?{at:14+scenery()*22,side:scenery()<.5?-1:1,lane:(scenery()-.5)*.48,activity:['stroll','sand','toy'][Math.floor(scenery()*3)]}:null;
+    if(sector===7&&scenery()<1/128)this.catWalk={at:18+scenery()*10,activity:'train'};
     this.miraRepairRoll=random(seed^Math.imul(sector+1,0x9e3779b1))();
     this.t=0; this.frame=0;this.briefingRemaining=0;this.briefingElapsed=0;this.bank=0;this.pitch=0; this.state='flying'; this.id=0;
     this.previousScore=carry?.score??0;this.run=carry?.run||newRun(sector);
@@ -648,6 +650,7 @@ export class Flight {
   hit(e,amount,chain=false,charged=false,impactX=null,group={kills:0}){
     if(e.dead||this.state!=='flying')return;
     if(e.kind==='bossNode'&&!this.nodeOpen(e))return;
+    if(this.rail?.phase==='catPlay'&&(e===this.rail.engine||e===this.rail.gun))return;
     const train=e.kind==='engine'?this.rail:null;
     const missesVent=train?.phase==='sprint'&&impactX!=null&&!this.onTrainVent(e,impactX,charged);
     if(train&&(train.phase==='coupling'||train.phase==='sprint'&&(!(this.t<train.recoilUntil)||missesVent))){
@@ -854,6 +857,7 @@ export class Flight {
       return;
     }
     if(recovering){
+      reportTrainCat(this);
       this.updateItems(dt,previousX,previousZ,true);
       for(const e of this.enemies)if(!e.dead){e.age+=dt;e.z+=dt*.78;}
       this.enemies=this.enemies.filter(e=>!e.dead&&e.z<1.4);
@@ -888,6 +892,7 @@ export class Flight {
       this.moonGift.nextShot=this.t+(large?.31:.29);
     }
     this.updateGround(dt);
+    planGroundCat(this);
     for(const e of this.enemies){
       if(e.dead)continue;e.age+=dt;e.flash=Math.max(0,e.flash-dt);
       if(e.towerGuard&&!this.archive?.moonTrail){

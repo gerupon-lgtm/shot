@@ -1,0 +1,56 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {Flight} from '../src/flight.js';
+import {groundCatPose,dishReaction} from '../src/catwalk.js';
+import {flightSnapshot,restoreFlight} from '../src/logbook.js';
+import {nextLeg} from '../src/campaign.js';
+
+function advance(f,at){
+  while(f.controllable&&f.t+1e-7<at){f.p.inv=20;f.step(1/60);}
+}
+const resume=f=>restoreFlight(new Flight(f.sector),flightSnapshot(f));
+
+test('sand stays on the scrolling ground, only a live radar responds to the paw',()=>{
+  const sand=new Flight(0,'orbit','fan',1,577);
+  sand.autoFire=false;
+  const t=sand.catWalk.at+5.5;
+  advance(sand,t);const first=groundCatPose(sand);
+  advance(sand,t+1);const second=groundCatPose(sand);
+  assert.equal(first.x,second.x);assert.ok(Math.abs(first.z-second.z-.045)<.001);
+  assert.equal(second.scratch,1);assert.equal(second.tap,0);
+  const f=new Flight(0,'orbit','fan',1,579);f.autoFire=false;
+  advance(f,f.catWalk.at+5.3);const r=resume(f),dish=r.catWalk.target;
+  assert.ok(r.ground.includes(dish));assert.ok(groundCatPose(r).tap>.5);
+  assert.notEqual(dishReaction(r,dish),0);assert.equal(dishReaction(r,{...dish}),0);
+  r.bombHit(dish);r.bombHit(dish);r.step(1/60);
+  assert.equal(groundCatPose(r).tap,0);assert.equal(dishReaction(r,dish),0);
+  delete r.catWalk.activity;
+  assert.equal(groundCatPose(r).gait,1); // Existing checkpoints used a plain walk.
+});
+
+test('three distinct rolls precede destruction, a single clear and three readable radio calls',()=>{
+  const f=new Flight(7,'orbit','fan',1,672);f.autoFire=false;
+  const at=f.catWalk.at;
+  advance(f,at+3.85);const r=resume(f);
+  const car=r.rail.engine;
+  assert.ok(car.catRoll&&car.hp>0);assert.equal(r.catWalk.shoves,1);
+  const firstX=car.x;
+  advance(r,at+6.1);assert.equal(r.state,'flying');assert.equal(r.catWalk.shoves,2);
+  assert.ok(Math.abs(firstX-car.x)>.23);
+  advance(r,at+8.15);assert.equal(r.catWalk.shoves,3);assert.ok(car.hp>0);
+  advance(r,at+8.5);assert.equal(r.state,'clear');assert.ok(car.dead&&r.rail.gun.dead);
+  assert.equal(r.radio.sender,'偵察二番機');assert.match(r.radio.message,/とんでもないこと/);
+  const last=resume(r),stamp=last.catWalk.brokenAt;
+  advance(last,stamp+4.6);assert.equal(last.radio.sender,'メインクーン軍・三番機');
+  advance(last,stamp+8.8);assert.equal(last.radio.sender,'メインクーン司令部');
+  assert.ok(last.recoveryEnd>last.radio.until-.025);
+  advance(last,last.recoveryEnd+.1);assert.ok(!last.controllable);
+  assert.equal(last.events.filter(e=>e==='clear').length,1);
+  assert.equal(nextLeg(last).run.successes,1);
+});
+
+test('a pilot who destroys the locomotive before the encounter gets the usual outcome',()=>{
+  const f=new Flight(7,'orbit','fan',1,672);advance(f,4);f.rail.engine.dead=true;f.step(1/60);
+  assert.equal(f.state,'clear');assert.equal(f.catWalk.brokenAt,undefined);
+  assert.doesNotMatch(f.reason,/巨大猫/);
+});

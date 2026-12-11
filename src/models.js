@@ -1,9 +1,10 @@
-import {FLIGHT_EDGE,RELAY_HALF,RELAY_INLET,MOON_EDGE} from './gates.js?v=3.12.64';
-import {AIR,box,drum,loft,sideViewFraction} from './geometry.js?v=3.12.64';
-import {WALL_HALF_DEPTH,EFFECT_TIME,TRAIN_VENT_OFFSET} from './flight.js?v=3.12.64';
-import {railGroundDistance,sceneryTime} from './landscape.js?v=3.12.64';
-import {COMMANDER_HULL,tideExitZ} from './campaign.js?v=3.12.64';
-import {sigil} from './spectacle.js?v=3.12.64';
+import {dishReaction} from './catwalk.js?v=3.12.65';
+import {FLIGHT_EDGE,RELAY_HALF,RELAY_INLET,MOON_EDGE} from './gates.js?v=3.12.65';
+import {AIR,box,drum,loft,sideViewFraction} from './geometry.js?v=3.12.65';
+import {WALL_HALF_DEPTH,EFFECT_TIME,TRAIN_VENT_OFFSET} from './flight.js?v=3.12.65';
+import {railGroundDistance,sceneryTime} from './landscape.js?v=3.12.65';
+import {COMMANDER_HULL,tideExitZ} from './campaign.js?v=3.12.65';
+import {sigil} from './spectacle.js?v=3.12.65';
 
 const turn=2*Math.PI;
 function front(g,x0,x1,lo,hi,z,ink,bias=-.0002){
@@ -112,8 +113,8 @@ function gunMount(g,x,z,base,angle,scale){
     g.face(tip,'#273746',false,-.001);
   }
 }
-function dish(g,x,z,time,signal){
-  const az=time*1.10,ca=Math.cos(az),sa=Math.sin(az),base=.159;
+function dish(g,x,z,time,signal,nudge){
+  const az=time*1.10+nudge,ca=Math.cos(az),sa=Math.sin(az),base=.159;
   function vertex(a,r){
     const u=Math.cos(a)*r,v=Math.sin(a)*r,depth=.034*(r/.108)**2;
     return [x+ca*u+sa*(depth*.82-v*.57),base+v*.82+depth*.57,z-sa*u+ca*(depth*.82-v*.57)];
@@ -160,7 +161,7 @@ export function installation(world,f,site){
     for(const side of [-1,1])box(g,x+side*.088,z,.010,.051,.015,.045,'#a38d74');
     front(g,x-.050,x+.050,.036,.053,z-.057,'#8ac9c7');
     drum(g,x,z,.041,.072,.139,'#485c69','#9aa6a0',8,.023);
-    dish(g,x,z,f.t,site.sent?'#7f939d':'#ffd381');
+    dish(g,x,z,f.t,site.sent?'#7f939d':'#ffd381',dishReaction(f,site));
   }else if(kind==='hangar'){
     box(g,x,z,.098,.066,.016,.080,'#4d6c74','#a7c1bc');
     front(g,x-.060,x+.060,.024,.064,z-.067,'#28404b');
@@ -507,8 +508,17 @@ function aimTrace(world,x,z,target){
 }
 export function railwayCar(world,e,t,recoil,ventSide){
   const {x,z}=e,engine=e.kind==='engine',g=world.model(x,z,AIR);
-  const ink=e.flash>0?'#ffedcb':engine?'#698390':'#92716b',roof=engine?'#b6d1d1':'#d1a07d';
+  const roll=e.catRoll;
   shadow(g,x,z,.13,.17);
+  if(roll){
+    const face=g.face.bind(g),cx=Math.cos(roll),sx=Math.sin(roll);
+    const bottom=AIR-.095,pivot=AIR-.005;
+    const lift=.13*Math.abs(sx)+.09*Math.abs(cx)+bottom-pivot;
+    g.face=(points,...style)=>face(points.map(([px,y,pz])=>[
+      x+(px-x)*cx-(y-pivot)*sx,pivot+lift+(px-x)*sx+(y-pivot)*cx,pz
+    ]),...style);
+  }
+  const ink=e.flash>0?'#ffedcb':engine?'#698390':'#92716b',roof=engine?'#b6d1d1':'#d1a07d';
   box(g,x,z,.128,.132,AIR-.089,AIR-.045,'#343e4b','#697078');
   for(const side of [-1,1])for(const k of [-1,0,1]){
     box(g,x+side*.12,z+k*.085,.022,.03,AIR-.095,AIR-.045,'#484b52','#a2a19b');
@@ -519,7 +529,7 @@ export function railwayCar(world,e,t,recoil,ventSide){
     front(g,x-.070,x+.070,AIR+.034,AIR+.063,z-.009,'#8ce8db');
     for(const side of [-1,1]){
       const open=recoil&&(ventSide==null||ventSide===side);
-      const vx=x+side*TRAIN_VENT_OFFSET,port=world.model(vx,z,AIR);
+      const vx=x+side*TRAIN_VENT_OFFSET,port=roll?g:world.model(vx,z,AIR);
       const collar=world.joint(g,port,x+side*.063,z,vx,z);
       box(collar,(x+side*.063+vx)/2,z,Math.abs(vx-x-side*.063)/2,.039,AIR-.019,AIR,'#454951','#687d84');
       for(let i=0;i<4;i++)box(port,vx,z+(i-1.5)*.018,.020,.005,AIR-.012,AIR,'#454951',open?'#8ffff0':'#5b616b');
@@ -563,7 +573,7 @@ export function operationLandscape(world,f){
   const volley=f.deck?.volley||f.rail?.volley||f.tide?.volley;
   if(volley)for(const {body,offset} of volley.mounts)if(!body.dead)aimTrace(world,body.x+offset,body.z,volley.target);
   if(f.rail){
-    const r=f.rail,center=r.engine?.x||0;
+    const r=f.rail,center=f.catWalk?.start?.x??r.engine?.x??0;
     if(r.shotUntil>f.t&&r.gun&&!r.gun.dead)aimTrace(world,r.gun.x,r.gun.z,{x:r.shotX,z:r.shotZ??f.p.z});
     const trackX=z=>r.phase==='chase'? .54*Math.sin((f.t-2)*.205+(z-r.engine.z)*1.75):center;
     for(let i=0;i<18;i++){

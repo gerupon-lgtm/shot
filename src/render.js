@@ -1,15 +1,15 @@
-import {archiveGateZ,FLIGHT_EDGE,RELAY_INLET,ARCHIVE_HALF,RETREAT_EDGE} from './gates.js?v=3.12.64';
-import {STAR_CHART_GATES} from './expedition.js?v=3.12.64';
-import {drawVista, drawHero} from './art.js?v=3.12.64';
-import {ARMS,SECTORS,EFFECT_TIME,ESCORT_TIME,EXIT_BOOST_TIME,exitBoostProgress,BOMB_LOCK,MINE_BLAST,WALL_HALF_DEPTH,WALL_SCROLL_SPEED} from './flight.js?v=3.12.64';
-import {targetCallout,fieldTag,sweepDisplay,cockpitGlass,flightRadar,cockpitHitFrame,drawCockpitHitFrame,drawCockpitBombSight} from './avionics.js?v=3.12.64';
-import {archiveScene,moonInscription} from './spectacle.js?v=3.12.64';
-import {landscape} from './landscape.js?v=3.12.64';
-import {AIR,NEAR,World,projectPoint,modelUnit} from './geometry.js?v=3.12.64';
-import {bulkhead,installation,mothership,batteryModel,weakPoint,aircraft,sweptFighter,moonLandmarks,ordnance,ruins,gatePosts,relayModel,railwayCar,deckBattery,operationLandscape,railLandmarks} from './models.js?v=3.12.64';
-import {CAT_EXIT,GATE_LANES} from './expedition.js?v=3.12.64';
-import {COMMANDER_HULL} from './campaign.js?v=3.12.64';
-import {drawMoonCat,drawWalkingCat} from './mooncat.js?v=3.12.64';
+import {archiveGateZ,FLIGHT_EDGE,RELAY_INLET,ARCHIVE_HALF,RETREAT_EDGE} from './gates.js?v=3.12.65';
+import {STAR_CHART_GATES} from './expedition.js?v=3.12.65';
+import {drawVista, drawHero} from './art.js?v=3.12.65';
+import {ARMS,SECTORS,EFFECT_TIME,ESCORT_TIME,EXIT_BOOST_TIME,exitBoostProgress,BOMB_LOCK,MINE_BLAST,WALL_HALF_DEPTH,WALL_SCROLL_SPEED} from './flight.js?v=3.12.65';
+import {targetCallout,fieldTag,sweepDisplay,cockpitGlass,flightRadar,cockpitHitFrame,drawCockpitHitFrame,drawCockpitBombSight} from './avionics.js?v=3.12.65';
+import {archiveScene,moonInscription} from './spectacle.js?v=3.12.65';
+import {landscape} from './landscape.js?v=3.12.65';
+import {AIR,NEAR,World,projectPoint,modelUnit} from './geometry.js?v=3.12.65';
+import {bulkhead,installation,mothership,batteryModel,weakPoint,aircraft,sweptFighter,moonLandmarks,ordnance,ruins,gatePosts,relayModel,railwayCar,deckBattery,operationLandscape,railLandmarks} from './models.js?v=3.12.65';
+import {CAT_EXIT,GATE_LANES} from './expedition.js?v=3.12.65';
+import {COMMANDER_HULL} from './campaign.js?v=3.12.65';
+import {drawMoonCat,drawWalkingCat} from './mooncat.js?v=3.12.65';
 const TAU=Math.PI*2;
 function path(c,pts,col,stroke){
   c.beginPath();pts.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));c.closePath();
@@ -224,11 +224,11 @@ export function scene(canvas,f,departure=f.recovering?f.t-f.clearAt:0){
   const bank=reducedMotion?0:f.bank,pitch=reducedMotion?0:f.pitch;
   landscape(c,f,w,h);
   const world=new World(c,v,f.p,w,h,P,f.walls,WALL_HALF_DEPTH,f.oldView,blend);
-  drawWalkingCat(world,f);
   if(f.rail){
     railLandmarks(world,f);
     world.flush();world.layers.length=0;
   }
+  const groundCatBounds=drawWalkingCat(world,f);
   const inAir=(e,draw,bias=0)=>world.at(e.x,e.z,AIR,draw,bias);
   const labels=[],pl=P(f.p.x,f.p.z);
   const wideCraft=f.transformed||f.gear.option>0;
@@ -244,7 +244,7 @@ export function scene(canvas,f,departure=f.recovering?f.t-f.clearAt:0){
   const groundSight=surface(c,f,P,unit,world,labels,pilot);
   if(f.archive?.moonTrail)moonLandmarks(world,f.archive.moonTrail,t);
   const gift=f.moonGift,activeGift=gift&&gift.end>t?gift.kind:'';
-  const catBounds=gift?.kind==='cat'&&t<gift.end+(gift.largeCat?CAT_EXIT:0)?drawMoonCat(world,f):null;
+  const catBounds=gift?.kind==='cat'&&t<gift.end+(gift.largeCat?CAT_EXIT:0)?drawMoonCat(world,f):groundCatBounds;
   if(gift&&t-gift.at<.62&&gift.kind!=='cat'){
     const u=(t-gift.at)/.62,q=P(gift.fromX+(f.p.x-gift.fromX)*u,gift.fromZ+(f.p.z-gift.fromZ)*u,AIR+.035);
     labels.push(()=>{
@@ -387,6 +387,7 @@ export function scene(canvas,f,departure=f.recovering?f.t-f.clearAt:0){
     else if(!e.battery)aircraft(world,e,t);
     inAir(e,()=>{
       const p=P(e.x,e.z),big=e.kind==='core'||e.kind==='boss',s=unit*p.s*(big?2.45:1);
+      if(f.rail?.phase==='catPlay'&&(e===f.rail.engine||e===f.rail.gun))return;
       if(['engine','railgun','observer','commander','deckFlak','tideFlak'].includes(e.kind)){
         const open=e.kind==='engine'&&(f.rail.recoilUntil>t||f.rail.phase==='chase'&&f.rail.gun.dead);
         if(e.kind==='engine'&&f.rail.phase==='sprint'&&open){

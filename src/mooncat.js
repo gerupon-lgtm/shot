@@ -1,6 +1,7 @@
-import {AIR} from './geometry.js?v=3.12.64';
+import {groundCatPose} from './catwalk.js?v=3.12.65';
+import {AIR} from './geometry.js?v=3.12.65';
 
-import {moonCatPose,moonCatPaw} from './expedition.js?v=3.12.64';
+import {moonCatPose,moonCatPaw} from './expedition.js?v=3.12.65';
 
 // The body, forelegs and head share a forward axis but can move independently.
 function buildTabby(pied=false,walking=false){
@@ -172,43 +173,67 @@ export function drawMoonCat(world,f){
   return g.bounds;
 }
 
-const WALK_SECONDS=14;
+// A little fan of grains lifts at the end of each backward scrape.
+function drawScrapedSand(g,point,beat,pawSide){
+  for(let stroke=0;stroke<3;stroke++){
+    const elapsed=beat-stroke*.88;
+    if(elapsed<0||elapsed>.64)continue;
+    for(let i=0;i<11;i++){
+      const u=(elapsed-(i%4)*.025)/.54;
+      if(u<0||u>=1)continue;
+      const across=pawSide*.28+(i%5-2)*.13*u;
+      const back=.48-(1.0+(i%4)*.24)*u;
+      const y=-.68+(.28+(i%3)*.15)*4*u*(1-u);
+      const r=(.036+(i%3)*.016)*(1-.6*u);
+      g.face([point(across-r,y,back),point(across+r,y,back+.02),
+        point(across,y+r*1.4,back-r)],i%3===0?'#b39c7a':'#dac7a0',false);
+    }
+  }
+}
 export function drawWalkingCat(world,f){
-  const walk=f.catWalk;
-  if(!walk||f.lesson)return;
-  const age=f.t-walk.at;
-  if(age<0||age>=WALK_SECONDS)return;
-  const progress=age/WALK_SECONDS,stride=age*4.7,scale=.185;
-  const x=walk.lane+walk.side*(progress-.5)*1.90,z=1.55-2.15*progress;
+  const pose=groundCatPose(f);
+  if(!pose)return;
+  const {x,z,scale,heading,stride,gait,bow,scratch,tap,pawSide,anchor,blend}=pose;
   // When flying over the cat, it passes below the cockpit's field of view.
   const forward=Math.max(0,Math.min(1,(z-world.cameraZ-.25)/.24));
   const visibility=view=>view==='cockpit'?forward:1;
   const cameraAlpha=world.old?visibility(world.old)*(1-world.blend)+visibility(world.view)*world.blend:visibility(world.view);
   if(cameraAlpha<=0)return;
-  // Subtract the forward scroll to get the direction the cat walks on the ground.
-  const heading=Math.atan2(walk.side*1.90,-2.15+.045*WALK_SECONDS);
-  const cos=Math.cos(heading),sin=Math.sin(heading),height=scale*.73;
-  const g=world.model(x,z,height);
+  const cos=Math.cos(heading),sin=Math.sin(heading),height=pose.altitude+scale*.73;
+  // At contact the cat and the object use one projection for all four cameras.
+  const g=anchor?world.model(x+(anchor.x-x)*blend,z+(anchor.z-z)*blend,height+(pose.anchorY-height)*blend,true)
+    :world.model(x,z,height);
   const point=(u,v,d)=>[x+scale*(u*cos+d*sin),height+scale*v,z+scale*(d*cos-u*sin)];
   const shadow=Array.from({length:18},(_,i)=>{
     const a=i*2*Math.PI/18;return point(.48*Math.cos(a),-.73,.97*Math.sin(a));
   });
   g.face(shadow,'#0a111c66',false);
-  const bob=.025*Math.cos(2*stride);
+  const bob=.025*gait*Math.cos(2*stride);
+  const scrapeTime=pose.dustAge+.39;
+  const scraping=scrapeTime>=0&&scrapeTime<2.64?scratch:0;
+  const sweep=scraping*Math.sin(2*Math.PI*scrapeTime/.88);
+  if(scratch)drawScrapedSand(g,point,pose.dustAge,pawSide);
   function leg([u,v,d],fore){
     const pivot=fore?.34:-.43,phase=stride+(u<0?Math.PI:0)+(fore?0:1.65);
-    const angle=.49*Math.sin(phase),co=Math.cos(angle),si=Math.sin(angle);
+    const working=fore&&Math.sign(u)===pawSide;
+    const angle=.49*gait*Math.sin(phase)+(working?.89*sweep-1.86*tap:0);
+    const co=Math.cos(angle),si=Math.sin(angle);
     const dy=v+.08,dz=d-pivot;
-    return point(u,-.08+dy*co-dz*si+.055*Math.max(0,-Math.cos(phase)),pivot+dy*si+dz*co);
+    return point(u,-.08+dy*co-dz*si+.055*gait*Math.max(0,-Math.cos(phase)),pivot+dy*si+dz*co);
   }
   const parts={
     body:([u,v,d])=>point(u,v+bob,d),
-    head:([u,v,d])=>point(u,v+.43+bob,.50+d+.025*Math.sin(stride)),
+    head:([u,v,d])=>{
+      const pitch=-.30*bow,co=Math.cos(pitch),si=Math.sin(pitch);
+      return point(u,v*co+d*si+.43+bob-.10*bow,.50+d*co-v*si+.025*gait*Math.sin(stride));
+    },
     tail:([u,v,d])=>point(u+.13*Math.sin(stride*.5)*Math.max(0,-d-.55),v+bob,d),
     foreleg:p=>leg(p,true),hindleg:p=>leg(p,false)
   };
   for(const {points,color,lit,solid,part} of walkingTabby)g.face(points.map(parts[part]),color,lit,0,solid);
-  // Draw it into the scenery before gameplay objects, including shots passing over it.
-  const c=world.c;c.save();c.globalAlpha*=Math.min(1,age,WALK_SECONDS-age)*cameraAlpha;
+  // Sort the touching paw and the object in the same depth pass.
+  if(anchor&&blend>.5&&pose.alpha*cameraAlpha>.999)return g.bounds;
+  // Remaining ground scenes sit behind gameplay objects.
+  const c=world.c;c.save();c.globalAlpha*=pose.alpha*cameraAlpha;
   world.flush();world.layers.length=0;c.restore();
 }

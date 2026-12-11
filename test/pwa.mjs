@@ -40,7 +40,9 @@ test('direct starts resolve to the correct sectors in the offline HTML',()=>{
   assert.ok(block,'campaign module in the published build');
   const gates=html.match(/const gatesModule=\(\(\)=>\{[\s\S]+?\n\}\)\(\);/);
   assert.ok(gates,'gate module in the published build');
-  const campaign=vm.runInNewContext(gates[0]+'\n'+block[0]+'\ncampaignModule');
+  const catwalk=html.match(/const catwalkModule=\(\(\)=>\{[\s\S]+?\n\}\)\(\);/);
+  assert.ok(catwalk,'cat events in the published build');
+  const campaign=vm.runInNewContext([gates[0],catwalk[0],block[0],'campaignModule'].join('\n'));
   assert.deepEqual([campaign.DECK,campaign.TIDE,campaign.RAIL],[DECK,TIDE,RAIL]);
 });
 

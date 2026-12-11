@@ -1,4 +1,5 @@
-import {PILOT_START_Z} from './gates.js?v=3.12.64';
+import {playWithTrain} from './catwalk.js?v=3.12.65';
+import {PILOT_START_Z} from './gates.js?v=3.12.65';
 
 // Sector ids remain stable so earlier difficulty records and direct starts still work.
 export const DECK=5;
@@ -412,6 +413,7 @@ function railFlight(f){
   if(!r.engine)return;
   const e=r.engine,g=r.gun;
   if(e.dead){f.finish(true,'機関車停止　'+(r.prevented?'補給駅に先回り':'装甲列車を捕捉'));return;}
+  if(playWithTrain(f))return;
   if(f.t>=(r.exitAt??104)){f.finish(false,'装甲列車がトンネルへ離脱',true);return;}
   if(g.dead&&!r.gunBroken){
     r.gunBroken=true;r.prevented=r.phase==='coupling';f.event('railBreak');
