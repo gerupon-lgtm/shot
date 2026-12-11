@@ -1,4 +1,4 @@
-import {commanderDurability} from './campaign.js?v=3.12.65';
+import {commanderDurability} from './campaign.js?v=3.12.66';
 
 // Rebuild shared targets and projectile hit sets when a suspended flight resumes.
 export function flightSnapshot(f){
@@ -18,6 +18,8 @@ export function flightSnapshot(f){
 }
 export function restoreFlight(f,snapshot){
   const difficulty=f.difficulty;
+  // Flights saved before cat encounters have no planned sighting to resume.
+  if(!Object.hasOwn(snapshot.objects[0].values,'catWalk'))f.catWalk=null;
   const items=snapshot.objects.map(row=>row.kind==='list'?[]:row.kind==='set'?new Set():{});
   items[0]=f;
   const decode=v=>v&&typeof v==='object'?(Object.hasOwn(v,'ref')?items[v.ref]:Number(v.number)):v;

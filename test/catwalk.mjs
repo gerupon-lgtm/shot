@@ -54,3 +54,13 @@ test('a pilot who destroys the locomotive before the encounter gets the usual ou
   assert.equal(f.state,'clear');assert.equal(f.catWalk.brokenAt,undefined);
   assert.doesNotMatch(f.reason,/巨大猫/);
 });
+
+test('an older train checkpoint cannot inherit an encounter from the new constructor',()=>{
+  const f=new Flight(7,'orbit','fan',1,672);
+  advance(f,f.catWalk.at-1);
+  const snapshot=flightSnapshot(f);
+  delete snapshot.objects[0].values.catWalk;
+  const r=restoreFlight(new Flight(7,'orbit','fan',1,672),snapshot);
+  advance(r,f.catWalk.at+9);
+  assert.equal(r.catWalk,null);assert.equal(r.state,'flying');assert.ok(!r.rail.engine.dead);
+});
