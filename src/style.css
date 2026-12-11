@@ -654,16 +654,6 @@ html:has(> body.flying),body.flying{overscroll-behavior:none}
   width:max-content;max-width:min(92%,440px);border-color:#f2cf88;
 }
 .flying #screen > #radioCall.chatterCall :is(b,.radioMark){color:#ffe0a4}
-@media(prefers-reduced-motion:no-preference){
-  .flying #screen > #radioCall.chatterCall:not([hidden]) .radioMark{
-    animation:chatter-receive .7s ease-out both;
-  }
-}
-@keyframes chatter-receive{
-  0%,35%{opacity:.45}
-  16%,64%,100%{opacity:1}
-}
-
 body.attracting{overflow:hidden}
 #attractScreen{
   position:fixed;inset:0;z-index:60;display:grid;place-items:center;

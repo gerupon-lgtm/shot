@@ -24,6 +24,14 @@ window.mobileCheck = {
     syncHud();
     drawFlight();
   },
+  receive(flags) {
+    f.briefingRemaining = 0;
+    f.transmit('偵察班', '受信テスト');
+    Object.assign(f.radio, flags, {at: f.t - 1});
+    syncHud();
+    const targets = ['flightInfo', 'radioCall', 'radioBeacon'];
+    return targets.filter(id => $(id).getAnimations().length > 0);
+  },
   installed() { return f.lastEquip?.slot; },
   level(slot) { return f.equipmentLevel(slot); },
   moving() { return drag !== null || stick !== null; }
@@ -111,6 +119,12 @@ def check_controls(browser, url, width, height):
     touch("touchEnd")
     page.evaluate("mobileCheck.select(4, 'orbit', 0, .45)")
     assert not nearby.is_visible() and not button.is_visible()
+    # Successive transmissions must also cancel any highlight at the previous location.
+    for flags, targets in [({}, ["flightInfo", "radioBeacon"]),
+                           ({"storyId": "catSand"}, ["radioCall"]),
+                           ({"incident": True}, ["radioCall"]),
+                           ({}, ["flightInfo", "radioBeacon"])]:
+        assert page.evaluate("flags => mobileCheck.receive(flags)", flags) == targets
     context.close()
 
 

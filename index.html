@@ -2,8 +2,8 @@
 <html lang="ja" data-worker="./sw.js">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#090d14">
-<link rel="manifest" href="./manifest.webmanifest?v=3.12.72">
-<link rel="apple-touch-icon" href="./icons/flight-192.png?v=3.12.72">
+<link rel="manifest" href="./manifest.webmanifest?v=3.12.73">
+<link rel="apple-touch-icon" href="./icons/flight-192.png?v=3.12.73">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>弾幕駆動｜SIKUMI LAB</title>
 <meta name="description" content="4つの視点で同じ宙域へ。オリジナル音楽とともに飛ぶアーケードシューティング。">
@@ -664,16 +664,6 @@ html:has(> body.flying),body.flying{overscroll-behavior:none}
   width:max-content;max-width:min(92%,440px);border-color:#f2cf88;
 }
 .flying #screen > #radioCall.chatterCall :is(b,.radioMark){color:#ffe0a4}
-@media(prefers-reduced-motion:no-preference){
-  .flying #screen > #radioCall.chatterCall:not([hidden]) .radioMark{
-    animation:chatter-receive .7s ease-out both;
-  }
-}
-@keyframes chatter-receive{
-  0%,35%{opacity:.45}
-  16%,64%,100%{opacity:1}
-}
-
 body.attracting{overflow:hidden}
 #attractScreen{
   position:fixed;inset:0;z-index:60;display:grid;place-items:center;
@@ -698,7 +688,7 @@ body.attracting{overflow:hidden}
 </head>
 <body>
 <header class="top"><div class="top-in">
-  <a class="brand" href="#deck" aria-label="弾幕駆動 フライトデッキ"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span><b>弾幕駆動</b><small class="buildTag">v3.12.72</small></a>
+  <a class="brand" href="#deck" aria-label="弾幕駆動 フライトデッキ"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span><b>弾幕駆動</b><small class="buildTag">v3.12.73</small></a>
   <nav aria-label="メインメニュー">
     <button class="nav on" data-open="deck"><span class="ico" data-icon="deck"></span>フライトデッキ</button>
     <button class="nav" data-open="hangar"><span class="ico" data-icon="gear"></span>格納庫</button>
@@ -776,7 +766,7 @@ body.attracting{overflow:hidden}
       <button id="activate" class="controlFace equipTrigger" type="button" hidden><span class="attackFrame" aria-hidden="true"></span><span id="equipIcon" class="attackIcon" aria-hidden="true"></span><span id="equipFace" class="attackCopy">装備</span></button>
     </div>
   </section>
-  <footer><span><i class="foot-dot"></i>SIKUMI LAB <b>v3.12.72</b></span><button id="installGame" class="foothelp">ホーム画面に追加</button><button class="foothelp" data-open="guide"><span class="ico" data-icon="keyboard"></span>操作ガイド</button></footer>
+  <footer><span><i class="foot-dot"></i>SIKUMI LAB <b>v3.12.73</b></span><button id="installGame" class="foothelp">ホーム画面に追加</button><button class="foothelp" data-open="guide"><span class="ico" data-icon="keyboard"></span>操作ガイド</button></footer>
 </main>
 <div id="attractScreen" role="dialog" aria-modal="true" aria-label="自動デモ。タップまたはキー操作でタイトルに戻ります" tabindex="-1" hidden>
   <canvas id="attractGame" aria-hidden="true"></canvas>
@@ -3765,7 +3755,7 @@ const {SURFACE_DRIFT,planGroundCat,reportTrainCat}=catwalkModule;
 const {FLIGHT_EDGE,PILOT_START_Z,RELAY_HALF,crossingX}=gatesModule;
 const {advanceExpedition,startArchive,giantCatPosition,catGreetingTime,moonCatPose,moonCatPaw}=expeditionModule;
 const {COMMANDER_HULL,DECK,newRun,setupOperation,applyTideCurrent,advanceOperation,updateSupport,disruptOperation,railInstallations,updateStory}=campaignModule;
-const VERSION = '3.12.72';
+const VERSION = '3.12.73';
 const DIFFICULTIES = [
   {id:'easy',name:'Easy',fireRate:1,projectileSpeed:1,lockTime:1,openingTime:1,escapeTime:90,nodeHP:22,plateHP:22,
     fireGain:.50,projectileGain:.24,fanPairsAt:[.46],volleyRest:2.6},
@@ -7751,24 +7741,29 @@ function syncEffectTimes(){
   for(const [id,row] of timerRows)if(!seen.has(id))row.hidden=true;
   parent.hidden=!seen.size||f.state!=='flying';
 }
-function flashFlightInfo(briefing=false){
-  const info=$('flightInfo');
+function flashMessage(target,briefing=false){
   radioFlash?.cancel();
-  const lit=briefing
-    ?{backgroundColor:'#2c6676',boxShadow:'inset 0 0 0 4px #a5f6e7'}
-    :{backgroundColor:'#28636d',boxShadow:'inset 0 0 0 3px #a5f6e7'};
+  const card=target===$('radioCall'),style=getComputedStyle(target);
+  const shadow=style.boxShadow==='none'?'':', '+style.boxShadow;
+  const idle={backgroundColor:style.backgroundColor,boxShadow:'inset 0 0 0 0 transparent'+shadow};
+  const ring=card?style.borderLeftColor:'#a5f6e7';
+  const lit={
+    backgroundColor:target.classList.contains('chatterCall')?'#644a2b':briefing?'#2c6676':'#28636d',
+    boxShadow:'inset 0 0 0 '+(briefing?4:3)+'px '+ring+shadow
+  };
   const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
   if(!briefing){
     const beacon=$('radioBeacon');
     for(const animation of beacon.getAnimations())animation.cancel();
-    const frames=reduced?[{opacity:1},{opacity:1}]:[{opacity:1},{opacity:0}];
-    beacon.animate(frames,{duration:reduced?650:420,easing:'ease-out'});
+    if(!card){
+      const frames=reduced?[{opacity:1},{opacity:1}]:[{opacity:1},{opacity:0}];
+      beacon.animate(frames,{duration:reduced?650:420,easing:'ease-out'});
+    }
   }
   if(reduced){
-    radioFlash=info.animate?.([lit,lit],{duration:720});
+    radioFlash=target.animate?.([lit,lit],{duration:720});
     return;
   }
-  const idle={backgroundColor:'#10232e',boxShadow:'inset 0 0 0 0 #a5f6e700'};
   // Separate the two flashes with a fully dark interval.
   const pulse=(on,off)=>[
     {...on,offset:0},
@@ -7780,7 +7775,7 @@ function flashFlightInfo(briefing=false){
     {...off,offset:1}
   ];
   const timing={duration:briefing?1160:720};
-  radioFlash=info.animate?.(pulse(lit,idle),timing);
+  radioFlash=target.animate?.(pulse(lit,idle),timing);
   if(briefing)$('briefingBeacon').animate?.(pulse({opacity:1},{opacity:0}),timing);
 }
 function syncHud(){
@@ -7879,7 +7874,7 @@ function syncHud(){
     const text=radio.message.replace(/。+(?:[ \t]*\n[ \t]*)?/gu,'\n').trimEnd();
     setText('radioSender',chatter?'雑談　'+radio.sender:radio.sender);
     setText('radioLine',text+(radio.over?'\n……オーバー':''));
-    lastShownRadio=radio;flashFlightInfo();
+    lastShownRadio=radio;flashMessage(overlay?call:$('flightInfo'));
     if(radio.storyId&&f.storyMemory)rememberCall(radio.storyId);
   }
   if(hasCall&&lastAudibleRadio!==radio&&(muted||sound.ctx?.state==='running')){
@@ -7896,7 +7891,7 @@ function syncHud(){
   if(bossArrival){setText('entrySector','BOSS BATTLE');setText('entryName',f.boss.ringed?'環蝕機アステリオン':'旗艦ヴェスパー');setText('entryGoal',f.boss.ringed?'回転する外環・中環・内環を破壊し、中心核を撃て':'① → ② → ③ を破壊し、中央の放熱口を開け');}
   $('entryCard').hidden=!entry;
   if(entry&&f.briefingRemaining>0&&BRIEFING_TIME-f.briefingRemaining>=.6&&lastBriefingFlight!==f){
-    lastBriefingFlight=f;flashFlightInfo(true);
+    lastBriefingFlight=f;flashMessage($('flightInfo'),true);
   }
   $('notice').hidden=f.recovering?(paused||hasCall):!hint||!flying||entry||(hasCall&&!urgent);
   const recoveryHint=f.items.length?'作戦完了　アイテム回収中':'作戦完了　まもなく離脱';
@@ -8115,7 +8110,7 @@ function activeUI(on){
     returningFromFlight=true;
     history.back();
   }
-  lastShownRadio=null;
+  lastShownRadio=null;radioFlash?.cancel();
   for(const animation of $('radioBeacon').getAnimations())animation.cancel();
   document.body.classList.toggle('flying',on);
   syncVisibleHeight();

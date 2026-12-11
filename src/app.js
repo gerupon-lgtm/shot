@@ -1,15 +1,15 @@
-import {Flight, VERSION, SECTORS, BRIEFING_TIME, ARMS, VIEWS, UPGRADES, FLAGSHIP_APPROACH, ESCORT_TIME, EFFECT_TIME, EXIT_BOOST_TIME, exitBoostProgress, RADAR_REINFORCEMENT_DELAY, DIFFICULTIES, HULL_MAX, BURST_MAX, difficultyFor} from './flight.js?v=3.12.72';
-import {scene,extraction,failureScene,project} from './render.js?v=3.12.72';
-import {dragTarget} from './geometry.js?v=3.12.72';
-import {SoundEngine,DEFAULT_BGM_VOLUME,DEFAULT_FX_VOLUME} from './audio.js?v=3.12.72';
-import {TrainingFlight,LESSONS} from './training.js?v=3.12.72';
-import {makeDemo,flyDemo,DEMO_REEL} from './attract.js?v=3.12.72';
-import {drawArchiveRibbon} from './spectacle.js?v=3.12.72';
-import {SIGILS, ARCHIVE_ROOMS, CROWN_APPROACH, moonGiftName, archiveStoneIndex} from './expedition.js?v=3.12.72';
-import {OPERATIONS,tideProgress,AID_SECONDS,DECK,TIDE,nextLeg,phaseOf,operationOf,operationBurstWindow} from './campaign.js?v=3.12.72';
-import {flightSnapshot,restoreFlight,putEntry} from './logbook.js?v=3.12.72';
-import {MUSIC} from './music.js?v=3.12.72';
-import {connectPwa} from './pwa.js?v=3.12.72';
+import {Flight, VERSION, SECTORS, BRIEFING_TIME, ARMS, VIEWS, UPGRADES, FLAGSHIP_APPROACH, ESCORT_TIME, EFFECT_TIME, EXIT_BOOST_TIME, exitBoostProgress, RADAR_REINFORCEMENT_DELAY, DIFFICULTIES, HULL_MAX, BURST_MAX, difficultyFor} from './flight.js?v=3.12.73';
+import {scene,extraction,failureScene,project} from './render.js?v=3.12.73';
+import {dragTarget} from './geometry.js?v=3.12.73';
+import {SoundEngine,DEFAULT_BGM_VOLUME,DEFAULT_FX_VOLUME} from './audio.js?v=3.12.73';
+import {TrainingFlight,LESSONS} from './training.js?v=3.12.73';
+import {makeDemo,flyDemo,DEMO_REEL} from './attract.js?v=3.12.73';
+import {drawArchiveRibbon} from './spectacle.js?v=3.12.73';
+import {SIGILS, ARCHIVE_ROOMS, CROWN_APPROACH, moonGiftName, archiveStoneIndex} from './expedition.js?v=3.12.73';
+import {OPERATIONS,tideProgress,AID_SECONDS,DECK,TIDE,nextLeg,phaseOf,operationOf,operationBurstWindow} from './campaign.js?v=3.12.73';
+import {flightSnapshot,restoreFlight,putEntry} from './logbook.js?v=3.12.73';
+import {MUSIC} from './music.js?v=3.12.73';
+import {connectPwa} from './pwa.js?v=3.12.73';
 const $=q=>document.getElementById(q);
 const RADIO_REVEAL_DELAY=.24;
 function setText(id,value){const el=$(id);if(el.textContent!==value)el.textContent=value;}
@@ -451,24 +451,29 @@ function syncEffectTimes(){
   for(const [id,row] of timerRows)if(!seen.has(id))row.hidden=true;
   parent.hidden=!seen.size||f.state!=='flying';
 }
-function flashFlightInfo(briefing=false){
-  const info=$('flightInfo');
+function flashMessage(target,briefing=false){
   radioFlash?.cancel();
-  const lit=briefing
-    ?{backgroundColor:'#2c6676',boxShadow:'inset 0 0 0 4px #a5f6e7'}
-    :{backgroundColor:'#28636d',boxShadow:'inset 0 0 0 3px #a5f6e7'};
+  const card=target===$('radioCall'),style=getComputedStyle(target);
+  const shadow=style.boxShadow==='none'?'':', '+style.boxShadow;
+  const idle={backgroundColor:style.backgroundColor,boxShadow:'inset 0 0 0 0 transparent'+shadow};
+  const ring=card?style.borderLeftColor:'#a5f6e7';
+  const lit={
+    backgroundColor:target.classList.contains('chatterCall')?'#644a2b':briefing?'#2c6676':'#28636d',
+    boxShadow:'inset 0 0 0 '+(briefing?4:3)+'px '+ring+shadow
+  };
   const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
   if(!briefing){
     const beacon=$('radioBeacon');
     for(const animation of beacon.getAnimations())animation.cancel();
-    const frames=reduced?[{opacity:1},{opacity:1}]:[{opacity:1},{opacity:0}];
-    beacon.animate(frames,{duration:reduced?650:420,easing:'ease-out'});
+    if(!card){
+      const frames=reduced?[{opacity:1},{opacity:1}]:[{opacity:1},{opacity:0}];
+      beacon.animate(frames,{duration:reduced?650:420,easing:'ease-out'});
+    }
   }
   if(reduced){
-    radioFlash=info.animate?.([lit,lit],{duration:720});
+    radioFlash=target.animate?.([lit,lit],{duration:720});
     return;
   }
-  const idle={backgroundColor:'#10232e',boxShadow:'inset 0 0 0 0 #a5f6e700'};
   // Separate the two flashes with a fully dark interval.
   const pulse=(on,off)=>[
     {...on,offset:0},
@@ -480,7 +485,7 @@ function flashFlightInfo(briefing=false){
     {...off,offset:1}
   ];
   const timing={duration:briefing?1160:720};
-  radioFlash=info.animate?.(pulse(lit,idle),timing);
+  radioFlash=target.animate?.(pulse(lit,idle),timing);
   if(briefing)$('briefingBeacon').animate?.(pulse({opacity:1},{opacity:0}),timing);
 }
 function syncHud(){
@@ -579,7 +584,7 @@ function syncHud(){
     const text=radio.message.replace(/。+(?:[ \t]*\n[ \t]*)?/gu,'\n').trimEnd();
     setText('radioSender',chatter?'雑談　'+radio.sender:radio.sender);
     setText('radioLine',text+(radio.over?'\n……オーバー':''));
-    lastShownRadio=radio;flashFlightInfo();
+    lastShownRadio=radio;flashMessage(overlay?call:$('flightInfo'));
     if(radio.storyId&&f.storyMemory)rememberCall(radio.storyId);
   }
   if(hasCall&&lastAudibleRadio!==radio&&(muted||sound.ctx?.state==='running')){
@@ -596,7 +601,7 @@ function syncHud(){
   if(bossArrival){setText('entrySector','BOSS BATTLE');setText('entryName',f.boss.ringed?'環蝕機アステリオン':'旗艦ヴェスパー');setText('entryGoal',f.boss.ringed?'回転する外環・中環・内環を破壊し、中心核を撃て':'① → ② → ③ を破壊し、中央の放熱口を開け');}
   $('entryCard').hidden=!entry;
   if(entry&&f.briefingRemaining>0&&BRIEFING_TIME-f.briefingRemaining>=.6&&lastBriefingFlight!==f){
-    lastBriefingFlight=f;flashFlightInfo(true);
+    lastBriefingFlight=f;flashMessage($('flightInfo'),true);
   }
   $('notice').hidden=f.recovering?(paused||hasCall):!hint||!flying||entry||(hasCall&&!urgent);
   const recoveryHint=f.items.length?'作戦完了　アイテム回収中':'作戦完了　まもなく離脱';
@@ -815,7 +820,7 @@ function activeUI(on){
     returningFromFlight=true;
     history.back();
   }
-  lastShownRadio=null;
+  lastShownRadio=null;radioFlash?.cancel();
   for(const animation of $('radioBeacon').getAnimations())animation.cancel();
   document.body.classList.toggle('flying',on);
   syncVisibleHeight();
