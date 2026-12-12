@@ -1,16 +1,16 @@
-import {Flight, VERSION, SECTORS, BRIEFING_TIME, ARMS, VIEWS, UPGRADES, FLAGSHIP_APPROACH, ESCORT_TIME, EFFECT_TIME, STAR_POINTS, EXIT_BOOST_TIME, exitBoostProgress, RADAR_REINFORCEMENT_DELAY, DIFFICULTIES, HULL_MAX, BURST_MAX, difficultyFor} from './flight.js?v=3.12.82';
-import {scene,extraction,failureScene,project} from './render.js?v=3.12.82';
-import {drawFinale} from './finale.js?v=3.12.82';
-import {dragTarget} from './geometry.js?v=3.12.82';
-import {SoundEngine,DEFAULT_BGM_VOLUME,DEFAULT_FX_VOLUME} from './audio.js?v=3.12.82';
-import {TrainingFlight,LESSONS} from './training.js?v=3.12.82';
-import {makeDemo,makeTitleMonitor,flyDemo,DEMO_REEL} from './attract.js?v=3.12.82';
-import {drawArchiveRibbon} from './spectacle.js?v=3.12.82';
-import {SIGILS, ARCHIVE_ROOMS, CROWN_APPROACH, moonGiftName, archiveStoneIndex} from './expedition.js?v=3.12.82';
-import {OPERATIONS,tideProgress,AID_SECONDS,DECK,TIDE,nextLeg,phaseOf,operationOf,operationBurstWindow} from './campaign.js?v=3.12.82';
-import {flightSnapshot,restoreFlight,putEntry} from './logbook.js?v=3.12.82';
-import {MUSIC} from './music.js?v=3.12.82';
-import {connectPwa} from './pwa.js?v=3.12.82';
+import {Flight, VERSION, SECTORS, BRIEFING_TIME, ARMS, VIEWS, UPGRADES, FLAGSHIP_APPROACH, ESCORT_TIME, EFFECT_TIME, STAR_POINTS, EXIT_BOOST_TIME, exitBoostProgress, RADAR_REINFORCEMENT_DELAY, DIFFICULTIES, HULL_MAX, BURST_MAX, difficultyFor} from './flight.js?v=3.12.83';
+import {scene,extraction,failureScene,project} from './render.js?v=3.12.83';
+import {drawFinale} from './finale.js?v=3.12.83';
+import {dragTarget} from './geometry.js?v=3.12.83';
+import {SoundEngine,DEFAULT_BGM_VOLUME,DEFAULT_FX_VOLUME} from './audio.js?v=3.12.83';
+import {TrainingFlight,LESSONS} from './training.js?v=3.12.83';
+import {makeDemo,makeTitleMonitor,flyDemo,DEMO_REEL} from './attract.js?v=3.12.83';
+import {drawArchiveRibbon} from './spectacle.js?v=3.12.83';
+import {SIGILS, ARCHIVE_ROOMS, CROWN_APPROACH, moonGiftName, archiveStoneIndex} from './expedition.js?v=3.12.83';
+import {OPERATIONS,tideProgress,AID_SECONDS,DECK,TIDE,nextLeg,phaseOf,operationOf,operationBurstWindow} from './campaign.js?v=3.12.83';
+import {flightSnapshot,restoreFlight,putEntry} from './logbook.js?v=3.12.83';
+import {MUSIC} from './music.js?v=3.12.83';
+import {connectPwa} from './pwa.js?v=3.12.83';
 const $=q=>document.getElementById(q);
 const RADIO_REVEAL_DELAY=.24;
 function setText(id,value){const el=$(id);if(el.textContent!==value)el.textContent=value;}
@@ -1034,6 +1034,14 @@ function renderFinale(){
   drawFinale($('game'),$('clearSky'),finale.time,finale.full,reduceMotion.matches);
 }
 reduceMotion.addEventListener('change',()=>{if(finale)renderFinale();});
+// A free sortie or a replay ends here without completing a scored lap.
+function soloBossClear(){
+  return tracked&&f.sector===4&&f.state==='clear'&&(sortie?.mode==='free'||sortie?.mode==='retry');
+}
+function drawSoloExit(){
+  const room=$('mask').querySelector('.resultbox').offsetTop;
+  extraction($('game'),f,pilotExitTime,pilotExitTime,room);
+}
 function beginFinale(full,summary){
   finale={time:0,full};
   $('cabinet').classList.add('finale');
@@ -1041,18 +1049,16 @@ function beginFinale(full,summary){
   setText('clearTitle',full?'ALL CLEAR':'STAGE CLEAR');
   const emblem=$('clearEmblem');
   emblem.replaceChildren();
-  // Only a completed lap has a tally. Free sortie and replay show one victory star.
-  for(let i=0;i<(summary?8:1);i++){
+  for(let i=0;i<8;i++){
     const star=document.createElement('span');
-    star.textContent=i<(summary?.successes??1)?'★':'☆';
+    star.textContent=i<summary.successes?'★':'☆';
     star.style.setProperty('--star',i);
     emblem.append(star);
   }
-  setText('resultTag',sortie?.mode==='retry'?'REPLAY  /  記録外':'PHASE '+phaseOf(f)+'  /  ECLIPSE CROWN');
-  if(!summary)setText('resultTitle','環蝕決戦クリア');
+  setText('resultTag','PHASE '+phaseOf(f)+'  /  ECLIPSE CROWN');
   const points=document.createElement('strong'),record=document.createElement('span');
   points.textContent=numeric(f.previousScore+f.score);
-  record.textContent=f.difficulty.name+(summary?'　周回 '+f.lap+'　任務 '+summary.successes+'/8':'');
+  record.textContent=f.difficulty.name+'　周回 '+f.lap+'　任務 '+summary.successes+'/8';
   $('resultStats').replaceChildren(points,record);
   renderFinale();
 }
@@ -1076,7 +1082,9 @@ function end(){
   if(mode==='normal'&&!training){
     updateCheckpoint(stop?null:{entry:nextEntry,sortie,stamp:Date.now(),chooseArm:Boolean(leg.summary)});
   }
-  const fullClear=!lost&&mode==='normal'&&leg.summary?.successes===8;
+  // A replay can inherit all seven previous wins but never awards a lap.
+  const summary=mode==='normal'?leg.summary:null;
+  const fullClear=won&&summary?.successes===8;
   const resultCue=lost?'lose':fullClear?'all':won?'clear':'withdraw';
   const transfer=!stop&&!boundary;
   const report=f.reason+(carry.hullGain>0?'　耐久＋'+carry.hullGain:'');
@@ -1100,13 +1108,13 @@ function end(){
   const nextName=SECTORS[leg.next].name;
   if(transfer)queueDeparture(launchNext,.8,nextName);
   $('mask').classList.toggle('departing',!lost);$('mask').classList.toggle('lost',lost);$('mask').hidden=false;
-  $('resultTag').textContent=lost?'GAME OVER':leg.summary?'FLIGHT COMPLETE':transfer?'MISSION RESULT':mode==='retry'?'REPLAY':'OPERATION LOG';
-  $('resultTitle').textContent=lost?'自機撃墜':leg.summary?(leg.summary.successes===8?'全8任務達成':'一周航行完了'):transfer?SECTORS[f.sector].name:OPERATIONS[op].name+'　作戦終了';
+  $('resultTag').textContent=lost?'GAME OVER':summary?'FLIGHT COMPLETE':transfer?'MISSION RESULT':mode==='retry'?'REPLAY':'OPERATION LOG';
+  $('resultTitle').textContent=lost?'自機撃墜':summary?(fullClear?'全8任務達成':'一周航行完了'):transfer?SECTORS[f.sector].name:OPERATIONS[op].name+'　作戦終了';
   $('resultInfo').textContent=f.reason;
   $('resultStats').replaceChildren();
   const rows=(sortie?.phases||[]).filter(row=>row.lap===f.lap&&operationOf(row.sector)===op);
   for(const row of rows){const line=document.createElement('span');line.textContent=(row.won?'✓ ':'◇ ')+row.phase+' '+SECTORS[row.sector].name;$('resultStats').append(line);}
-  const stat=document.createElement('span');stat.textContent=(mode==='retry'?'記録外':f.difficulty.name)+'　'+numeric(f.previousScore+f.score)+(leg.summary?'　任務 '+leg.summary.successes+'/8':'');$('resultStats').append(stat);
+  const stat=document.createElement('span');stat.textContent=(mode==='retry'?'記録外':f.difficulty.name)+'　'+numeric(f.previousScore+f.score)+(summary?'　任務 '+summary.successes+'/8':'');$('resultStats').append(stat);
   $('resultActions').replaceChildren();
   if(!stop&&!transfer){
     if(leg.summary){
@@ -1127,7 +1135,11 @@ function end(){
     if(training)action('もう一度練習',()=>startPractice(f.index));
     action('デッキに戻る',toDeck,true);
   }
-  if(won&&!training&&f.sector===4)beginFinale(fullClear,mode==='normal'?leg.summary:null);
+  if(won&&!training&&f.sector===4&&summary)beginFinale(fullClear,summary);
+  else if(soloBossClear()){
+    $('inHud').hidden=true;
+    drawSoloExit();
+  }
   else if(!lost)extraction($('game'),f,f.clearAt!=null?0:1.55);
   syncHud();
 }
@@ -1368,6 +1380,7 @@ window.addEventListener('resize',()=>{
   clearInput();
   if(finale)renderFinale();
   else if(departure&&!departure.lost)extraction($('game'),f,departure.time,pilotExitTime);
+  else if(soloBossClear())drawSoloExit();
   else if(f.tide&&f.clearAt!=null&&!f.controllable)extraction($('game'),f,pilotExitTime,pilotExitTime);
   else if(f.state==='lost')failureScene($('game'),f,lossTime);
   else scene($('game'),f);
@@ -1434,6 +1447,11 @@ function tick(now){
     if(finale&&showingExit&&!reduceMotion.matches){
       finale.time+=dt;
       renderFinale();
+    }
+    // Solo results wait for a button, so there is no departure timer driving the flyby.
+    if(showingExit&&soloBossClear()&&!reduceMotion.matches&&pilotExitTime<3){
+      pilotExitTime=Math.min(3,pilotExitTime+dt);
+      drawSoloExit();
     }
     const pilotLeaving=f.tide&&f.clearAt!=null&&!f.controllable;
     if(showingExit&&pilotLeaving&&pilotExitTime<EXIT_BOOST_TIME.pilot){

@@ -29,7 +29,7 @@ window.finishFlight=(mode,successes,view,result='clear',sector=4)=>{
   end();
   return numeric(f.previousScore+f.score);
 };
-window.flightCheck=()=>({stage:f?.sector,lap:f?.lap,arm:f?.arm,anim:finale?.time,
+window.flightCheck=()=>({stage:f?.sector,lap:f?.lap,arm:f?.arm,anim:finale?.time,full:finale?.full,exitTime:pilotExitTime,
   save:latestCheckpoint()?.chooseArm,live:live(),muted});
 window.skyPixels=()=>{
   const c=$('game').getContext('2d'),data=c.getImageData(0,0,c.canvas.width,c.canvas.height).data;
@@ -53,7 +53,7 @@ def check_finale(browser, url):
     score = page.locator("#resultStats strong")
     sky = page.locator("#clearSky")
     total = page.evaluate("finishFlight('normal',8,'orbit')")
-    assert heading.inner_text() == "ALL CLEAR"
+    assert heading.inner_text() == "ALL CLEAR" and page.evaluate("flightCheck().full")
     assert page.locator("#clearEmblem").text_content() == '★' * 8
     assert score.inner_text() == total
     assert page.evaluate("flightCheck().save")
@@ -89,7 +89,7 @@ def check_finale(browser, url):
     page.reload()
     page.emulate_media(reduced_motion="reduce")
     page.evaluate("finishFlight('normal',6,'flank')")
-    assert heading.inner_text() == 'STAGE CLEAR'
+    assert heading.inner_text() == 'STAGE CLEAR' and not page.evaluate("flightCheck().full")
     assert page.locator("#clearEmblem").text_content() == '★★★★★★☆☆'
     still = page.evaluate("skyPixels()")
     page.evaluate("new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done)))")
@@ -99,15 +99,21 @@ def check_finale(browser, url):
     page.emulate_media(reduced_motion="no-preference")
     for mode, view in [('free', 'dive'), ('retry', 'cockpit')]:
         page.evaluate("args=>finishFlight(...args)", [mode, 8, view])
-        assert heading.inner_text() == 'STAGE CLEAR'
-        assert page.locator("#clearEmblem").text_content() == '★'
+        # Retry inherits seven previous successes but must not award a lap.
+        assert not sky.is_visible() and not page.evaluate("flightCheck().save")
+        assert page.locator("#resultTitle").inner_text() == '環蝕決戦　作戦終了'
         assert page.locator("#resultActions button").count() == 1
+        assert page.locator("#resultActions button").inner_text() == 'デッキに戻る'
         labels = result_text()
-        for width, height in [(390, 844), (480, 310)]:
+        assert '8/8' not in labels and '全8任務達成' not in labels
+        page.wait_for_function("flightCheck().exitTime > .2")
+        for width, height in [(390, 844), (844, 390), (480, 310)]:
             page.set_viewport_size({"width": width, "height": height})
             assert result_text() == labels
         if mode == 'retry':
-            assert '記録外' in page.locator("#resultTag").text_content()
+            assert '記録外' in labels and 'REPLAY' in labels
+        else:
+            assert 'OPERATIONLOG' in labels
         page.locator("#resultActions button").tap()
         assert page.locator("#launch").is_visible() and not sky.is_visible()
     for result, sector in [('lost', 4), ('withdrawn', 4), ('clear', 0)]:

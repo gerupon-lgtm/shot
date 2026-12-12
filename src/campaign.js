@@ -1,5 +1,5 @@
-import {playWithTrain} from './catwalk.js?v=3.12.82';
-import {PILOT_START_Z} from './gates.js?v=3.12.82';
+import {playWithTrain} from './catwalk.js?v=3.12.83';
+import {PILOT_START_Z} from './gates.js?v=3.12.83';
 
 // Sector ids remain stable so earlier difficulty records and direct starts still work.
 export const DECK=5;

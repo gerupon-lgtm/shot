@@ -1,6 +1,6 @@
-import {drawHero,drawVista} from './art.js?v=3.12.82';
-import {drawReturningCat} from './mooncat.js?v=3.12.82';
-import {fit} from './render.js?v=3.12.82';
+import {drawHero,drawVista} from './art.js?v=3.12.83';
+import {drawReturningCat} from './mooncat.js?v=3.12.83';
+import {fit} from './render.js?v=3.12.83';
 
 const tau=2*Math.PI,clamp=x=>Math.max(0,Math.min(1,x));
 const ease=x=>1-(1-clamp(x))**3;
@@ -103,18 +103,16 @@ export function drawFinale(canvas,sky,time,full,reduced){
   const t=reduced?6:time,size=Math.min(w,h);
   c.save();c.beginPath();c.rect(0,0,w,h);c.clip();
   const horizon=dawn(c,w,h,t);
-  if(!reduced){
+  if(full&&!reduced){
     const beat=t%8;
     salute(c,.17*w,.39*h,size*.17,beat-.47,'#ffbd5b');
     salute(c,.84*w,.53*h,size*.15,beat-1.25,'#72dcff');
     salute(c,.69*w,.34*h,size*.19,beat-3.55,'#ffcb77');
-    if(full){
-      salute(c,.26*w,.60*h,size*.24,beat-3.93,'#66dfee');
-      salute(c,.13*w,.32*h,size*.15,beat-5.22,'#ffd07c');
-      salute(c,.88*w,.64*h,size*.18,beat-5.64,'#ffc17c');
-    }
+    salute(c,.26*w,.60*h,size*.24,beat-3.93,'#66dfee');
+    salute(c,.13*w,.32*h,size*.15,beat-5.22,'#ffd07c');
+    salute(c,.88*w,.64*h,size*.18,beat-5.64,'#ffc17c');
   }
-  drawReturningCat(c,w,h,t,horizon);
+  if(full)drawReturningCat(c,w,h,t,horizon);
   const u=ease(t/2.05),scale=Math.min(w/326,h/224);
   if(full)for(const side of [-1,1]){
     const join=ease((t-1.26-side*.32)/1.88);
