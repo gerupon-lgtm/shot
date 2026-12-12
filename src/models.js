@@ -1,10 +1,10 @@
-import {dishReaction} from './catwalk.js?v=3.12.85';
-import {FLIGHT_EDGE,RELAY_HALF,RELAY_INLET,MOON_EDGE} from './gates.js?v=3.12.85';
-import {AIR,box,drum,loft,sideViewFraction} from './geometry.js?v=3.12.85';
-import {WALL_HALF_DEPTH,EFFECT_TIME,TRAIN_VENT_OFFSET} from './flight.js?v=3.12.85';
-import {railGroundDistance,sceneryTime} from './landscape.js?v=3.12.85';
-import {COMMANDER_HULL,tideExitZ} from './campaign.js?v=3.12.85';
-import {sigil} from './spectacle.js?v=3.12.85';
+import {dishReaction} from './catwalk.js?v=3.12.86';
+import {FLIGHT_EDGE,RELAY_HALF,RELAY_INLET,MOON_EDGE} from './gates.js?v=3.12.86';
+import {AIR,box,drum,loft,sideViewFraction} from './geometry.js?v=3.12.86';
+import {WALL_HALF_DEPTH,EFFECT_TIME,TRAIN_VENT_OFFSET} from './flight.js?v=3.12.86';
+import {railGroundDistance,sceneryTime} from './landscape.js?v=3.12.86';
+import {COMMANDER_HULL,ESCORT_BERTHS,ESCORT_LAUNCH_Z,ESCORT_FORM_TIME,tideExitZ} from './campaign.js?v=3.12.86';
+import {sigil} from './spectacle.js?v=3.12.86';
 
 const turn=2*Math.PI;
 function front(g,x0,x1,lo,hi,z,ink,bias=-.0002){
@@ -573,7 +573,13 @@ export function railLandmarks(world,f){
 }
 export function operationAim(world,f){
   const volley=f.deck?.volley||f.rail?.volley||f.tide?.volley;
-  if(volley)for(const {body,offset} of volley.mounts)if(!body.dead)aimTrace(world,body.x+offset,body.z,volley.target);
+  // The deck and escaping train alternate by original mount index.
+  // A lone mount or a simultaneous volley fires from the same positions twice.
+  const alternating=f.deck||f.rail?.phase==='sprint';
+  if(volley)for(const [i,{body,offset}] of volley.mounts.entries()){
+    if(body.dead||(alternating&&volley.round===1&&volley.mounts.length>1&&i%2===0))continue;
+    aimTrace(world,body.x+offset,body.z,volley.target);
+  }
   const r=f.rail;
   if(r&&r.shotUntil>f.t&&r.gun&&!r.gun.dead)aimTrace(world,r.gun.x,r.gun.z,{x:r.shotX,z:r.shotZ??f.p.z});
 }
@@ -596,15 +602,35 @@ export function operationLandscape(world,f){
     }
   }
   if(f.deck){
+    // The wide deck face has a single average depth. Finish it, then its markings,
+    // before drawing the batteries, airborne units and labels in any view.
     box(world,0,.94,.92,.22,.002,.058,'#1c293b','#273b50');
+    world.flush();world.layers.length=0;
     for(const side of [-1,1]){
       capPlate(world,side*.897,.94,.010,.214,.059,'#456270');
       capPlate(world,side*.855,.729,.046,.005,.059,'#65828c');
     }
     for(const z of [.84,.96,1.08])capPlate(world,0,z,.904,.002,.059,'#32495c');
-    for(const x of [-.82,-.54,0,.54,.82])for(let i=0;i<5;i++){
-      capPlate(world,x,.76+i*.075,.008,.015,.060,(i+Math.floor(t*3))%5===0?'#fff4af':'#a58e6e');
+    // A running strip under each waiting aircraft goes dark from near to far.
+    for(const lane of f.deck.lanes??[])for(let i=0;i<6;i++){
+      const delay=lane.offAt==null?Infinity:lane.offAt+i*.12-f.t;
+      if(delay<=0)continue;
+      const hot=delay<.12||lane.offAt==null&&Math.floor(t*6)%6===i;
+      const z=.755+i*.058;
+      if(hot)capPlate(world,lane.x,z,.028,.025,.060,'#94e7ff58');
+      capPlate(world,lane.x,z,.013,.017,.061,hot?'#ecfffb':'#83c6cd');
     }
+    // Each escaped plane reserves one amber launch pad, until it joins the commander.
+    const d=f.deck,launching=d.escortLaunchAt!=null&&f.t-d.escortLaunchAt<ESCORT_FORM_TIME;
+    for(const [i,x] of ESCORT_BERTHS.entries()){
+      const z=ESCORT_LAUNCH_Z,lit=i<(d.escaped||0)&&(!d.commander||launching);
+      capPlate(world,x,z,.061,.031,.062,lit?'#ffa23f5c':'#182e42');
+      if(!lit)continue;
+      for(const s of [-1,1]){
+        ribbon(world,x+s*.048,z+.016,x,z-.014,.010,.063,launching?'#fff3ae':'#ffad4b');
+      }
+    }
+    world.flush();world.layers.length=0;
   }
   if(f.tide){
     const u=f.tide,sign=u.direction??1,width=u.width??.32,center=u.center;

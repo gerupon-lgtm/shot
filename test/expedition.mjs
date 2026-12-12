@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {Flight,VIEWS,ARMS,HULL_MAX} from '../src/flight.js';
 import {flightSnapshot,restoreFlight} from '../src/logbook.js';
 import {makeDemo,makeTitleMonitor,flyDemo,DEMO_REEL} from '../src/attract.js';
-import {archiveAnswer,GATE_LANES,moonRoute,moonRouteGates,moonGuide,CAT_EXIT,catGreetingTime,moonCatPose,moonCatPaw} from '../src/expedition.js';
+import {archiveAnswer,GATE_LANES,moonRoute,moonRouteGates,moonGuide,CAT_EXIT,catGreetingTime,pawCueTime,moonCatPose,moonCatPaw} from '../src/expedition.js';
 import {MUSIC} from '../src/music.js';
 import {OPERATIONS} from '../src/campaign.js';
 import {World,projectPoint} from '../src/geometry.js';
@@ -455,4 +455,52 @@ test('the attract reel shows combat, a completed moon arc and use of the full fl
     if(demo.f.boss)assert.ok(demo.f.boss.nodeIndex>=2);
     if(demo.f.deck)assert.ok(demo.f.deck.wave>=2);
   }
+});
+
+function callCat(large){
+  const f=reachMoonTower(49,HULL_MAX),original=f.runeRng,draws=[0,large?.01:.8];
+  f.runeRng=()=>draws.shift();passTower(f,f.archive.moonTrail.side);f.runeRng=original;
+  f.autoFire=false;f.enemies=[];f.hostile=[];f.shots=[];
+  assert.equal(f.moonGift.largeCat,large);return f;
+}
+function release(f,amount=.9){f.beginCharge();f.charge=amount;f.releaseCharge();}
+test('a timed release adds exactly one piercing paw ring in every view, including after a resume',()=>{
+  for(const large of [false,true])for(const view of VIEWS){
+    const original=callCat(large),t=pawCueTime(original.moonGift);
+    const f=restoreFlight(new Flight(3),flightSnapshot(original));
+    f.setView(view.id);f.t=t-.7;assert.equal(f.pawCue,'prepare');
+    f.t=t-.19;assert.equal(f.pawCue,'ready');
+    release(f,.18);assert.equal(f.shots.length,0);assert.equal(f.pawCue,'ready');
+    f.t=t;release(f);
+    assert.deepEqual(f.shots.map(s=>s.kind),['charge','pawRing']);
+    const [charge,ring]=f.shots;
+    assert.equal(charge.damage,9);assert.equal(ring.group,charge.group);
+    assert.equal(f.pawCue,'');assert.equal(f.events.filter(e=>e==='pawLink').length,1);
+    const resumed=restoreFlight(new Flight(3),flightSnapshot(f));
+    resumed.t+=.4;release(resumed);
+    assert.equal(resumed.shots.filter(s=>s.kind==='pawRing').length,1);
+    assert.equal(resumed.shots.filter(s=>s.kind==='charge').length,2);
+    resumed.step(1/60);
+    assert.equal(resumed.shots.filter(s=>s.kind==='catBeam').length,large?3:2);
+  }
+});
+test('early or late charges still fire, and neither miss interrupts cat support',()=>{
+  for(const large of [false,true])for(const offset of [-.21,.66]){
+    const f=callCat(large),t=pawCueTime(f.moonGift);
+    f.t=t+offset;release(f,1.7);
+    assert.deepEqual(f.shots.map(s=>s.kind),['charge']);assert.equal(f.shots[0].damage,18);
+    assert.equal(f.moonGift.pawFiredAt,undefined);
+    f.t=Math.max(t,f.t);f.step(1/60);
+    assert.equal(f.shots.filter(s=>s.kind==='catBeam').length,large?3:2);
+  }
+});
+test('a giant cat near the forward limit still forms a ring that hits two targets once each',()=>{
+  const f=callCat(true);f.p.z=.7;f.t=pawCueTime(f.moonGift);release(f);
+  const ring=f.shots.find(b=>b.kind==='pawRing');
+  assert(ring.z<=.85);
+  f.shots=[ring];f.moonGift.nextShot=f.t+1;
+  const targets=[-.155,.155].map(dx=>f.spawn('wing',ring.x+dx,ring.z+.09,{hp:50,max:50,shot:Infinity,speed:0}));
+  for(let i=0;i<4;i++)f.step(1/60);
+  assert.equal(ring.seen.size,2);
+  for(const e of targets)assert.equal(e.hp,50-ring.damage);
 });

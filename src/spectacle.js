@@ -1,5 +1,5 @@
-import {archiveGateZ,ARCHIVE_HALF} from './gates.js?v=3.12.85';
-import {GATE_LANES,SIGILS,ARCHIVE_ROOMS,archiveStoneIndex,moonRouteGates,moonRouteLabel} from './expedition.js?v=3.12.85';
+import {archiveGateZ,ARCHIVE_HALF} from './gates.js?v=3.12.86';
+import {GATE_LANES,SIGILS,ARCHIVE_ROOMS,archiveStoneIndex,moonRouteGates,moonRouteLabel} from './expedition.js?v=3.12.86';
 const tau=Math.PI*2;
 function face(c,pts,fill,edge){
   c.beginPath();pts.forEach((p,i)=>i?c.lineTo(p.x,p.y):c.moveTo(p.x,p.y));c.closePath();
@@ -52,19 +52,28 @@ export function moonInscription(c,P,f,w,h){
   c.fillStyle='#10242ff2';c.fillRect(x-width/2,y-height/2,width,height);
   c.strokeStyle=color;c.lineWidth=1.4;c.strokeRect(x-width/2,y-height/2,width,height);
   c.font='bold 13px sans-serif';c.textAlign='center';c.textBaseline='middle';
-  c.fillStyle=color;c.fillText(textHint?moonRouteLabel(trail):'月の塔',x,y-height/2+13);
+  c.fillStyle=color;c.fillText(textHint?moonRouteLabel(trail,f.view):'月の塔',x,y-height/2+13);
+  // Side flies to the right. Rotate the path, keeping the moon and text upright.
+  const flank=f.view==='flank',side=trail.side;
   if(arc){
-    const side=trail.side,cy=y+6;
+    const cy=y+10;
     sigil(c,0,x,cy,12,color);
-    c.beginPath();c.moveTo(x,cy+20);c.bezierCurveTo(x+side*31,cy+20,x+side*31,cy-20,x,cy-20);
+    c.save();c.translate(x,cy);
+    if(flank)c.rotate(Math.PI/2);
+    c.beginPath();c.moveTo(0,20);c.bezierCurveTo(side*31,20,side*31,-20,0,-20);
     c.strokeStyle=color;c.lineWidth=2.4;c.stroke();
-    moonArrow(c,x+side*3,cy-20,color,-side*Math.PI/2);
+    moonArrow(c,side*3,-20,color,-side*Math.PI/2);
+    c.restore();
     c.font='bold 10px sans-serif';
-    c.fillText(String(trail.arcGates??0)+' / 3',x-side*43,y+18);
+    c.fillText(String(trail.arcGates??0)+' / 3',flank?x+46:x-side*43,flank?cy:y+18);
+  }else if(flank){
+    const center=trail.route==='center',dx=center?12:0,dy=center?0:side*10;
+    sigil(c,0,x-dx,y+9-dy,10,color);
+    moonArrow(c,x+dx,y+9+dy,color,Math.PI/2);
   }else if(trail.route==='center'){
     sigil(c,0,x,y+20,10,color);moonArrow(c,x,y-1,color);
   }else{
-    sigil(c,0,x,y+9,12,color);moonArrow(c,x+trail.side*25,y+9,color);
+    sigil(c,0,x,y+9,12,color);moonArrow(c,x+side*25,y+9,color);
   }
   c.restore();
 }

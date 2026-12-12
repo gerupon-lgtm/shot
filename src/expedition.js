@@ -1,4 +1,4 @@
-import {archiveGateZ,ARCHIVE_HALF,RETREAT_EDGE,MOON_EDGE,FLIGHT_EDGE,crossingX} from './gates.js?v=3.12.85';
+import {archiveGateZ,ARCHIVE_HALF,RETREAT_EDGE,MOON_EDGE,FLIGHT_EDGE,crossingX} from './gates.js?v=3.12.86';
 export const SIGILS=['月','翼','星'];
 export const GATE_LANES=[-.64,0,.64];
 export const CROWN_APPROACH=50;
@@ -10,6 +10,8 @@ export function moonGiftName(gift){return gift.largeCat?'巨大猫の援護':MOO
 // Local model coordinates are x across, y above the flight plane and +z forward.
 const SMALL_CAT_GREETING=1.25,LARGE_CAT_GREETING=3.35;
 export function catGreetingTime(gift){return gift.largeCat?LARGE_CAT_GREETING:SMALL_CAT_GREETING;}
+export function pawCueTime(gift){return gift.at+catGreetingTime(gift);}
+export const PAW_EARLY=.20,PAW_LATE=.65;
 export const CAT_EXIT=1.65;
 function easeCat(value){
   const u=Math.min(1,Math.max(0,value));
@@ -122,9 +124,10 @@ export function moonRoute(roll){
   const route=distance<.35?'side':distance<.45?'center':'arc';
   return {side,route};
 }
-export function moonRouteLabel(trail){
+export function moonRouteLabel(trail,view){
   if(trail.route==='arc')return trail.side<0?'時計回り':'反時計回り';
   if(trail.route==='center')return '中央を通過';
+  if(view==='flank')return trail.side<0?'上側を通過':'下側を通過';
   return trail.side<0?'左側を通過':'右側を通過';
 }
 export function moonRouteGates(trail){

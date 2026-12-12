@@ -1,8 +1,13 @@
-import {playWithTrain} from './catwalk.js?v=3.12.85';
-import {PILOT_START_Z} from './gates.js?v=3.12.85';
+import {playWithTrain} from './catwalk.js?v=3.12.86';
+import {PILOT_START_Z} from './gates.js?v=3.12.86';
 
 // Sector ids remain stable so earlier difficulty records and direct starts still work.
 export const DECK=5;
+// Five aircraft may launch in a single wave. The six escort berths count aircraft,
+// not waves, and are shared by the deck lights and the final formation.
+export const ESCORT_BERTHS=[-.23,.23,-.43,.43,-.63,.63];
+export const ESCORT_LAUNCH_Z=.90;
+export const ESCORT_FORM_TIME=.55;
 export const COMMANDER_HULL={halfWidth:.150,halfDepth:.120,height:.034};
 export function commanderDurability(f){return Math.ceil((f.partStrength('node')+14)*1.5);}
 export const TIDE=6;
@@ -10,6 +15,7 @@ export const RAIL=7;
 export const AID_SECONDS=12;
 const ARCHIVE_REPAIR_CHANCE=.05, FINAL_REPAIR_CHANCE=.25;
 const MIRA_PILOT='援護機・ミラの操縦士';
+const MIRA_MECHANIC='ミラ整備士・ナミ';
 export const TIDE_LENGTH=106;
 const TIDE_DEPTH_SCALE=.078;
 export function tideGroundDistance(f){
@@ -39,7 +45,11 @@ export function newRun(start){
 }
 export function nextLeg(f){
   const won=f.state==='clear',run={...f.run,visited:[...f.run.visited,f.sector]};
-  if(f.sector===2)run.archiveAmbush=Boolean(f.archiveAmbush);
+  if(f.sector===2){
+    run.archiveAmbush=Boolean(f.archiveAmbush);
+    run.mira=won;
+    run.miraRepaired=won&&Boolean(f.ark?.repaired);
+  }
   if(f.sector===3){
     run.chart=won&&f.chartUse!=='dispatch';
     run.convoySupplied=won&&f.chartUse==='dispatch';
@@ -51,7 +61,6 @@ export function nextLeg(f){
     run.deckRepair=Boolean(f.deckRepair||f.ground?.some(g=>g.kind==='hangar'&&g.supply&&g.hp>0));
     run.deckIntel=Boolean(run.deckIntel||f.deckIntel);
   }
-  if(f.sector===2)run.mira=won;
   run.pursuit=Boolean(f.escaped);
   run.successes+=Number(won);
   run.streak=won?run.streak+1:0;
@@ -203,11 +212,18 @@ function finalMiraRepair(f){
   }
 }
 export function updateSupport(f,dt){
+  const ship=f.ark;
+  if(ship?.repaired&&!ship.namiHeard&&!ship.atExit){
+    // Never cut off a warning. If contact ended during the call, thank the pilot instead.
+    const message=f.repairingMira?'よし、つながった！　その距離でお願い！':'修復、助かったよ。ありがとう！';
+    ship.namiHeard=f.transmit(MIRA_MECHANIC,message,3.2,{ambient:true});
+  }
   const a=f.aid;
   if(a&&f.t>=a.at&&f.t<a.end){
     if(!a.arrived){
       a.arrived=true;a.x=f.p.x>0?-.46:.46;a.z=clamp(f.p.z+.075,.18,.60);
-      f.transmit(MIRA_PILOT,'さっきはありがとう。今度は私が援護します。翼の灯に並んで！',6);
+      const thanks=f.run.miraRepaired?'さっきの修理のお返しです！':'護衛、ありがとう！';
+      f.transmit(MIRA_MECHANIC,thanks+'\n援護機、発進！　翼の灯に並んで',4);
     }
     if(!a.joined){
       // A stable rendezvous for the player to fly to. The wingtip light marks the join point.
@@ -309,8 +325,15 @@ function deckFlight(f){
     if(chief.dead){f.finish(true,'指揮機撃破　発艦阻止成功');return;}
     chief.x=.40*Math.sin(chief.age*.75);
     chief.z=.85+Math.max(0,f.t-(d.departAt-3))*.09;
+    // Already-airborne escorts in older checkpoints have no launch timestamp.
+    const u=d.escortLaunchAt==null?1:clamp((f.t-d.escortLaunchAt)/ESCORT_FORM_TIME,0,1);
+    const rise=u*u*(3-2*u);
     for(const [i,w] of d.escorts.entries()){
       w.x=chief.x+(i%2?1:-1)*(.23+.14*Math.floor(i/2));w.z=chief.z-.17-.04*Math.floor(i/2);
+      if(u<1){
+        w.x=ESCORT_BERTHS[i]+(w.x-ESCORT_BERTHS[i])*rise;
+        w.z=ESCORT_LAUNCH_Z+(w.z-ESCORT_LAUNCH_Z)*rise;
+      }
       if(!w.dead&&f.t>=w.nextFire&&f.t>=(d.jamUntil??0)){
         f.hostileFan(w,f.p,1+f.extraFanShots,.16);w.nextFire=f.t+3.5/f.enemyFireRate;
       }
@@ -326,14 +349,21 @@ function deckFlight(f){
   crossfire(f,d,mounts,d.commander?2.75:d.line===2?3.35:4.15,true);
   if(d.commander)return;
   const leader=d.group[0];
+  // Keep the departing lights through the short gap after the last explosion.
+  if(d.group.length){
+    d.lanes??=d.group.map(e=>({x:e.base,offAt:e.dead||!e.onDeck?0:null})); // earlier save
+    for(const [i,e] of d.group.entries())if(e.dead||!e.onDeck)d.lanes[i].offAt??=f.t;
+  }
   if(leader?.dead&&leader.onDeck&&!leader.counted){leader.counted=true;d.disabled++;f.event('break');}
   if(d.group.length&&live.length===0){d.group=[];d.next=f.t+1.8;}
   if(!d.group.length&&f.t>=d.next){
     if(d.wave===6){
       const hull=commanderDurability(f);
       d.commander=f.spawn('commander',0,.85,{onDeck:true,hp:hull,max:hull,speed:0,shot:Infinity});
-      d.departAt=f.t+19/f.difficulty.fireRate;d.escorts=[];
-      for(let i=0;i<Math.min(6,d.escaped||0);i++)d.escorts.push(f.spawn('wing',0,.82,{onDeck:true,hp:3,max:3,nextFire:f.t+1+i*.41}));
+      d.departAt=f.t+19/f.difficulty.fireRate;d.escorts=[];d.escortLaunchAt=f.t;
+      for(let i=0;i<Math.min(ESCORT_BERTHS.length,d.escaped||0);i++){
+        d.escorts.push(f.spawn('wing',ESCORT_BERTHS[i],ESCORT_LAUNCH_Z,{onDeck:true,hp:3,max:3,nextFire:f.t+1+i*.41}));
+      }
       f.popup('指揮機が始動　離陸前に仕留めろ',4);f.event('phaseAlert');return;
     }
     const n=d.wave++,base=[-.47,.22,0,.49,-.26,0][n%6],side=n%2?1:-1;
@@ -344,12 +374,14 @@ function deckFlight(f){
       const x=clamp(base+(n%3===1?side*.11*i:(i%2?1:-1)*Math.ceil(i/2)*.14),-.87,.87);
       d.group.push(f.spawn('scout',x,.83+(n%3===1?i*.045:Math.ceil(i/2)*.058),{command:leader,onDeck:true,speed:0,shot:Infinity}));
     }
+    d.lanes=d.group.map(e=>({x:e.base}));
     if(d.wave===1)f.popup('金の隊長機を狙え　両脇の砲座は破壊可能',4);
     f.event('deckReady');return;
   }
   if(!live.length)return;
   if(f.t>=d.launch&&!(leader?.dead&&leader.onDeck)&&live.some(e=>e.onDeck)){
     d.escaped=(d.escaped||0)+live.length;
+    for(const lane of d.lanes)lane.offAt??=f.t;
     for(const e of live){e.onDeck=false;e.speed=.21;e.pattern='v';e.shot=.6;}
     f.event('beam');
   }
@@ -375,7 +407,7 @@ function tideFlight(f,dt){
     const hp=Math.ceil(f.partStrength('node')*.52);
     u.guns=sides.map(side=>f.spawn('tideFlak',side*.79,side===1?.78:.90,{hp,max:hp,speed:0}));
     u.defenseSection=section;u.volley=null;u.volleyAt=f.t+(section===0?2.8:1.7);
-    if(section===0)f.popup('青い順流で加速　潮に逆らう方向へ舵を当てる',4);
+    if(section===0)f.popup('青い帯で加速　流される向きと逆に舵を保て',4);
     if(section===2)f.popup('左右の砲台が斉射　壊した側の弾が止まる',4);
     if(section===5){f.popup('出口の防衛線　赤い照準を外して突破',4);f.event('phaseAlert');}
   }

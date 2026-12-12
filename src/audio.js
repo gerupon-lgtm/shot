@@ -1,6 +1,6 @@
-import {MUSIC,OPENING_MUSIC} from './music.js?v=3.12.85';
-import {instrumentBank} from './instruments.js?v=3.12.85';
-import {TRACK_FRAMES,TRACK_GAIN,CUE_GAIN,CUES} from './soundtrack.js?v=3.12.85';
+import {MUSIC,OPENING_MUSIC} from './music.js?v=3.12.86';
+import {instrumentBank} from './instruments.js?v=3.12.86';
+import {TRACK_FRAMES,TRACK_GAIN,CUE_GAIN,CUES} from './soundtrack.js?v=3.12.86';
 export const DEFAULT_BGM_VOLUME = .76;
 export const DEFAULT_FX_VOLUME = .60;
 
@@ -648,6 +648,7 @@ export class SoundEngine {
       case 'bombDrop': tone(318,103,.15,.14,'triangle',0,0,1100);break;
       case 'shot': hiss(.026,.095,2600);tone(240,98,.064,.10,'sine');break;
       case 'chargeReady': phrase([67,74,86],.04,.16,.15,'sine'); break;
+      case 'pawLink': phrase([79,86,91],.072,.19,.15,'sine'); break;
       case 'chargeFire': hiss(.14,.30,1990);tone(221,49,.23,.39,'triangle');hiss(.08,.14,3100,'highpass',.06);break;
       case 'chargeFull': hiss(.10,.48,2170);tone(171,43,.42,.48,'sine');hiss(.32,.25,1100,'bandpass',.035);tone(360,90,.17,.14,'triangle',.08,.22);break;
       case 'hit': hiss(.053, .195, 3300); tone(224, 105, .049, .14); break;

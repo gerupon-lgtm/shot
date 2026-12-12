@@ -75,7 +75,7 @@ footer .foothelp{color:var(--muted);background:none;border:0;min-height:32px}
 }
 
 .lh #combo{position:static;width:max-content;letter-spacing:.05em;margin-top:4px;padding-bottom:3px;background:linear-gradient(90deg,#ffc97e var(--chain,0%),#51412e 0) bottom/100% 2px no-repeat}
-#effectTimes{display:grid;gap:3px;margin-top:5px;width:clamp(89px,13vw,135px)}
+#effectTimes{display:grid;gap:3px;margin-top:5px;min-width:max-content;width:clamp(89px,13vw,135px)}
 .timeRow{--timeColor:#8ff1d4;display:grid;grid-template-columns:1fr auto;align-items:center;gap:1px 4px;padding:2px 4px 3px;color:#f2f6f6;background:#0a1623e8;border-left:2px solid var(--timeColor);font:600 10px/1.12 var(--body);letter-spacing:0}
 .timeRow.amber{--timeColor:#ffca7d}.timeRow.danger{--timeColor:#ff8b80}.timeRow.cool{--timeColor:#9ed4ff}
 .timeRow b{font-size:9px;font-variant-numeric:tabular-nums;color:var(--timeColor)}.timeRow>i{grid-column:1/-1;height:3px;background:#364650}.timeRow>i>i{display:block;height:100%;background:var(--timeColor)}
@@ -124,6 +124,12 @@ footer .foothelp{color:var(--muted);background:none;border:0;min-height:32px}
 .flying .battlebar #activate:disabled{visibility:hidden;pointer-events:none}.flying .battlebar #activate.ready{color:#ffe2a2;border:1.5px solid #efbb67;background:#3a2d208c;box-shadow:0 2px 7px #0007,inset -3px 0 #eaba70}
 #equipIcon{width:27px;height:27px}.flying #activate #equipFace{display:grid;place-items:center;gap:1px}.flying #activate #equipFace b{font:700 14px/1 var(--body)}.flying #activate #equipFace small{display:block;font:550 10px/1.1 var(--body)}#activate kbd{display:none}
 .cabinet:has(#mask:not([hidden])) .equipTrigger{visibility:hidden}
+#task.repairing{color:#9bffe5}
+.flying #swap{touch-action:none;user-select:none;-webkit-touch-callout:none}
+.flying #screen :is(.equipTrigger,.gearCue){
+  -webkit-mask-image:var(--contacts,none);-webkit-mask-composite:source-in;
+  mask-image:var(--contacts,none);mask-composite:intersect;
+}
 .flying #screen .equipTrigger{
   --gear-bottom:clamp(24px,9%,56px);--gear-height:52px;--gear-width:112px;
   position:absolute;z-index:3;isolation:isolate;
@@ -669,6 +675,9 @@ body:not(.flying) .archiveHeading{justify-content:center}
   .flying .battlebar #burstBtn{margin-block:2px}
 }
 
+.flying .battlebar #chargeBtn.pawReady:not(:disabled){
+  --attack-stroke:#ffdb8f;--attack-fill:#46321f;color:#ffe9ba;
+}
 .training .battlebar :is(#chargeBtn,#burstBtn).lessonPrompt:not(:disabled){
   --attack-stroke:#ffe29a;--attack-fill:#393320;color:#fff0c6;
   outline:2px solid #ffe29a;outline-offset:-2px;

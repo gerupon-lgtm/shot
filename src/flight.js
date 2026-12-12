@@ -1,8 +1,8 @@
-import {SURFACE_DRIFT,planGroundCat,reportTrainCat} from './catwalk.js?v=3.12.85';
-import {FLIGHT_EDGE,PILOT_START_Z,RELAY_HALF,crossingX} from './gates.js?v=3.12.85';
-import {advanceExpedition,startArchive,giantCatPosition,catGreetingTime,moonCatPose,moonCatPaw} from './expedition.js?v=3.12.85';
-import {COMMANDER_HULL,DECK,newRun,setupOperation,applyTideCurrent,advanceOperation,updateSupport,disruptOperation,railInstallations,updateStory} from './campaign.js?v=3.12.85';
-export const VERSION = '3.12.85';
+import {SURFACE_DRIFT,planGroundCat,reportTrainCat} from './catwalk.js?v=3.12.86';
+import {FLIGHT_EDGE,PILOT_START_Z,RELAY_HALF,crossingX} from './gates.js?v=3.12.86';
+import {advanceExpedition,startArchive,giantCatPosition,moonCatPose,moonCatPaw,pawCueTime,PAW_EARLY,PAW_LATE} from './expedition.js?v=3.12.86';
+import {COMMANDER_HULL,DECK,newRun,setupOperation,applyTideCurrent,advanceOperation,updateSupport,disruptOperation,railInstallations,updateStory} from './campaign.js?v=3.12.86';
+export const VERSION = '3.12.86';
 export const DIFFICULTIES = [
   {id:'easy',name:'Easy',fireRate:1,projectileSpeed:1,lockTime:1,openingTime:1,escapeTime:90,nodeHP:22,plateHP:22,
     fireGain:.50,projectileGain:.24,fanPairsAt:[.46],volleyRest:2.6},
@@ -52,7 +52,7 @@ export const SECTORS = [
   {id:'mirror-archive',name:'鏡潮の書庫',en:'MIRROR ARCHIVE',type:'碑文解読',order:'三つの書庫を解読せよ',goal:'三つの書庫を突破する。欠けた印、鏡文字、二つの影を読み解き、守備隊をかわして門を選ぼう。',color:'#7ef5d9'},
   {id:'eclipse-crown',boss:true,name:'環蝕の天蓋',en:'ECLIPSE CROWN',type:'超大型決戦',order:'環蝕機アステリオンを撃破せよ',goal:'軌道都市を抜け、三重の環をまとう環蝕機アステリオンと決戦。',color:'#ffb56d'},
   {id:'vector-slip',name:'黎明の発艦甲板',en:'DAWN SLIPWAY',type:'発艦阻止',order:'指揮機の発艦を阻止せよ',goal:'両側の砲座が狙う。砲座を壊して射線を減らすか、先に金色の隊長機を撃つ。最後に指揮機の発艦を止めろ。',color:'#ffc98c'},
-  {id:'tidal-pass',name:'潮流回廊',en:'TIDAL PASS',type:'潮流航行',order:'出口ビーコンを通過せよ',goal:'青い順流で加速。逆流と砲台の斉射をかわし、出口ビーコンまで飛べ。',color:'#83eee7'},
+  {id:'tidal-pass',name:'潮流回廊',en:'TIDAL PASS',type:'潮流航行',order:'出口ビーコンを通過せよ',goal:'青い順流で加速。横流れと砲台の斉射をかわし、出口ビーコンまで飛べ。',color:'#83eee7'},
   {id:'iron-meridian',name:'薄明の鉄路',en:'IRON MERIDIAN',type:'装甲列車',order:'機関車を止めよ',goal:'砲車を壊すか、発射直後の機関車を狙う。機関車が単独で逃げ始めたら、斉射をかわして光る放熱口を順に撃て。',color:'#f5ad86'}
 ];
 export const VIEWS = [
@@ -194,6 +194,9 @@ export class Flight {
   get echoSeconds(){return Math.max(0,Math.ceil(this.echoEnd-this.t));}
   get echoWarning(){return this.echoActive&&this.echoSeconds<=ECHO_WARNING_SECONDS;}
   get escortProgress(){return Math.min(1,this.t/ESCORT_TIME);}
+  get repairingMira(){
+    return this.state==='flying'&&!!this.ark&&this.ark.hp>0&&this.ark.hp<this.ark.max&&near(this.ark,this.p,.24,.14);
+  }
   get exitGate(){return {x:0,z:.79};}
   lockedGround(sight,sites=this.ground){return sites.some(g=>g.hp>0&&near(g,sight,BOMB_LOCK.x,BOMB_LOCK.z));}
   get bombSight(){return {x:this.p.x,z:Math.min(1,this.p.z+.25)};}
@@ -214,13 +217,34 @@ export class Flight {
   }
   beginCharge(){if(this.state==='flying'&&!this.charging){this.charging=true;this.charge=0;}}
   cancelCharge(){this.charging=false;this.charge=0;}
+  get pawCue(){
+    const g=this.moonGift;
+    if(g?.kind!=='cat'||g.pawFiredAt!=null||this.t>=g.end)return '';
+    const cue=pawCueTime(g);
+    if(this.t>cue+PAW_LATE)return '';
+    if(this.t>=cue-PAW_EARLY)return 'ready';
+    return this.t>=cue-1.6?'prepare':'';
+  }
   releaseCharge(){
     if(!this.charging)return;
     const amount=this.charge;this.cancelCharge();if(amount<.22||this.state!=='flying')return;
     const grade=amount>=1.65?3:amount>=.85?2:1;
+    const group={kills:0};
     this.shots.push({x:this.p.x,z:this.p.z+.045,vx:0,vz:1.85,kind:'charge',grade,damage:[0,4,9,18][grade],
-      group:{kills:0},seen:new Set(),life:1.2});
+      group,seen:new Set(),life:1.2});
     this.chargeGlow=grade*.085;this.event(grade===3?'chargeFull':'chargeFire');
+    if(this.pawCue==='ready'){
+      const g=this.moonGift,cat=moonCatPose(this);
+      const left=moonCatPaw(-1,cat),right=moonCatPaw(1,cat);
+      // When the paws have passed the far edge, form the ring inside the playable lane.
+      const z=Math.min(.85,cat.z+(left.z+right.z)*.5*cat.scale);
+      const ring=this.pulse(cat.x,z,0,'pawRing',4+2*grade,group);
+      ring.vz=.78;ring.life=1.5;ring.at=this.t;ring.radius=.17;
+      ring.launchZ=z;ring.launchHeight=cat.rise+(left.y+right.y)*.5*cat.scale;
+      ring.catOrigin={x:cat.x,z:cat.z,lift:cat.lift};
+      g.pawFiredAt=this.t;
+      this.event('pawLink');
+    }
   }
   chip(id){
     if(this.arm===id)this.ranks[id]=Math.min(4,this.ranks[id]+1);
@@ -745,7 +769,6 @@ export class Flight {
   advanceMission(dt,previousX=this.p.x,previousZ=this.p.z){
     if(this.sector>=DECK){advanceOperation(this,dt);return;}
     if(this.sector>=3){advanceExpedition(this,dt,previousX,previousZ);return;}
-    const p=this.p;
     const bossTime=FLAGSHIP_APPROACH;
     if(this.t>=this.nextSurfaceTime)this.surfaceSite();
     if(this.t>=this.nextWave && !(this.sector===0&&this.t>bossTime-4)&&!(this.sector===2&&this.t>ESCORT_TIME-8)){
@@ -771,14 +794,17 @@ export class Flight {
     if(this.ark){
       const a=this.ark,gate=this.exitGate;
       if(this.t>=2.5&&!a.hailed){a.hailed=true;this.transmit('輸送船ミラ','こちらミラ。出口まで、護衛をお願いします。',4.2,{over:true});}
-      else if(a.hp<a.max*.45&&!a.distress){a.distress=true;this.transmit('輸送船ミラ','船体損傷！　近くで修復をお願いします。');}
+      else if(a.hp<a.max*.45&&!a.distress&&!this.repairingMira){a.distress=true;this.transmit('輸送船ミラ','船体損傷！　近くで修復をお願いします。');}
       else if(this.t>=ESCORT_TIME-7&&!a.atExit){a.atExit=true;this.transmit('輸送船ミラ','出口を確認。護衛機、ありがとう！');}
       const approach=clamp((this.t-(ESCORT_TIME-9))/9,0,1);
       const lane=approach*approach*(3-2*approach);
       a.x=Math.sin(this.t*.14)*.53*(1-lane);
       a.z=(.37+Math.sin(this.t*.2)*.035)*(1-lane)+gate.z*lane;
       a.inv=Math.max(0,a.inv-dt);
-      if(near(a,p,.24,.14))a.hp=Math.min(a.max,a.hp+dt*.23);
+      if(dt>0&&this.repairingMira){
+        a.hp=Math.min(a.max,a.hp+dt*.23);
+        a.repaired=true;
+      }
       if(!this.finalBeat&&this.t>=ESCORT_TIME-28){this.finalBeat=true;this.event('phaseAlert');this.popup('輸送船が最終航路へ · 追撃機接近',4);}
       if(this.finalBeat&&this.t<ESCORT_TIME-8 && this.frame%240===0)this.spawn('hunter',this.rng()*1.5-.75,1.07);
       const ambush=[4,17,31,45,60,74,89,102];
@@ -883,7 +909,7 @@ export class Flight {
       this.updateItems(dt,previousX,previousZ);
       return;
     }
-    if(this.moonGift?.kind==='cat'&&this.t<this.moonGift.end&&this.t>=Math.max(this.moonGift.at+catGreetingTime(this.moonGift),this.moonGift.nextShot)){
+    if(this.moonGift?.kind==='cat'&&this.t<this.moonGift.end&&this.t>=Math.max(pawCueTime(this.moonGift),this.moonGift.nextShot)){
       const cat=moonCatPose(this),group={kills:0},large=this.moonGift.largeCat;
       for(const side of (large?[-1,0,1]:[-1,1])){
         const paw=moonCatPaw(side||this.moonGift.side,cat);
@@ -945,7 +971,8 @@ export class Flight {
       for(const e of this.enemies){
         if(e.dead||b.seen.has(e.id))continue;const big=['boss','core','engine','railgun'].includes(e.kind);
         const hull=e.kind==='commander'?COMMANDER_HULL:null;
-        const halfDepth=hull?.halfDepth??.047,halfWidth=hull?.halfWidth??(big?.16:.084);
+        const ring=b.kind==='pawRing'?b.radius:0;
+        const halfDepth=(hull?.halfDepth??.047)+ring*.55,halfWidth=(hull?.halfWidth??(big?.16:.084))+ring;
         if(prev>e.z+halfDepth||b.z<e.z-halfDepth)continue;
         const onBody=Math.abs(b.x-e.x)<halfWidth+(b.grade||0)*.038;
         const vent=e.kind==='engine'&&this.rail?.phase==='sprint'&&this.onTrainVent(e,b.x,(b.grade||0)>=2);
@@ -955,7 +982,7 @@ export class Flight {
           const overlap=main&&b.volley?.has(e.id);
           if(main)b.volley?.add(e.id);
           this.hit(e,b.damage*(overlap?.4:1),false,(b.grade||0)>=2,b.x,b.group??={kills:0});
-          if(b.kind==='lance'?b.seen.size>=2+Math.floor(this.ranks.lance/2):b.kind!=='charge'){b.life=0;break;}
+          if(b.kind==='lance'?b.seen.size>=2+Math.floor(this.ranks.lance/2):b.kind!=='charge'&&!ring){b.life=0;break;}
         }
       }
     }

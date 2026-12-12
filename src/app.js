@@ -1,16 +1,16 @@
-import {Flight, VERSION, SECTORS, BRIEFING_TIME, ARMS, VIEWS, UPGRADES, FLAGSHIP_APPROACH, ESCORT_TIME, EFFECT_TIME, STAR_POINTS, EXIT_BOOST_TIME, exitBoostProgress, RADAR_REINFORCEMENT_DELAY, DIFFICULTIES, HULL_MAX, BURST_MAX, difficultyFor} from './flight.js?v=3.12.85';
-import {scene,extraction,failureScene,project} from './render.js?v=3.12.85';
-import {drawFinale} from './finale.js?v=3.12.85';
-import {dragTarget} from './geometry.js?v=3.12.85';
-import {SoundEngine,DEFAULT_BGM_VOLUME,DEFAULT_FX_VOLUME} from './audio.js?v=3.12.85';
-import {TrainingFlight,LESSONS} from './training.js?v=3.12.85';
-import {makeDemo,makeTitleMonitor,flyDemo,DEMO_REEL} from './attract.js?v=3.12.85';
-import {drawArchiveRibbon} from './spectacle.js?v=3.12.85';
-import {SIGILS, ARCHIVE_ROOMS, CROWN_APPROACH, moonGiftName, archiveStoneIndex} from './expedition.js?v=3.12.85';
-import {OPERATIONS,tideProgress,AID_SECONDS,DECK,TIDE,nextLeg,phaseOf,operationOf,operationBurstWindow} from './campaign.js?v=3.12.85';
-import {flightSnapshot,restoreFlight,putEntry} from './logbook.js?v=3.12.85';
-import {MUSIC} from './music.js?v=3.12.85';
-import {connectPwa} from './pwa.js?v=3.12.85';
+import {Flight, VERSION, SECTORS, BRIEFING_TIME, ARMS, VIEWS, UPGRADES, FLAGSHIP_APPROACH, ESCORT_TIME, EFFECT_TIME, STAR_POINTS, EXIT_BOOST_TIME, exitBoostProgress, RADAR_REINFORCEMENT_DELAY, DIFFICULTIES, HULL_MAX, BURST_MAX, difficultyFor} from './flight.js?v=3.12.86';
+import {scene,extraction,failureScene,project} from './render.js?v=3.12.86';
+import {drawFinale} from './finale.js?v=3.12.86';
+import {dragTarget} from './geometry.js?v=3.12.86';
+import {SoundEngine,DEFAULT_BGM_VOLUME,DEFAULT_FX_VOLUME} from './audio.js?v=3.12.86';
+import {TrainingFlight,LESSONS} from './training.js?v=3.12.86';
+import {makeDemo,makeTitleMonitor,flyDemo,DEMO_REEL} from './attract.js?v=3.12.86';
+import {drawArchiveRibbon} from './spectacle.js?v=3.12.86';
+import {SIGILS, ARCHIVE_ROOMS, CROWN_APPROACH, moonGiftName, archiveStoneIndex} from './expedition.js?v=3.12.86';
+import {OPERATIONS,tideProgress,AID_SECONDS,DECK,TIDE,nextLeg,phaseOf,operationOf,operationBurstWindow} from './campaign.js?v=3.12.86';
+import {flightSnapshot,restoreFlight,putEntry} from './logbook.js?v=3.12.86';
+import {MUSIC} from './music.js?v=3.12.86';
+import {connectPwa} from './pwa.js?v=3.12.86';
 const $=q=>document.getElementById(q);
 const RADIO_REVEAL_DELAY=.24;
 function setText(id,value){const el=$(id);if(el.textContent!==value)el.textContent=value;}
@@ -341,7 +341,9 @@ function controlFace(id,title,detail,key,ready,disabled){
   btn.disabled=disabled;btn.classList.toggle('ready',ready&&!disabled);
   btn.setAttribute('aria-label',title+'　'+detail+(key?' '+key:''));
 }
+let gearBounds;
 function syncControls(){
+  gearBounds=null;
   const available=f.controllable&&!paused;
   const allowed=name=>available&&(!f.recovering||['view','equip'].includes(name))&&(!isPractice()||f.accepts(name));
   const equip=f.slot>=0,full=equip&&f.equipmentFull();
@@ -379,9 +381,12 @@ function syncControls(){
   $('burstBtn').classList.toggle('lessonPrompt',suggestBurst);
   const grade=f.charge>=1.65?'Ⅲ 最大':f.charge>=.85?'Ⅱ 貫通':'Ⅰ 充填';
   const charged=f.charging&&f.charge>=.22;
+  const pawCue=f.pawCue;
+  const pawHint=pawCue==='ready'&&charged?'今！ 離して連携':pawCue?(charged?'前足が光ったら離す':'猫と連携　長押し'):'';
+  $('chargeBtn').classList.toggle('pawReady',pawCue==='ready');
   const b=f.boss,target=b?.nodes?.[b.nodeIndex]||b;
   const armorTarget=target&&!b.dead&&b.mode!=='arrive'&&(target!==b||b.open);
-  controlFace('chargeBtn',f.charging?grade:'Charge Shot',suggestCharge?tip.label:charged?'離して発射':f.charging?'押し続ける':armorTarget?'Ⅱ以上で装甲破断':'長押しで充填','Space',charged,!allowed('charge'));
+  controlFace('chargeBtn',f.charging?grade:'Charge Shot',suggestCharge?tip.label:pawHint?pawHint:charged?'離して発射':f.charging?'押し続ける':armorTarget?'Ⅱ以上で装甲破断':'長押しで充填','Space',charged,!allowed('charge'));
   $('chargeBtn').setAttribute('style','--charge:'+Math.min(100,f.charge/1.65*100)+'%');
   const stock=f.burstStock,burst=stock>0&&f.cool<=0;
   const barrage=operationBurstWindow(f)||b&&!b.dead&&(b.mode==='lock'||b.mode==='fire'||(b.salvoAt>f.t&&b.salvoAt-f.t<1.5&&(b.ringed||b.mode==='shield')));
@@ -423,9 +428,9 @@ function syncEffectTimes(){
     row.querySelector('i i').setAttribute('style','width:'+Math.min(100,remaining/duration*100)+'%');
   }
   if(f.aid?.arrived&&!f.aid.departed)show('ally',f.aid.joined?'合体火力':'僚機援護',f.aid.end-f.t,AID_SECONDS,'mint');
-  if(f.deck?.commander)show('launchClock','指揮機の離陸',f.deck.departAt-f.t,19/f.difficulty.fireRate,'amber');
-  if(f.deck?.group[0]?.onDeck&&!f.deck.group[0].dead)show('launchWave','隊長機の発艦',f.deck.launch-f.t,5.8/f.difficulty.fireRate,'amber');
-  if(f.rail?.recoilUntil>f.t)show('railVent','放熱口 OPEN',f.rail.recoilUntil-f.t,Math.max(3,3.4*f.difficulty.openingTime),'mint');
+  if(f.deck?.commander)show('launchClock','指揮機離陸',f.deck.departAt-f.t,19/f.difficulty.fireRate,'amber');
+  if(f.deck?.group[0]?.onDeck&&!f.deck.group[0].dead)show('launchWave','隊長機発艦',f.deck.launch-f.t,5.8/f.difficulty.fireRate,'amber');
+  if(f.rail?.recoilUntil>f.t)show('railVent','放熱口開放',f.rail.recoilUntil-f.t,Math.max(3,3.4*f.difficulty.openingTime),'mint');
   if(f.sector===1&&f.t>126)show('forgeClose','防護扉閉鎖',144-f.t,18,'danger');
   if(f.rail?.phase==='coupling')show('couple','砲車連結',f.rail.deadline-f.t,16,'amber');
   if(f.boss?.deadline!=null&&!f.boss.dead)show('escape','旗艦離脱',f.boss.deadline-f.t,f.difficulty.escapeTime,f.boss.deadline-f.t<=10?'danger':'amber');
@@ -442,15 +447,16 @@ function syncEffectTimes(){
   const radar=f.ground.find(g=>g.kind==='radar'&&g.hp>0&&!g.sent);
   if(radar&&radar.sendAt-f.t<=EFFECT_TIME.scan)show('scan','送信まで',radar.sendAt-f.t,EFFECT_TIME.scan,'amber');
   const arrival=f.alertSource?.hp>0?f.alertSource.reinforceAt:null;
-  if(arrival!=null)show('alert','敵増援の出現まで',arrival-f.t,RADAR_REINFORCEMENT_DELAY,'danger');
+  if(arrival!=null)show('alert','敵増援まで',arrival-f.t,RADAR_REINFORCEMENT_DELAY,'danger');
   else if(f.alertSource?.reinforcedAt!=null&&f.radarAlert&&f.t-f.alertSource.reinforcedAt<1.5)
-    show('alert','敵増援が出現',f.alertSource.reinforcedAt+1.5-f.t,1.5,'danger');
+    show('alert','敵増援到着',f.alertSource.reinforcedAt+1.5-f.t,1.5,'danger');
   else show('alert','敵機速射',f.alertEnd-f.t,EFFECT_TIME.alert,'danger');
   const e=f.armor,labels={aim:'敵の照準',lock:'発射まで',fire:'敵砲撃',vent:'反撃の窓'};
   if(e&&labels[e.mode])show('battery',labels[e.mode],e.clock,e.phaseSpan||e.clock,e.open?'mint':'amber');
   const gift=f.moonGift;
   if(gift&&gift.end>f.t&&gift.kind!=='guard'){
-    show('moonGift',moonGiftName(gift),gift.end-f.t,gift.end-gift.at,'mint');
+    const label=gift.kind==='cat'?(gift.largeCat?'巨大猫援護':'猫の援護'):moonGiftName(gift);
+    show('moonGift',label,gift.end-f.t,gift.end-gift.at,'mint');
   }
   show('inv',gift?.kind==='guard'&&f.t<gift.end?'月光の無敵':'自機無敵',f.p.inv,f.p.invSpan,'cool');
   if(f.ark)show('ark','ミラ無敵',f.ark.inv,.9,'cool');
@@ -502,9 +508,17 @@ function syncHud(){
   const routeWait=selectingRoute?Math.ceil((f.archive.choiceOpensAt??0)-f.t):0;
   archiveHud(f);
   const track=$('missionTrack');track.hidden=(isPractice()&&f.lesson.id!=='flagship')||(!escort&&!bossFight&&f.sector!==0);
+  $('task').classList.toggle('repairing',f.repairingMira);
   if(escort){
     const remaining=Math.max(0,Math.ceil(ESCORT_TIME-f.t));
-    $('task').textContent=(f.ark?'ミラ耐久 '+Math.ceil(f.ark.hp/f.ark.max*100)+'%':'護衛失敗・離脱')+'　出口まで '+remaining+'秒';
+    let status='護衛失敗・離脱';
+    if(f.ark){
+      const {hp,max}=f.ark;
+      // Reserve 100% for completed repairs.
+      const pct=hp>=max?100:Math.min(99,Math.ceil(hp/max*100));
+      status=(f.repairingMira?'ミラ ＋修復中 ':'ミラ耐久 ')+pct+'%';
+    }
+    $('task').textContent=status+(window.innerWidth<360?'　出口 ':'　出口まで ')+remaining+'秒';
     $('trackStart').textContent='ミラ';$('trackEnd').textContent='出口';
     track.classList.toggle('bossTrack',false);
     $('trackFill').setAttribute('style','width:'+f.escortProgress*100+'%');
@@ -525,7 +539,7 @@ function syncHud(){
   else if(f.deck)$('task').textContent=f.deck.commander?'指揮機を離陸前に撃破':'発艦阻止　甲板 '+Math.min(6,f.deck.wave)+'/6';
   else if(f.rail?.phase==='catPlay')$('task').textContent=f.catWalk.brokenAt!=null?'装甲列車撃破':'巨大猫が装甲列車にじゃれている';
   else if(f.rail)$('task').textContent=(f.rail.phase==='sprint'?'機関車が単独逃走':f.rail.phase==='coupling'?'補給駅・先回り':'装甲列車を追跡')+'　坑口まで '+Math.max(0,Math.ceil((f.rail.exitAt??104)-f.t))+'秒';
-  else if(f.tide)$('task').textContent=(f.tide.inStream?'順流・加速':'逆流・減速')+'　航程 '+Math.floor(100*tideProgress(f))+'%';
+  else if(f.tide)$('task').textContent=(f.tide.inStream?'順流・加速':'帯外・減速')+'　航程 '+Math.floor(100*tideProgress(f))+'%';
   else $('task').textContent='炉心停止 '+f.cores+' / 3';
   const signal=f.items.some(it=>it.type==='rune');
   const starHint=f.echoWarning?'あと'+f.echoSeconds+'秒で敵弾に戻る':'★ 回収OK　1個 +'+STAR_POINTS+'点';
@@ -539,7 +553,7 @@ function syncHud(){
   const wall=f.walls.find(w=>w.halfWidth===undefined&&w.z>=f.p.z-.06&&w.z-f.p.z<.4);
   const nearbyTorpedo=f.ark&&f.enemies.some(e=>!e.dead&&e.kind==='torpedo');
   const tactical=f.t-(f.wallContactAt??-Infinity)<.85?'隔壁の端を回って通過':wall?'斜線の壁は被弾　矢印の通過口へ':battery?.valves?.some(v=>!v.dead)&&!battery.open?'左右の冷却弁を撃って装甲を開く':battery?.kind==='core'&&battery.open&&battery.valves?.every(v=>v.dead)?'冷却停止！　中央の炉心に集中砲火':
-    f.ark&&f.t>=ESCORT_TIME-14?'出口が見えた　ミラが通過するまで護衛':f.ark&&f.ark.hp<5?'ミラのそばで船体を修復':nearbyTorpedo?'赤い魚雷をミラから遠いうちに撃墜':'';
+    f.ark&&f.t>=ESCORT_TIME-14?'出口が見えた　ミラが通過するまで護衛':f.ark&&f.ark.hp<5&&!f.repairingMira?'ミラのそばで船体を修復':nearbyTorpedo?'赤い魚雷をミラから遠いうちに撃墜':'';
   const prompt=phase==='aim'?salvo+'砲台が追尾中　射線が止まるまで引きつける':
     phase==='vent'?'反撃！　放熱口を正面に捉えるか、溜め撃ち':'';
   $('weaponRead').textContent=(f.moonGift?.kind==='power'&&f.t<f.moonGift.end?'三連星砲':f.transformed?'Wing Beam':ARMS.find(a=>a.id===f.arm).name+' Lv.'+f.ranks[f.arm])+(f.p.shield?'　◆'+f.p.shield:'');
@@ -572,7 +586,8 @@ function syncHud(){
   const sprint=f.rail?.phase==='sprint';
   const urgent=f.pursuit?.armed?'旗艦砲を回避':f.rail?.shotUntil>f.t?'列車砲を回避':
     volley?'照準から離脱':sprint&&f.rail.recoilUntil>f.t?'機関車を撃て':
-    phase==='lock'?salvo+'帯の外へ':phase==='fire'?salvo+'帯の外を維持':'';
+    phase==='lock'?salvo+'帯の外へ':phase==='fire'?salvo+'帯の外を維持':
+    f.moonGift?.pawFiredAt!=null&&f.t-f.moonGift.pawFiredAt<1.4?'猫と連携！':'';
   if(a?.welcomed&&f.t<15)archiveHint=f.aid?(f.t<5.5?'こちらミラ。今度はこちらが援護します':f.aid.joined?'合体　正面へ集中射撃':'僚機の翼灯に並ぶと合体'):'迎撃隊を突破して書庫へ';
   if(a?.row&&a.misses-a.missesAtEntry>=2)archiveHint='印の門で再挑戦　退避は端の灯へ';
   const hint=f.echoWarning?'もうすぐ敵弾に戻る　★から離れよう':
@@ -649,15 +664,18 @@ function armsBody(){
 function guideBody(){
   return '<h3>出撃と航行記録</h3><p>通常出撃は第1面から4作戦8面を巡ります。自由出撃は選んだ作戦の冒頭から。成績は難易度・出撃方法別です。任務に失敗しても生還すれば次へ進み、達成時だけ耐久が1回復します。作戦の区切りで帰還して通しの記録を確定できます。</p><h3>まずは飛んでみる</h3><p>初期設定では出撃すると自動で連射します。「自動連射」ボタン（PCはFキー）で切り替えられ、選んだ設定は次の出撃にも引き継がれます。OFFのときは戦場を押し続けるか、PCでZキーを押し続けると射撃します。移動はドラッグ、横置きでは左のパッドでも操縦できます。機雷は撃つと周囲を巻き込んで連鎖します。橙の敵弾と隔壁を避け、宙域ごとの任務を達成してください。</p>'+
     '<div class="helpRow"><span>移動</span><span>WASD / 矢印<br>スマホは画面をドラッグ</span></div><div class="helpRow"><span>Charge Shot</span><span>Space長押し → 離して発射</span></div><div class="helpRow"><span>視点 / Burst / ポーズ</span><span>V / X / P</span></div>'+
+    '<h3>視点と操舵</h3><p>視点切替（PCはV）を短く押すと次の視点へ。長押し中は真上から見渡し、離すと元に戻ります。移動中も別の指で切り替えられます。</p><p>潮流回廊では指をずらしたまま舵を保ちます。輪の中心へ戻すか指を離すと舵が中央に戻ります。青い帯を外れると減速し、横流れの向きは区間ごとに変わります。</p>'+
     '<h3>音量設定</h3><p>タイトル画面の「音量設定」、または飛行中の「ポーズ → 音量設定」で、BGMと効果音を試聴しながら個別に調整できます。設定は自動で保存されます。</p>'+
     '<h3>難易度</h3><p>出撃前に選べます。Easyは敵弾が遅く、砲撃をかわす時間と反撃の隙が長め。Hardは敵弾が速く、回避と反撃の判断が早く求められます。練習飛行は全員共通です。</p>'+ 
     '<h3>装備を育てる</h3><p>橙の「P」で次の装備が点灯します。右上の装備表示に装備名と「装備可」が出ます。スマホでは戦闘画面の右下と自機の左上に同じ装備名が出ます。どちらかに触れると装着します。移動中は別の指で戦場を軽くタップしても装着できます。PCでは装備ボタンか C キーで装着。任務達成後は3.2秒間、自機を動かして残ったアイテムの回収や装備ができます。緑の番号チップは主砲を切り替え、同じ番号ならレベルが上がります。上限の装備は灰色の鍵付きです。シールドがない状態で被弾すると、最も育った装備が1段階損傷します。装備がなければ使用中の主砲が1段階下がります。Pや同じ番号のチップで再強化できます。</p>'+
     '<div class="gearLegend">'+UPGRADES.map((n,i)=>'<span>'+icon(gearKeys[i])+n+'</span>').join('')+'</div><h3>Cockpitと巨大旗艦</h3><p>Cockpitでは機首から前方を見ます。横移動して敵を中央の照準に合わせます。画面下の水色の四隅が、敵弾の当たる範囲です。敵弾が近づくと、その側の辺が光ります。弾の中心が四隅の内側に入ると命中します。左下のレーダーでは赤い丸が敵機、黄色い点が敵弾、緑の★が回収できる星のかけらです。Cockpitでは上が進行方向です。Side（横視点）では戦闘画面と同じく右が進行方向で、目印の上・下も画面と一致します。月の塔では、Easyで通過範囲と操縦方向を案内します。Normal・Hardでは塔と通過線の位置が分かります。航路は石板の印を読んでください。旗艦では照準枠が示す部位を①→②→③の順に破壊し、時間内に中央装甲を3枚破壊してください。</p><h3>敵の大砲を逆手に取る</h3><p>砲台の点線は自機を追います。線が止まったら帯の外へ。砲撃が終わったら、光る放熱口を正面に0.5秒捉えると通常弾が通ります。Ⅱ以上のCharge Shotで装甲が割れると、3秒間は通常弾で追撃できます。旗艦の斉射直前にBurstを放つと、敵弾が消え、敵砲が3秒停止します。無傷でかわして放熱口を壊すと、砲列の弾が消え、周囲の敵も爆発に巻き込まれます。敵弾をかすめたり砲座を破壊したりするとBurstが充填されます。最大2回分を貯められ、1回ずつ使えます。</p>'+
-    '<h3>宙域ごとの攻め方</h3><p>迎撃では金色の輪が隊長機の印です。先に撃墜すると、線でつながった僚機に爆発が伝わります。鋳造炉では青緑の誘導灯に沿って隔壁を回り、炉心の左右の冷却弁を撃ってください。両方を壊すと装甲が5秒間開きます。護衛ではミラへ向かう赤い魚雷を遠くで落とすと盾を1枚獲得します。盾は2枚までで、1枚につき攻撃を1回防ぎます。</p>'+
+    '<h3>宙域ごとの攻め方</h3><p>迎撃では金色の輪が隊長機の印です。先に撃墜すると、線でつながった僚機に爆発が伝わります。鋳造炉では青緑の誘導灯に沿って隔壁を回り、炉心の左右の冷却弁を撃ってください。両方を壊すと装甲が5秒間開きます。護衛ではミラへ向かう赤い魚雷を遠くで落とすと盾を1枚獲得します。盾は2枚までで、1枚につき攻撃を1回防ぎます。傷ついたミラのそばで「＋修復中」が出ている間は船体が回復します。</p>'+
     '<h3>地上への投弾</h3><p>攻撃できる地上施設が画面に見えたら、自機の前の小さな「＋」を施設に合わせます。投弾できる位置に入ると、金色の枠が点灯します。自動連射ONならそのまま投弾します。OFFなら射撃を押し続けてください。燃料庫に命中すると隣の砲座やレーダーも誘爆します。</p>'+
     '<h3>通信と航路の選択</h3><p>通信欄に味方のヒントや雑談が入ることがあります。通常出撃では、星図を解読したあと、左の「先制攻撃」で連結前の列車を攻撃するか、右の「補給要請」で後の発艦甲板に修理キットを届けてもらえます。鉄路の燃料タンクと整備庫を残すと、次の作戦で敵が補給を受けます。</p>'+
     '<h3>レーダー送信と遊撃形態</h3><p>レーダー基地が送信すると、敵が速射を始め、2.5秒後に増援が到着します。出現前に発信元を壊せば増援を阻止できます。送信前にレーダー基地を破壊すると、サイベリアンが12秒間、後退翼の遊撃形態に変形します。射撃中は前方へ左右交互に連射し、近くの敵には左右各1機までWing Beamも照射します。水色の点線が射程です。枠が付いた敵は、機首を向け直さず後方にも撃てます。射撃を押すか自動連射をONにして、敵の間へ飛び込んでください。Charge Shotと地上への投弾も使えます。送信されると敵機が8秒間速射します。その間に送信元を壊せば解除できます。</p>'+
-    '<h3>探査宙域</h3><p>碑文には月・翼・星の3種類の印があります。第一書庫は左から、第二は右から読み、欠けた石には残る1種類を補います。第三は各石に刻まれていない印を、中央→左→右の順に選びます。門の中央を通ると判定。別の門なら今の書庫の一手目へ、門に入らなければその一手をやり直します。第一・第二書庫を一度も間違えずに抜けると耐久が1回復します。第一書庫の出口では、小さな石板に月と矢印が浮かびます。矢印が示す左・中央・右で月の塔を通ると、隠れ猫の援護機、耐久全回復、無敵、三連星砲のどれかが自動で発動します。円弧の矢印が出たら、塔の手前から光る目印を順にくぐって半周します。成功すると猫の援護が長く続き、耐久が1回復します。耐久満タンなら全回復は抽選されません。通常の猫の援護は登場から8秒です。合流時にこちらを振り向いてから前足で撃ちます。隠れ猫を引いたときの8分の1で、巨大なトラ猫が後方から駆けてきます。茶トラのほかに、白い胸と赤い首輪のキジ白もいます。巨大猫の援護は登場から10.1秒です。自機の横で顔を上げてゆっくり振り返り、前方3方向に撃ったあと、機体を追い越して走り去ります。環蝕の天蓋では、外環・中環・内環の回転軸を順に撃ち、中心核を狙ってください。書庫は鏡潮航路の中で訪れます。連続して誤ると、端に「退避」の灯が現れます。</p>'+
+    '<h3>猫との連携</h3><p>猫が援護に来たら、Charge Shotを長押し。前足が光ったときに離すと、一度だけ大きな肉球の輪が加わります。タイミングがずれても通常の溜め撃ちと猫の援護はそのままです。</p>'+
+    '<h3>発艦阻止</h3><p>敵機の発艦を阻止すると青白い誘導灯が順に消えます。橙の矢印が残った位置から、最後に指揮機の護衛が発進します。</p>'+
+    '<h3>探査宙域</h3><p>碑文には月・翼・星の3種類の印があります。第一書庫は左から、第二は右から読み、欠けた石には残る1種類を補います。第三は各石に刻まれていない印を、中央→左→右の順に選びます。門の中央を通ると判定。別の門なら今の書庫の一手目へ、門に入らなければその一手をやり直します。第一・第二書庫を一度も間違えずに抜けると耐久が1回復します。第一書庫の出口では、小さな石板に月と矢印が浮かびます。矢印が示す左・中央・右（Sideでは上・中央・下）で月の塔を通ると、隠れ猫の援護機、耐久全回復、無敵、三連星砲のどれかが自動で発動します。円弧の矢印が出たら、塔の手前から光る目印を順にくぐって半周します。成功すると猫の援護が長く続き、耐久が1回復します。耐久満タンなら全回復は抽選されません。通常の猫の援護は登場から8秒です。合流時にこちらを振り向いてから前足で撃ちます。隠れ猫を引いたときの8分の1で、巨大なトラ猫が後方から駆けてきます。茶トラのほかに、白い胸と赤い首輪のキジ白もいます。巨大猫の援護は登場から10.1秒です。自機の横で顔を上げてゆっくり振り返り、前方3方向に撃ったあと、機体を追い越して走り去ります。環蝕の天蓋では、外環・中環・内環の回転軸を順に撃ち、中心核を狙ってください。書庫は鏡潮航路の中で訪れます。連続して誤ると、端に「退避」の灯が現れます。</p>'+
     '<h3>隔壁</h3><p>背景の岩壁や地上施設には、機体が重なっても通れます。赤橙の斜線部分は、機体の中心が前・後ろ・横のどこから触れても被弾します。緑の矢印と「通過口」のある隙間に機体の中心を合わせてください。</p>'+
     '<h3>任意の中継回路</h3><p>金色の光が電源からどの門へ届くかを見て、その門の青緑の線を機体の中心で横切ってください。3灯点けば通電完了。敵弾が'+EFFECT_TIME.stars+'秒間だけ緑の★に変わります。近づくと回収でき、1個につき'+STAR_POINTS+'点です。オレンジの輪が出たら、もうすぐ敵弾に戻ります。ほかの門を選んでも、次の回路で続きを狙えます。</p>'+
     '<p class="note">視点は自由に変更できます。スマホでは片方の指で画面をドラッグしながら、もう片方で下のボタンを操作できます。</p>';
@@ -868,7 +886,7 @@ function start(i=selected,carry=null,seed=null,cues=['launch'],snapshot=null){
   f.storyMemory.heard=storyHistory().heard;
   lastShownRadio=null;lastAudibleRadio=null;
   f.autoFire=autoFire;resetStick();activeUI(true);syncSoundSwitch();
-  if(!snapshot)f.popup(f.tide&&touch()?'潮に逆らう方向へ指をずらして舵を当てる':autoFire?'自動連射 ON':touch()?'押して連射、そのままドラッグで移動':'Z長押しで連射 · Fで自動連射',3.4);
+  if(!snapshot)f.popup(f.tide&&touch()?'指をずらしたまま舵を保つ　輪の中心で中立':autoFire?'自動連射 ON':touch()?'押して連射、そのままドラッグで移動':'Z長押しで連射 · Fで自動連射',3.4);
   $('entryName').textContent=SECTORS[i].name;
   $('entrySector').textContent='メインクーン司令部 / PHASE '+phaseOf(f);
   showMissionOrder(SECTORS[i].order);
@@ -878,6 +896,7 @@ function start(i=selected,carry=null,seed=null,cues=['launch'],snapshot=null){
   document.activeElement?.blur();
 }
 function startPractice(index,continuing=false){
+  finishViewPress(viewPress?.id);
   const previous=isPractice()?f:null,initialView=previous?.view??view;
   stopPreview();sound.unlock();
   if(!continuing)clearInput();
@@ -929,7 +948,9 @@ function createSortie(previous=null){
 }
 function saveCheckpoint(){
   if(sortie?.mode!=='normal'||!f||isPractice()||!f.controllable)return;
-  updateCheckpoint({entry,sortie,stamp:Date.now(),flight:flightSnapshot(f)});
+  // A held overhead view must not become the pilot's saved camera.
+  const saved=viewPress?.restore?{...f,view:viewPress.restore,oldView:null}:f;
+  updateCheckpoint({entry,sortie,stamp:Date.now(),flight:flightSnapshot(saved)});
 }
 function resumeSaved(saved,restart){
   difficulty=difficultyFor(saved.sortie.level);sortie=saved.sortie;sortie.level=difficulty.id;
@@ -1010,7 +1031,11 @@ function action(label,callback,primary=false){
 function resetStick(){
   gearTap=null;stick=null;$('movePad').classList.toggle('touching',false);$('stickRing').setAttribute('style','');$('padKnob').setAttribute('style','transform:translate(0,0)');
 }
-function clearInput(){keys.clear();drag=null;gearPress=null;chargePointer=null;resetStick();if(f){f.fireHeld=false;f.cancelCharge();}}
+function clearInput(){
+  finishViewPress(viewPress?.id);
+  keys.clear();drag=null;gearPress=null;chargePointer=null;resetStick();
+  if(f){f.fireHeld=false;f.cancelCharge();}
+}
 function pauseGame(){
   if(!f||!f.controllable||paused)return;paused=true;clearInput();saveCheckpoint();sound.setPlaying(false);sound.silenceCue();
   $('resultTag').textContent='PAUSED';$('resultTitle').textContent='一時停止';$('resultInfo').textContent=isPractice()?'練習飛行':SECTORS[f.sector].name+' · '+f.difficulty.name;
@@ -1164,7 +1189,33 @@ function end(){
 function toDeck(){sortie=null;lap=1;sound.silenceCue();if(sound.ctx)sound.stopVoices(sound.fx);clearInput();f=null;paused=false;tracked=false;sound.setPlaying(false);activeUI(false);syncDeck();previewLoadout();drawDemo(0);playOpening();window.scrollTo(0,0);applyPwaUpdate();}
 const live=()=>f&&f.controllable&&!paused&&!$('dialog').open;
 const can=control=>live()&&(!f.recovering||['view','equip'].includes(control))&&(!isPractice()||f.accepts(control));
-function shift(){if(!can('view'))return;drag=null;resetStick();f.cycleView();sound.setView(f.view);syncHud();}
+let viewPress=null,keyView;
+function shift(temporaryView){
+  if(temporaryView===f.view)return;
+  // Rebase absolute control on the finger's last position. Never drop its capture or fire.
+  if(drag&&!drag.steer){
+    drag.px=drag.lastX??drag.px;drag.py=drag.lastY??drag.py;
+    drag.x=drag.tx=f.p.x;drag.z=drag.tz=f.p.z;
+  }
+  // A peek and its return are immediate, even when the button is released quickly.
+  if(temporaryView){f.setView(temporaryView);f.oldView=null;}else f.cycleView();
+  sound.setView(f.view);if(live())syncHud();
+}
+function beginViewPress(id){
+  if(viewPress||!can('view'))return false;
+  viewPress={id,timer:setTimeout(()=>{
+    if(!can('view'))return;
+    viewPress.restore=f.view;shift('orbit');
+  },350)};
+  return true;
+}
+function finishViewPress(id,accepted=false){
+  if(!viewPress||viewPress.id!==id)return;
+  const {timer,restore}=viewPress;
+  clearTimeout(timer);viewPress=null;
+  if(restore)shift(restore);
+  else if(accepted&&can('view'))shift();
+}
 const viewButton=$('swap'), viewHome=viewButton.parentElement;
 const gearButton=$('activate'), gearHome=gearButton.parentElement, screen=$('screen');
 const nearEquip=$('nearEquip'),gearButtons=[gearButton,nearEquip],gearIcons=[$('equipIcon'),$('nearEquipIcon')];
@@ -1197,7 +1248,18 @@ function placeFlightControls(){
 portraitControls.addEventListener('change',placeFlightControls);
 landscapeControls.addEventListener('change',placeFlightControls);
 placeFlightControls();
-viewButton.onclick=shift;
+// A second finger does not dispatch a click while the pilot is steering.
+viewButton.addEventListener('pointerdown',e=>{
+  if(e.button!==0||!beginViewPress(e.pointerId))return;
+  e.preventDefault();viewButton.setPointerCapture(e.pointerId);
+});
+viewButton.addEventListener('pointerup',e=>{
+  const r=viewButton.getBoundingClientRect();
+  finishViewPress(e.pointerId,e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom);
+});
+for(const type of ['pointercancel','lostpointercapture'])viewButton.addEventListener(type,e=>finishViewPress(e.pointerId));
+viewButton.addEventListener('contextmenu',e=>e.preventDefault());
+viewButton.onclick=e=>{if(nonPointerClick(e)&&!viewPress&&can('view'))shift();};
 function nonPointerClick(e){return e.detail===0&&!e.pointerType&&!e.sourceCapabilities?.firesTouchEvents;}
 function fireBurst(){if(can('burst')&&f.burst())syncHud();}
 const burstButton=$('burstBtn');
@@ -1248,6 +1310,7 @@ function dragOrigin(e){
 function moveDrag(e){
   if(!live()||drag?.id!==e.pointerId)return;e.preventDefault();
   if(drag.steer){updateSteering(drag.steer,e);return;}
+  drag.lastX=e.clientX;drag.lastY=e.clientY;
   const r=$('screen').getBoundingClientRect(),dx=(e.clientX-drag.px)/r.width,dy=(e.clientY-drag.py)/r.height;
   const gain=e.pointerType==='touch'?1.45:1;
   const target=dragTarget(f.view,drag.x,drag.z,dx*gain,dy*gain);
@@ -1305,6 +1368,7 @@ function drawStick(h,v){
   $('padKnob').setAttribute('style','transform:translate('+Math.round(h*18)+'px,'+Math.round(v*18)+'px)');
 }
 function updateSteering(control,e){
+  control.view=f.view;
   const dx=e.clientX-control.x,dy=e.clientY-control.y,d=Math.hypot(dx,dy),r=control.radius;
   const nx=d?dx/d:0,ny=d?dy/d:0;
   const n=Math.max(0,Math.min(1,(d-5)/(r-5))),speed=n*(.30+.70*n);
@@ -1341,18 +1405,24 @@ for(const event of ['pointerup','pointercancel','lostpointercapture'])$('screen'
   }
   if(drag?.id===e.pointerId){drag=null;gearTap=null;}
 });
+const movementKeys=['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','KeyW','KeyA','KeyS','KeyD'];
 window.addEventListener('keydown',e=>{
   if(!f&&e.code==='Enter'&&!e.repeat&&!$('dialog').open&&[document.body,document.documentElement].includes(document.activeElement)){e.preventDefault();launch();return;}
   if(!f||!f.controllable||$('dialog').open||e.metaKey||e.ctrlKey||e.altKey)return;
-  const known=['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','KeyW','KeyA','KeyS','KeyD','Space','KeyZ','KeyF','KeyV','KeyC','KeyX','KeyP','Escape'];
-  if(!known.includes(e.code))return;
+  if(!movementKeys.includes(e.code)&&!['Space','KeyZ','KeyF','KeyV','KeyC','KeyX','KeyP','Escape'].includes(e.code))return;
   if(paused&&e.code!=='KeyP'&&e.code!=='Escape')return;
   e.preventDefault();
   if(e.repeat)return;
   if(e.code==='KeyP'||e.code==='Escape'){paused?resume():pauseGame();return;}
-  keys.add(e.code);if(e.code==='KeyF')toggleFire();if(e.code==='Space'&&can('charge'))f.beginCharge();if(e.code==='KeyV')shift();if(e.code==='KeyC')installGear();if(e.code==='KeyX')fireBurst();
+  if(e.code==='KeyV'){beginViewPress(e.code);return;}
+  if(movementKeys.includes(e.code))keyView=f.view;
+  keys.add(e.code);if(e.code==='KeyF')toggleFire();if(e.code==='Space'&&can('charge'))f.beginCharge();if(e.code==='KeyC')installGear();if(e.code==='KeyX')fireBurst();
 });
-window.addEventListener('keyup',e=>{keys.delete(e.code);if(e.code==='Space'&&live()){e.preventDefault();f.releaseCharge();}});
+window.addEventListener('keyup',e=>{
+  if(e.code==='KeyV')finishViewPress(e.code,true);
+  if(movementKeys.includes(e.code))keyView=f?.view;
+  keys.delete(e.code);if(e.code==='Space'&&live()){e.preventDefault();f.releaseCharge();}
+});
 // A touch release (or a key press) can resume audio after a device interruption.
 function recoverFlightAudio(event){
   if($('soundToggle').contains(event.target))return;
@@ -1395,6 +1465,7 @@ window.addEventListener('pageshow',syncVisibleHeight);
 window.addEventListener('resize',()=>{
   syncVisibleHeight();
   if(!f){drawDemo(0);return;}
+  gearBounds=null;
   clearInput();
   if(finale)renderFinale();
   else if(flyby)drawClearExit();
@@ -1403,18 +1474,37 @@ window.addEventListener('resize',()=>{
   else scene($('game'),f);
 });
 const has=(a,b)=>keys.has(a)||keys.has(b)?1:0,clip=n=>Math.max(-1,Math.min(1,n));
+// Make just the overlapping pixels transparent. The button remains a single,
+// stationary hit area and objects behind a wall stay behind it.
+function revealContacts(el,contacts){
+  const holes=[];
+  if(contacts?.length&&!el.hidden){
+    const box=el.getBoundingClientRect();
+    for(const {x,y,r} of contacts){
+      if(x+r+2<box.left||x-r-2>box.right||y+r+2<box.top||y-r-2>box.bottom)continue;
+      holes.push('radial-gradient(circle at '+(x-box.left).toFixed(1)+'px '+(y-box.top).toFixed(1)+'px,transparent '+r+'px,#000 '+(r+2)+'px)');
+    }
+  }
+  if(holes.length)el.style.setProperty('--contacts',holes.join(','));
+  else el.style.removeProperty('--contacts');
+}
 function drawFlight(){
-  const point=scene($('game'),f),cue=$('gearCue');
+  const cue=$('gearCue'),contacts=nearEquip.hidden&&cue.hidden?null:[];
+  // Measure the equipment and alerts only after HUD changes, alongside the canvas layout read.
+  gearBounds??=$('powergauge').parentElement.getBoundingClientRect();
+  const point=scene($('game'),f,undefined,{steer:drag?.steer,contacts,gearBounds});
   if(!nearEquip.hidden){
     nearEquip.style.setProperty('--ship-x',point.x*100+'%');
     nearEquip.style.setProperty('--ship-y',point.y*100+'%');
     nearEquip.style.setProperty('--ship-gap',point.clearance+'px');
+    for(const btn of gearButtons)revealContacts(btn,contacts);
   }
   if(!cue.hidden){
     cue.style.left=point.x*100+'%';
     cue.style.top=point.y*100+'%';
     cue.style.setProperty('--gear-gap',point.clearance+'px');
     cue.classList.toggle('left',point.x>.50);
+    revealContacts(cue,contacts);
   }
 }
 function tick(now){
@@ -1430,7 +1520,9 @@ function tick(now){
         const steering=stick||drag?.steer;
         if(steering){u=steering.h;v=steering.v;}
         f.fireHeld=Boolean(drag||stick||keys.has('KeyZ'));
-        let dx=f.view==='flank'?-v:u,dz=f.view==='flank'?u:v;
+        // Keep a held direction in world space until the pilot changes the input.
+        const side=(steering?.view??keyView)==='flank';
+        let dx=side?-v:u,dz=side?u:v;
         if(drag&&!steering){dx=clip((drag.tx-f.p.x)*14);dz=clip((drag.tz-f.p.z)*24);}
         else if(!steering&&dx&&dz){dx*=.7071;dz*=.7071;}
         f.step(1/60,dx,dz);acc-=1/60;

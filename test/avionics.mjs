@@ -55,6 +55,16 @@ test('field tags move away from the player without hiding the marked object',()=
   assert(box.left>=0&&box.top>=0&&box.right<=200&&box.bottom<=190);
 });
 
+test('a tide gun name clears the equipment panel, including active alerts',()=>{
+  const gearBounds={left:367,top:0,right:524,bottom:94};
+  const pilot={left:410,right:464,top:218,bottom:276,gearBounds};
+  const {context,fills}=recorder();
+  fieldTag(context,{x:445,y:103},524,353,'潮流砲台','#ffe5ae',pilot,{radius:13,above:true,progress:1});
+  const box=bounds(fills[0].points);
+  assert(apart(box,gearBounds));
+  assert(apart(box,pilot));
+});
+
 test('Side radar matches the screen, while Cockpit keeps forward at the top',()=>{
   const frame={left:8,top:12,width:124,height:76};
   for(const view of ['flank','cockpit']){

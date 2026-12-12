@@ -1,7 +1,7 @@
-import {SAND_PERIOD,sandStrokeTime} from './catwalk.js?v=3.12.85';
-import {AIR,World} from './geometry.js?v=3.12.85';
+import {SAND_PERIOD,sandStrokeTime} from './catwalk.js?v=3.12.86';
+import {AIR,World} from './geometry.js?v=3.12.86';
 
-import {moonCatPose,moonCatPaw} from './expedition.js?v=3.12.85';
+import {moonCatPose,moonCatPaw,pawCueTime,PAW_EARLY,PAW_LATE} from './expedition.js?v=3.12.86';
 
 // The body, forelegs and head share a forward axis but can move independently.
 function buildTabby(pied=false,walking=false){
@@ -202,6 +202,68 @@ export function drawReturningCat(c,w,h,t,horizon){
   }
 }
 
+// A four-point glint reads differently from a round projectile, even on a small display.
+function pawGlint(c,x,y,r){
+  c.beginPath();
+  c.moveTo(x,y-r);
+  for(const sign of [1,-1]){
+    c.quadraticCurveTo(x+sign*.12*r,y-sign*.16*r,x+sign*.8*r,y);
+    c.quadraticCurveTo(x+sign*.12*r,y+sign*.16*r,x,y+sign*r);
+  }
+  c.closePath();c.fillStyle='#ffffe8';c.fill();
+}
+function lightPaws(g,pose,paws,f){
+  const gift=f.moonGift,dt=f.t-pawCueTime(gift),lead=PAW_EARLY;
+  if(!Number.isFinite(dt)||dt<-lead||dt>PAW_LATE||!g.at)return;
+  const fade=gift.pawFiredAt==null?1:1-(f.t-gift.pawFiredAt)/.13;
+  if(fade<=0)return;
+  const peak=Math.max(0,1-Math.abs(dt)/.27);
+  const alpha=Math.min(1,(dt+lead)/.08,(PAW_LATE-dt)/.11,fade)*(.64+.36*peak);
+  const size=(gift.largeCat?8:4.5)*(1+.45*peak);
+  for(const paw of paws){
+    const x=pose.x+pose.scale*paw.x,y=AIR+pose.rise+pose.scale*paw.y,z=pose.z+pose.scale*paw.z;
+    // Use the same rigid projection as the paw and beam, also during a camera change.
+    g.at(x,z,y,()=>{
+      const c=g.c,p=g.project(x,z,y),r=size*1.85;
+      const halo=c.createRadialGradient(p.x,p.y,0,p.x,p.y,r);
+      halo.addColorStop(0,'#fff9c9');halo.addColorStop(.42,'#ffcc639c');halo.addColorStop(1,'#ffae3600');
+      c.globalAlpha*=alpha;c.fillStyle=halo;c.fillRect(p.x-r,p.y-r,2*r,2*r);
+      pawGlint(c,p.x,p.y,size);
+    },-pose.scale*1.5);
+  }
+}
+
+// Keep the hit radius legible. The central pad and toes are translucent.
+export function drawPawRing(c,p,r,age){
+  if(!(r>0))return;
+  const tau=2*Math.PI,pop=Math.max(0,1-age/.15);
+  c.save();c.translate(p.x,p.y);
+  c.beginPath();c.arc(0,0,r,0,tau);
+  c.lineWidth=Math.min(4,r*.19);c.strokeStyle='#ffe49952';c.stroke();
+  c.lineWidth=Math.min(1.8,r*.075);c.strokeStyle='#fff1b8';c.stroke();
+  const spin=age*3-.8;
+  for(const side of [-1,1])pawGlint(c,side*r*Math.cos(spin),side*r*Math.sin(spin),Math.min(5,.19*r));
+  const k=r*(1-.26*pop*pop);
+  c.scale(k,k);c.beginPath();
+  c.moveTo(0,.56);
+  c.bezierCurveTo(-.17,.56,-.42,.78,-.50,.49);
+  c.bezierCurveTo(-.57,.28,-.34,.21,-.25,.04);
+  c.bezierCurveTo(-.14,-.14,.14,-.14,.25,.04);
+  c.bezierCurveTo(.34,.21,.57,.28,.50,.49);
+  c.bezierCurveTo(.42,.78,.17,.56,0,.56);
+  c.closePath();
+  const toe=(x,y,width,height,angle)=>{
+    c.moveTo(x+width*Math.cos(angle),y+width*Math.sin(angle));
+    c.ellipse(x,y,width,height,angle,0,tau);
+  };
+  for(const s of [-1,1]){
+    toe(s*.23,-.52,.163,.23,s*.16);
+    toe(s*.59,-.19,.14,.20,s*.48);
+  }
+  c.fillStyle='#ff8fa57a';c.fill();c.lineWidth=Math.min(.072,2/k);
+  c.strokeStyle='#ffe1d9';c.stroke();c.restore();
+}
+
 export function drawMoonCat(world,f){
   const pose=moonCatPose(f),{x,z,lift,rise,scale,yaw,lookUp,reach,run,stride}=pose;
   const gait=f.moonGift.largeCat?.28+.72*run:0;
@@ -230,6 +292,7 @@ export function drawMoonCat(world,f){
   for(const {points,color,lit,solid,part} of coat){
     g.face(points.map(parts[part]),color,lit,0,solid);
   }
+  lightPaws(g,pose,[leftPaw,rightPaw],f);
   return g.bounds;
 }
 

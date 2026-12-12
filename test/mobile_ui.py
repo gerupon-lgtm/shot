@@ -24,6 +24,44 @@ window.mobileCheck = {
     syncHud();
     drawFlight();
   },
+  contactMasks() {
+    this.select(4, 'orbit', 0, .35);
+    const {hostile, echoEnd} = f, field = $('game').getBoundingClientRect();
+    const centers = gearButtons.map(btn => {
+      const r = btn.getBoundingClientRect();
+      return [r.left + r.width/2, r.top + r.height/2];
+    });
+    const origin = project('orbit', 0, 0, 1, 1);
+    f.hostile = centers.flatMap(([x, y]) => [-25, 0, 25].map(dx => ({
+      ...dragTarget('orbit', 0, 0, (x + dx - field.left)/field.width - origin.x,
+        (y - field.top)/field.height - origin.y), life: 1, vx: 0, vz: 0
+    })));
+    const counts = [0, 5, 0].map(left => {
+      f.echoEnd = f.t + left;
+      drawFlight();
+      return gearButtons.map((btn, i) => {
+        const style = getComputedStyle(btn);
+        if (!btn.contains(document.elementFromPoint(...centers[i]))) return -1;
+        return (style.maskImage.match(/radial-gradient/g) || []).length;
+      });
+    });
+    f.hostile = []; drawFlight();
+    const cleared = gearButtons.every(btn => getComputedStyle(btn).maskImage === 'none');
+    // Two overlapping contacts on the right windscreen post. Check the actual centre colour.
+    this.select(4, 'cockpit', 0, .35);
+    const game = $('game'), ctx = game.getContext('2d'), {width:w, height:h} = game;
+    const mid = project('cockpit', 0, f.p.z, w, h, f.p);
+    const scale = project('cockpit', 1, f.p.z, w, h, f.p).x - mid.x;
+    f.hostile = [.92, .94].map(u => ({x:(u*w - mid.x)/scale, z:f.p.z, life:1, vx:0, vz:0}));
+    const post = [0, 5].map(left => {
+      f.echoEnd = f.t + left;
+      drawFlight();
+      const [r, g, b] = ctx.getImageData(.94*w, mid.y, 1, 1).data;
+      return g > 180 && b > 130 && (left ? r < 150 : r > 180);
+    });
+    Object.assign(f, {hostile, echoEnd}); drawFlight();
+    return {counts, cleared, post};
+  },
   receive(flags) {
     f.briefingRemaining = 0;
     f.transmit('偵察班', '受信テスト');
@@ -143,6 +181,9 @@ def check_controls(browser, url, width, height):
     assert initial["width"] >= 48 and initial["height"] >= 48
     assert initial["x"] > field["x"] + field["width"] / 2
     assert initial["y"] > field["y"] + field["height"] / 2
+    # Transparent spots reveal simultaneous shots and stars but remain tappable.
+    assert page.evaluate("mobileCheck.contactMasks()") == {
+        "counts": [[3, 3]] * 3, "cleared": True, "post": [True, True]}
 
     cdp = context.new_cdp_session(page)
     def touch(event, *points):

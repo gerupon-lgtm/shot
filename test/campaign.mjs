@@ -276,3 +276,68 @@ test('the opening current acts on the ship before the tide mission starts',()=>{
     assert.equal(resumed.tide.guns,undefined);
   }
 });
+
+test('the Mira indicator and hull repair use the same range and stop at full health',()=>{
+  for(const {id} of VIEWS){
+    const f=new Flight(2,id);
+    const a=f.ark;
+    f.t=2;f.advanceMission(0);
+    f.p.x=a.x;f.p.z=a.z;
+    assert.equal(f.repairingMira,false);
+    a.hp=a.max-1;
+    assert.equal(f.repairingMira,true);
+    f.advanceMission(.5);
+    const healed=a.hp;
+    assert(healed>a.max-1);
+    for(const [dx,dz] of [[-.241,0],[.241,0],[0,-.141],[0,.141]]){
+      f.p.x=a.x+dx;f.p.z=a.z+dz;
+      assert.equal(f.repairingMira,false);
+      f.advanceMission(.5);assert.equal(a.hp,healed);
+    }
+    f.p.x=a.x;f.p.z=a.z;
+    f.advanceMission(5);
+    assert.equal(a.hp,a.max);
+    assert.equal(f.repairingMira,false);
+    f.strikeArk(100);
+    assert.equal(f.repairingMira,false);
+  }
+});
+
+test('Nami waits for an open channel, greets a real repair once and remembers it at the next launch',()=>{
+  for(const stay of [true,false]){
+    const f=new Flight(2,'orbit','fan',1,8);
+    f.t=8;f.ark.hp=6;f.ark.hailed=true;f.advanceMission(0);
+    f.p.x=f.ark.x;f.p.z=f.ark.z;
+    f.transmit('作戦管制','警告',.5);
+    f.advanceMission(.2);updateSupport(f,.2);
+    assert.equal(f.radio.sender,'作戦管制');assert(f.ark.hp>6);
+    if(!stay)f.p.x=-.8;
+    f.t+=.51;updateSupport(f,.01);
+    assert.equal(f.radio.sender,'ミラ整備士・ナミ');
+    assert.match(f.radio.message,stay?/その距離/:/助かった/);
+    const resumed=restoreFlight(new Flight(2),flightSnapshot(f));
+    resumed.radio=null;resumed.t+=4;resumed.p.x=resumed.ark.x;
+    resumed.advanceMission(.1);updateSupport(resumed,.1);
+    assert.equal(resumed.radio,null);
+    resumed.finish(true,'ok');
+    const {run,next}=nextLeg(resumed);
+    const a=new Flight(next,'flank','fan',1,8,{run});
+    frames(a,126);assert(a.aid.arrived);
+    assert.equal(a.radio.sender,'ミラ整備士・ナミ');
+    assert.match(a.radio.message,/修理のお返し/);
+    a.p.x=a.aid.x;a.p.z=a.aid.z;frames(a,30);
+    assert(a.aid.joined);assert.match(a.radio.sender,/操縦士/);
+  }
+});
+test('an undamaged Mira thanks the escort instead, a lost Mira sends no aid',()=>{
+  for(const won of [true,false]){
+    const f=new Flight(2);
+    if(!won){f.ark.repaired=true;f.strikeArk(100);}
+    f.finish(won,'ok',true);
+    const {run,next}=nextLeg(f);
+    assert(!run.miraRepaired);
+    const a=new Flight(next,'orbit','fan',1,9,{run});frames(a,140);
+    if(won){assert(a.aid.arrived);assert.match(a.radio.message,/護衛、ありがとう/);assert.doesNotMatch(a.radio.message,/修理/);}
+    else {assert(!a.aid);assert(!a.radio?.sender.includes('ナミ'));}
+  }
+});

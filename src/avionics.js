@@ -1,7 +1,7 @@
-import {SWEEP_RANGE,PILOT_BULLET_BOX,ESCORT_TIME} from './flight.js?v=3.12.85';
-import {FLIGHT_EDGE,ARCHIVE_HALF,archiveGateZ} from './gates.js?v=3.12.85';
-import {GATE_LANES,STAR_CHART_GATES,moonGuide} from './expedition.js?v=3.12.85';
-import {tideExitZ} from './campaign.js?v=3.12.85';
+import {SWEEP_RANGE,PILOT_BULLET_BOX,ESCORT_TIME} from './flight.js?v=3.12.86';
+import {FLIGHT_EDGE,ARCHIVE_HALF,archiveGateZ} from './gates.js?v=3.12.86';
+import {GATE_LANES,STAR_CHART_GATES,moonGuide} from './expedition.js?v=3.12.86';
+import {tideExitZ} from './campaign.js?v=3.12.86';
 
 const TAU=Math.PI*2;
 const clamp=(n,lo,hi)=>Math.min(hi,Math.max(lo,n));
@@ -29,11 +29,12 @@ function calloutPosition(p,width,height,w,h,r,pilot,object,above=false,top=4){
   const first=place(preferredX,preferredY);
   const anchor={left:p.x-r+2,right:p.x+r-2,top:p.y-r+2,bottom:p.y+r-2};
   const obstruction=({x,y})=>(overlap(x,y,width,height,pilot)+overlap(x,y,width,height,pilot?.hitBounds))*32+
+    overlap(x,y,width,height,pilot?.gearBounds)*24+
     overlap(x,y,width,height,anchor)*12+overlap(x,y,width,height,object)*3;
   if(!obstruction(first))return first;
   const xs=[preferredX,p.x-r-width-4,p.x+r+4,edge,w-width-edge];
   const ys=[preferredY,p.y-r-height-4,p.y+r+4,minY,h-height-edge];
-  for(const box of [object,pilot,pilot?.hitBounds]){
+  for(const box of [object,pilot,pilot?.hitBounds,pilot?.gearBounds]){
     if(!box)continue;
     xs.push(box.left-width-6,box.right+6);
     ys.push(box.top-height-6,box.bottom+6);
@@ -207,12 +208,19 @@ export function drawCockpitBombSight(c,w,h,centre,frame,locked){
   c.fillText(label,x+width/2,y+10);
   c.restore();
 }
-export function cockpitGlass(c,w,h,f,bank=0,pitch=0){
+export function cockpitGlass(c,w,h,f,bank=0,pitch=0,contacts=[]){
   const cx=w*.5,y=h*.47,r=clamp(Math.min(w,h)*.027,6,14),tint='#a3edcf';
   c.save();
   const edge=c.createRadialGradient(cx,h*.43,Math.min(w,h)*.20,cx,h*.45,Math.max(w,h)*.75);
   edge.addColorStop(0,'#789fb300');edge.addColorStop(.72,'#476a7e0e');edge.addColorStop(1,'#09111c85');
   c.fillStyle=edge;c.fillRect(0,0,w,h);
+  // Cut only the window posts, keeping the depth order of shots, stars and walls.
+  // Clip separately so intersecting circles stay clear where they overlap.
+  for(const {x,y,r} of contacts){
+    const side=Math.min(x,w-x);
+    if(side>w*.235+r||side< -r||y< -r||y>h+r)continue;
+    c.beginPath();c.rect(0,0,w,h);c.moveTo(x+r,y);c.arc(x,y,r,0,TAU);c.clip('evenodd');
+  }
   for(const s of [-1,1]){
     const a=s<0?0:w;
     // Side posts converge toward the brow. Keep the centre of the windscreen clear.

@@ -34,6 +34,17 @@ test('each release lists the exact served bytes and uses one version for worker 
   assert.ok(manifest.icons.every(icon=>icon.src.endsWith('?v='+VERSION)));
 });
 
+test('the offline script parses and its modules initialize in dependency order',()=>{
+  const html=read('index.html').toString();
+  const script=html.match(/<script>([\s\S]+?)<\/script>/)[1];
+  new vm.Script(script);
+  // Browser UI wiring starts here. Everything before it should run without the DOM.
+  const ui=script.indexOf('const appModule=');
+  assert.ok(ui>0);
+  const flight=vm.runInNewContext(script.slice(0,ui)+'\nflightModule');
+  assert.equal(flight.VERSION,VERSION);
+});
+
 test('direct starts resolve to the correct sectors in the offline HTML',()=>{
   const html=read('index.html').toString();
   const block=html.match(/const campaignModule=\(\(\)=>\{[\s\S]+?\n\}\)\(\);/);
