@@ -1,0 +1,120 @@
+"""Drive the real final battle from a test-only checkpoint in mobile Chromium."""
+import os
+from functools import partial
+from http.server import ThreadingHTTPServer
+from threading import Thread
+
+from playwright.sync_api import sync_playwright
+
+from mobile_ui import Files, ROOT
+
+HOOK = """
+window.finishFlight=(mode,successes,view,result='clear',sector=4)=>{
+  launchMode=mode==='normal'?'normal':'free';
+  selected=sector;
+  createSortie(latestCheckpoint());
+  if(mode==='retry')sortie.mode='retry';
+  const demo=makeDemo(sector,view,'fan');
+  f=demo.f;f.attract=false;
+  if(mode!=='free'&&sector===4){
+    Object.assign(f.run,{visited:[0,1,2,3,6,7,5],successes:successes-1});
+    f.previousScore=93048;
+  }
+  if(result==='clear'){
+    for(let frame=0;frame<60*40&&f.state==='flying';frame++)flyDemo(demo,1/60);
+    if(!f.recovering||f.state!=='clear')throw Error('Missing recovery after the boss');
+    if(Math.abs(f.recoveryEnd-f.clearAt-3.2)>.001)throw Error('Recovery shortened');
+    while(f.controllable)f.step(1/60);
+  }else f.finish(false,'離脱',result==='withdrawn');
+  end();
+  return numeric(f.previousScore+f.score);
+};
+window.flightCheck=()=>({stage:f?.sector,lap:f?.lap,arm:f?.arm,anim:finale?.time,
+  save:latestCheckpoint()?.chooseArm,live:live(),muted});
+window.skyPixels=()=>{
+  const c=$('game').getContext('2d'),data=c.getImageData(0,0,c.canvas.width,c.canvas.height).data;
+  let sum=0;for(let i=0;i<data.length;i+=212)sum=(sum*31+data[i])|0;
+  return sum;
+};
+"""
+
+
+def check_finale(browser, url):
+    errors = []
+    page = browser.new_page(viewport={"width": 412, "height": 840}, is_mobile=True,
+                            has_touch=True, service_workers="block")
+    page.on("pageerror", lambda error: errors.append(error))
+    page.set_default_timeout(7000)
+    page.route("**/src/app.js*", lambda route: route.fulfill(
+        content_type="text/javascript", body=(ROOT / "src/app.js").read_text() + HOOK))
+    page.add_init_script("localStorage.setItem('arcade-flight-progress',JSON.stringify({muted:true}))")
+    page.goto(url + "/src/index.html")
+    heading = page.locator("#clearTitle")
+    score = page.locator("#resultStats strong")
+    sky = page.locator("#clearSky")
+    total = page.evaluate("finishFlight('normal',8,'orbit')")
+    assert heading.inner_text() == "ALL CLEAR"
+    assert page.locator("#clearEmblem").text_content() == '★' * 8
+    assert score.inner_text() == total
+    assert page.evaluate("flightCheck().save")
+    page.wait_for_function("flightCheck().anim>.25")
+    pixels = page.evaluate("skyPixels()")
+    page.wait_for_function("flightCheck().anim>.75")
+    assert page.evaluate("skyPixels()") != pixels
+    # The selection must not cover the ship, even while rotating the phone.
+    for width, height in [(320, 568), (390, 844), (844, 390), (568, 320), (480, 310), (1280, 810)]:
+        page.set_viewport_size({"width": width, "height": height})
+        page.wait_for_function("() => Math.abs(innerWidth-visualViewport.width)<1")
+        area = sky.bounding_box()
+        assert area["width"] > 200 and area["height"] > 180
+        assert not page.locator("#inHud").is_visible()
+        assert page.locator("#soundToggle").is_visible()
+        buttons = page.locator("#resultActions button").all()
+        assert len(buttons) == 4
+        for button in buttons:
+            box = button.bounding_box()
+            assert box["x"] >= area["x"]+area["width"]-1 or box["y"] >= area["y"]+area["height"]-1
+            assert box["y"]+box["height"] <= height and box["x"]+box["width"] <= width
+    page.locator(".lapWeapons button").nth(1).tap()
+    page.wait_for_function("flightCheck().live")
+    assert page.evaluate("flightCheck().lap===2 && flightCheck().stage===0 && flightCheck().arm==='lance'")
+    assert not sky.is_visible() and page.locator("#inHud").is_visible()
+
+    page.reload()
+    page.emulate_media(reduced_motion="reduce")
+    page.evaluate("finishFlight('normal',6,'flank')")
+    assert heading.inner_text() == 'STAGE CLEAR'
+    assert page.locator("#clearEmblem").text_content() == '★★★★★★☆☆'
+    still = page.evaluate("skyPixels()")
+    page.evaluate("new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done)))")
+    assert still == page.evaluate("skyPixels()") and page.evaluate("flightCheck().anim") == 0
+    page.locator("#resultActions .ghost").tap()
+    assert page.locator("#launch").is_visible() and not page.evaluate("flightCheck().save")
+    page.emulate_media(reduced_motion="no-preference")
+    for mode, view in [('free', 'dive'), ('retry', 'cockpit')]:
+        page.evaluate("args=>finishFlight(...args)", [mode, 8, view])
+        assert heading.inner_text() == 'STAGE CLEAR'
+        assert page.locator("#clearEmblem").text_content() == '★'
+        assert page.locator("#resultActions button").count() == 1
+        if mode == 'retry':
+            assert '記録外' in page.locator("#resultTag").text_content()
+        page.locator("#resultActions button").tap()
+        assert page.locator("#launch").is_visible() and not sky.is_visible()
+    for result, sector in [('lost', 4), ('withdrawn', 4), ('clear', 0)]:
+        page.reload()
+        page.evaluate("args=>finishFlight(...args)", ['free', 1, 'orbit', result, sector])
+        assert not sky.is_visible()
+    assert not errors, errors
+    page.close()
+
+
+if __name__ == "__main__":
+    with ThreadingHTTPServer(("127.0.0.1", 0), partial(Files, directory=ROOT)) as server:
+        Thread(target=server.serve_forever, daemon=True).start()
+        try:
+            with sync_playwright() as pw:
+                browser = pw.chromium.launch(executable_path=os.getenv("CHROMIUM_PATH"))
+                check_finale(browser, f"http://127.0.0.1:{server.server_port}")
+                browser.close()
+        finally:
+            server.shutdown()

@@ -728,3 +728,81 @@ body.attracting{overflow:hidden}
   0%,100%{opacity:1}
   50%{opacity:.24}
 }
+
+/* The last flight has its own sky. The score and next lap stay outside it. */
+.flying:not(.training) .cabinet.finale{display:block;background:#071421}
+.finale #screen{container:ending / size}
+.flying .finale :is(#flightInfo,#inHud,#gearCue,#nearEquip,#activate),
+.flying .finale :is(#pilotRail,#battlebar)>:not(#soundToggle){display:none}
+.flying .finale :is(#pilotRail,#battlebar){display:contents}
+.flying .finale #soundToggle{
+  position:absolute;top:6px;right:7px;z-index:8;display:flex;min-height:36px;
+  background:#0b1d32a6;border:1px solid #6fa3c44d;color:#d7ebe9;font-size:12px;padding-inline:9px
+}
+.finale #mask{
+  padding:0;background:none;backdrop-filter:none;align-items:stretch;justify-items:stretch;
+  grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;overflow:hidden;
+}
+#clearSky{
+  container:sky / size;position:relative;text-align:center;
+  background:linear-gradient(transparent 81%,#071421);overflow:hidden;pointer-events:none
+}
+.clearHeading{position:absolute;inset:0 0 auto;padding-top:min(8cqh,11cqw);color:#ffd980}
+#clearTitle{
+  display:block;width:max-content;margin:0 auto;font:italic 1000 min(12.5cqw,14cqh,94px)/1.18 Arial,sans-serif;
+  white-space:nowrap;letter-spacing:-.04em;padding-inline:.1em;
+  color:#ffdb80;background:linear-gradient(#fffde4 18%,#ffedb1 43%,#ffc55b 53%,#ffea9e 78%,#f49537);
+  background-clip:text;-webkit-text-fill-color:transparent;
+  filter:drop-shadow(0 .05em #8e4526) drop-shadow(0 .085em #25172b) drop-shadow(0 0 .25em #ffca572e)
+}
+#clearEmblem{display:flex;align-items:center;justify-content:center;gap:min(1.1cqw,1.6cqh);font-size:min(4.4cqw,5cqh,29px);line-height:1.15}
+#clearEmblem span{color:#ffda82;text-shadow:0 0 .55em #ffae46a1}
+#clearEmblem::before,#clearEmblem::after{content:"";width:12cqw;height:1px;background:linear-gradient(90deg,transparent,#ffdc8f)}
+#clearEmblem::after{transform:scaleX(-1)}
+.finale .resultbox{
+  width:100%;min-width:0;max-height:64cqh;overflow:auto;align-self:end;
+  background:linear-gradient(180deg,#071421,#0a1b2d);border:0;border-radius:0;
+  padding:6px 12px clamp(12px,3cqh,30px);text-align:center
+}
+.finale #resultTag{justify-content:center;color:#99e8e4;font:700 11px/1.35 var(--mono);letter-spacing:.14em}
+.finale #resultTitle{font-size:clamp(21px,6.5cqw,32px);line-height:1.3;letter-spacing:.075em;margin:5px 0 2px;color:#fff1c9}
+.finale #resultInfo{color:#cedce8;font-size:13px;line-height:1.45;margin:2px 0 9px}
+.finale #resultStats{
+  display:flex;flex-wrap:wrap;gap:2px 16px;align-items:center;justify-content:center;
+  border-block:1px solid #e7be6c4a;padding:6px 0;margin:0 auto 10px;max-width:420px;
+  color:#b6d4e7;font:600 12px/1.4 var(--body)
+}
+.finale #resultStats::after{display:none}
+.finale #resultStats strong{font:700 22px/1.15 var(--mono);letter-spacing:.06em;color:#ffdc8d}
+.finale #resultStats strong::before{content:"SCORE";font:700 10px var(--mono);margin-right:7px;letter-spacing:.09em}
+.finale #resultActions{gap:9px;max-width:430px;margin:auto}
+.finale #resultActions p{font-size:13px;margin:1px 0;color:#dedfef}
+.finale .lapWeapons{display:grid;grid-template-columns:repeat(3,1fr);width:100%;gap:6px}
+.finale .lapWeapons button{min-width:0;padding:5px 2px;line-height:1.25;min-height:46px;font-size:13px;text-wrap:balance}
+.finale #resultActions>.ghost,.finale #resultActions>.primary{min-height:42px;padding:6px 24px}
+@container ending (orientation:landscape) and (min-width:440px){
+  .finale #mask{grid-template-columns:minmax(0,1fr) clamp(min(289px,51cqw),41cqw,455px);grid-template-rows:minmax(0,1fr)}
+  .finale #clearSky{background:linear-gradient(90deg,transparent 88%,#071421)}
+  .finale .resultbox{max-height:100%;align-self:center;background:none;padding:24px 12px 6px}
+  .finale #resultTitle{font-size:clamp(20px,7cqh,31px)}
+}
+@container ending (max-height:370px){
+  .finale #resultInfo,.finale #resultActions p{font-size:12px}
+  .finale #resultStats{margin-bottom:6px;padding-block:3px}
+  .finale #resultActions{gap:6px}
+  .finale #resultStats strong{font-size:18px}
+  .finale .lapWeapons button{font-size:12px;min-height:42px}
+}
+@container ending (max-height:330px){
+  .finale .resultbox{padding:40px 7px 5px}
+  .finale #resultTag{display:none}
+  .finale .lapWeapons{gap:3px}
+  .finale .lapWeapons button{font-size:11px}
+  .finale #resultActions>.ghost{padding-inline:7px}
+}
+@media(prefers-reduced-motion:no-preference){
+  #clearTitle{animation:clearArrival .72s .15s cubic-bezier(.15,.73,.28,1.22) both}
+  #clearEmblem span{animation:lightStar .4s cubic-bezier(.2,.72,.4,1.5) calc(.75s + var(--star)*.115s) both}
+}
+@keyframes clearArrival{from{opacity:0;transform:scale(1.65);filter:blur(5px)}to{opacity:1;transform:scale(1)}}
+@keyframes lightStar{from{opacity:0;transform:translateY(.35em) scale(.1)}to{opacity:1;transform:none}}

@@ -2,8 +2,8 @@
 <html lang="ja" data-worker="./sw.js">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#090d14">
-<link rel="manifest" href="./manifest.webmanifest?v=3.12.80">
-<link rel="apple-touch-icon" href="./icons/flight-192.png?v=3.12.80">
+<link rel="manifest" href="./manifest.webmanifest?v=3.12.81">
+<link rel="apple-touch-icon" href="./icons/flight-192.png?v=3.12.81">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>弾幕駆動｜SIKUMI LAB</title>
 <meta name="description" content="4つの視点で同じ宙域へ。オリジナル音楽とともに飛ぶアーケードシューティング。">
@@ -738,11 +738,89 @@ body.attracting{overflow:hidden}
   0%,100%{opacity:1}
   50%{opacity:.24}
 }
+
+/* The last flight has its own sky. The score and next lap stay outside it. */
+.flying:not(.training) .cabinet.finale{display:block;background:#071421}
+.finale #screen{container:ending / size}
+.flying .finale :is(#flightInfo,#inHud,#gearCue,#nearEquip,#activate),
+.flying .finale :is(#pilotRail,#battlebar)>:not(#soundToggle){display:none}
+.flying .finale :is(#pilotRail,#battlebar){display:contents}
+.flying .finale #soundToggle{
+  position:absolute;top:6px;right:7px;z-index:8;display:flex;min-height:36px;
+  background:#0b1d32a6;border:1px solid #6fa3c44d;color:#d7ebe9;font-size:12px;padding-inline:9px
+}
+.finale #mask{
+  padding:0;background:none;backdrop-filter:none;align-items:stretch;justify-items:stretch;
+  grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;overflow:hidden;
+}
+#clearSky{
+  container:sky / size;position:relative;text-align:center;
+  background:linear-gradient(transparent 81%,#071421);overflow:hidden;pointer-events:none
+}
+.clearHeading{position:absolute;inset:0 0 auto;padding-top:min(8cqh,11cqw);color:#ffd980}
+#clearTitle{
+  display:block;width:max-content;margin:0 auto;font:italic 1000 min(12.5cqw,14cqh,94px)/1.18 Arial,sans-serif;
+  white-space:nowrap;letter-spacing:-.04em;padding-inline:.1em;
+  color:#ffdb80;background:linear-gradient(#fffde4 18%,#ffedb1 43%,#ffc55b 53%,#ffea9e 78%,#f49537);
+  background-clip:text;-webkit-text-fill-color:transparent;
+  filter:drop-shadow(0 .05em #8e4526) drop-shadow(0 .085em #25172b) drop-shadow(0 0 .25em #ffca572e)
+}
+#clearEmblem{display:flex;align-items:center;justify-content:center;gap:min(1.1cqw,1.6cqh);font-size:min(4.4cqw,5cqh,29px);line-height:1.15}
+#clearEmblem span{color:#ffda82;text-shadow:0 0 .55em #ffae46a1}
+#clearEmblem::before,#clearEmblem::after{content:"";width:12cqw;height:1px;background:linear-gradient(90deg,transparent,#ffdc8f)}
+#clearEmblem::after{transform:scaleX(-1)}
+.finale .resultbox{
+  width:100%;min-width:0;max-height:64cqh;overflow:auto;align-self:end;
+  background:linear-gradient(180deg,#071421,#0a1b2d);border:0;border-radius:0;
+  padding:6px 12px clamp(12px,3cqh,30px);text-align:center
+}
+.finale #resultTag{justify-content:center;color:#99e8e4;font:700 11px/1.35 var(--mono);letter-spacing:.14em}
+.finale #resultTitle{font-size:clamp(21px,6.5cqw,32px);line-height:1.3;letter-spacing:.075em;margin:5px 0 2px;color:#fff1c9}
+.finale #resultInfo{color:#cedce8;font-size:13px;line-height:1.45;margin:2px 0 9px}
+.finale #resultStats{
+  display:flex;flex-wrap:wrap;gap:2px 16px;align-items:center;justify-content:center;
+  border-block:1px solid #e7be6c4a;padding:6px 0;margin:0 auto 10px;max-width:420px;
+  color:#b6d4e7;font:600 12px/1.4 var(--body)
+}
+.finale #resultStats::after{display:none}
+.finale #resultStats strong{font:700 22px/1.15 var(--mono);letter-spacing:.06em;color:#ffdc8d}
+.finale #resultStats strong::before{content:"SCORE";font:700 10px var(--mono);margin-right:7px;letter-spacing:.09em}
+.finale #resultActions{gap:9px;max-width:430px;margin:auto}
+.finale #resultActions p{font-size:13px;margin:1px 0;color:#dedfef}
+.finale .lapWeapons{display:grid;grid-template-columns:repeat(3,1fr);width:100%;gap:6px}
+.finale .lapWeapons button{min-width:0;padding:5px 2px;line-height:1.25;min-height:46px;font-size:13px;text-wrap:balance}
+.finale #resultActions>.ghost,.finale #resultActions>.primary{min-height:42px;padding:6px 24px}
+@container ending (orientation:landscape) and (min-width:440px){
+  .finale #mask{grid-template-columns:minmax(0,1fr) clamp(min(289px,51cqw),41cqw,455px);grid-template-rows:minmax(0,1fr)}
+  .finale #clearSky{background:linear-gradient(90deg,transparent 88%,#071421)}
+  .finale .resultbox{max-height:100%;align-self:center;background:none;padding:24px 12px 6px}
+  .finale #resultTitle{font-size:clamp(20px,7cqh,31px)}
+}
+@container ending (max-height:370px){
+  .finale #resultInfo,.finale #resultActions p{font-size:12px}
+  .finale #resultStats{margin-bottom:6px;padding-block:3px}
+  .finale #resultActions{gap:6px}
+  .finale #resultStats strong{font-size:18px}
+  .finale .lapWeapons button{font-size:12px;min-height:42px}
+}
+@container ending (max-height:330px){
+  .finale .resultbox{padding:40px 7px 5px}
+  .finale #resultTag{display:none}
+  .finale .lapWeapons{gap:3px}
+  .finale .lapWeapons button{font-size:11px}
+  .finale #resultActions>.ghost{padding-inline:7px}
+}
+@media(prefers-reduced-motion:no-preference){
+  #clearTitle{animation:clearArrival .72s .15s cubic-bezier(.15,.73,.28,1.22) both}
+  #clearEmblem span{animation:lightStar .4s cubic-bezier(.2,.72,.4,1.5) calc(.75s + var(--star)*.115s) both}
+}
+@keyframes clearArrival{from{opacity:0;transform:scale(1.65);filter:blur(5px)}to{opacity:1;transform:scale(1)}}
+@keyframes lightStar{from{opacity:0;transform:translateY(.35em) scale(.1)}to{opacity:1;transform:none}}
 </style>
 </head>
 <body>
 <header class="top"><div class="top-in">
-  <a class="brand" href="#deck" aria-label="弾幕駆動 フライトデッキ"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span><b>弾幕駆動</b><small class="buildTag">v3.12.80</small></a>
+  <a class="brand" href="#deck" aria-label="弾幕駆動 フライトデッキ"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span><b>弾幕駆動</b><small class="buildTag">v3.12.81</small></a>
   <nav aria-label="メインメニュー">
     <button class="nav on" data-open="deck"><span class="ico" data-icon="deck"></span>フライトデッキ</button>
     <button class="nav" data-open="hangar"><span class="ico" data-icon="gear"></span>格納庫</button>
@@ -790,7 +868,11 @@ body.attracting{overflow:hidden}
       </div>
       <div id="gearCue" class="gearCue" hidden><span id="cueIcon"></span><span id="cueName"></span></div>
       <button id="nearEquip" class="controlFace equipTrigger" type="button" hidden><span class="attackFrame" aria-hidden="true"></span><span id="nearEquipIcon" class="attackIcon" aria-hidden="true"></span><span id="nearEquipFace" class="attackCopy">装備</span></button>
-      <div class="mask" id="mask" hidden><div class="resultbox">
+      <div class="mask" id="mask" hidden>
+        <div id="clearSky" hidden>
+          <div class="clearHeading"><div id="clearEmblem" aria-hidden="true"></div><strong id="clearTitle"></strong></div>
+        </div>
+        <div class="resultbox">
         <div class="tag" id="resultTag"></div><h2 id="resultTitle"></h2><p id="resultInfo"></p><div id="resultStats" class="resultstats"></div><div id="resultActions" class="resultactions"></div>
       </div></div>
     </div>
@@ -825,7 +907,7 @@ body.attracting{overflow:hidden}
       <button id="activate" class="controlFace equipTrigger" type="button" hidden><span class="attackFrame" aria-hidden="true"></span><span id="equipIcon" class="attackIcon" aria-hidden="true"></span><span id="equipFace" class="attackCopy">装備</span></button>
     </div>
   </section>
-  <footer><span><i class="foot-dot"></i>SIKUMI LAB <b>v3.12.80</b></span><button id="installGame" class="foothelp">ホーム画面に追加</button><button class="foothelp" data-open="guide"><span class="ico" data-icon="keyboard"></span>操作ガイド</button></footer>
+  <footer><span><i class="foot-dot"></i>SIKUMI LAB <b>v3.12.81</b></span><button id="installGame" class="foothelp">ホーム画面に追加</button><button class="foothelp" data-open="guide"><span class="ico" data-icon="keyboard"></span>操作ガイド</button></footer>
 </main>
 <div id="attractScreen" role="dialog" aria-modal="true" aria-label="自動デモ。タップまたはキー操作でタイトルに戻ります" tabindex="-1" hidden>
   <canvas id="attractGame" aria-hidden="true"></canvas>
@@ -3819,7 +3901,7 @@ const {SURFACE_DRIFT,planGroundCat,reportTrainCat}=catwalkModule;
 const {FLIGHT_EDGE,PILOT_START_Z,RELAY_HALF,crossingX}=gatesModule;
 const {advanceExpedition,startArchive,giantCatPosition,catGreetingTime,moonCatPose,moonCatPaw}=expeditionModule;
 const {COMMANDER_HULL,DECK,newRun,setupOperation,applyTideCurrent,advanceOperation,updateSupport,disruptOperation,railInstallations,updateStory}=campaignModule;
-const VERSION = '3.12.80';
+const VERSION = '3.12.81';
 const DIFFICULTIES = [
   {id:'easy',name:'Easy',fireRate:1,projectileSpeed:1,lockTime:1,openingTime:1,escapeTime:90,nodeHP:22,plateHP:22,
     fireGain:.50,projectileGain:.24,fanPairsAt:[.46],volleyRest:2.6},
@@ -7166,6 +7248,136 @@ function extraction(canvas,f,elapsed,pilotExitTime=elapsed){
 
 return {routeGuides,fit,poster,thumbnail,project,scene,failureScene,extraction};
 })();
+const finaleModule=(()=>{
+const {drawHero,drawVista}=artModule;
+const {fit}=renderModule;
+
+const tau=2*Math.PI,clamp=x=>Math.max(0,Math.min(1,x));
+const ease=x=>1-(1-clamp(x))**3;
+const fraction=x=>x-Math.floor(x);
+
+function glow(c,x,y,r,colors){
+  const light=c.createRadialGradient(x,y,0,x,y,r);
+  colors.forEach((color,i)=>light.addColorStop(i/(colors.length-1),color));
+  c.fillStyle=light;c.fillRect(x-r,y-r,r*2,r*2);
+}
+
+function dawn(c,w,h,t){
+  // The ringed planet of the first mission comes back into view on the return flight.
+  const size=Math.min(w,h),rise=ease(t/3.8);
+  c.save();
+  c.translate(-w*(.035+.014*Math.sin(.13*t)),h*(.05-.09*rise));
+  drawVista(c,w*1.09,h*1.35,0,0);
+  c.restore();
+  const sky=c.createLinearGradient(0,0,0,h);
+  sky.addColorStop(0,'#00091ed9');sky.addColorStop(.38,'#12113d36');
+  sky.addColorStop(.63,'#5e288357');sky.addColorStop(.82,'#ff906d');
+  c.fillStyle=sky;c.fillRect(0,0,w,h);
+  for(let i=1;i<=95;i++){
+    const speed=1+i%7,x=fraction(i*.618-t*speed*.008)*w,y=fraction(i*.271)*h*.87;
+    c.fillStyle=i%5?'#b7ecff':'#ffe7af';
+    c.globalAlpha=(.22+.18*Math.sin(i*41+t*2))+.18*speed/7;
+    c.fillRect(x,y,.35+speed*.22+speed*2*(1-rise),.6+speed*.10);
+  }
+  c.globalAlpha=1;
+  // A curved, backlit horizon with two layers of lights passing below the formation.
+  const horizon=x=>h*(.76+.08*(1-rise))+size*.42*(x-.35)**2;
+  const sunX=.36*w,sunY=horizon(.36)-size*(.065*rise-.02);
+  glow(c,sunX,sunY,size*.71,['#fffcd4','#ffad6ead','#ff613324','#ff643300']);
+  glow(c,sunX,sunY,size*.16,['#ffffff','#fff8c5','#ffd46980','#ffab4300']);
+  c.save();
+  c.beginPath();c.moveTo(0,h);
+  for(let i=0;i<=64;i++)c.lineTo(w*i/64,horizon(i/64));
+  c.lineTo(w,h);c.closePath();
+  const earth=c.createLinearGradient(0,horizon(.35),0,h);
+  earth.addColorStop(0,'#e58b63');earth.addColorStop(.12,'#663c5b');
+  earth.addColorStop(.34,'#232442');earth.addColorStop(1,'#071627');
+  c.fillStyle=earth;c.fill();c.strokeStyle='#ffe0a9';c.lineWidth=1.5;c.stroke();c.clip();
+  for(let i=0;i<180;i++){
+    const distance=fraction(i*.02453),x=fraction(i*.382-t*(.018+.09*distance));
+    const y=horizon(x)+size*(.005+.28*distance*distance);
+    c.fillStyle=i%4?'#ffc384':'#9acaff';c.globalAlpha=.6*(1-distance);
+    c.fillRect(x*w,y,1+fraction(i*.114)*4,1);
+  }
+  c.restore();
+  c.save();c.translate(sunX,sunY);c.scale(1,.028);
+  glow(c,0,0,size*.58,['#ffffeb','#ffde96a1','#ffbc6400']);c.restore();
+}
+
+// Staggered bursts. Each spark slows with drag and falls under gravity.
+function salute(c,x,y,r,age,color){
+  if(age<0||age>1.65)return;
+  c.save();c.translate(x,y);c.globalCompositeOperation='lighter';
+  c.globalAlpha=Math.max(0,1-age*3);
+  if(c.globalAlpha>0)glow(c,0,0,r*.56,['#fffccc',color+'73',color+'00']);
+  const radius=t=>1-Math.exp(-2.8*t);
+  c.lineCap='round';c.strokeStyle=color;c.fillStyle='#fff6c9';
+  for(let i=0;i<64;i++){
+    const angle=i*tau/64+Math.sin(i*29)*.04,life=1.08+fraction(i*.317)*.56;
+    if(age>=life)continue;
+    const reach=r*(.73+.24*Math.sin(i*45.24)+.1*Math.cos(i*3.1));
+    const dx=Math.cos(angle)*reach,dy=Math.sin(angle)*reach;
+    const tx=dx*radius(age),ty=dy*radius(age)+r*.23*age*age,fade=clamp((life-age)*1.3);
+    let x=tx,y=ty;
+    for(let j=1;j<=4;j++){
+      const past=Math.max(0,age-.065*j);
+      const px=dx*radius(past),py=dy*radius(past)+r*.23*past*past;
+      c.globalAlpha=fade*(1-j*.225);c.lineWidth=(1.55-.24*j)*Math.min(1.6,1+r/320);
+      c.beginPath();c.moveTo(x,y);c.lineTo(px,py);c.stroke();
+      x=px;y=py;
+    }
+    c.globalAlpha=fade;c.fillRect(tx-1,ty-1,2,2);
+  }
+  c.restore();
+}
+
+function jet(c,x,y,scale,angle,t){
+  c.save();c.translate(x,y);c.rotate(angle);c.scale(scale,scale);
+  // The two exhausts stay attached to the nozzles on the profile sprite.
+  for(const offset of [-6,8]){
+    const trail=c.createLinearGradient(-310,0,-39,0);
+    trail.addColorStop(0,'#53adff00');trail.addColorStop(.7,'#5bcaff5c');trail.addColorStop(1,'#b8ffff');
+    c.fillStyle=trail;c.beginPath();c.moveTo(-310,offset-1);c.lineTo(-38,offset-1.6);
+    c.lineTo(-38,offset+1.6);c.lineTo(-310,offset+1);c.fill();
+  }
+  glow(c,-49,0,38,['#51e7ffcf','#197aff42','#007cff00']);
+  drawHero(c,0,0,1,t);c.restore();
+}
+
+function drawFinale(canvas,sky,time,full,reduced){
+  const {c,w:width,h:height}=fit(canvas);
+  const w=sky.clientWidth,h=sky.clientHeight;
+  c.fillStyle='#071421';c.fillRect(0,0,width,height);
+  if(!w||!h)return;
+  const t=reduced?6:time,size=Math.min(w,h);
+  c.save();c.beginPath();c.rect(0,0,w,h);c.clip();
+  dawn(c,w,h,t);
+  if(!reduced){
+    const beat=t%8;
+    salute(c,.17*w,.39*h,size*.17,beat-.47,'#ffbd5b');
+    salute(c,.84*w,.53*h,size*.15,beat-1.25,'#72dcff');
+    salute(c,.69*w,.34*h,size*.19,beat-3.55,'#ffcb77');
+    if(full){
+      salute(c,.26*w,.60*h,size*.24,beat-3.93,'#66dfee');
+      salute(c,.13*w,.32*h,size*.15,beat-5.22,'#ffd07c');
+      salute(c,.88*w,.64*h,size*.18,beat-5.64,'#ffc17c');
+    }
+  }
+  const u=ease(t/2.05),scale=Math.min(w/326,h/224);
+  if(full)for(const side of [-1,1]){
+    const join=ease((t-1.26-side*.32)/1.88);
+    const x=w*(.255+.025*Math.cos(t*.89+side)-.46*(1-join));
+    const y=h*(.574+.154*side+.024*Math.sin(t*1.75+side)+side*.21*(1-join));
+    jet(c,x,y,scale*.49,-.12-side*.29*(1-join)+.037*Math.cos(t*1.6),t+side*.14);
+  }
+  const x=w*((full?.58:.53)-.88*(1-u)+.04*Math.sin(.73*t));
+  const y=h*(.54+.32*(1-u)+.027*Math.sin(t*1.62));
+  jet(c,x,y,scale*(.66+.34*u+.035*Math.sin(t*.87)),-.115-.29*(1-u)+.046*Math.cos(t*1.62),t);
+  c.restore();
+}
+
+return {drawFinale};
+})();
 const attractModule=(()=>{
 const {Flight,FLAGSHIP_APPROACH}=flightModule;
 const {archiveAnswer,GATE_LANES,CROWN_APPROACH,moonGuide}=expeditionModule;
@@ -7401,6 +7613,7 @@ return {connectPwa};
 const appModule=(()=>{
 const {Flight, VERSION, SECTORS, BRIEFING_TIME, ARMS, VIEWS, UPGRADES, FLAGSHIP_APPROACH, ESCORT_TIME, EFFECT_TIME, STAR_POINTS, EXIT_BOOST_TIME, exitBoostProgress, RADAR_REINFORCEMENT_DELAY, DIFFICULTIES, HULL_MAX, BURST_MAX, difficultyFor}=flightModule;
 const {scene,extraction,failureScene,project}=renderModule;
+const {drawFinale}=finaleModule;
 const {dragTarget}=geometryModule;
 const {SoundEngine,DEFAULT_BGM_VOLUME,DEFAULT_FX_VOLUME}=audioModule;
 const {TrainingFlight,LESSONS}=trainingModule;
@@ -7455,6 +7668,7 @@ function remember(){try{localStorage.setItem(storeKey,JSON.stringify(book));save
 let selected=0,lap=1,view=VIEWS.some(x=>x.id===book.view)?book.view:'orbit',arm=ARMS.some(x=>x.id===book.arm)?book.arm:'fan',muted=book.muted===true;
 let f=null,paused=false,tracked=false,last=performance.now(),acc=0,lastPoster=-1,drag=null,hudAfter=0;
 let chargePointer=null;
+let finale=null;
 let departure=null,pilotExitTime=0,lossTime=0,lastShownRadio=null,lastAudibleRadio=null,lastBriefingFlight=null,radioFlash=null;
 let autoFire=book.autoFire!==false,stick=null,gearTap=null,gearPress=null;
 const padFeels=[{name:'精密',radius:1.17},{name:'標準',radius:1},{name:'機敏',radius:.79}];
@@ -7519,7 +7733,7 @@ const freeGroup=document.createElement('optgroup');freeGroup.label='自由出撃
 OPERATIONS.forEach(op=>freeGroup.append(new Option(op.name,String(op.start))));
 $('routeSelect').append(freeGroup);
 const DEMO_IDLE_MS=12000;
-const reduceTitleMotion=matchMedia('(prefers-reduced-motion: reduce)');
+const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)');
 const demoEffects=new Set(['shot','chargeReady','chargeFire','chargeFull','hit','down','beam','lock','phaseAlert','burst','gate','radar','break','shift','damage','pickup','wingPulse','discovery','multiKill']);
 let reelIndex=0,demo=makeTitleMonitor(view,arm),lastDeckInput=performance.now(),demoActive=false;
 const attractScreen=$('attractScreen'),titleSurfaces=document.querySelectorAll('header.top,main');
@@ -7609,7 +7823,7 @@ function drawDemo(dt){
   if(!demoActive&&wait===0&&!document.hidden&&!$('dialog').open&&(!openingWanted||muted))startAttract();
   const previewChoice=demo.previewUntil!=null;
   if(!demoActive)$('demoLaunch').hidden=!previewChoice;
-  if(demoActive||previewChoice||!reduceTitleMotion.matches){
+  if(demoActive||previewChoice||!reduceMotion.matches){
     demo.acc+=dt;
     while(demo.acc>=1/60){flyDemo(demo,1/60,demoActive?demoEffect:undefined);demo.acc-=1/60;}
   }
@@ -8229,6 +8443,8 @@ window.addEventListener('popstate',event=>{
 });
 
 function activeUI(on){
+  finale=null;
+  $('cabinet').classList.remove('finale');$('clearSky').hidden=true;
   if(on){stopAttract();holdFlightHistory();}
   else if(history.state?.sikumiFlight){
     returningFromFlight=true;
@@ -8427,6 +8643,32 @@ function writeFlight(status){
   sortie.status=status;sortie.stamp=Date.now();
   const log=journal(sortie.mode,sortie.level);putEntry(log,sortie);writeStore(journalPrefix+sortie.mode+':'+sortie.level,log);
 }
+function renderFinale(){
+  drawFinale($('game'),$('clearSky'),finale.time,finale.full,reduceMotion.matches);
+}
+reduceMotion.addEventListener('change',()=>{if(finale)renderFinale();});
+function beginFinale(full,summary){
+  finale={time:0,full};
+  $('cabinet').classList.add('finale');
+  $('clearSky').hidden=false;
+  setText('clearTitle',full?'ALL CLEAR':'STAGE CLEAR');
+  const emblem=$('clearEmblem');
+  emblem.replaceChildren();
+  // Only a completed lap has a tally. Free sortie and replay show one victory star.
+  for(let i=0;i<(summary?8:1);i++){
+    const star=document.createElement('span');
+    star.textContent=i<(summary?.successes??1)?'★':'☆';
+    star.style.setProperty('--star',i);
+    emblem.append(star);
+  }
+  setText('resultTag',sortie?.mode==='retry'?'REPLAY  /  記録外':'PHASE '+phaseOf(f)+'  /  ECLIPSE CROWN');
+  if(!summary)setText('resultTitle','環蝕決戦クリア');
+  const points=document.createElement('strong'),record=document.createElement('span');
+  points.textContent=numeric(f.previousScore+f.score);
+  record.textContent=f.difficulty.name+(summary?'　周回 '+f.lap+'　任務 '+summary.successes+'/8':'');
+  $('resultStats').replaceChildren(points,record);
+  renderFinale();
+}
 function end(){
   if(tracked)return;tracked=true;clearInput();
   const won=f.state==='clear',lost=f.state==='lost',training=isPractice();
@@ -8498,7 +8740,8 @@ function end(){
     if(training)action('もう一度練習',()=>startPractice(f.index));
     action('デッキに戻る',toDeck,true);
   }
-  if(!lost)extraction($('game'),f,f.clearAt!=null?0:1.55);
+  if(won&&!training&&f.sector===4)beginFinale(fullClear,mode==='normal'?leg.summary:null);
+  else if(!lost)extraction($('game'),f,f.clearAt!=null?0:1.55);
   syncHud();
 }
 function toDeck(){sortie=null;lap=1;sound.silenceCue();if(sound.ctx)sound.stopVoices(sound.fx);clearInput();f=null;paused=false;tracked=false;sound.setPlaying(false);activeUI(false);syncDeck();previewLoadout();drawDemo(0);playOpening();window.scrollTo(0,0);applyPwaUpdate();}
@@ -8736,7 +8979,8 @@ window.addEventListener('resize',()=>{
   syncVisibleHeight();
   if(!f){drawDemo(0);return;}
   clearInput();
-  if(departure&&!departure.lost)extraction($('game'),f,departure.time,pilotExitTime);
+  if(finale)renderFinale();
+  else if(departure&&!departure.lost)extraction($('game'),f,departure.time,pilotExitTime);
   else if(f.tide&&f.clearAt!=null&&!f.controllable)extraction($('game'),f,pilotExitTime,pilotExitTime);
   else if(f.state==='lost')failureScene($('game'),f,lossTime);
   else scene($('game'),f);
@@ -8800,6 +9044,10 @@ function tick(now){
       }}
     if(tracked&&f.state==='lost'&&!document.hidden&&lossTime<1.8){lossTime+=dt;failureScene($('game'),f,lossTime);}
     const showingExit=!paused&&!document.hidden&&!$('dialog').open;
+    if(finale&&showingExit&&!reduceMotion.matches){
+      finale.time+=dt;
+      renderFinale();
+    }
     const pilotLeaving=f.tide&&f.clearAt!=null&&!f.controllable;
     if(showingExit&&pilotLeaving&&pilotExitTime<EXIT_BOOST_TIME.pilot){
       pilotExitTime=Math.min(EXIT_BOOST_TIME.pilot,pilotExitTime+dt);
@@ -8816,8 +9064,8 @@ function tick(now){
         const finite=Number.isFinite(remaining);
         const seconds=finite?' '+Math.ceil(remaining)+'秒':'';
         $('resultStats').style.setProperty('--transfer',(finite?100*departure.time/(departure.time+remaining):0)+'%');
-        $('resultInfo').textContent=f.reason+'　｜　'+departure.next+'へ'+seconds;
-        if(!departure.lost&&!pilotLeaving)extraction($('game'),f,departure.time);
+        $('resultInfo').textContent=finale?'周回 '+(f.lap+1)+' へ'+seconds:f.reason+'　｜　'+departure.next+'へ'+seconds;
+        if(!finale&&!departure.lost&&!pilotLeaving)extraction($('game'),f,departure.time);
       }
     }
   }else if(!document.hidden&&!$('dialog').open){drawDemo(dt);}
