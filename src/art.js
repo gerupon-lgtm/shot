@@ -336,6 +336,16 @@ function jet(frame) {
   return c
 }
 
+export function drawJetTrails(c,length) {
+  // The two exhausts stay attached to the nozzles on the profile sprite.
+  for(const offset of [-6,8]){
+    const trail=c.createLinearGradient(-length,0,-39,0);
+    trail.addColorStop(0,'#53adff00');trail.addColorStop(.7,'#5bcaff5c');trail.addColorStop(1,'#b8ffff');
+    c.fillStyle=trail;c.beginPath();c.moveTo(-length,offset-1);c.lineTo(-38,offset-1.6);
+    c.lineTo(-38,offset+1.6);c.lineTo(-length,offset+1);c.fill();
+  }
+}
+
 export function drawHero(ctx, x, y, scale = 1, t = 0) {
   const frame = Math.floor(Math.abs(t) * 12) % 4
   if (!ships[frame]) ships[frame] = jet(frame)

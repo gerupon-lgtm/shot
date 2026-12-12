@@ -20,6 +20,12 @@ window.finishFlight=(mode,successes,view,result='clear',sector=4)=>{
     Object.assign(f.run,{visited:[0,1,2,3,6,7,5],successes:successes-1});
     f.previousScore=93048;
   }
+  if(sector===7&&result==='clear'){
+    // Longest operation report in a narrow landscape viewport.
+    f.run.visited=[2,3,6];f.run.successes=3;
+    sortie.phases=f.run.visited.map((sector,i)=>({id:i,phase:'2-'+(i+1),sector,lap:1,won:true}));
+    f.finish(true,'機関車停止　装甲列車を捕捉');
+  }
   if(result==='clear'){
     for(let frame=0;frame<60*40&&f.state==='flying';frame++)flyDemo(demo,1/60);
     if(!f.recovering||f.state!=='clear')throw Error('Missing recovery after the boss');
@@ -114,8 +120,31 @@ def check_finale(browser, url):
             assert '記録外' in labels and 'REPLAY' in labels
         else:
             assert 'OPERATIONLOG' in labels
+            # The ship has left, but the starfield must keep moving after three seconds.
+            page.wait_for_function("flightCheck().exitTime > 3.1")
+            pixels = page.evaluate("skyPixels()")
+            page.wait_for_function("n=>skyPixels()!==n", arg=pixels)
+            page.set_viewport_size({"width": 412, "height": 840})
+            assert page.evaluate("flightCheck().exitTime > 3.1")
         page.locator("#resultActions button").tap()
         assert page.locator("#launch").is_visible() and not sky.is_visible()
+    page.set_viewport_size({"width": 480, "height": 310})
+    page.evaluate("finishFlight('normal',4,'orbit','clear',7)")
+    page.wait_for_function("flightCheck().exitTime > .3")
+    report = page.locator("#mask .resultbox")
+    assert report.evaluate("box=>box.offsetTop >= 48 && box.scrollHeight <= box.clientHeight")
+    assert page.locator("#resultActions button").count() == 2
+    page.locator("#resultActions .primary").tap()
+    page.wait_for_function("flightCheck().live")
+    assert page.evaluate("flightCheck().stage===5 && flightCheck().exitTime===0")
+    assert page.locator("#inHud").is_visible()
+    page.reload()
+    page.emulate_media(reduced_motion="reduce")
+    page.evaluate("finishFlight('free',4,'orbit','clear',7)")
+    page.evaluate("new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done)))")
+    assert page.evaluate("flightCheck().exitTime===0")
+    page.emulate_media(reduced_motion="no-preference")
+    page.wait_for_function("flightCheck().exitTime > .1")
     for result, sector in [('lost', 4), ('withdrawn', 4), ('clear', 0)]:
         page.reload()
         page.evaluate("args=>finishFlight(...args)", ['free', 1, 'orbit', result, sector])

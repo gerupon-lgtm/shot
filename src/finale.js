@@ -1,6 +1,6 @@
-import {drawHero,drawVista} from './art.js?v=3.12.83';
-import {drawReturningCat} from './mooncat.js?v=3.12.83';
-import {fit} from './render.js?v=3.12.83';
+import {drawHero,drawVista,drawJetTrails} from './art.js?v=3.12.84';
+import {drawReturningCat} from './mooncat.js?v=3.12.84';
+import {fit} from './render.js?v=3.12.84';
 
 const tau=2*Math.PI,clamp=x=>Math.max(0,Math.min(1,x));
 const ease=x=>1-(1-clamp(x))**3;
@@ -84,13 +84,7 @@ function salute(c,x,y,r,age,color){
 
 function jet(c,x,y,scale,angle,t){
   c.save();c.translate(x,y);c.rotate(angle);c.scale(scale,scale);
-  // The two exhausts stay attached to the nozzles on the profile sprite.
-  for(const offset of [-6,8]){
-    const trail=c.createLinearGradient(-310,0,-39,0);
-    trail.addColorStop(0,'#53adff00');trail.addColorStop(.7,'#5bcaff5c');trail.addColorStop(1,'#b8ffff');
-    c.fillStyle=trail;c.beginPath();c.moveTo(-310,offset-1);c.lineTo(-38,offset-1.6);
-    c.lineTo(-38,offset+1.6);c.lineTo(-310,offset+1);c.fill();
-  }
+  drawJetTrails(c,310);
   glow(c,-49,0,38,['#51e7ffcf','#197aff42','#007cff00']);
   drawHero(c,0,0,1,t);c.restore();
 }

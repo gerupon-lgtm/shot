@@ -1,16 +1,16 @@
-import {archiveGateZ,FLIGHT_EDGE,RELAY_INLET,ARCHIVE_HALF,RETREAT_EDGE} from './gates.js?v=3.12.83';
-import {STAR_CHART_GATES} from './expedition.js?v=3.12.83';
-import {drawVista, drawHero} from './art.js?v=3.12.83';
-import {ARMS,SECTORS,EFFECT_TIME,ESCORT_TIME,EXIT_BOOST_TIME,exitBoostProgress,BOMB_LOCK,MINE_BLAST,WALL_HALF_DEPTH,WALL_SCROLL_SPEED} from './flight.js?v=3.12.83';
-import {targetCallout,fieldTag,sweepDisplay,cockpitGlass,flightRadar,drawStarFragment,cockpitHitFrame,drawCockpitHitFrame,drawCockpitBombSight} from './avionics.js?v=3.12.83';
-import {archiveScene,moonInscription} from './spectacle.js?v=3.12.83';
-import {landscape} from './landscape.js?v=3.12.83';
-import {AIR,NEAR,World,projectPoint,modelUnit} from './geometry.js?v=3.12.83';
-import {bulkhead,installation,hasInstallationLabel,mothership,batteryModel,weakPoint,aircraft,sweptFighter,moonLandmarks,ordnance,ruins,gatePosts,relayModel,railwayCar,deckBattery,operationAim,operationLandscape,railLandmarks} from './models.js?v=3.12.83';
-import {CAT_EXIT,GATE_LANES} from './expedition.js?v=3.12.83';
-import {COMMANDER_HULL} from './campaign.js?v=3.12.83';
-import {groundCatPose} from './catwalk.js?v=3.12.83';
-import {drawMoonCat,drawWalkingCat} from './mooncat.js?v=3.12.83';
+import {archiveGateZ,FLIGHT_EDGE,RELAY_INLET,ARCHIVE_HALF,RETREAT_EDGE} from './gates.js?v=3.12.84';
+import {STAR_CHART_GATES} from './expedition.js?v=3.12.84';
+import {drawVista, drawHero, drawJetTrails} from './art.js?v=3.12.84';
+import {ARMS,SECTORS,EFFECT_TIME,ESCORT_TIME,EXIT_BOOST_TIME,exitBoostProgress,BOMB_LOCK,MINE_BLAST,WALL_HALF_DEPTH,WALL_SCROLL_SPEED} from './flight.js?v=3.12.84';
+import {targetCallout,fieldTag,sweepDisplay,cockpitGlass,flightRadar,drawStarFragment,cockpitHitFrame,drawCockpitHitFrame,drawCockpitBombSight} from './avionics.js?v=3.12.84';
+import {archiveScene,moonInscription} from './spectacle.js?v=3.12.84';
+import {landscape} from './landscape.js?v=3.12.84';
+import {AIR,NEAR,World,projectPoint,modelUnit} from './geometry.js?v=3.12.84';
+import {bulkhead,installation,hasInstallationLabel,mothership,batteryModel,weakPoint,aircraft,sweptFighter,moonLandmarks,ordnance,ruins,gatePosts,relayModel,railwayCar,deckBattery,operationAim,operationLandscape,railLandmarks} from './models.js?v=3.12.84';
+import {CAT_EXIT,GATE_LANES} from './expedition.js?v=3.12.84';
+import {COMMANDER_HULL} from './campaign.js?v=3.12.84';
+import {groundCatPose} from './catwalk.js?v=3.12.84';
+import {drawMoonCat,drawWalkingCat} from './mooncat.js?v=3.12.84';
 const TAU=Math.PI*2;
 function path(c,pts,col,stroke){
   c.beginPath();pts.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));c.closePath();
@@ -600,6 +600,19 @@ function clearEffects(c,w,h,f,elapsed){
   if(f.archive){const radius=Math.min(w,h)*(.08+elapsed*.64);for(let i=0;i<4;i++)oval(c,q.x,q.y,radius*(1-i*.12),radius*(1-i*.12),null,['#9dffee','#81a5ff','#ddb5ff','#ffcd8c'][i]);}
   else if(f.boss||f.sector===1)wreck(c,q,Math.min(w,h),elapsed,f.boss?'boss':'core',f.view==='flank'?Math.PI*1.5:Math.PI,matchMedia('(prefers-reduced-motion: reduce)').matches);
 }
+// Cruise, then accelerate along the nose. Leave enough space for the entire exhaust
+// to cross the edge before culling, even on the narrowest portrait canvas.
+function clearFlyby(c,w,h,t){
+  const burn=Math.max(0,t-1.1),travel=.16*t+.14*burn*burn;
+  const x=w*(.36+travel),slope=Math.min(.21,.39*h/w);
+  const scale=Math.min(w/465,h/160)*(.98-.14*t-.12*burn);
+  const length=70+Math.min(1,burn)*172;
+  if(x-length*scale>w||scale<=0)return;
+  c.save();c.translate(x,h*.55-w*travel*slope);c.rotate(-Math.atan(slope));c.scale(scale,scale);
+  drawJetTrails(c,length);
+  drawHero(c,0,0,1,t);
+  c.restore();
+}
 export function extraction(canvas,f,elapsed,pilotExitTime=elapsed,room=Infinity){
   if(f.clearAt!=null)elapsed+=1.46;
   const {c,w,h}=fit(canvas);
@@ -618,15 +631,19 @@ export function extraction(canvas,f,elapsed,pilotExitTime=elapsed,room=Infinity)
     line(c,{x:xx,y},{x:xx+(i%5+1)*(1+3*u),y:y-1},'#a3d9ec72',1);
   }
   if(f.ark?.hp>0&&f.clearAt==null)sprite(c,w*(.29+.57*u),h*(.47-.19*u),Math.min(w,h)*.037,Math.PI/2,'ark',elapsed);
+  const sky=Math.min(h,room);
   if(f.tide&&f.clearAt!=null){
     const progress=Math.min(1,pilotExitTime/EXIT_BOOST_TIME.pilot);
     if(progress>=1)return;
-    c.save();c.translate(w*(.34+.81*progress*progress),h*(.48-.21*progress));c.rotate(-.17);
+    c.save();c.translate(w*(.34+.81*progress*progress),sky*(.48-.21*progress));c.rotate(-.17);
     c.globalAlpha=Math.min(1,(1-progress)*5);
-    drawHero(c,0,0,Math.min(w/465,h/220)*(.93-.62*progress),elapsed);c.restore();
+    drawHero(c,0,0,Math.min(w/465,sky/160)*(.93-.62*progress),elapsed);c.restore();
     return;
   }
-  const sky=Math.min(h,room);
-  c.save();c.translate(w*(.18+.66*u),sky*(.62-.29*u));c.rotate(-.17);
-  drawHero(c,0,0,Math.min(w/465,sky/220)*(1.1-.5*u),elapsed);c.restore();
+  if(f.clearAt!=null){
+    clearFlyby(c,w,sky,pilotExitTime);
+    return;
+  }
+  c.save();c.translate(w*(.18+.66*u),h*(.62-.29*u));c.rotate(-.17);
+  drawHero(c,0,0,Math.min(w/465,h/220)*(1.1-.5*u),elapsed);c.restore();
 }
