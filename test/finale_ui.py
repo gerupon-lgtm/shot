@@ -37,6 +37,18 @@ window.finishFlight=(mode,successes,view,result='clear',sector=4)=>{
 };
 window.flightCheck=()=>({stage:f?.sector,lap:f?.lap,arm:f?.arm,anim:finale?.time,full:finale?.full,exitTime:pilotExitTime,
   save:latestCheckpoint()?.chooseArm,live:live(),muted});
+// Delay the real clip until the test releases it. Sample the audio clock and
+// animation in the same frame, before the next callback can change either one.
+window.holdJingle=async()=>{
+  changeMute(false);
+  if(!await sound.unlock())throw Error('Audio unavailable');
+  const key=sound.cueKey('clear'),clip=await sound.loadClip(key);
+  const gate=new Promise(resolve=>{window.playJingle=()=>resolve(clip);});
+  const load=sound.loadClip.bind(sound);
+  sound.loadClip=k=>k===key?gate:load(k);
+};
+window.jingleCheck=()=>({boost:flyby?.boost,scheduled:flyby?.audioEnd,
+  left:sound.cueEnd-sound.ctx.currentTime});
 window.skyPixels=()=>{
   const c=$('game').getContext('2d'),data=c.getImageData(0,0,c.canvas.width,c.canvas.height).data;
   let sum=0;for(let i=0;i<data.length;i+=212)sum=(sum*31+data[i])|0;
@@ -145,6 +157,22 @@ def check_finale(browser, url):
     assert page.evaluate("flightCheck().exitTime===0")
     page.emulate_media(reduced_motion="no-preference")
     page.wait_for_function("flightCheck().exitTime > .1")
+    # A slow load must not consume any of the final acceleration.
+    page.reload()
+    page.evaluate("holdJingle()")
+    page.evaluate("finishFlight('free',4,'orbit','clear',7)")
+    page.wait_for_function("flightCheck().exitTime > 1.3")
+    assert page.evaluate("jingleCheck().scheduled===null && jingleCheck().boost===0")
+    page.evaluate("playJingle()")
+    page.wait_for_function("jingleCheck().left > 7")
+    page.wait_for_function("jingleCheck().left < 3")
+    assert page.evaluate("jingleCheck().boost===0")
+    page.set_viewport_size({"width": 390, "height": 844})
+    page.wait_for_function("jingleCheck().left < 1.2")
+    cue = page.evaluate("jingleCheck()")
+    assert abs(cue["boost"] - (1-cue["left"]/2.22)) < .06
+    page.wait_for_function("jingleCheck().boost===1")
+    assert page.evaluate("jingleCheck().left <= 0 && flightCheck().stage===7")
     for result, sector in [('lost', 4), ('withdrawn', 4), ('clear', 0)]:
         page.reload()
         page.evaluate("args=>finishFlight(...args)", ['free', 1, 'orbit', result, sector])

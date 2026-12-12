@@ -2,8 +2,8 @@
 <html lang="ja" data-worker="./sw.js">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#090d14">
-<link rel="manifest" href="./manifest.webmanifest?v=3.12.84">
-<link rel="apple-touch-icon" href="./icons/flight-192.png?v=3.12.84">
+<link rel="manifest" href="./manifest.webmanifest?v=3.12.85">
+<link rel="apple-touch-icon" href="./icons/flight-192.png?v=3.12.85">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>弾幕駆動｜SIKUMI LAB</title>
 <meta name="description" content="4つの視点で同じ宙域へ。オリジナル音楽とともに飛ぶアーケードシューティング。">
@@ -831,7 +831,7 @@ body.attracting{overflow:hidden}
 </head>
 <body>
 <header class="top"><div class="top-in">
-  <a class="brand" href="#deck" aria-label="弾幕駆動 フライトデッキ"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span><b>弾幕駆動</b><small class="buildTag">v3.12.84</small></a>
+  <a class="brand" href="#deck" aria-label="弾幕駆動 フライトデッキ"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span><b>弾幕駆動</b><small class="buildTag">v3.12.85</small></a>
   <nav aria-label="メインメニュー">
     <button class="nav on" data-open="deck"><span class="ico" data-icon="deck"></span>フライトデッキ</button>
     <button class="nav" data-open="hangar"><span class="ico" data-icon="gear"></span>格納庫</button>
@@ -918,7 +918,7 @@ body.attracting{overflow:hidden}
       <button id="activate" class="controlFace equipTrigger" type="button" hidden><span class="attackFrame" aria-hidden="true"></span><span id="equipIcon" class="attackIcon" aria-hidden="true"></span><span id="equipFace" class="attackCopy">装備</span></button>
     </div>
   </section>
-  <footer><span><i class="foot-dot"></i>SIKUMI LAB <b>v3.12.84</b></span><button id="installGame" class="foothelp">ホーム画面に追加</button><button class="foothelp" data-open="guide"><span class="ico" data-icon="keyboard"></span>操作ガイド</button></footer>
+  <footer><span><i class="foot-dot"></i>SIKUMI LAB <b>v3.12.85</b></span><button id="installGame" class="foothelp">ホーム画面に追加</button><button class="foothelp" data-open="guide"><span class="ico" data-icon="keyboard"></span>操作ガイド</button></footer>
 </main>
 <div id="attractScreen" role="dialog" aria-modal="true" aria-label="自動デモ。タップまたはキー操作でタイトルに戻ります" tabindex="-1" hidden>
   <canvas id="attractGame" aria-hidden="true"></canvas>
@@ -3922,7 +3922,7 @@ const {SURFACE_DRIFT,planGroundCat,reportTrainCat}=catwalkModule;
 const {FLIGHT_EDGE,PILOT_START_Z,RELAY_HALF,crossingX}=gatesModule;
 const {advanceExpedition,startArchive,giantCatPosition,catGreetingTime,moonCatPose,moonCatPaw}=expeditionModule;
 const {COMMANDER_HULL,DECK,newRun,setupOperation,applyTideCurrent,advanceOperation,updateSupport,disruptOperation,railInstallations,updateStory}=campaignModule;
-const VERSION = '3.12.84';
+const VERSION = '3.12.85';
 const DIFFICULTIES = [
   {id:'easy',name:'Easy',fireRate:1,projectileSpeed:1,lockTime:1,openingTime:1,escapeTime:90,nodeHP:22,plateHP:22,
     fireGain:.50,projectileGain:.24,fanPairsAt:[.46],volleyRest:2.6},
@@ -6698,7 +6698,7 @@ const renderModule=(()=>{
 const {archiveGateZ,FLIGHT_EDGE,RELAY_INLET,ARCHIVE_HALF,RETREAT_EDGE}=gatesModule;
 const {STAR_CHART_GATES}=expeditionModule;
 const {drawVista, drawHero, drawJetTrails}=artModule;
-const {ARMS,SECTORS,EFFECT_TIME,ESCORT_TIME,EXIT_BOOST_TIME,exitBoostProgress,BOMB_LOCK,MINE_BLAST,WALL_HALF_DEPTH,WALL_SCROLL_SPEED}=flightModule;
+const {ARMS,SECTORS,EFFECT_TIME,ESCORT_TIME,exitBoostProgress,BOMB_LOCK,MINE_BLAST,WALL_HALF_DEPTH,WALL_SCROLL_SPEED}=flightModule;
 const {targetCallout,fieldTag,sweepDisplay,cockpitGlass,flightRadar,drawStarFragment,cockpitHitFrame,drawCockpitHitFrame,drawCockpitBombSight}=avionicsModule;
 const {archiveScene,moonInscription}=spectacleModule;
 const {landscape}=landscapeModule;
@@ -7297,20 +7297,25 @@ function clearEffects(c,w,h,f,elapsed){
   if(f.archive){const radius=Math.min(w,h)*(.08+elapsed*.64);for(let i=0;i<4;i++)oval(c,q.x,q.y,radius*(1-i*.12),radius*(1-i*.12),null,['#9dffee','#81a5ff','#ddb5ff','#ffcd8c'][i]);}
   else if(f.boss||f.sector===1)wreck(c,q,Math.min(w,h),elapsed,f.boss?'boss':'core',f.view==='flank'?Math.PI*1.5:Math.PI,matchMedia('(prefers-reduced-motion: reduce)').matches);
 }
-// Cruise, then accelerate along the nose. Leave enough space for the entire exhaust
-// to cross the edge before culling, even on the narrowest portrait canvas.
-function clearFlyby(c,w,h,t){
-  const burn=Math.max(0,t-1.1),travel=.16*t+.14*burn*burn;
-  const x=w*(.36+travel),slope=Math.min(.21,.39*h/w);
-  const scale=Math.min(w/465,h/160)*(.98-.14*t-.12*burn);
-  const length=70+Math.min(1,burn)*172;
-  if(x-length*scale>w||scale<=0)return;
-  c.save();c.translate(x,h*.55-w*travel*slope);c.rotate(-Math.atan(slope));c.scale(scale,scale);
+// The cruise has no fixed endpoint: it can last through a slow audio load.
+// Bank slightly in flight, then level the wings and extend the exhaust on the last chord.
+function clearFlyby(c,w,h,t,boost,tide){
+  if(boost>=1)return;
+  const cruise=1-Math.exp(-t/5),glide=1-boost;
+  const travel=.20*cruise+1.04*boost*boost;
+  const x=w*((tide?.34:.36)+travel),slope=Math.min(tide?.27:.21,.39*h/w);
+  const y=h*(.55+.024*Math.sin(t*1.85)*glide)-w*travel*slope;
+  const scale=Math.min(w/465,h/160)*(.98-.16*cruise-.36*boost);
+  const length=70+Math.min(1,boost*1.6)*172;
+  if(x-length*scale>w)return;
+  c.save();c.translate(x,y);c.rotate(-Math.atan(slope)+.042*Math.cos(t*1.85)*glide);
+  c.scale(scale,scale);
   drawJetTrails(c,length);
   drawHero(c,0,0,1,t);
   c.restore();
 }
-function extraction(canvas,f,elapsed,pilotExitTime=elapsed,room=Infinity){
+function extraction(canvas,f,elapsed,boost=0,room=Infinity){
+  const age=elapsed;
   if(f.clearAt!=null)elapsed+=1.46;
   const {c,w,h}=fit(canvas);
   if(elapsed<1.46&&f.state==='withdrawn'){scene(canvas,f,f.escaped?elapsed:0);return;}
@@ -7328,17 +7333,8 @@ function extraction(canvas,f,elapsed,pilotExitTime=elapsed,room=Infinity){
     line(c,{x:xx,y},{x:xx+(i%5+1)*(1+3*u),y:y-1},'#a3d9ec72',1);
   }
   if(f.ark?.hp>0&&f.clearAt==null)sprite(c,w*(.29+.57*u),h*(.47-.19*u),Math.min(w,h)*.037,Math.PI/2,'ark',elapsed);
-  const sky=Math.min(h,room);
-  if(f.tide&&f.clearAt!=null){
-    const progress=Math.min(1,pilotExitTime/EXIT_BOOST_TIME.pilot);
-    if(progress>=1)return;
-    c.save();c.translate(w*(.34+.81*progress*progress),sky*(.48-.21*progress));c.rotate(-.17);
-    c.globalAlpha=Math.min(1,(1-progress)*5);
-    drawHero(c,0,0,Math.min(w/465,sky/160)*(.93-.62*progress),elapsed);c.restore();
-    return;
-  }
   if(f.clearAt!=null){
-    clearFlyby(c,w,sky,pilotExitTime);
+    clearFlyby(c,w,Math.min(h,room),age,boost,!!f.tide);
     return;
   }
   c.save();c.translate(w*(.18+.66*u),h*(.62-.29*u));c.rotate(-.17);
@@ -7762,7 +7758,7 @@ function remember(){try{localStorage.setItem(storeKey,JSON.stringify(book));save
 let selected=0,lap=1,view=VIEWS.some(x=>x.id===book.view)?book.view:'orbit',arm=ARMS.some(x=>x.id===book.arm)?book.arm:'fan',muted=book.muted===true;
 let f=null,paused=false,tracked=false,last=performance.now(),acc=0,lastPoster=-1,drag=null,hudAfter=0;
 let chargePointer=null;
-let finale=null;
+let finale=null,flyby=null;
 let departure=null,pilotExitTime=0,lossTime=0,lastShownRadio=null,lastAudibleRadio=null,lastBriefingFlight=null,radioFlash=null;
 let autoFire=book.autoFire!==false,stick=null,gearTap=null,gearPress=null;
 const padFeels=[{name:'精密',radius:1.17},{name:'標準',radius:1},{name:'機敏',radius:.79}];
@@ -8537,7 +8533,7 @@ window.addEventListener('popstate',event=>{
 });
 
 function activeUI(on){
-  finale=null;
+  finale=null;flyby=null;
   $('mask').classList.remove('flyby');
   $('cabinet').classList.remove('finale');$('clearSky').hidden=true;
   if(on){stopAttract();holdFlightHistory();}
@@ -8742,13 +8738,22 @@ function renderFinale(){
   drawFinale($('game'),$('clearSky'),finale.time,finale.full,reduceMotion.matches);
 }
 reduceMotion.addEventListener('change',()=>{if(finale)renderFinale();});
-// Keep the flyby independent of the next sortie countdown: some results wait for a tap.
-function standardClear(){
-  return tracked&&!finale&&f.state==='clear'&&f.clearAt!=null;
+// The last chord of the clear jingle starts 2.22 s before the audio ends.
+// Keep the starfield clock independent of the boost and the next sortie timer.
+function advanceFlyby(dt){
+  pilotExitTime+=dt;
+  if(flyby.audioEnd===null)return; // Still loading: cruise until playback is scheduled.
+  if(flyby.audioEnd>0&&sound.ctx?.state==='running'){
+    const remaining=flyby.audioEnd-sound.ctx.currentTime;
+    flyby.boost=Math.max(flyby.boost,Math.min(1,1-remaining/2.22));
+  }else if(f.tide||pilotExitTime>1.1){
+    // Silent, interrupted or unavailable cue: finish without adding a wait.
+    flyby.boost=Math.min(1,flyby.boost+dt/(f.tide?EXIT_BOOST_TIME.pilot:1.8));
+  }
 }
 function drawClearExit(){
   const room=$('mask').querySelector('.resultbox').offsetTop;
-  extraction($('game'),f,pilotExitTime,pilotExitTime,room);
+  extraction($('game'),f,pilotExitTime,flyby.boost,room);
 }
 function beginFinale(full,summary){
   finale={time:0,full};
@@ -8798,9 +8803,15 @@ function end(){
   const report=f.reason+(carry.hullGain>0?'　耐久＋'+carry.hullGain:'');
   sound.setPlaying(false);
   let cueEnd=0,cueReady=training;
+  // Capture this result only. A late load must never change a subsequent flyby.
+  const flightOut={audioEnd:null,boost:0};
   if(!training){
     sound.silenceCue();
-    sound.playCues([resultCue]).then(end=>{cueEnd=end;cueReady=true;});
+    sound.playCues([resultCue]).then(end=>{
+      cueEnd=end;cueReady=true;
+      // playCues includes the pause after the music for the next stage.
+      flightOut.audioEnd=end?sound.cueEnd:0;
+    });
   }
   const launchNext=()=>{
     lap=nextLap;start(nextEntry.i,carry,nextEntry.seed);saveCheckpoint();
@@ -8844,7 +8855,8 @@ function end(){
     action('デッキに戻る',toDeck,true);
   }
   if(won&&!training&&f.sector===4&&summary)beginFinale(fullClear,summary);
-  else if(standardClear()){
+  else if(won&&!training&&f.clearAt!=null){
+    flyby=flightOut;
     $('mask').classList.add('flyby');
     $('inHud').hidden=true;
     drawClearExit();
@@ -9088,8 +9100,8 @@ window.addEventListener('resize',()=>{
   if(!f){drawDemo(0);return;}
   clearInput();
   if(finale)renderFinale();
-  else if(standardClear())drawClearExit();
-  else if(departure&&!departure.lost)extraction($('game'),f,departure.time,pilotExitTime);
+  else if(flyby)drawClearExit();
+  else if(departure&&!departure.lost)extraction($('game'),f,departure.time);
   else if(f.state==='lost')failureScene($('game'),f,lossTime);
   else scene($('game'),f);
 });
@@ -9156,9 +9168,9 @@ function tick(now){
       finale.time+=dt;
       renderFinale();
     }
-    const clearing=standardClear(),pilotLeaving=clearing&&f.tide;
-    if(showingExit&&clearing&&(!reduceMotion.matches||pilotLeaving)){
-      pilotExitTime+=dt;
+    const pilotLeaving=flyby&&f.tide;
+    if(showingExit&&flyby&&(!reduceMotion.matches||pilotLeaving)){
+      advanceFlyby(dt);
       drawClearExit();
     }
     sound.setExitBoost(showingExit?exitBoostProgress(f,pilotExitTime):null);
@@ -9172,7 +9184,7 @@ function tick(now){
         const seconds=finite?' '+Math.ceil(remaining)+'秒':'';
         $('resultStats').style.setProperty('--transfer',(finite?100*departure.time/(departure.time+remaining):0)+'%');
         $('resultInfo').textContent=finale?'周回 '+(f.lap+1)+' へ'+seconds:f.reason+'　｜　'+departure.next+'へ'+seconds;
-        if(!finale&&!departure.lost&&!clearing)extraction($('game'),f,departure.time);
+        if(!finale&&!departure.lost&&!flyby)extraction($('game'),f,departure.time);
       }
     }
   }else if(!document.hidden&&!$('dialog').open){drawDemo(dt);}

@@ -1,6 +1,6 @@
-import {drawHero,drawVista,drawJetTrails} from './art.js?v=3.12.84';
-import {drawReturningCat} from './mooncat.js?v=3.12.84';
-import {fit} from './render.js?v=3.12.84';
+import {drawHero,drawVista,drawJetTrails} from './art.js?v=3.12.85';
+import {drawReturningCat} from './mooncat.js?v=3.12.85';
+import {fit} from './render.js?v=3.12.85';
 
 const tau=2*Math.PI,clamp=x=>Math.max(0,Math.min(1,x));
 const ease=x=>1-(1-clamp(x))**3;

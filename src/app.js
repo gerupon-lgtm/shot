@@ -1,16 +1,16 @@
-import {Flight, VERSION, SECTORS, BRIEFING_TIME, ARMS, VIEWS, UPGRADES, FLAGSHIP_APPROACH, ESCORT_TIME, EFFECT_TIME, STAR_POINTS, EXIT_BOOST_TIME, exitBoostProgress, RADAR_REINFORCEMENT_DELAY, DIFFICULTIES, HULL_MAX, BURST_MAX, difficultyFor} from './flight.js?v=3.12.84';
-import {scene,extraction,failureScene,project} from './render.js?v=3.12.84';
-import {drawFinale} from './finale.js?v=3.12.84';
-import {dragTarget} from './geometry.js?v=3.12.84';
-import {SoundEngine,DEFAULT_BGM_VOLUME,DEFAULT_FX_VOLUME} from './audio.js?v=3.12.84';
-import {TrainingFlight,LESSONS} from './training.js?v=3.12.84';
-import {makeDemo,makeTitleMonitor,flyDemo,DEMO_REEL} from './attract.js?v=3.12.84';
-import {drawArchiveRibbon} from './spectacle.js?v=3.12.84';
-import {SIGILS, ARCHIVE_ROOMS, CROWN_APPROACH, moonGiftName, archiveStoneIndex} from './expedition.js?v=3.12.84';
-import {OPERATIONS,tideProgress,AID_SECONDS,DECK,TIDE,nextLeg,phaseOf,operationOf,operationBurstWindow} from './campaign.js?v=3.12.84';
-import {flightSnapshot,restoreFlight,putEntry} from './logbook.js?v=3.12.84';
-import {MUSIC} from './music.js?v=3.12.84';
-import {connectPwa} from './pwa.js?v=3.12.84';
+import {Flight, VERSION, SECTORS, BRIEFING_TIME, ARMS, VIEWS, UPGRADES, FLAGSHIP_APPROACH, ESCORT_TIME, EFFECT_TIME, STAR_POINTS, EXIT_BOOST_TIME, exitBoostProgress, RADAR_REINFORCEMENT_DELAY, DIFFICULTIES, HULL_MAX, BURST_MAX, difficultyFor} from './flight.js?v=3.12.85';
+import {scene,extraction,failureScene,project} from './render.js?v=3.12.85';
+import {drawFinale} from './finale.js?v=3.12.85';
+import {dragTarget} from './geometry.js?v=3.12.85';
+import {SoundEngine,DEFAULT_BGM_VOLUME,DEFAULT_FX_VOLUME} from './audio.js?v=3.12.85';
+import {TrainingFlight,LESSONS} from './training.js?v=3.12.85';
+import {makeDemo,makeTitleMonitor,flyDemo,DEMO_REEL} from './attract.js?v=3.12.85';
+import {drawArchiveRibbon} from './spectacle.js?v=3.12.85';
+import {SIGILS, ARCHIVE_ROOMS, CROWN_APPROACH, moonGiftName, archiveStoneIndex} from './expedition.js?v=3.12.85';
+import {OPERATIONS,tideProgress,AID_SECONDS,DECK,TIDE,nextLeg,phaseOf,operationOf,operationBurstWindow} from './campaign.js?v=3.12.85';
+import {flightSnapshot,restoreFlight,putEntry} from './logbook.js?v=3.12.85';
+import {MUSIC} from './music.js?v=3.12.85';
+import {connectPwa} from './pwa.js?v=3.12.85';
 const $=q=>document.getElementById(q);
 const RADIO_REVEAL_DELAY=.24;
 function setText(id,value){const el=$(id);if(el.textContent!==value)el.textContent=value;}
@@ -55,7 +55,7 @@ function remember(){try{localStorage.setItem(storeKey,JSON.stringify(book));save
 let selected=0,lap=1,view=VIEWS.some(x=>x.id===book.view)?book.view:'orbit',arm=ARMS.some(x=>x.id===book.arm)?book.arm:'fan',muted=book.muted===true;
 let f=null,paused=false,tracked=false,last=performance.now(),acc=0,lastPoster=-1,drag=null,hudAfter=0;
 let chargePointer=null;
-let finale=null;
+let finale=null,flyby=null;
 let departure=null,pilotExitTime=0,lossTime=0,lastShownRadio=null,lastAudibleRadio=null,lastBriefingFlight=null,radioFlash=null;
 let autoFire=book.autoFire!==false,stick=null,gearTap=null,gearPress=null;
 const padFeels=[{name:'精密',radius:1.17},{name:'標準',radius:1},{name:'機敏',radius:.79}];
@@ -830,7 +830,7 @@ window.addEventListener('popstate',event=>{
 });
 
 function activeUI(on){
-  finale=null;
+  finale=null;flyby=null;
   $('mask').classList.remove('flyby');
   $('cabinet').classList.remove('finale');$('clearSky').hidden=true;
   if(on){stopAttract();holdFlightHistory();}
@@ -1035,13 +1035,22 @@ function renderFinale(){
   drawFinale($('game'),$('clearSky'),finale.time,finale.full,reduceMotion.matches);
 }
 reduceMotion.addEventListener('change',()=>{if(finale)renderFinale();});
-// Keep the flyby independent of the next sortie countdown: some results wait for a tap.
-function standardClear(){
-  return tracked&&!finale&&f.state==='clear'&&f.clearAt!=null;
+// The last chord of the clear jingle starts 2.22 s before the audio ends.
+// Keep the starfield clock independent of the boost and the next sortie timer.
+function advanceFlyby(dt){
+  pilotExitTime+=dt;
+  if(flyby.audioEnd===null)return; // Still loading: cruise until playback is scheduled.
+  if(flyby.audioEnd>0&&sound.ctx?.state==='running'){
+    const remaining=flyby.audioEnd-sound.ctx.currentTime;
+    flyby.boost=Math.max(flyby.boost,Math.min(1,1-remaining/2.22));
+  }else if(f.tide||pilotExitTime>1.1){
+    // Silent, interrupted or unavailable cue: finish without adding a wait.
+    flyby.boost=Math.min(1,flyby.boost+dt/(f.tide?EXIT_BOOST_TIME.pilot:1.8));
+  }
 }
 function drawClearExit(){
   const room=$('mask').querySelector('.resultbox').offsetTop;
-  extraction($('game'),f,pilotExitTime,pilotExitTime,room);
+  extraction($('game'),f,pilotExitTime,flyby.boost,room);
 }
 function beginFinale(full,summary){
   finale={time:0,full};
@@ -1091,9 +1100,15 @@ function end(){
   const report=f.reason+(carry.hullGain>0?'　耐久＋'+carry.hullGain:'');
   sound.setPlaying(false);
   let cueEnd=0,cueReady=training;
+  // Capture this result only. A late load must never change a subsequent flyby.
+  const flightOut={audioEnd:null,boost:0};
   if(!training){
     sound.silenceCue();
-    sound.playCues([resultCue]).then(end=>{cueEnd=end;cueReady=true;});
+    sound.playCues([resultCue]).then(end=>{
+      cueEnd=end;cueReady=true;
+      // playCues includes the pause after the music for the next stage.
+      flightOut.audioEnd=end?sound.cueEnd:0;
+    });
   }
   const launchNext=()=>{
     lap=nextLap;start(nextEntry.i,carry,nextEntry.seed);saveCheckpoint();
@@ -1137,7 +1152,8 @@ function end(){
     action('デッキに戻る',toDeck,true);
   }
   if(won&&!training&&f.sector===4&&summary)beginFinale(fullClear,summary);
-  else if(standardClear()){
+  else if(won&&!training&&f.clearAt!=null){
+    flyby=flightOut;
     $('mask').classList.add('flyby');
     $('inHud').hidden=true;
     drawClearExit();
@@ -1381,8 +1397,8 @@ window.addEventListener('resize',()=>{
   if(!f){drawDemo(0);return;}
   clearInput();
   if(finale)renderFinale();
-  else if(standardClear())drawClearExit();
-  else if(departure&&!departure.lost)extraction($('game'),f,departure.time,pilotExitTime);
+  else if(flyby)drawClearExit();
+  else if(departure&&!departure.lost)extraction($('game'),f,departure.time);
   else if(f.state==='lost')failureScene($('game'),f,lossTime);
   else scene($('game'),f);
 });
@@ -1449,9 +1465,9 @@ function tick(now){
       finale.time+=dt;
       renderFinale();
     }
-    const clearing=standardClear(),pilotLeaving=clearing&&f.tide;
-    if(showingExit&&clearing&&(!reduceMotion.matches||pilotLeaving)){
-      pilotExitTime+=dt;
+    const pilotLeaving=flyby&&f.tide;
+    if(showingExit&&flyby&&(!reduceMotion.matches||pilotLeaving)){
+      advanceFlyby(dt);
       drawClearExit();
     }
     sound.setExitBoost(showingExit?exitBoostProgress(f,pilotExitTime):null);
@@ -1465,7 +1481,7 @@ function tick(now){
         const seconds=finite?' '+Math.ceil(remaining)+'秒':'';
         $('resultStats').style.setProperty('--transfer',(finite?100*departure.time/(departure.time+remaining):0)+'%');
         $('resultInfo').textContent=finale?'周回 '+(f.lap+1)+' へ'+seconds:f.reason+'　｜　'+departure.next+'へ'+seconds;
-        if(!finale&&!departure.lost&&!clearing)extraction($('game'),f,departure.time);
+        if(!finale&&!departure.lost&&!flyby)extraction($('game'),f,departure.time);
       }
     }
   }else if(!document.hidden&&!$('dialog').open){drawDemo(dt);}
