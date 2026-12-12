@@ -1,7 +1,7 @@
-import {SWEEP_RANGE,PILOT_BULLET_BOX,ESCORT_TIME} from './flight.js?v=3.12.74';
-import {FLIGHT_EDGE,ARCHIVE_HALF,archiveGateZ} from './gates.js?v=3.12.74';
-import {GATE_LANES,STAR_CHART_GATES,moonGuide} from './expedition.js?v=3.12.74';
-import {tideExitZ} from './campaign.js?v=3.12.74';
+import {SWEEP_RANGE,PILOT_BULLET_BOX,ESCORT_TIME} from './flight.js?v=3.12.79';
+import {FLIGHT_EDGE,ARCHIVE_HALF,archiveGateZ} from './gates.js?v=3.12.79';
+import {GATE_LANES,STAR_CHART_GATES,moonGuide} from './expedition.js?v=3.12.79';
+import {tideExitZ} from './campaign.js?v=3.12.79';
 
 const TAU=Math.PI*2;
 const clamp=(n,lo,hi)=>Math.min(hi,Math.max(lo,n));
@@ -245,6 +245,30 @@ export function radarPosition(view,x,z,pilotZ,frame){
     ?{x:frame.left+depth*frame.width,y:frame.top+lane*frame.height}
     :{x:frame.left+lane*frame.width,y:frame.top+(1-depth)*frame.height};
 }
+const RADAR_ENEMY='#ff5260',RADAR_SHOT='#ffe450',STAR_MINT='#5bffac';
+const starPoints=Array.from({length:10},(_,i)=>{
+  const angle=i*Math.PI/5,r=i%2?.47:1;
+  return [r*Math.sin(angle),-r*Math.cos(angle)];
+});
+// Keep the same silhouette on the radar and in the playfield. Only the rim warns of expiry.
+export function drawStarFragment(c,p,r,warning,radar=false){
+  c.save();
+  if(!radar){
+    circle(c,p,r*1.23,warning?'#ff9a352b':'#52ffa633',warning?'#ffb350':null);
+  }
+  c.beginPath();
+  for(let i=0;i<starPoints.length;i++){
+    const [dx,dy]=starPoints[i],x=p.x+r*dx,y=p.y+r*dy;
+    if(i)c.lineTo(x,y);else c.moveTo(x,y);
+  }
+  c.closePath();c.lineJoin='round';
+  c.lineWidth=radar?1.3:3;c.strokeStyle='#07322e';c.stroke();
+  c.fillStyle=STAR_MINT;c.fill();
+  if(!radar){
+    c.lineWidth=1;c.strokeStyle='#e2ffeb';c.stroke();
+  }
+  c.restore();
+}
 export function flightRadar(c,w,h,f){
   if(f.attract&&!f.showcase)return;
   const width=clamp(w*.29,94,146),height=clamp(h*.30,74,108);
@@ -265,7 +289,17 @@ export function flightRadar(c,w,h,f){
   c.fillStyle='#081922eb';c.fillRect(x,y,width,height);
   c.strokeStyle=textHint?'#f6d28a':'#6da995';c.lineWidth=1;c.strokeRect(x+.5,y+.5,width-1,height-1);
   c.fillStyle='#d5f4e9';c.font='bold 10px sans-serif';c.textAlign='left';c.textBaseline='top';
-  c.fillText(guide?'月の塔':'レーダー',left,y+3,span);
+  c.fillText(guide?'月の塔':'レーダー',left,y+3,span-40);
+  if(f.echoActive){
+    drawStarFragment(c,{x:right-33,y:y+8},4.6,false,true);
+    c.fillStyle=f.echoWarning?'#ffbf68':STAR_MINT;
+    c.fillText(f.echoWarning?'注意':'回収',right-24,y+3,24);
+  }else{
+    circle(c,{x:right-35,y:y+8},2.5,RADAR_ENEMY);
+    c.fillStyle='#ff9494';c.fillText('敵',right-30,y+3,10);
+    c.fillStyle=RADAR_SHOT;c.fillRect(right-16,y+6.5,3,3);
+    c.fillText('弾',right-10,y+3,10);
+  }
   c.save();c.beginPath();c.rect(left,top,span,bottom-top);c.clip();
   const back=f.p.z-.42,front=f.p.z+.88;
   stroke(c,[pos(0,back),pos(0,front)],'#37605d');
@@ -304,13 +338,15 @@ export function flightRadar(c,w,h,f){
   for(const e of f.enemies){
     if(e.dead)continue;
     const p=pos(e.x,e.z),target=f.boss&&(f.boss.nodes?.[f.boss.nodeIndex]||f.boss)===e;
-    circle(c,p,target?2.9:1.65,target?'#d0f1ff':'#64c9f1');
-    if(locks.includes(e))circle(c,p,4,null,'#95f7db');
+    circle(c,p,target?3:2.2,RADAR_ENEMY,target?'#ffd5d2':null);
+    if(locks.includes(e))circle(c,p,4.6,null,'#ff948b');
   }
-  c.fillStyle=f.t<f.echoEnd?'#c3ff6f':'#ff6b55';
+  c.fillStyle=RADAR_SHOT;
   for(const shot of f.hostile){
     if(Math.abs(shot.x-f.p.x)>.82||Math.abs(shot.z-f.p.z)>.7)continue;
-    const p=pos(shot.x,shot.z);c.fillRect(p.x-1,p.y-1,2,2);
+    const p=pos(shot.x,shot.z);
+    if(f.echoActive)drawStarFragment(c,p,3.5,false,true);
+    else c.fillRect(p.x-1.25,p.y-1.25,2.5,2.5);
   }
   if(guide){
     const z=Math.max(f.p.z-.28,Math.min(f.p.z+.85,guide.z));

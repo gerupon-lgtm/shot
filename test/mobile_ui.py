@@ -35,6 +35,9 @@ window.mobileCheck = {
   radioInStrip() {
     const call = $('radioCall'), box = call.getBoundingClientRect();
     const strip = $('flightInfo').getBoundingClientRect();
+    // Special transmissions share the strip edge. A gap exposes a second frame.
+    if (call.matches('.chatterCall, .routeCall') && $('archiveHud').hidden &&
+        ['top', 'right', 'bottom', 'left'].some(edge => box[edge] !== strip[edge])) return false;
     return !call.hidden && call.parentElement.classList.contains('flightMessages') &&
       box.top >= strip.top && box.bottom <= strip.bottom &&
       box.bottom <= $('screen').getBoundingClientRect().top;
@@ -47,6 +50,57 @@ window.mobileCheck = {
     enemy.dead = true;
     syncHud();
     return before && during && this.radioInStrip();
+  },
+  warningDuringCall() {
+    const pursuit = f.pursuit, impact = f.impact;
+    f.transmit('輸送班', 'この前はどうも。猫砂は買えたけど銘柄が違うって顔された');
+    Object.assign(f.radio, {storyId: 'catSandReply', at: f.t - 1});
+    const states = [];
+    const rect = id => $(id).getBoundingClientRect().toJSON();
+    for (const [armed, hit] of [[false, false], [true, false], [true, true], [false, true], [false, false]]) {
+      f.impact = hit ? {at: f.t, shield: false} : null;
+      f.pursuit = {armed};
+      syncHud();
+      const text = $('eventText');
+      const range = document.createRange();
+      range.selectNodeContents(text);
+      states.push({
+        card: rect('radioCall'), body: rect('radioLine'),
+        icons: [...$('powergauge').children].map(el => el.getBoundingClientRect().toJSON()),
+        hit: $('hitLabel').hidden ? null : rect('hitLabel'),
+        event: $('eventCard').hidden ? null : rect('eventCard'),
+        warning: !$('eventCard').hidden,
+        lines: range.getClientRects().length,
+        message: text.textContent,
+        insideField: $('screen').contains(text),
+        pointerEvents: getComputedStyle(text).pointerEvents,
+      });
+    }
+    f.pursuit = pursuit;
+    f.impact = impact;
+    syncHud();
+    return states;
+  },
+  starsDuringCall(view) {
+    this.select(1, view, 0, .3);
+    const end = f.echoEnd;
+    const steps = [0, 8, 3.01, 3, 1.9, .9, 0].map(left => {
+      f.echoEnd = f.t + left;
+      syncHud();
+      drawFlight();
+      const hint = $('cipher');
+      const gear = [...$('powergauge').children].map(el => el.getBoundingClientRect().toJSON());
+      return {
+        gear,
+        label: hint.textContent,
+        badge: hint.getBoundingClientRect().toJSON(),
+        visible: hint.classList.contains('collectStars'),
+        warning: hint.classList.contains('starsEnding'),
+        radio: this.radioInStrip()
+      };
+    });
+    f.echoEnd = end;
+    return steps;
   },
   installed() { return f.lastEquip?.slot; },
   level(slot) { return f.equipmentLevel(slot); },
@@ -142,6 +196,34 @@ def check_controls(browser, url, width, height):
                            ({}, ["flightInfo", "radioBeacon"])]:
         assert page.evaluate("flags => mobileCheck.receive(flags)", flags) == targets
         assert page.evaluate("mobileCheck.radioDuringFlyby()"), (width, height, flags)
+    states = page.evaluate("mobileCheck.warningDuringCall()")
+    before, during, both, hit, after = states
+    assert not before["warning"] and during["warning"] and not after["warning"]
+    assert during["message"] == "旗艦砲を回避"
+    assert during["insideField"] and during["lines"] == 1
+    assert during["pointerEvents"] == "none"
+    for key in ["card", "body", "icons"]:
+        assert all(state[key] == before[key] for state in states), (width, height, key)
+    gear = before["icons"][-1]
+    assert not during["hit"] and not hit["event"]
+    assert during["event"] == both["event"]
+    assert both["hit"]["top"] == both["event"]["top"]
+    assert both["hit"]["right"] < both["event"]["left"]
+    for box in [both["event"], hit["hit"]]:
+        assert 0 < box["top"] - gear["bottom"] <= 5
+        assert abs(box["right"] - gear["right"]) < 1
+    for view in ['orbit', 'dive', 'flank', 'cockpit']:
+        steps = page.evaluate("view => mobileCheck.starsDuringCall(view)", view)
+        assert [s["visible"] for s in steps] == [False, True, True, True, True, True, False]
+        assert [s["warning"] for s in steps] == [False, False, False, True, True, True, False]
+        assert [s["label"] for s in steps[2:6]] == [
+            '★ 回収OK　1個 +125点', 'あと3秒で敵弾に戻る', 'あと2秒で敵弾に戻る', 'あと1秒で敵弾に戻る']
+        assert steps[-1]["label"] == steps[0]["label"]
+        for state in steps:
+            assert state["radio"]
+            assert state["gear"] == steps[0]["gear"], (width, height, view, state)
+            assert state["badge"]["bottom"] <= state["gear"][0]["top"]
+            assert 0 < state["badge"]["left"] < state["badge"]["right"] <= width
     context.close()
 
 

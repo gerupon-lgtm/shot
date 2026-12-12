@@ -1,7 +1,7 @@
-import {SAND_PERIOD,sandStrokeTime} from './catwalk.js?v=3.12.74';
-import {AIR} from './geometry.js?v=3.12.74';
+import {SAND_PERIOD,sandStrokeTime} from './catwalk.js?v=3.12.79';
+import {AIR} from './geometry.js?v=3.12.79';
 
-import {moonCatPose,moonCatPaw} from './expedition.js?v=3.12.74';
+import {moonCatPose,moonCatPaw} from './expedition.js?v=3.12.79';
 
 // The body, forelegs and head share a forward axis but can move independently.
 function buildTabby(pied=false,walking=false){

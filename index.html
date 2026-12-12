@@ -2,8 +2,8 @@
 <html lang="ja" data-worker="./sw.js">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#090d14">
-<link rel="manifest" href="./manifest.webmanifest?v=3.12.74">
-<link rel="apple-touch-icon" href="./icons/flight-192.png?v=3.12.74">
+<link rel="manifest" href="./manifest.webmanifest?v=3.12.79">
+<link rel="apple-touch-icon" href="./icons/flight-192.png?v=3.12.79">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>弾幕駆動｜SIKUMI LAB</title>
 <meta name="description" content="4つの視点で同じ宙域へ。オリジナル音楽とともに飛ぶアーケードシューティング。">
@@ -32,10 +32,9 @@ footer .foothelp{color:var(--muted);background:none;border:0;min-height:32px}
 .soundReading{margin:15px 0}.soundReading meter{width:45%;height:16px;accent-color:var(--mint)}.soundReading b{font-size:13px}.mixRow{margin:11px 0;font-size:14px}.mixRow input{flex:1;min-width:70px;accent-color:var(--mint)}.mixRow output{width:3em;text-align:right;font:14px var(--mono)}#audioControls .secondary{margin:8px 0}
 @media(max-width:620px){.top-in{gap:9px}.top nav{gap:8px}.training .trainer{padding:4px 8px}.trainer p{font-size:13px;line-height:1.4}.training #screen{height:calc(100dvh - 295px - env(safe-area-inset-bottom));min-height:200px}.trainerTop button,.trainer #lessonResult button{min-height:36px}.training .battlehead #missionRead{display:none}.battlehead{gap:4px}.training .battlebar{gap:3px}}
 @media(pointer:coarse) and (orientation:landscape) and (max-height:620px){.training .cabinet{grid-template-columns:minmax(0,1fr) clamp(185px,29vw,270px)}.training #screen{height:100%;min-height:0}.training .battlebar{overflow-y:auto;align-content:start}.training .trainerTop{gap:4px}.training .trainer p{font-size:12px}.training .trainerTop button{padding:2px 4px}.training .battlehead{gap:4px}.training #missionRead{display:none}}
-.entryCard,.hitLabel{pointer-events:none;position:absolute;z-index:3;left:50%;transform:translateX(-50%);text-align:center}
+.entryCard{pointer-events:none;position:absolute;z-index:3;left:50%;transform:translateX(-50%);text-align:center}
 .entryCard{top:23%;width:max-content;max-width:94%;padding:8px 18px;background:linear-gradient(90deg,transparent,#0a1929ef 12%,#0a1929ef 88%,transparent);color:#f2fbff}
 .entryCard small,.entryCard b,.entryCard span{display:block}.entryCard small{font:700 10px monospace;letter-spacing:.17em;color:#88eddf}.entryCard b{font-size:clamp(21px,3vw,36px);letter-spacing:.12em}.entryCard span{font-size:12px;color:#c8dfe5}
-.hitLabel{top:18%;background:#49242c73;text-shadow:0 1px 3px #07111a;color:#ffe2d1;border-left:3px solid #ff977d;padding:5px 12px;font-size:13px;font-weight:700;white-space:nowrap}
 .battlebar .controlFace{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;line-height:1.18;min-height:42px;padding:3px 5px;touch-action:none}
 .controlFace small{font-size:10px;white-space:nowrap}.controlFace b{font-size:13px;white-space:nowrap}.battlebar .controlFace kbd{font-size:9px;padding:0 3px}.battlebar .controlFace:disabled{color:#a7b9c1;border-color:#34414d;background:#17212a;opacity:.78}
 .battlebar #activate{min-width:104px}.battlebar #activate.ready{color:#352213;background:#f5c77d;border:1px solid #ffe5a4}
@@ -244,7 +243,6 @@ body:not(.flying) .archiveHeading{justify-content:center}
   .flying #archiveHud{padding-block:2px}
   .flying #inscription{width:130px;margin:0 auto}
 }
-.flying #archiveHud:not([hidden])~.hitLabel{top:38%}
 .flying .gearCue.capped{color:#c6d2d6;background:#282e3366;border-color:#727b82}.flying #activate.capped{color:#abb2b7;background:#282e33;border-color:#727b82}
 #setup .deckRoute .lap{flex:none;white-space:nowrap;padding:4px 8px;min-height:36px}
 @media(max-width:760px), (orientation:portrait) and (max-width:1024px){
@@ -406,7 +404,7 @@ body:not(.flying) .archiveHeading{justify-content:center}
 .auditionChoices button{min-height:44px;padding:8px 4px;border:1px solid #728a96;background:#172532;color:#edf6f7;font:inherit;font-size:14px;border-radius:5px}
 .auditionChoices button[aria-pressed=true]{background:#153c39;color:#a4f9dd;border-color:#71d9b9}
 #audioControls .auditionState{margin:.45em 0 1.1em;color:#a4c4c6;font-size:12px}
-#radioCall{box-sizing:border-box;min-width:0;color:#eef9f5;display:flex;align-items:flex-start;gap:6px;pointer-events:none;text-align:left}
+#radioCall{box-sizing:border-box;min-width:0;min-height:0;flex:1;color:#eef9f5;display:flex;align-items:center;gap:6px;pointer-events:none;text-align:left}
 #radioCall[hidden]{display:none}#radioCall b,#radioCall div>span{display:block}#radioCall b{color:#9af3dc;font-size:11px;letter-spacing:.04em}#radioCall div>span{font-size:13px;white-space:pre-line}.radioMark{color:#94ffe0;font:18px monospace}
 .lapWeapons{display:flex;flex-wrap:wrap;justify-content:center;gap:5px}.lapWeapons button{min-height:42px;padding:7px 10px;font-size:13px}.resultactions:has(.lapWeapons){display:flex;flex-direction:column;align-items:center}.resultactions:has(.lapWeapons)>p{margin:4px}
 @media(max-height:470px){#radioCall div>span{font-size:12px}.mask:has(.lapWeapons){overflow:auto;align-content:safe center}.resultbox:has(.lapWeapons) .resultstats{display:none}}
@@ -415,6 +413,8 @@ body:not(.flying) .archiveHeading{justify-content:center}
 /* The mission strip has its own row so messages never change the flight viewport. */
 .flying:not(.training) .cabinet{
   --mission-strip-height:68px;
+  /* Let an incoming call cover the cabinet edge without moving the playfield. */
+  border:0;padding:1px;box-shadow:0 12px 48px #0004,inset 0 0 0 1px #3b4a55;
   grid-template-areas:"info" "field" "actions" "pilot";
   grid-template-rows:var(--mission-strip-height) minmax(0,1fr) auto auto;
 }
@@ -456,23 +456,57 @@ body:not(.flying) .archiveHeading{justify-content:center}
 .flightInfo .entryCard span,.flightInfo .notice{font-size:13px;line-height:1.3}
 .flightInfo .entryCard.bossEntry b{color:#ffba9f}
 .flightInfo .notice{color:#d2f1e7}
-.flightInfo #radioCall>div{min-width:0;font-size:13px;line-height:1.2}
+.flightInfo #radioCall>div{min-width:0;width:100%;font-size:13px;line-height:1.2}
+.radioHeading{display:flex;align-items:center;gap:6px}
+.flightInfo #radioCall .radioHeading .radioMark{font:13px/16px monospace}
+.flightInfo #radioCall #radioLine{margin-left:30px}
+.flightInfo #radioCall:is(.routeCall,.chatterCall) b{font-size:12px}
+@media(min-width:390px) and (orientation:portrait){
+  .flightInfo #radioCall .radioHeading{height:20px;margin-bottom:2px}
+  .flightInfo #radioCall #radioLine{line-height:16px}
+}
+@media(max-width:389px){
+  .flightInfo #radioCall #radioLine{margin-left:0;font-size:12px}
+}
 .flightInfo #radioCall b{color:#9af3dc;line-height:1.2;letter-spacing:0}
 .flightInfo #radioCall div>span{font-size:inherit;line-height:1.2}
-.flightInfo #radioCall:is(.routeCall,.chatterCall){
-  padding:2px 7px;border:1px solid #7ca9ad;border-left:3px solid #8cf4d6;
-  border-radius:5px;background:#0a1b28ee;box-shadow:0 1px 4px #0008;
+.flightInfo:has(#radioCall:is(.routeCall,.chatterCall):not([hidden])){
+  margin:-1px -1px 0;border-bottom:0;
 }
+.flightInfo:has(#radioCall:is(.routeCall,.chatterCall):not([hidden])) .flightMessages{padding:0}
+.flightInfo #radioCall:is(.routeCall,.chatterCall){
+  padding:2px 17px;border:1px solid #7ca9ad;border-left:3px solid #8cf4d6;
+  border-radius:var(--radio-corners,9px 9px 0 0);background:#0a1b28;
+}
+.flightInfo:has(#archiveHud:not([hidden])){--radio-corners:0 9px 0 0}
 .flightInfo #radioCall.routeCall div>span{font-weight:750}
 .flightInfo #radioCall.chatterCall{border-color:#f2cf88}
 .flightInfo #radioCall.chatterCall :is(b,.radioMark){color:#ffe0a4}
 .flightMessages:has(#radioCall:not([hidden])){padding-block:1px}
-.flightMessages:has(#notice:not([hidden])):has(#radioCall:not([hidden])){gap:1px}
-.flightMessages:has(#notice:not([hidden])) #radioCall{padding-block:0}
-.flightMessages:has(#notice:not([hidden])) #radioCall>div{font-size:12px}
-.flightMessages:has(#notice:not([hidden])) #radioCall :is(b,div>span){display:inline;white-space:normal}
-.flightMessages:has(#notice:not([hidden])) #radioSender{margin-right:.5em}
-.flightInfo .radioMark{font-size:13px}
+.flightInfo .radioMark{font-size:13px;white-space:nowrap}
+#cipher{line-height:15px}
+#cipher.collectStars{
+  width:max-content;margin-left:auto;padding:0 5px;border-radius:3px;
+  color:#74ffb7;background:#082b25e6;font:700 12px/15px var(--body);letter-spacing:0;
+}
+#cipher.starsEnding{color:#ffcf83;background:#34220cec}
+/* Keep the right edge on the equipment strip, including when only one alert is active. */
+.combatAlerts{
+  display:flex;justify-content:flex-end;flex-wrap:wrap;gap:3px;
+  width:156px;margin:4px 0 0 auto;pointer-events:none;
+}
+.combatAlerts:not(:has(> :not([hidden]))){display:none}
+#hitLabel,#eventCard{
+  padding:1px 6px;border-radius:3px;white-space:nowrap;
+  font:700 12px/16px var(--body);text-shadow:0 1px 2px #000;
+  border:1px solid #ff8d697d;border-left:3px solid #ff8967;
+  color:#ffebdc;background:rgb(54 22 24 / 69%);
+}
+#eventCard{
+  border-color:#f1bc6788;border-left-color:#ffd48b;
+  color:#fff4d8;background:rgb(8 19 29 / 60%);
+}
+.flightInfo:has(#archiveHud:not([hidden])) #radioCall #radioLine{margin-left:0}
 .flightInfo:has(#archiveHud:not([hidden])) .radioMark{display:none}
 @media (orientation:portrait) and (max-width:620px),(orientation:portrait) and (pointer:coarse){
   .flying .cabinet{
@@ -483,6 +517,7 @@ body:not(.flying) .archiveHeading{justify-content:center}
     padding-bottom:env(safe-area-inset-bottom);
   }
   .flying:not(.training) .cabinet{
+    padding-bottom:calc(1px + env(safe-area-inset-bottom));
     grid-template-areas:"info info" "pilot pilot" "field field" "lesson lesson" "status status" "charge burst";
     grid-template-rows:var(--mission-strip-height) auto minmax(0,1fr) auto auto calc(var(--attack-height) + 4px);
   }
@@ -511,6 +546,9 @@ body:not(.flying) .archiveHeading{justify-content:center}
   .flying #soundToggle{grid-area:audio}
   .flying .battlebar #burstBtn{margin-block:4px 0}
   .flying:not(.training) .cabinet.archiveMission{--mission-strip-height:74px}
+  .flightInfo:has(#radioCall:is(.routeCall,.chatterCall):not([hidden])){
+    margin-inline:0;--radio-corners:0;
+  }
   .flightInfo #inscription{width:min(100%,148px)}
   .flightInfo .entryCard b{font-size:14px}
   .flightInfo .entryCard span,.flightInfo .notice,.flightInfo #radioCall>div{font-size:12px}
@@ -693,7 +731,7 @@ body.attracting{overflow:hidden}
 </head>
 <body>
 <header class="top"><div class="top-in">
-  <a class="brand" href="#deck" aria-label="弾幕駆動 フライトデッキ"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span><b>弾幕駆動</b><small class="buildTag">v3.12.74</small></a>
+  <a class="brand" href="#deck" aria-label="弾幕駆動 フライトデッキ"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span><b>弾幕駆動</b><small class="buildTag">v3.12.79</small></a>
   <nav aria-label="メインメニュー">
     <button class="nav on" data-open="deck"><span class="ico" data-icon="deck"></span>フライトデッキ</button>
     <button class="nav" data-open="hangar"><span class="ico" data-icon="gear"></span>格納庫</button>
@@ -714,7 +752,7 @@ body.attracting{overflow:hidden}
     <div id="flightInfo" class="flightInfo" aria-label="任務案内・通信" hidden>
       <div class="flightMessages">
         <div id="entryCard" class="entryCard" hidden><small id="entrySector"></small><b id="entryName"></b><span id="entryGoal"></span></div>
-        <div id="radioCall" role="status" aria-live="polite" hidden><span class="radioMark" aria-hidden="true">◖◈◗</span><div><b id="radioSender"></b><span id="radioLine"></span></div></div>
+        <div id="radioCall" role="status" aria-live="polite" hidden><div><div class="radioHeading"><span class="radioMark" aria-hidden="true">◖◈◗</span><b id="radioSender"></b></div><span id="radioLine"></span></div></div>
         <div id="notice" class="notice" hidden></div>
         <div class="flightIdle">通信待機 <span aria-hidden="true">_</span></div>
       </div>
@@ -731,11 +769,16 @@ body.attracting{overflow:hidden}
       <div id="archiveHud" hidden><div class="archiveHeading"><b id="archiveRead"></b><strong id="archiveFocus"></strong></div><canvas id="inscription" role="img"></canvas><span id="archiveRule"></span></div>
       <div class="inHud" id="inHud" hidden>
         <div class="lh"><small>SCORE</small><strong id="score">000000</strong><div class="hullMeter" id="hp" role="meter" aria-label="耐久" aria-valuemin="0" aria-valuemax="5"><span id="hullRead" aria-hidden="true">耐久 5/5</span><span class="hullSegments" id="hullSegments" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span></div><span id="hullRecovery" role="status" hidden></span><div id="combo" class="combo" hidden><span id="comboLabel"></span><span id="comboPoints" hidden></span></div><div id="effectTimes" hidden></div><div id="formDetail" hidden><span data-icon="wings"></span><b id="beamHint"></b></div></div>
-        <div class="rh"><b id="task"></b><div id="missionTrack" hidden><span id="trackStart"></span><i class="trackLine"><i id="trackFill"></i></i><span id="trackEnd"></span></div><small id="cipher"></small><div id="powergauge" class="gearStrip" aria-label="装備の順番"></div><span id="gearStatus" hidden></span></div>
+        <div class="rh"><b id="task"></b><div id="missionTrack" hidden><span id="trackStart"></span><i class="trackLine"><i id="trackFill"></i></i><span id="trackEnd"></span></div><small id="cipher"></small><div id="powergauge" class="gearStrip" aria-label="装備の順番"></div>
+          <div class="combatAlerts">
+            <div id="hitLabel" role="status" hidden></div>
+            <div id="eventCard" role="status" hidden><span id="eventText"></span></div>
+          </div>
+          <span id="gearStatus" hidden></span>
+        </div>
       </div>
       <div id="gearCue" class="gearCue" hidden><span id="cueIcon"></span><span id="cueName"></span></div>
       <button id="nearEquip" class="controlFace equipTrigger" type="button" hidden><span class="attackFrame" aria-hidden="true"></span><span id="nearEquipIcon" class="attackIcon" aria-hidden="true"></span><span id="nearEquipFace" class="attackCopy">装備</span></button>
-      <div id="hitLabel" class="hitLabel" role="status" hidden></div>
       <div class="mask" id="mask" hidden><div class="resultbox">
         <div class="tag" id="resultTag"></div><h2 id="resultTitle"></h2><p id="resultInfo"></p><div id="resultStats" class="resultstats"></div><div id="resultActions" class="resultactions"></div>
       </div></div>
@@ -771,7 +814,7 @@ body.attracting{overflow:hidden}
       <button id="activate" class="controlFace equipTrigger" type="button" hidden><span class="attackFrame" aria-hidden="true"></span><span id="equipIcon" class="attackIcon" aria-hidden="true"></span><span id="equipFace" class="attackCopy">装備</span></button>
     </div>
   </section>
-  <footer><span><i class="foot-dot"></i>SIKUMI LAB <b>v3.12.74</b></span><button id="installGame" class="foothelp">ホーム画面に追加</button><button class="foothelp" data-open="guide"><span class="ico" data-icon="keyboard"></span>操作ガイド</button></footer>
+  <footer><span><i class="foot-dot"></i>SIKUMI LAB <b>v3.12.79</b></span><button id="installGame" class="foothelp">ホーム画面に追加</button><button class="foothelp" data-open="guide"><span class="ico" data-icon="keyboard"></span>操作ガイド</button></footer>
 </main>
 <div id="attractScreen" role="dialog" aria-modal="true" aria-label="自動デモ。タップまたはキー操作でタイトルに戻ります" tabindex="-1" hidden>
   <canvas id="attractGame" aria-hidden="true"></canvas>
@@ -3760,7 +3803,7 @@ const {SURFACE_DRIFT,planGroundCat,reportTrainCat}=catwalkModule;
 const {FLIGHT_EDGE,PILOT_START_Z,RELAY_HALF,crossingX}=gatesModule;
 const {advanceExpedition,startArchive,giantCatPosition,catGreetingTime,moonCatPose,moonCatPaw}=expeditionModule;
 const {COMMANDER_HULL,DECK,newRun,setupOperation,applyTideCurrent,advanceOperation,updateSupport,disruptOperation,railInstallations,updateStory}=campaignModule;
-const VERSION = '3.12.74';
+const VERSION = '3.12.79';
 const DIFFICULTIES = [
   {id:'easy',name:'Easy',fireRate:1,projectileSpeed:1,lockTime:1,openingTime:1,escapeTime:90,nodeHP:22,plateHP:22,
     fireGain:.50,projectileGain:.24,fanPairsAt:[.46],volleyRest:2.6},
@@ -3800,7 +3843,8 @@ function exitBoostProgress(f,exitTime=0){
   return null;
 }
 const EFFECT_TIME = {form:12, scan:5, alert:8, stars:8, chain:2.35};
-const ECHO_WARNING_SECONDS=2;
+const STAR_POINTS=125;
+const ECHO_WARNING_SECONDS=3;
 const BRIEFING_TIME=4;
 const SECTORS = [
   {id:'vesper-ring', boss:true, name:'紫環の外縁', en:'VESPER RING', type:'迎撃', order:'旗艦ヴェスパーを撃破せよ',goal:'金色の隊長機を先に落とすと、僚機が連鎖爆発。敵編隊を突破して旗艦ヴェスパーへ。', color:'#9c97ff'},
@@ -3947,7 +3991,9 @@ class Flight {
   get transformed(){return this.t<this.formEnd;}
   get maxHull(){return HULL_MAX;}
   get radarAlert(){return this.t<this.alertEnd;}
-  get echoWarning(){return this.t<this.echoEnd&&this.echoEnd-this.t<=ECHO_WARNING_SECONDS;}
+  get echoActive(){return this.t<this.echoEnd;}
+  get echoSeconds(){return Math.max(0,Math.ceil(this.echoEnd-this.t));}
+  get echoWarning(){return this.echoActive&&this.echoSeconds<=ECHO_WARNING_SECONDS;}
   get escortProgress(){return Math.min(1,this.t/ESCORT_TIME);}
   get exitGate(){return {x:0,z:.79};}
   lockedGround(sight,sites=this.ground){return sites.some(g=>g.hp>0&&near(g,sight,BOMB_LOCK.x,BOMB_LOCK.z));}
@@ -4569,7 +4615,7 @@ class Flight {
         for(const other of this.items)if(other.type==='rune'&&other.row===it.row)other.life=0;
         if(it.powered){
           this.runes++;this.event('gate');this.score+=300;this.popup('中継器に通電　'+this.runes+' / 3灯',2.5);
-          if(this.runes===3){this.secret=true;this.echoEnd=this.t+EFFECT_TIME.stars;this.score+=1800;this.repairHull(2);this.cool=0;this.popup('通電完了 · 8秒間、敵弾が回収できる星片に変化',5);this.event('discovery');}
+          if(this.runes===3){this.secret=true;this.echoEnd=this.t+EFFECT_TIME.stars;this.score+=1800;this.repairHull(2);this.cool=0;this.popup('通電完了　'+EFFECT_TIME.stars+'秒間、敵弾が緑の★に変化',5);this.event('discovery');}
         }else{this.popup('この線は未接続　次の電源を探そう',2.5);}
       }}
     this.items=this.items.filter(it=>it.life>0&&it.z>-.1);
@@ -4582,15 +4628,13 @@ class Flight {
     if(!this.controllable)return;
     const recovering=this.recovering;
     const briefing=this.briefingRemaining>0;
-    const wasTransformed=this.transformed,previousTime=this.t,p=this.p;
+    const wasTransformed=this.transformed,previousStars=this.echoSeconds,p=this.p;
     if(briefing){
       this.briefingElapsed+=Math.min(dt,this.briefingRemaining);
       this.briefingRemaining=Math.max(0,this.briefingRemaining-dt-Number.EPSILON);
     }else{this.t+=dt;this.frame++;}
-    if(!recovering&&this.echoWarning&&[ECHO_WARNING_SECONDS,1].some(seconds=>{
-      const warningAt=this.echoEnd-seconds;
-      return previousTime<warningAt&&this.t>=warningAt;
-    }))this.event('echoWarning');
+    // Play one beep per visible countdown change, including the first warning.
+    if(!recovering&&this.echoWarning&&this.echoSeconds<previousStars)this.event('echoWarning');
     if(wasTransformed&&!this.transformed){this.popup('通常形態に復帰',1.5);this.event('revert');}
     if(this.links.length)this.links=this.links.filter(link=>this.t-link.at<.18);
     const due=this.pendingHits.filter(h=>h.when<=this.t);this.pendingHits=this.pendingHits.filter(h=>h.when>this.t);
@@ -4718,7 +4762,7 @@ class Flight {
     }
     if(this.state!=='flying')return;
     for(const b of this.hostile){b.x+=b.vx*dt;b.z+=b.vz*dt;b.life-=dt;
-      if(this.t<this.echoEnd){if(near(p,b,.22,.12)){this.score+=125;b.life=0;this.emit(b.x,b.z,'#a4ffdb',4);this.event('gate');}}
+      if(this.echoActive){if(near(p,b,.22,.12)){this.score+=STAR_POINTS;b.life=0;this.emit(b.x,b.z,'#a4ffdb',4);this.event('gate');}}
       else if(near(p,b,PILOT_BULLET_BOX.halfWidth,PILOT_BULLET_BOX.halfDepth)){this.hurt();b.life=0;}
       else if(this.ark&&near(this.ark,b,.095,.042)){if(this.ark.inv<=0){this.ark.inv=.9;this.strikeArk(1);}b.life=0;}
       else if(!b.grazed&&p.inv<=0){
@@ -4746,7 +4790,7 @@ class Flight {
   }
 }
 
-return {VERSION,DIFFICULTIES,difficultyFor,ESCORT_TIME,WALL_HALF_DEPTH,WALL_SCROLL_SPEED,HULL_MAX,BOMB_LOCK,MINE_BLAST,TRAIN_VENT_OFFSET,PILOT_BULLET_BOX,BURST_UNIT,BURST_MAX,FLAGSHIP_APPROACH,RADAR_REINFORCEMENT_DELAY,SWEEP_RANGE,EXIT_BOOST_TIME,exitBoostProgress,EFFECT_TIME,BRIEFING_TIME,SECTORS,VIEWS,ARMS,UPGRADES,Flight};
+return {VERSION,DIFFICULTIES,difficultyFor,ESCORT_TIME,WALL_HALF_DEPTH,WALL_SCROLL_SPEED,HULL_MAX,BOMB_LOCK,MINE_BLAST,TRAIN_VENT_OFFSET,PILOT_BULLET_BOX,BURST_UNIT,BURST_MAX,FLAGSHIP_APPROACH,RADAR_REINFORCEMENT_DELAY,SWEEP_RANGE,EXIT_BOOST_TIME,exitBoostProgress,EFFECT_TIME,STAR_POINTS,BRIEFING_TIME,SECTORS,VIEWS,ARMS,UPGRADES,Flight};
 })();
 const trainingModule=(()=>{
 const {Flight, UPGRADES, EFFECT_TIME, WALL_SCROLL_SPEED, HULL_MAX}=flightModule;
@@ -4757,7 +4801,7 @@ const LESSONS=[
   {id:'counter',title:'かわして反撃',success:'無傷でかわして放熱口を破壊。これが反撃成功です。周囲の弾が消え、Burstも溜まります。'},
   {id:'equipment',title:'装備を選ぶ',success:'橙のPは装備を選ぶためのカプセル。緑の番号は主砲のチップ。同じ番号を取ると主砲が育ちます。'},
   {id:'burst',title:'敵弾を力にする',success:'弾のすぐ脇を抜けると充填。満タンで放つBurstは、周囲の敵と敵弾をまとめて消せます。'},
-  {id:'circuit',title:'電源の先を読む',success:'中継器に通電しました。本編では3灯で、8秒間だけ敵弾が回収できる星片に変わります。'},
+  {id:'circuit',title:'電源の先を読む',success:'中継器に通電しました。本編では3灯で、敵弾が'+EFFECT_TIME.stars+'秒間だけ緑の★に変わります。近づいて回収しましょう。'},
   {id:'radar',title:'レーダーを止めて変形',success:'送信を阻止して遊撃形態に変形。左右・後方にも届く近距離ビームで、両側の敵を仕留めました。'},
   {id:'flagship',title:'巨大旗艦の弱点を狙う',success:'①・②の副砲、③の発電器、中央の装甲3枚を時間内に破壊しました。'},
   {id:'bulkhead',title:'鋳造炉の隔壁を抜ける',success:'隔壁区画を通過しました。'}
@@ -5299,6 +5343,30 @@ function radarPosition(view,x,z,pilotZ,frame){
     ?{x:frame.left+depth*frame.width,y:frame.top+lane*frame.height}
     :{x:frame.left+lane*frame.width,y:frame.top+(1-depth)*frame.height};
 }
+const RADAR_ENEMY='#ff5260',RADAR_SHOT='#ffe450',STAR_MINT='#5bffac';
+const starPoints=Array.from({length:10},(_,i)=>{
+  const angle=i*Math.PI/5,r=i%2?.47:1;
+  return [r*Math.sin(angle),-r*Math.cos(angle)];
+});
+// Keep the same silhouette on the radar and in the playfield. Only the rim warns of expiry.
+function drawStarFragment(c,p,r,warning,radar=false){
+  c.save();
+  if(!radar){
+    circle(c,p,r*1.23,warning?'#ff9a352b':'#52ffa633',warning?'#ffb350':null);
+  }
+  c.beginPath();
+  for(let i=0;i<starPoints.length;i++){
+    const [dx,dy]=starPoints[i],x=p.x+r*dx,y=p.y+r*dy;
+    if(i)c.lineTo(x,y);else c.moveTo(x,y);
+  }
+  c.closePath();c.lineJoin='round';
+  c.lineWidth=radar?1.3:3;c.strokeStyle='#07322e';c.stroke();
+  c.fillStyle=STAR_MINT;c.fill();
+  if(!radar){
+    c.lineWidth=1;c.strokeStyle='#e2ffeb';c.stroke();
+  }
+  c.restore();
+}
 function flightRadar(c,w,h,f){
   if(f.attract&&!f.showcase)return;
   const width=clamp(w*.29,94,146),height=clamp(h*.30,74,108);
@@ -5319,7 +5387,17 @@ function flightRadar(c,w,h,f){
   c.fillStyle='#081922eb';c.fillRect(x,y,width,height);
   c.strokeStyle=textHint?'#f6d28a':'#6da995';c.lineWidth=1;c.strokeRect(x+.5,y+.5,width-1,height-1);
   c.fillStyle='#d5f4e9';c.font='bold 10px sans-serif';c.textAlign='left';c.textBaseline='top';
-  c.fillText(guide?'月の塔':'レーダー',left,y+3,span);
+  c.fillText(guide?'月の塔':'レーダー',left,y+3,span-40);
+  if(f.echoActive){
+    drawStarFragment(c,{x:right-33,y:y+8},4.6,false,true);
+    c.fillStyle=f.echoWarning?'#ffbf68':STAR_MINT;
+    c.fillText(f.echoWarning?'注意':'回収',right-24,y+3,24);
+  }else{
+    circle(c,{x:right-35,y:y+8},2.5,RADAR_ENEMY);
+    c.fillStyle='#ff9494';c.fillText('敵',right-30,y+3,10);
+    c.fillStyle=RADAR_SHOT;c.fillRect(right-16,y+6.5,3,3);
+    c.fillText('弾',right-10,y+3,10);
+  }
   c.save();c.beginPath();c.rect(left,top,span,bottom-top);c.clip();
   const back=f.p.z-.42,front=f.p.z+.88;
   stroke(c,[pos(0,back),pos(0,front)],'#37605d');
@@ -5358,13 +5436,15 @@ function flightRadar(c,w,h,f){
   for(const e of f.enemies){
     if(e.dead)continue;
     const p=pos(e.x,e.z),target=f.boss&&(f.boss.nodes?.[f.boss.nodeIndex]||f.boss)===e;
-    circle(c,p,target?2.9:1.65,target?'#d0f1ff':'#64c9f1');
-    if(locks.includes(e))circle(c,p,4,null,'#95f7db');
+    circle(c,p,target?3:2.2,RADAR_ENEMY,target?'#ffd5d2':null);
+    if(locks.includes(e))circle(c,p,4.6,null,'#ff948b');
   }
-  c.fillStyle=f.t<f.echoEnd?'#c3ff6f':'#ff6b55';
+  c.fillStyle=RADAR_SHOT;
   for(const shot of f.hostile){
     if(Math.abs(shot.x-f.p.x)>.82||Math.abs(shot.z-f.p.z)>.7)continue;
-    const p=pos(shot.x,shot.z);c.fillRect(p.x-1,p.y-1,2,2);
+    const p=pos(shot.x,shot.z);
+    if(f.echoActive)drawStarFragment(c,p,3.5,false,true);
+    else c.fillRect(p.x-1.25,p.y-1.25,2.5,2.5);
   }
   if(guide){
     const z=Math.max(f.p.z-.28,Math.min(f.p.z+.85,guide.z));
@@ -5390,7 +5470,7 @@ function flightRadar(c,w,h,f){
   c.restore();
 }
 
-return {fieldTag,targetCallout,sweepDisplay,cockpitHitFrame,cockpitEdgeGlow,drawCockpitHitFrame,drawCockpitBombSight,cockpitGlass,radarPosition,flightRadar};
+return {fieldTag,targetCallout,sweepDisplay,cockpitHitFrame,cockpitEdgeGlow,drawCockpitHitFrame,drawCockpitBombSight,cockpitGlass,radarPosition,drawStarFragment,flightRadar};
 })();
 const spectacleModule=(()=>{
 const {archiveGateZ,ARCHIVE_HALF}=gatesModule;
@@ -6440,7 +6520,7 @@ const {archiveGateZ,FLIGHT_EDGE,RELAY_INLET,ARCHIVE_HALF,RETREAT_EDGE}=gatesModu
 const {STAR_CHART_GATES}=expeditionModule;
 const {drawVista, drawHero}=artModule;
 const {ARMS,SECTORS,EFFECT_TIME,ESCORT_TIME,EXIT_BOOST_TIME,exitBoostProgress,BOMB_LOCK,MINE_BLAST,WALL_HALF_DEPTH,WALL_SCROLL_SPEED}=flightModule;
-const {targetCallout,fieldTag,sweepDisplay,cockpitGlass,flightRadar,cockpitHitFrame,drawCockpitHitFrame,drawCockpitBombSight}=avionicsModule;
+const {targetCallout,fieldTag,sweepDisplay,cockpitGlass,flightRadar,drawStarFragment,cockpitHitFrame,drawCockpitHitFrame,drawCockpitBombSight}=avionicsModule;
 const {archiveScene,moonInscription}=spectacleModule;
 const {landscape}=landscapeModule;
 const {AIR,NEAR,World,projectPoint,modelUnit}=geometryModule;
@@ -6887,13 +6967,11 @@ function scene(canvas,f,departure=f.recovering?f.t-f.clearAt:0){
     if(v==='cockpit'&&b.z<world.cameraZ+NEAR)continue;
     const p=P(b.x,b.z),r=Math.max(3.7,unit*.31*p.s);
     const paint=()=>{
-      if(v==='cockpit'||v==='flank')line(c,p,P(b.x+b.vx*.15,b.z+b.vz*.15),'#eea38155',1);
-      if(f.t<f.echoEnd){
-        const edge=f.echoWarning?'#ffbf60':'#65cfae';
-        path(c,[[p.x,p.y-r*1.6],[p.x+r,p.y],[p.x,p.y+r*1.6],[p.x-r,p.y]],'#afffe0',edge);
-        if(f.echoWarning)oval(c,p.x,p.y,r*1.65,r*1.65,null,'#ffbb6678');
+      if(f.echoActive){
+        drawStarFragment(c,p,Math.max(8,Math.min(20,r*1.85)),f.echoWarning);
         return;
       }
+      if(v==='cockpit'||v==='flank')line(c,p,P(b.x+b.vx*.15,b.z+b.vz*.15),'#eea38155',1);
       if(cockpitShots&&b.life>0)cockpitShots.push(p);
       oval(c,p.x,p.y,r*1.65,r*1.65,'#fb675743');oval(c,p.x,p.y,r,r,'#f79562','#ffdc99');oval(c,p.x,p.y,r*.44,r*.44,'#fff4cd');
     };
@@ -7293,7 +7371,7 @@ function connectPwa(version,workerPath,canReload,setReady){
 return {connectPwa};
 })();
 const appModule=(()=>{
-const {Flight, VERSION, SECTORS, BRIEFING_TIME, ARMS, VIEWS, UPGRADES, FLAGSHIP_APPROACH, ESCORT_TIME, EFFECT_TIME, EXIT_BOOST_TIME, exitBoostProgress, RADAR_REINFORCEMENT_DELAY, DIFFICULTIES, HULL_MAX, BURST_MAX, difficultyFor}=flightModule;
+const {Flight, VERSION, SECTORS, BRIEFING_TIME, ARMS, VIEWS, UPGRADES, FLAGSHIP_APPROACH, ESCORT_TIME, EFFECT_TIME, STAR_POINTS, EXIT_BOOST_TIME, exitBoostProgress, RADAR_REINFORCEMENT_DELAY, DIFFICULTIES, HULL_MAX, BURST_MAX, difficultyFor}=flightModule;
 const {scene,extraction,failureScene,project}=renderModule;
 const {dragTarget}=geometryModule;
 const {SoundEngine,DEFAULT_BGM_VOLUME,DEFAULT_FX_VOLUME}=audioModule;
@@ -7726,7 +7804,7 @@ function syncEffectTimes(){
     $('beamHint').textContent=last&&f.t-last.at<.65?(last.rear?'後方へ照射':last.count===2?'2機同時照射':'ビーム照射'):n?'捕捉 '+n+'/2　射撃':'前方連射＋近距離ビーム';
   }
   show('form','遊撃形態',f.formEnd-f.t,EFFECT_TIME.form,'mint');
-  show('echo',f.echoWarning?'通常弾に戻る':'星を回収',f.echoEnd-f.t,EFFECT_TIME.stars,f.echoWarning?'amber':'mint');
+  show('echo',f.echoWarning?'敵弾復帰':'星の回収',f.echoEnd-f.t,EFFECT_TIME.stars,f.echoWarning?'amber':'mint');
   show('burstLock','Burst冷却',f.cool,1,'cool');
   const radar=f.ground.find(g=>g.kind==='radar'&&g.hp>0&&!g.sent);
   if(radar&&radar.sendAt-f.t<=EFFECT_TIME.scan)show('scan','送信まで',radar.sendAt-f.t,EFFECT_TIME.scan,'amber');
@@ -7817,7 +7895,10 @@ function syncHud(){
   else if(f.tide)$('task').textContent=(f.tide.inStream?'順流・加速':'逆流・減速')+'　航程 '+Math.floor(100*tideProgress(f))+'%';
   else $('task').textContent='炉心停止 '+f.cores+' / 3';
   const signal=f.items.some(it=>it.type==='rune');
-  $('cipher').textContent=selectingRoute?'操縦できます':f.t<f.echoEnd?(f.echoWarning?'通常弾に戻るまで ':'緑の星を回収　残り')+Math.ceil(f.echoEnd-f.t)+'秒':f.secret?'中継器 3/3　通電完了':signal?'任意　電源の先の門へ　'+f.runes+'/3灯':f.runeN?'中継回路　'+f.runes+'/3灯':'PHASE '+phaseOf(f)+' / '+SECTORS[f.sector].en;
+  const starHint=f.echoWarning?'あと'+f.echoSeconds+'秒で敵弾に戻る':'★ 回収OK　1個 +'+STAR_POINTS+'点';
+  $('cipher').classList.toggle('collectStars',f.echoActive);
+  $('cipher').classList.toggle('starsEnding',f.echoWarning);
+  $('cipher').textContent=selectingRoute?'操縦できます':f.echoActive?starHint:f.secret?'中継器 3/3　通電完了':signal?'任意　電源の先の門へ　'+f.runes+'/3灯':f.runeN?'中継回路　'+f.runes+'/3灯':'PHASE '+phaseOf(f)+' / '+SECTORS[f.sector].en;
   if(!signal&&f.runeN&&f.runes+4-f.runeN<3&&!f.secret)$('cipher').textContent='中継終了　主作戦へ';
   const battery=f.armor,phase=battery?.mode;
   const double=battery&&(battery.kind==='boss'&&battery.plates===1||battery.kind==='core'&&f.cores===2);
@@ -7826,7 +7907,8 @@ function syncHud(){
   const nearbyTorpedo=f.ark&&f.enemies.some(e=>!e.dead&&e.kind==='torpedo');
   const tactical=f.t-(f.wallContactAt??-Infinity)<.85?'隔壁の端を回って通過':wall?'斜線の壁は被弾　矢印の通過口へ':battery?.valves?.some(v=>!v.dead)&&!battery.open?'左右の冷却弁を撃って装甲を開く':battery?.kind==='core'&&battery.open&&battery.valves?.every(v=>v.dead)?'冷却停止！　中央の炉心に集中砲火':
     f.ark&&f.t>=ESCORT_TIME-14?'出口が見えた　ミラが通過するまで護衛':f.ark&&f.ark.hp<5?'ミラのそばで船体を修復':nearbyTorpedo?'赤い魚雷をミラから遠いうちに撃墜':'';
-  const prompt=phase==='aim'?salvo+'砲台が追尾中　射線が止まるまで引きつける':phase==='lock'?salvo+'射線固定！　帯の外へ回避':phase==='fire'?salvo+'砲撃中　帯の外を維持':phase==='vent'?'反撃！　放熱口を正面に捉えるか、溜め撃ち':'';
+  const prompt=phase==='aim'?salvo+'砲台が追尾中　射線が止まるまで引きつける':
+    phase==='vent'?'反撃！　放熱口を正面に捉えるか、溜め撃ち':'';
   $('weaponRead').textContent=(f.moonGift?.kind==='power'&&f.t<f.moonGift.end?'三連星砲':f.transformed?'Wing Beam':ARMS.find(a=>a.id===f.arm).name+' Lv.'+f.ranks[f.arm])+(f.p.shield?'　◆'+f.p.shield:'');
   $('flightView').textContent=VIEWS.find(v=>v.id===f.view).name;
   $('missionRead').textContent=f.difficulty.name+' · '+(sortie?.mode==='free'?'自由':sortie?.mode==='retry'?'再挑戦':'周回 '+f.lap)+' · PHASE '+phaseOf(f);
@@ -7854,12 +7936,15 @@ function syncHud(){
     else archiveHint=ARCHIVE_ROOMS[a.room].hint;
   }
   const volley=f.deck?.volley||f.rail?.volley||f.tide?.volley;
-  const urgent=f.pursuit?.armed?'旗艦の砲撃線から離脱':f.rail?.shotUntil>f.t?'照準固定　列車砲を回避':
-    volley?(f.deck?'甲板の集中砲火':f.tide?'回廊の固定砲台':'側砲の斉射')+'　照準から離脱':
-    f.rail?.phase==='sprint'?(f.rail.recoilUntil>f.t?'放熱口が開いた　機関車を撃て':'側砲の発射後、緑の放熱口を狙え'):'';
+  const sprint=f.rail?.phase==='sprint';
+  const urgent=f.pursuit?.armed?'旗艦砲を回避':f.rail?.shotUntil>f.t?'列車砲を回避':
+    volley?'照準から離脱':sprint&&f.rail.recoilUntil>f.t?'機関車を撃て':
+    phase==='lock'?salvo+'帯の外へ':phase==='fire'?salvo+'帯の外を維持':'';
   if(a?.welcomed&&f.t<15)archiveHint=f.aid?(f.t<5.5?'こちらミラ。今度はこちらが援護します':f.aid.joined?'合体　正面へ集中射撃':'僚機の翼灯に並ぶと合体'):'迎撃隊を突破して書庫へ';
   if(a?.row&&a.misses-a.missesAtEntry>=2)archiveHint='印の門で再挑戦　退避は端の灯へ';
-  const hint=urgent||(f.echoWarning?'まもなく通常弾　緑の星から離れろ':'')||archiveHint|| (f.t<f.echoEnd?'緑のひし形に近づいて回収':(phase==='lock'||phase==='fire')?prompt:tactical||prompt||(f.noticeTime>0?f.notice:''));
+  const hint=f.echoWarning?'もうすぐ敵弾に戻る　★から離れよう':
+    f.echoActive?'通電完了　緑の★に近づいて回収しよう':
+    sprint?'側砲の発射後、緑の放熱口を狙え':archiveHint||tactical||prompt||(f.noticeTime>0?f.notice:'');
   const radio=f.radio;
   const hasCall=radio&&f.t>=radio.at+RADIO_REVEAL_DELAY&&f.t<radio.until&&!paused&&(f.state==='flying'||radio.incident&&f.recovering);
   const call=$('radioCall'),chatter=Boolean(hasCall&&radio.storyId);
@@ -7882,7 +7967,7 @@ function syncHud(){
   }
   const hit=f.impact&&f.t-f.impact.at<(f.impact.loss?1.9:.85);
   $('hitLabel').hidden=!hit||paused||isPractice()||f.state!=='flying';
-  if(hit)$('hitLabel').textContent=f.impact.shield?'シールドで吸収':f.impact.loss?'装備損傷　'+f.impact.loss:'被弾　耐久 '+f.p.hp+' / 5';
+  if(hit)setText('hitLabel',f.impact.shield?'盾で吸収':f.impact.loss?'損傷 '+f.impact.loss:'被弾 '+f.p.hp+'/'+f.maxHull);
   const bossArrival=bossFight&&f.bossEntered!==null&&f.t-f.bossEntered<2.30;
   const flying=!paused&&f.state==='flying';
   const entry=flying&&!isPractice()&&(f.briefingRemaining>0||(bossArrival&&!hasCall&&!urgent));
@@ -7893,7 +7978,9 @@ function syncHud(){
   if(entry&&f.briefingRemaining>0&&BRIEFING_TIME-f.briefingRemaining>=.6&&lastBriefingFlight!==f){
     lastBriefingFlight=f;flashMessage($('flightInfo'),true);
   }
-  $('notice').hidden=f.recovering?(paused||hasCall):!hint||!flying||entry||(hasCall&&!urgent);
+  $('eventCard').hidden=!urgent||!flying||isPractice()||entry;
+  setText('eventText',urgent);
+  $('notice').hidden=f.recovering?(paused||hasCall):!hint||!flying||entry||hasCall||Boolean(urgent);
   const recoveryHint=f.items.length?'作戦完了　アイテム回収中':'作戦完了　まもなく離脱';
   setText('notice',f.recovering?recoveryHint:hint);
   syncControls();
@@ -7932,14 +8019,14 @@ function guideBody(){
     '<h3>音量設定</h3><p>タイトル画面の「音量設定」、または飛行中の「ポーズ → 音量設定」で、BGMと効果音を試聴しながら個別に調整できます。設定は自動で保存されます。</p>'+
     '<h3>難易度</h3><p>出撃前に選べます。Easyは敵弾が遅く、砲撃をかわす時間と反撃の隙が長め。Hardは敵弾が速く、回避と反撃の判断が早く求められます。練習飛行は全員共通です。</p>'+ 
     '<h3>装備を育てる</h3><p>橙の「P」で次の装備が点灯します。右上の装備表示に装備名と「装備可」が出ます。スマホでは戦闘画面の右下と自機の左上に同じ装備名が出ます。どちらかに触れると装着します。移動中は別の指で戦場を軽くタップしても装着できます。PCでは装備ボタンか C キーで装着。任務達成後は3.2秒間、自機を動かして残ったアイテムの回収や装備ができます。緑の番号チップは主砲を切り替え、同じ番号ならレベルが上がります。上限の装備は灰色の鍵付きです。シールドがない状態で被弾すると、最も育った装備が1段階損傷します。装備がなければ使用中の主砲が1段階下がります。Pや同じ番号のチップで再強化できます。</p>'+
-    '<div class="gearLegend">'+UPGRADES.map((n,i)=>'<span>'+icon(gearKeys[i])+n+'</span>').join('')+'</div><h3>Cockpitと巨大旗艦</h3><p>Cockpitでは機首から前方を見ます。横移動して敵を中央の照準に合わせます。画面下の水色の四隅が、敵弾の当たる範囲です。敵弾が近づくと、その側の辺が光ります。弾の中心が四隅の内側に入ると命中します。左下のレーダーは、Cockpitでは上が進行方向です。Side（横視点）では戦闘画面と同じく右が進行方向で、目印の上・下も画面と一致します。月の塔では、Easyで通過範囲と操縦方向を案内します。Normal・Hardでは塔と通過線の位置が分かります。航路は石板の印を読んでください。旗艦では照準枠が示す部位を①→②→③の順に破壊し、時間内に中央装甲を3枚破壊してください。</p><h3>敵の大砲を逆手に取る</h3><p>砲台の点線は自機を追います。線が止まったら帯の外へ。砲撃が終わったら、光る放熱口を正面に0.5秒捉えると通常弾が通ります。Ⅱ以上のCharge Shotで装甲が割れると、3秒間は通常弾で追撃できます。旗艦の斉射直前にBurstを放つと、敵弾が消え、敵砲が3秒停止します。無傷でかわして放熱口を壊すと、砲列の弾が消え、周囲の敵も爆発に巻き込まれます。敵弾をかすめたり砲座を破壊したりするとBurstが充填されます。最大2回分を貯められ、1回ずつ使えます。</p>'+
+    '<div class="gearLegend">'+UPGRADES.map((n,i)=>'<span>'+icon(gearKeys[i])+n+'</span>').join('')+'</div><h3>Cockpitと巨大旗艦</h3><p>Cockpitでは機首から前方を見ます。横移動して敵を中央の照準に合わせます。画面下の水色の四隅が、敵弾の当たる範囲です。敵弾が近づくと、その側の辺が光ります。弾の中心が四隅の内側に入ると命中します。左下のレーダーでは赤い丸が敵機、黄色い点が敵弾、緑の★が回収できる星のかけらです。Cockpitでは上が進行方向です。Side（横視点）では戦闘画面と同じく右が進行方向で、目印の上・下も画面と一致します。月の塔では、Easyで通過範囲と操縦方向を案内します。Normal・Hardでは塔と通過線の位置が分かります。航路は石板の印を読んでください。旗艦では照準枠が示す部位を①→②→③の順に破壊し、時間内に中央装甲を3枚破壊してください。</p><h3>敵の大砲を逆手に取る</h3><p>砲台の点線は自機を追います。線が止まったら帯の外へ。砲撃が終わったら、光る放熱口を正面に0.5秒捉えると通常弾が通ります。Ⅱ以上のCharge Shotで装甲が割れると、3秒間は通常弾で追撃できます。旗艦の斉射直前にBurstを放つと、敵弾が消え、敵砲が3秒停止します。無傷でかわして放熱口を壊すと、砲列の弾が消え、周囲の敵も爆発に巻き込まれます。敵弾をかすめたり砲座を破壊したりするとBurstが充填されます。最大2回分を貯められ、1回ずつ使えます。</p>'+
     '<h3>宙域ごとの攻め方</h3><p>迎撃では金色の輪が隊長機の印です。先に撃墜すると、線でつながった僚機に爆発が伝わります。鋳造炉では青緑の誘導灯に沿って隔壁を回り、炉心の左右の冷却弁を撃ってください。両方を壊すと装甲が5秒間開きます。護衛ではミラへ向かう赤い魚雷を遠くで落とすと盾を1枚獲得します。盾は2枚までで、1枚につき攻撃を1回防ぎます。</p>'+
     '<h3>地上への投弾</h3><p>攻撃できる地上施設が画面に見えたら、自機の前の小さな「＋」を施設に合わせます。投弾できる位置に入ると、金色の枠が点灯します。自動連射ONならそのまま投弾します。OFFなら射撃を押し続けてください。燃料庫に命中すると隣の砲座やレーダーも誘爆します。</p>'+
     '<h3>通信と航路の選択</h3><p>通信欄に味方のヒントや雑談が入ることがあります。通常出撃では、星図を解読したあと、左の「先制攻撃」で連結前の列車を攻撃するか、右の「補給要請」で後の発艦甲板に修理キットを届けてもらえます。鉄路の燃料タンクと整備庫を残すと、次の作戦で敵が補給を受けます。</p>'+
     '<h3>レーダー送信と遊撃形態</h3><p>レーダー基地が送信すると、敵が速射を始め、2.5秒後に増援が到着します。出現前に発信元を壊せば増援を阻止できます。送信前にレーダー基地を破壊すると、サイベリアンが12秒間、後退翼の遊撃形態に変形します。射撃中は前方へ左右交互に連射し、近くの敵には左右各1機までWing Beamも照射します。水色の点線が射程です。枠が付いた敵は、機首を向け直さず後方にも撃てます。射撃を押すか自動連射をONにして、敵の間へ飛び込んでください。Charge Shotと地上への投弾も使えます。送信されると敵機が8秒間速射します。その間に送信元を壊せば解除できます。</p>'+
     '<h3>探査宙域</h3><p>碑文には月・翼・星の3種類の印があります。第一書庫は左から、第二は右から読み、欠けた石には残る1種類を補います。第三は各石に刻まれていない印を、中央→左→右の順に選びます。門の中央を通ると判定。別の門なら今の書庫の一手目へ、門に入らなければその一手をやり直します。第一・第二書庫を一度も間違えずに抜けると耐久が1回復します。第一書庫の出口では、小さな石板に月と矢印が浮かびます。矢印が示す左・中央・右で月の塔を通ると、隠れ猫の援護機、耐久全回復、無敵、三連星砲のどれかが自動で発動します。円弧の矢印が出たら、塔の手前から光る目印を順にくぐって半周します。成功すると猫の援護が長く続き、耐久が1回復します。耐久満タンなら全回復は抽選されません。通常の猫の援護は登場から8秒です。合流時にこちらを振り向いてから前足で撃ちます。隠れ猫を引いたときの8分の1で、巨大なトラ猫が後方から駆けてきます。茶トラのほかに、白い胸と赤い首輪のキジ白もいます。巨大猫の援護は登場から10.1秒です。自機の横で顔を上げてゆっくり振り返り、前方3方向に撃ったあと、機体を追い越して走り去ります。環蝕の天蓋では、外環・中環・内環の回転軸を順に撃ち、中心核を狙ってください。書庫は鏡潮航路の中で訪れます。連続して誤ると、端に「退避」の灯が現れます。</p>'+
     '<h3>隔壁</h3><p>背景の岩壁や地上施設には、機体が重なっても通れます。赤橙の斜線部分は、機体の中心が前・後ろ・横のどこから触れても被弾します。緑の矢印と「通過口」のある隙間に機体の中心を合わせてください。</p>'+
-    '<h3>任意の中継回路</h3><p>金色の光が電源からどの門へ届くかを見て、その門の青緑の線を機体の中心で横切ってください。3灯点けば通電完了。8秒間だけ、敵弾が近づいて回収できる緑の星に変わります。ほかの門を選んでも、次の回路で続きを狙えます。</p>'+
+    '<h3>任意の中継回路</h3><p>金色の光が電源からどの門へ届くかを見て、その門の青緑の線を機体の中心で横切ってください。3灯点けば通電完了。敵弾が'+EFFECT_TIME.stars+'秒間だけ緑の★に変わります。近づくと回収でき、1個につき'+STAR_POINTS+'点です。オレンジの輪が出たら、もうすぐ敵弾に戻ります。ほかの門を選んでも、次の回路で続きを狙えます。</p>'+
     '<p class="note">視点は自由に変更できます。スマホでは片方の指で画面をドラッグしながら、もう片方で下のボタンを操作できます。</p>';
 }
 function recordsBody(){
@@ -8115,7 +8202,7 @@ function activeUI(on){
   document.body.classList.toggle('flying',on);
   syncVisibleHeight();
   $('mask').classList.toggle('departing',false);$('mask').classList.toggle('lost',false);$('mask').classList.toggle('aboveWreck',false);departure=null;pilotExitTime=0;lossTime=0;sound.setExitBoost();
-  $('hitLabel').hidden=true;$('entryCard').hidden=true;
+  $('hitLabel').hidden=true;$('entryCard').hidden=true;$('eventCard').hidden=true;
   ['titleblock','standby','sectorhud','setup','shade','demoCaption'].forEach(id=>$(id).hidden=on);
   $('inHud').hidden=!on;$('pilotRail').hidden=!on;$('battlebar').hidden=!on;$('mask').hidden=true;
   $('trainer').hidden=!isPractice();document.body.classList.toggle('training',isPractice());
@@ -8635,6 +8722,7 @@ function tick(now){
   const dt=Math.min(.08,Math.max(0,(now-last)/1000));last=now;
   if(f){
     if(live()){
+      const starSeconds=f.echoSeconds;
       acc+=dt;
       while(acc>=1/60&&f.controllable){
         let u=has('ArrowRight','KeyD')-has('ArrowLeft','KeyA'),v=has('ArrowUp','KeyW')-has('ArrowDown','KeyS');
@@ -8646,7 +8734,8 @@ function tick(now){
         else if(!steering&&dx&&dz){dx*=.7071;dz*=.7071;}
         f.step(1/60,dx,dz);acc-=1/60;
       }
-      if(now>=hudAfter){syncHud();hudAfter=now+90;}
+      // Do not leave a pickup prompt on screen after enemy bullets become dangerous again.
+      if(now>=hudAfter||starSeconds!==f.echoSeconds){syncHud();hudAfter=now+90;}
       if(f.controllable)drawFlight();
     }
     sound.setRadarAlarm(Boolean(live()&&!f.recovering&&f.radarAlert&&f.alertSource?.hp>0));

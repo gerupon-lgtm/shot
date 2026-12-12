@@ -119,7 +119,7 @@ test('the tide exit has its own depth and clears when the pilot crosses it',()=>
   }
 });
 
-test('the star pickup warns twice before the original expiry restores enemy bullet damage',()=>{
+test('star warnings sound at 3, 2 and 1 seconds before shots become harmful again',()=>{
   const flight=new Flight(0);
   flight.autoFire=false;flight.nextWave=Infinity;flight.raids=4;flight.surfaceWave=5;flight.t=10;flight.echoEnd=18;
   const ticks=[];
@@ -129,11 +129,11 @@ test('the star pickup warns twice before the original expiry restores enemy bull
       flight.hostile.push({x:flight.p.x,z:flight.p.z,vx:0,vz:0,life:1});
     }
     flight.step(1/60);
-    if(flight.events.includes('echoWarning'))ticks.push(flight.t);
+    if(flight.events.includes('echoWarning'))ticks.push({at:flight.t,left:flight.echoSeconds});
     flight.events.length=0;
   }
-  assert.equal(ticks.length,2);
-  assert.ok(Math.abs(ticks[0]-16)<.02&&Math.abs(ticks[1]-17)<.02);
+  assert.deepEqual(ticks.map(tick=>tick.left),[3,2,1]);
+  for(const {at,left} of ticks)assert.ok(Math.abs(at-(18-left))<.02);
   assert.equal(flight.echoWarning,false);
   assert.equal(flight.p.hp,4);
 });
@@ -161,4 +161,34 @@ test('player shots move and expire while the star chart radio is on',()=>{
   assert.ok(flight.shots.includes(bullet));
   flight.step(.1);
   assert.equal(flight.shots.length,0);
+});
+
+test('the third powered relay makes shots collectible for eight seconds, including the three-second warning',()=>{
+  for(const {id} of VIEWS){
+    const f=new Flight(0,id,'fan',1,78);
+    f.autoFire=false;f.nextWave=Infinity;f.raids=4;f.surfaceWave=5;f.p.inv=0;
+    for(let i=1;i<=3;i++){
+      f.runeGate();
+      f.p.x=f.items.find(it=>it.powered).x;
+      place(f,.001);f.step(dt);
+      assert.equal(f.runes,i);
+      assert.equal(f.echoActive,i===3);
+    }
+    assert.equal(f.echoEnd-f.t,8);
+    const score=f.score,hp=f.p.hp;
+    function touch(){
+      f.hostile.push({x:f.p.x,z:f.p.z,vx:0,vz:0,life:1});
+      f.step(dt);
+      assert.equal(f.hostile.length,0);
+    }
+    touch();
+    assert.equal(f.echoWarning,false);
+    assert.equal(f.score-score,125);assert.equal(f.p.hp,hp);
+    f.t=f.echoEnd-3;touch();
+    assert.equal(f.echoWarning,true);
+    assert.equal(f.score-score,250);assert.equal(f.p.hp,hp);
+    f.t=f.echoEnd-dt/2;touch();
+    assert.equal(f.echoActive,false);assert.equal(f.echoWarning,false);
+    assert.equal(f.score-score,250);assert.equal(f.p.hp,hp-1);
+  }
 });

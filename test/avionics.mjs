@@ -1,11 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {fieldTag,targetCallout,radarPosition} from '../src/avionics.js';
+import {Flight} from '../src/flight.js';
+import {fieldTag,targetCallout,radarPosition,flightRadar} from '../src/avionics.js';
 
 function recorder(){
   const fills=[],labels=[];
   const context={
     save(){},restore(){},beginPath(){this.points=[];},closePath(){},stroke(){},strokeText(){},
+    strokeRect(){},rect(){},clip(){},
+    arc(x,y,r){this.points.push({x:x-r,y:y-r},{x:x+r,y:y+r});},
     moveTo(x,y){this.points.push({x,y});},lineTo(x,y){this.points.push({x,y});},
     fill(){fills.push({color:this.fillStyle,points:this.points});},
     fillRect(x,y,w,h){fills.push({color:this.fillStyle,points:[{x,y},{x:x+w,y:y+h}]});},
@@ -68,6 +71,29 @@ test('Side radar matches the screen, while Cockpit keeps forward at the top',()=
       assert.equal(ahead.x,pilot.x);
       assert.ok(leftLane.x<pilot.x);
       assert.equal(leftLane.y,pilot.y);
+    }
+  }
+});
+
+test('radar distinguishes red enemies, yellow shots and collectible stars in both orientations',()=>{
+  for(const view of ['flank','cockpit']){
+    const f=new Flight(0,view);
+    f.enemies=[{x:-.26,z:.4},{x:.28,z:.48},{x:.05,z:.7,dead:true}];
+    f.boss=f.enemies[1];f.formEnd=20;
+    f.hostile=[{x:.03,z:.54}];
+    f.echoEnd=9;
+    for(const [t,label] of [[1,'回収'],[5.99,'回収'],[6,'注意'],[7,'注意'],[8,'注意'],[9,'弾']]){
+      f.t=t;
+      const {context,fills,labels}=recorder();
+      flightRadar(context,400,600,f);
+      // Exclude the symbols in the header, which should agree with actual contacts.
+      const contacts=fills.filter(mark=>bounds(mark.points).top>600-108-8+15);
+      const count=color=>contacts.filter(mark=>mark.color===color).length;
+      assert.ok(labels.includes(label));
+      assert.equal(count('#ff5260'),2);
+      assert.equal(count('#ffe450'),t===9?1:0);
+      assert.equal(count('#5bffac'),t===9?0:1);
+      if(t<9)assert.equal(contacts.find(mark=>mark.color==='#5bffac').points.length,10);
     }
   }
 });

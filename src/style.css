@@ -22,10 +22,9 @@ footer .foothelp{color:var(--muted);background:none;border:0;min-height:32px}
 .soundReading{margin:15px 0}.soundReading meter{width:45%;height:16px;accent-color:var(--mint)}.soundReading b{font-size:13px}.mixRow{margin:11px 0;font-size:14px}.mixRow input{flex:1;min-width:70px;accent-color:var(--mint)}.mixRow output{width:3em;text-align:right;font:14px var(--mono)}#audioControls .secondary{margin:8px 0}
 @media(max-width:620px){.top-in{gap:9px}.top nav{gap:8px}.training .trainer{padding:4px 8px}.trainer p{font-size:13px;line-height:1.4}.training #screen{height:calc(100dvh - 295px - env(safe-area-inset-bottom));min-height:200px}.trainerTop button,.trainer #lessonResult button{min-height:36px}.training .battlehead #missionRead{display:none}.battlehead{gap:4px}.training .battlebar{gap:3px}}
 @media(pointer:coarse) and (orientation:landscape) and (max-height:620px){.training .cabinet{grid-template-columns:minmax(0,1fr) clamp(185px,29vw,270px)}.training #screen{height:100%;min-height:0}.training .battlebar{overflow-y:auto;align-content:start}.training .trainerTop{gap:4px}.training .trainer p{font-size:12px}.training .trainerTop button{padding:2px 4px}.training .battlehead{gap:4px}.training #missionRead{display:none}}
-.entryCard,.hitLabel{pointer-events:none;position:absolute;z-index:3;left:50%;transform:translateX(-50%);text-align:center}
+.entryCard{pointer-events:none;position:absolute;z-index:3;left:50%;transform:translateX(-50%);text-align:center}
 .entryCard{top:23%;width:max-content;max-width:94%;padding:8px 18px;background:linear-gradient(90deg,transparent,#0a1929ef 12%,#0a1929ef 88%,transparent);color:#f2fbff}
 .entryCard small,.entryCard b,.entryCard span{display:block}.entryCard small{font:700 10px monospace;letter-spacing:.17em;color:#88eddf}.entryCard b{font-size:clamp(21px,3vw,36px);letter-spacing:.12em}.entryCard span{font-size:12px;color:#c8dfe5}
-.hitLabel{top:18%;background:#49242c73;text-shadow:0 1px 3px #07111a;color:#ffe2d1;border-left:3px solid #ff977d;padding:5px 12px;font-size:13px;font-weight:700;white-space:nowrap}
 .battlebar .controlFace{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;line-height:1.18;min-height:42px;padding:3px 5px;touch-action:none}
 .controlFace small{font-size:10px;white-space:nowrap}.controlFace b{font-size:13px;white-space:nowrap}.battlebar .controlFace kbd{font-size:9px;padding:0 3px}.battlebar .controlFace:disabled{color:#a7b9c1;border-color:#34414d;background:#17212a;opacity:.78}
 .battlebar #activate{min-width:104px}.battlebar #activate.ready{color:#352213;background:#f5c77d;border:1px solid #ffe5a4}
@@ -234,7 +233,6 @@ body:not(.flying) .archiveHeading{justify-content:center}
   .flying #archiveHud{padding-block:2px}
   .flying #inscription{width:130px;margin:0 auto}
 }
-.flying #archiveHud:not([hidden])~.hitLabel{top:38%}
 .flying .gearCue.capped{color:#c6d2d6;background:#282e3366;border-color:#727b82}.flying #activate.capped{color:#abb2b7;background:#282e33;border-color:#727b82}
 #setup .deckRoute .lap{flex:none;white-space:nowrap;padding:4px 8px;min-height:36px}
 @media(max-width:760px), (orientation:portrait) and (max-width:1024px){
@@ -396,7 +394,7 @@ body:not(.flying) .archiveHeading{justify-content:center}
 .auditionChoices button{min-height:44px;padding:8px 4px;border:1px solid #728a96;background:#172532;color:#edf6f7;font:inherit;font-size:14px;border-radius:5px}
 .auditionChoices button[aria-pressed=true]{background:#153c39;color:#a4f9dd;border-color:#71d9b9}
 #audioControls .auditionState{margin:.45em 0 1.1em;color:#a4c4c6;font-size:12px}
-#radioCall{box-sizing:border-box;min-width:0;color:#eef9f5;display:flex;align-items:flex-start;gap:6px;pointer-events:none;text-align:left}
+#radioCall{box-sizing:border-box;min-width:0;min-height:0;flex:1;color:#eef9f5;display:flex;align-items:center;gap:6px;pointer-events:none;text-align:left}
 #radioCall[hidden]{display:none}#radioCall b,#radioCall div>span{display:block}#radioCall b{color:#9af3dc;font-size:11px;letter-spacing:.04em}#radioCall div>span{font-size:13px;white-space:pre-line}.radioMark{color:#94ffe0;font:18px monospace}
 .lapWeapons{display:flex;flex-wrap:wrap;justify-content:center;gap:5px}.lapWeapons button{min-height:42px;padding:7px 10px;font-size:13px}.resultactions:has(.lapWeapons){display:flex;flex-direction:column;align-items:center}.resultactions:has(.lapWeapons)>p{margin:4px}
 @media(max-height:470px){#radioCall div>span{font-size:12px}.mask:has(.lapWeapons){overflow:auto;align-content:safe center}.resultbox:has(.lapWeapons) .resultstats{display:none}}
@@ -405,6 +403,8 @@ body:not(.flying) .archiveHeading{justify-content:center}
 /* The mission strip has its own row so messages never change the flight viewport. */
 .flying:not(.training) .cabinet{
   --mission-strip-height:68px;
+  /* Let an incoming call cover the cabinet edge without moving the playfield. */
+  border:0;padding:1px;box-shadow:0 12px 48px #0004,inset 0 0 0 1px #3b4a55;
   grid-template-areas:"info" "field" "actions" "pilot";
   grid-template-rows:var(--mission-strip-height) minmax(0,1fr) auto auto;
 }
@@ -446,23 +446,57 @@ body:not(.flying) .archiveHeading{justify-content:center}
 .flightInfo .entryCard span,.flightInfo .notice{font-size:13px;line-height:1.3}
 .flightInfo .entryCard.bossEntry b{color:#ffba9f}
 .flightInfo .notice{color:#d2f1e7}
-.flightInfo #radioCall>div{min-width:0;font-size:13px;line-height:1.2}
+.flightInfo #radioCall>div{min-width:0;width:100%;font-size:13px;line-height:1.2}
+.radioHeading{display:flex;align-items:center;gap:6px}
+.flightInfo #radioCall .radioHeading .radioMark{font:13px/16px monospace}
+.flightInfo #radioCall #radioLine{margin-left:30px}
+.flightInfo #radioCall:is(.routeCall,.chatterCall) b{font-size:12px}
+@media(min-width:390px) and (orientation:portrait){
+  .flightInfo #radioCall .radioHeading{height:20px;margin-bottom:2px}
+  .flightInfo #radioCall #radioLine{line-height:16px}
+}
+@media(max-width:389px){
+  .flightInfo #radioCall #radioLine{margin-left:0;font-size:12px}
+}
 .flightInfo #radioCall b{color:#9af3dc;line-height:1.2;letter-spacing:0}
 .flightInfo #radioCall div>span{font-size:inherit;line-height:1.2}
-.flightInfo #radioCall:is(.routeCall,.chatterCall){
-  padding:2px 7px;border:1px solid #7ca9ad;border-left:3px solid #8cf4d6;
-  border-radius:5px;background:#0a1b28ee;box-shadow:0 1px 4px #0008;
+.flightInfo:has(#radioCall:is(.routeCall,.chatterCall):not([hidden])){
+  margin:-1px -1px 0;border-bottom:0;
 }
+.flightInfo:has(#radioCall:is(.routeCall,.chatterCall):not([hidden])) .flightMessages{padding:0}
+.flightInfo #radioCall:is(.routeCall,.chatterCall){
+  padding:2px 17px;border:1px solid #7ca9ad;border-left:3px solid #8cf4d6;
+  border-radius:var(--radio-corners,9px 9px 0 0);background:#0a1b28;
+}
+.flightInfo:has(#archiveHud:not([hidden])){--radio-corners:0 9px 0 0}
 .flightInfo #radioCall.routeCall div>span{font-weight:750}
 .flightInfo #radioCall.chatterCall{border-color:#f2cf88}
 .flightInfo #radioCall.chatterCall :is(b,.radioMark){color:#ffe0a4}
 .flightMessages:has(#radioCall:not([hidden])){padding-block:1px}
-.flightMessages:has(#notice:not([hidden])):has(#radioCall:not([hidden])){gap:1px}
-.flightMessages:has(#notice:not([hidden])) #radioCall{padding-block:0}
-.flightMessages:has(#notice:not([hidden])) #radioCall>div{font-size:12px}
-.flightMessages:has(#notice:not([hidden])) #radioCall :is(b,div>span){display:inline;white-space:normal}
-.flightMessages:has(#notice:not([hidden])) #radioSender{margin-right:.5em}
-.flightInfo .radioMark{font-size:13px}
+.flightInfo .radioMark{font-size:13px;white-space:nowrap}
+#cipher{line-height:15px}
+#cipher.collectStars{
+  width:max-content;margin-left:auto;padding:0 5px;border-radius:3px;
+  color:#74ffb7;background:#082b25e6;font:700 12px/15px var(--body);letter-spacing:0;
+}
+#cipher.starsEnding{color:#ffcf83;background:#34220cec}
+/* Keep the right edge on the equipment strip, including when only one alert is active. */
+.combatAlerts{
+  display:flex;justify-content:flex-end;flex-wrap:wrap;gap:3px;
+  width:156px;margin:4px 0 0 auto;pointer-events:none;
+}
+.combatAlerts:not(:has(> :not([hidden]))){display:none}
+#hitLabel,#eventCard{
+  padding:1px 6px;border-radius:3px;white-space:nowrap;
+  font:700 12px/16px var(--body);text-shadow:0 1px 2px #000;
+  border:1px solid #ff8d697d;border-left:3px solid #ff8967;
+  color:#ffebdc;background:rgb(54 22 24 / 69%);
+}
+#eventCard{
+  border-color:#f1bc6788;border-left-color:#ffd48b;
+  color:#fff4d8;background:rgb(8 19 29 / 60%);
+}
+.flightInfo:has(#archiveHud:not([hidden])) #radioCall #radioLine{margin-left:0}
 .flightInfo:has(#archiveHud:not([hidden])) .radioMark{display:none}
 @media (orientation:portrait) and (max-width:620px),(orientation:portrait) and (pointer:coarse){
   .flying .cabinet{
@@ -473,6 +507,7 @@ body:not(.flying) .archiveHeading{justify-content:center}
     padding-bottom:env(safe-area-inset-bottom);
   }
   .flying:not(.training) .cabinet{
+    padding-bottom:calc(1px + env(safe-area-inset-bottom));
     grid-template-areas:"info info" "pilot pilot" "field field" "lesson lesson" "status status" "charge burst";
     grid-template-rows:var(--mission-strip-height) auto minmax(0,1fr) auto auto calc(var(--attack-height) + 4px);
   }
@@ -501,6 +536,9 @@ body:not(.flying) .archiveHeading{justify-content:center}
   .flying #soundToggle{grid-area:audio}
   .flying .battlebar #burstBtn{margin-block:4px 0}
   .flying:not(.training) .cabinet.archiveMission{--mission-strip-height:74px}
+  .flightInfo:has(#radioCall:is(.routeCall,.chatterCall):not([hidden])){
+    margin-inline:0;--radio-corners:0;
+  }
   .flightInfo #inscription{width:min(100%,148px)}
   .flightInfo .entryCard b{font-size:14px}
   .flightInfo .entryCard span,.flightInfo .notice,.flightInfo #radioCall>div{font-size:12px}

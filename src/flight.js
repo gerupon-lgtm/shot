@@ -1,8 +1,8 @@
-import {SURFACE_DRIFT,planGroundCat,reportTrainCat} from './catwalk.js?v=3.12.74';
-import {FLIGHT_EDGE,PILOT_START_Z,RELAY_HALF,crossingX} from './gates.js?v=3.12.74';
-import {advanceExpedition,startArchive,giantCatPosition,catGreetingTime,moonCatPose,moonCatPaw} from './expedition.js?v=3.12.74';
-import {COMMANDER_HULL,DECK,newRun,setupOperation,applyTideCurrent,advanceOperation,updateSupport,disruptOperation,railInstallations,updateStory} from './campaign.js?v=3.12.74';
-export const VERSION = '3.12.74';
+import {SURFACE_DRIFT,planGroundCat,reportTrainCat} from './catwalk.js?v=3.12.79';
+import {FLIGHT_EDGE,PILOT_START_Z,RELAY_HALF,crossingX} from './gates.js?v=3.12.79';
+import {advanceExpedition,startArchive,giantCatPosition,catGreetingTime,moonCatPose,moonCatPaw} from './expedition.js?v=3.12.79';
+import {COMMANDER_HULL,DECK,newRun,setupOperation,applyTideCurrent,advanceOperation,updateSupport,disruptOperation,railInstallations,updateStory} from './campaign.js?v=3.12.79';
+export const VERSION = '3.12.79';
 export const DIFFICULTIES = [
   {id:'easy',name:'Easy',fireRate:1,projectileSpeed:1,lockTime:1,openingTime:1,escapeTime:90,nodeHP:22,plateHP:22,
     fireGain:.50,projectileGain:.24,fanPairsAt:[.46],volleyRest:2.6},
@@ -42,7 +42,8 @@ export function exitBoostProgress(f,exitTime=0){
   return null;
 }
 export const EFFECT_TIME = {form:12, scan:5, alert:8, stars:8, chain:2.35};
-const ECHO_WARNING_SECONDS=2;
+export const STAR_POINTS=125;
+const ECHO_WARNING_SECONDS=3;
 export const BRIEFING_TIME=4;
 export const SECTORS = [
   {id:'vesper-ring', boss:true, name:'紫環の外縁', en:'VESPER RING', type:'迎撃', order:'旗艦ヴェスパーを撃破せよ',goal:'金色の隊長機を先に落とすと、僚機が連鎖爆発。敵編隊を突破して旗艦ヴェスパーへ。', color:'#9c97ff'},
@@ -189,7 +190,9 @@ export class Flight {
   get transformed(){return this.t<this.formEnd;}
   get maxHull(){return HULL_MAX;}
   get radarAlert(){return this.t<this.alertEnd;}
-  get echoWarning(){return this.t<this.echoEnd&&this.echoEnd-this.t<=ECHO_WARNING_SECONDS;}
+  get echoActive(){return this.t<this.echoEnd;}
+  get echoSeconds(){return Math.max(0,Math.ceil(this.echoEnd-this.t));}
+  get echoWarning(){return this.echoActive&&this.echoSeconds<=ECHO_WARNING_SECONDS;}
   get escortProgress(){return Math.min(1,this.t/ESCORT_TIME);}
   get exitGate(){return {x:0,z:.79};}
   lockedGround(sight,sites=this.ground){return sites.some(g=>g.hp>0&&near(g,sight,BOMB_LOCK.x,BOMB_LOCK.z));}
@@ -811,7 +814,7 @@ export class Flight {
         for(const other of this.items)if(other.type==='rune'&&other.row===it.row)other.life=0;
         if(it.powered){
           this.runes++;this.event('gate');this.score+=300;this.popup('中継器に通電　'+this.runes+' / 3灯',2.5);
-          if(this.runes===3){this.secret=true;this.echoEnd=this.t+EFFECT_TIME.stars;this.score+=1800;this.repairHull(2);this.cool=0;this.popup('通電完了 · 8秒間、敵弾が回収できる星片に変化',5);this.event('discovery');}
+          if(this.runes===3){this.secret=true;this.echoEnd=this.t+EFFECT_TIME.stars;this.score+=1800;this.repairHull(2);this.cool=0;this.popup('通電完了　'+EFFECT_TIME.stars+'秒間、敵弾が緑の★に変化',5);this.event('discovery');}
         }else{this.popup('この線は未接続　次の電源を探そう',2.5);}
       }}
     this.items=this.items.filter(it=>it.life>0&&it.z>-.1);
@@ -824,15 +827,13 @@ export class Flight {
     if(!this.controllable)return;
     const recovering=this.recovering;
     const briefing=this.briefingRemaining>0;
-    const wasTransformed=this.transformed,previousTime=this.t,p=this.p;
+    const wasTransformed=this.transformed,previousStars=this.echoSeconds,p=this.p;
     if(briefing){
       this.briefingElapsed+=Math.min(dt,this.briefingRemaining);
       this.briefingRemaining=Math.max(0,this.briefingRemaining-dt-Number.EPSILON);
     }else{this.t+=dt;this.frame++;}
-    if(!recovering&&this.echoWarning&&[ECHO_WARNING_SECONDS,1].some(seconds=>{
-      const warningAt=this.echoEnd-seconds;
-      return previousTime<warningAt&&this.t>=warningAt;
-    }))this.event('echoWarning');
+    // Play one beep per visible countdown change, including the first warning.
+    if(!recovering&&this.echoWarning&&this.echoSeconds<previousStars)this.event('echoWarning');
     if(wasTransformed&&!this.transformed){this.popup('通常形態に復帰',1.5);this.event('revert');}
     if(this.links.length)this.links=this.links.filter(link=>this.t-link.at<.18);
     const due=this.pendingHits.filter(h=>h.when<=this.t);this.pendingHits=this.pendingHits.filter(h=>h.when>this.t);
@@ -960,7 +961,7 @@ export class Flight {
     }
     if(this.state!=='flying')return;
     for(const b of this.hostile){b.x+=b.vx*dt;b.z+=b.vz*dt;b.life-=dt;
-      if(this.t<this.echoEnd){if(near(p,b,.22,.12)){this.score+=125;b.life=0;this.emit(b.x,b.z,'#a4ffdb',4);this.event('gate');}}
+      if(this.echoActive){if(near(p,b,.22,.12)){this.score+=STAR_POINTS;b.life=0;this.emit(b.x,b.z,'#a4ffdb',4);this.event('gate');}}
       else if(near(p,b,PILOT_BULLET_BOX.halfWidth,PILOT_BULLET_BOX.halfDepth)){this.hurt();b.life=0;}
       else if(this.ark&&near(this.ark,b,.095,.042)){if(this.ark.inv<=0){this.ark.inv=.9;this.strikeArk(1);}b.life=0;}
       else if(!b.grazed&&p.inv<=0){
