@@ -32,6 +32,22 @@ window.mobileCheck = {
     const targets = ['flightInfo', 'radioCall', 'radioBeacon'];
     return targets.filter(id => $(id).getAnimations().length > 0);
   },
+  radioInStrip() {
+    const call = $('radioCall'), box = call.getBoundingClientRect();
+    const strip = $('flightInfo').getBoundingClientRect();
+    return !call.hidden && call.parentElement.classList.contains('flightMessages') &&
+      box.top >= strip.top && box.bottom <= strip.bottom &&
+      box.bottom <= $('screen').getBoundingClientRect().top;
+  },
+  radioDuringFlyby() {
+    const before = this.radioInStrip();
+    const enemy = f.spawn('wing', .2, .78);
+    syncHud();
+    const during = this.radioInStrip();
+    enemy.dead = true;
+    syncHud();
+    return before && during && this.radioInStrip();
+  },
   installed() { return f.lastEquip?.slot; },
   level(slot) { return f.equipmentLevel(slot); },
   moving() { return drag !== null || stick !== null; }
@@ -125,6 +141,7 @@ def check_controls(browser, url, width, height):
                            ({"incident": True}, ["radioCall"]),
                            ({}, ["flightInfo", "radioBeacon"])]:
         assert page.evaluate("flags => mobileCheck.receive(flags)", flags) == targets
+        assert page.evaluate("mobileCheck.radioDuringFlyby()"), (width, height, flags)
     context.close()
 
 
