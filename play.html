@@ -2,8 +2,8 @@
 <html lang="ja" data-worker="./sw.js">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#090d14">
-<link rel="manifest" href="./manifest.webmanifest?v=3.12.81">
-<link rel="apple-touch-icon" href="./icons/flight-192.png?v=3.12.81">
+<link rel="manifest" href="./manifest.webmanifest?v=3.12.82">
+<link rel="apple-touch-icon" href="./icons/flight-192.png?v=3.12.82">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>弾幕駆動｜SIKUMI LAB</title>
 <meta name="description" content="4つの視点で同じ宙域へ。オリジナル音楽とともに飛ぶアーケードシューティング。">
@@ -805,7 +805,7 @@ body.attracting{overflow:hidden}
 }
 @container ending (max-height:330px){
   .finale .resultbox{padding:40px 7px 5px}
-  .finale #resultTag{display:none}
+  .finale #resultTag{font-size:10px;letter-spacing:.1em;line-height:1.2}
   .finale .lapWeapons{gap:3px}
   .finale .lapWeapons button{font-size:11px}
   .finale #resultActions>.ghost{padding-inline:7px}
@@ -820,7 +820,7 @@ body.attracting{overflow:hidden}
 </head>
 <body>
 <header class="top"><div class="top-in">
-  <a class="brand" href="#deck" aria-label="弾幕駆動 フライトデッキ"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span><b>弾幕駆動</b><small class="buildTag">v3.12.81</small></a>
+  <a class="brand" href="#deck" aria-label="弾幕駆動 フライトデッキ"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span><b>弾幕駆動</b><small class="buildTag">v3.12.82</small></a>
   <nav aria-label="メインメニュー">
     <button class="nav on" data-open="deck"><span class="ico" data-icon="deck"></span>フライトデッキ</button>
     <button class="nav" data-open="hangar"><span class="ico" data-icon="gear"></span>格納庫</button>
@@ -907,7 +907,7 @@ body.attracting{overflow:hidden}
       <button id="activate" class="controlFace equipTrigger" type="button" hidden><span class="attackFrame" aria-hidden="true"></span><span id="equipIcon" class="attackIcon" aria-hidden="true"></span><span id="equipFace" class="attackCopy">装備</span></button>
     </div>
   </section>
-  <footer><span><i class="foot-dot"></i>SIKUMI LAB <b>v3.12.81</b></span><button id="installGame" class="foothelp">ホーム画面に追加</button><button class="foothelp" data-open="guide"><span class="ico" data-icon="keyboard"></span>操作ガイド</button></footer>
+  <footer><span><i class="foot-dot"></i>SIKUMI LAB <b>v3.12.82</b></span><button id="installGame" class="foothelp">ホーム画面に追加</button><button class="foothelp" data-open="guide"><span class="ico" data-icon="keyboard"></span>操作ガイド</button></footer>
 </main>
 <div id="attractScreen" role="dialog" aria-modal="true" aria-label="自動デモ。タップまたはキー操作でタイトルに戻ります" tabindex="-1" hidden>
   <canvas id="attractGame" aria-hidden="true"></canvas>
@@ -3901,7 +3901,7 @@ const {SURFACE_DRIFT,planGroundCat,reportTrainCat}=catwalkModule;
 const {FLIGHT_EDGE,PILOT_START_Z,RELAY_HALF,crossingX}=gatesModule;
 const {advanceExpedition,startArchive,giantCatPosition,catGreetingTime,moonCatPose,moonCatPaw}=expeditionModule;
 const {COMMANDER_HULL,DECK,newRun,setupOperation,applyTideCurrent,advanceOperation,updateSupport,disruptOperation,railInstallations,updateStory}=campaignModule;
-const VERSION = '3.12.81';
+const VERSION = '3.12.82';
 const DIFFICULTIES = [
   {id:'easy',name:'Easy',fireRate:1,projectileSpeed:1,lockTime:1,openingTime:1,escapeTime:90,nodeHP:22,plateHP:22,
     fireGain:.50,projectileGain:.24,fanPairsAt:[.46],volleyRest:2.6},
@@ -5699,7 +5699,7 @@ return {sigil,moonInscription,archiveScene,drawArchiveRibbon};
 })();
 const mooncatModule=(()=>{
 const {SAND_PERIOD,sandStrokeTime}=catwalkModule;
-const {AIR}=geometryModule;
+const {AIR,World}=geometryModule;
 
 const {moonCatPose,moonCatPaw}=expeditionModule;
 
@@ -5842,6 +5842,66 @@ function buildTabby(pied=false,walking=false){
 const tabby=buildTabby();
 const tabbyWhite=buildTabby(true);
 const walkingTabby=buildTabby(true,true);
+// Reuse the moon tower cat, seen from the front on the far side of the planet.
+const greeting=tabbyWhite.filter(face=>face.part==='head'||face.part==='foreleg');
+function drawReturningCat(c,w,h,t,horizon){
+  const age=t%11;
+  if(age<2||age>9.4)return;
+  const smooth=x=>{const p=Math.min(1,Math.max(0,x));return p*p*(3-2*p);};
+  const peek=smooth((age-2)/1.40)*smooth((9.4-age)/1.20);
+  const look=smooth((age-3.5)/.85)*smooth((7.75-age)/1.1);
+  const wave=smooth((age-4.4)/.52)*smooth((7-age)/.54);
+  const size=Math.min(w*.183,h*.15),x=.73*w,y=horizon(.73);
+  const g=new World(c,'flank',{z:0},w,h,(u,d,v)=>({x:x+u*size,y:y-v*size}));
+  g.depth=(u,v,d)=>d;
+  const height=-.89+1.215*peek+.025*Math.sin(t*3.1);
+  const pitch=-.42+.15*look,yaw=.10+.24*look,tilt=.12*look+.04*Math.sin(t*2.5);
+  const cp=Math.cos(pitch),sp=Math.sin(pitch),cy=Math.cos(yaw),sy=Math.sin(yaw);
+  const cr=Math.cos(tilt),sr=Math.sin(tilt);
+  const head=([u,v,d])=>{
+    const up=v*cp+d*sp,forward=d*cp-v*sp,across=-u*cy-forward*sy;
+    return [across*cr-up*sr,height+across*sr+up*cr,u*sy-forward*cy];
+  };
+  // The chin is hidden by the same curved rim the paws hold on to.
+  function clipRim(overlap){
+    c.beginPath();c.moveTo(0,0);c.lineTo(w,0);
+    for(let i=64;i>=0;i--)c.lineTo(w*i/64,horizon(i/64)+overlap);
+    c.closePath();c.clip();
+  }
+  c.save();clipRim(0);
+  for(const face of greeting)if(face.part==='head'){
+    g.face(face.points.map(head),face.color,face.lit,0,face.solid);
+  }
+  g.flush();g.layers.length=0;c.restore();
+
+  for(const side of [-1,1]){
+    const grab=smooth((age-2.34-side*.10)/.32)*smooth((8.97-age+side*.08)/.32);
+    if(!grab)continue;
+    const lift=side===1?wave:0,angle=1.5*lift;
+    const swing=lift*(.48+.23*Math.sin((age-4.95)*7.6));
+    const ca=Math.cos(angle),sa=Math.sin(angle),cs=Math.cos(swing),ss=Math.sin(swing);
+    const base=side*.42-.075*lift,rim=(y-horizon((x+base*size)/w))/size;
+    const paw=([u,v,d])=>{
+      const length=d-.10,high=length*sa+v*ca,across=-u-base;
+      return [base+grab*(across*cs+high*ss),rim+grab*(high*cs-across*ss-.065*lift),v*sa-length*ca];
+    };
+    c.save();clipRim(.18*size*(1-lift));
+    for(const face of greeting)if(face.part==='foreleg'&&face.points[0][0]*side<0){
+      g.face(face.points.map(paw),face.color,face.lit,0,face.solid);
+    }
+    g.flush();g.layers.length=0;c.restore();
+    if(lift>.45){
+      const [u,v]=paw([-.42,0,.8]);
+      c.save();c.translate(x+u*size,y-v*size);c.rotate(swing);
+      c.scale(size,size*smooth((lift-.45)/.55));c.fillStyle='#de9189';
+      for(const [a,b,r] of [[0,.035,.067],[-.082,-.04,.029],[0,-.081,.034],[.082,-.04,.029]]){
+        c.beginPath();c.arc(a,b,r,0,2*Math.PI);c.fill();
+      }
+      c.restore();
+    }
+  }
+}
+
 function drawMoonCat(world,f){
   const pose=moonCatPose(f),{x,z,lift,rise,scale,yaw,lookUp,reach,run,stride}=pose;
   const gait=f.moonGift.largeCat?.28+.72*run:0;
@@ -5953,7 +6013,7 @@ function drawWalkingCat(world,pose){
   world.flush();world.layers.length=0;c.restore();
 }
 
-return {drawMoonCat,drawWalkingCat};
+return {drawReturningCat,drawMoonCat,drawWalkingCat};
 })();
 const modelsModule=(()=>{
 const {dishReaction}=catwalkModule;
@@ -7250,6 +7310,7 @@ return {routeGuides,fit,poster,thumbnail,project,scene,failureScene,extraction};
 })();
 const finaleModule=(()=>{
 const {drawHero,drawVista}=artModule;
+const {drawReturningCat}=mooncatModule;
 const {fit}=renderModule;
 
 const tau=2*Math.PI,clamp=x=>Math.max(0,Math.min(1,x));
@@ -7302,6 +7363,7 @@ function dawn(c,w,h,t){
   c.restore();
   c.save();c.translate(sunX,sunY);c.scale(1,.028);
   glow(c,0,0,size*.58,['#ffffeb','#ffde96a1','#ffbc6400']);c.restore();
+  return horizon;
 }
 
 // Staggered bursts. Each spark slows with drag and falls under gravity.
@@ -7351,7 +7413,7 @@ function drawFinale(canvas,sky,time,full,reduced){
   if(!w||!h)return;
   const t=reduced?6:time,size=Math.min(w,h);
   c.save();c.beginPath();c.rect(0,0,w,h);c.clip();
-  dawn(c,w,h,t);
+  const horizon=dawn(c,w,h,t);
   if(!reduced){
     const beat=t%8;
     salute(c,.17*w,.39*h,size*.17,beat-.47,'#ffbd5b');
@@ -7363,6 +7425,7 @@ function drawFinale(canvas,sky,time,full,reduced){
       salute(c,.88*w,.64*h,size*.18,beat-5.64,'#ffc17c');
     }
   }
+  drawReturningCat(c,w,h,t,horizon);
   const u=ease(t/2.05),scale=Math.min(w/326,h/224);
   if(full)for(const side of [-1,1]){
     const join=ease((t-1.26-side*.32)/1.88);

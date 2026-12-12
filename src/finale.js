@@ -1,5 +1,6 @@
-import {drawHero,drawVista} from './art.js?v=3.12.81';
-import {fit} from './render.js?v=3.12.81';
+import {drawHero,drawVista} from './art.js?v=3.12.82';
+import {drawReturningCat} from './mooncat.js?v=3.12.82';
+import {fit} from './render.js?v=3.12.82';
 
 const tau=2*Math.PI,clamp=x=>Math.max(0,Math.min(1,x));
 const ease=x=>1-(1-clamp(x))**3;
@@ -51,6 +52,7 @@ function dawn(c,w,h,t){
   c.restore();
   c.save();c.translate(sunX,sunY);c.scale(1,.028);
   glow(c,0,0,size*.58,['#ffffeb','#ffde96a1','#ffbc6400']);c.restore();
+  return horizon;
 }
 
 // Staggered bursts. Each spark slows with drag and falls under gravity.
@@ -100,7 +102,7 @@ export function drawFinale(canvas,sky,time,full,reduced){
   if(!w||!h)return;
   const t=reduced?6:time,size=Math.min(w,h);
   c.save();c.beginPath();c.rect(0,0,w,h);c.clip();
-  dawn(c,w,h,t);
+  const horizon=dawn(c,w,h,t);
   if(!reduced){
     const beat=t%8;
     salute(c,.17*w,.39*h,size*.17,beat-.47,'#ffbd5b');
@@ -112,6 +114,7 @@ export function drawFinale(canvas,sky,time,full,reduced){
       salute(c,.88*w,.64*h,size*.18,beat-5.64,'#ffc17c');
     }
   }
+  drawReturningCat(c,w,h,t,horizon);
   const u=ease(t/2.05),scale=Math.min(w/326,h/224);
   if(full)for(const side of [-1,1]){
     const join=ease((t-1.26-side*.32)/1.88);

@@ -61,10 +61,16 @@ def check_finale(browser, url):
     pixels = page.evaluate("skyPixels()")
     page.wait_for_function("flightCheck().anim>.75")
     assert page.evaluate("skyPixels()") != pixels
+    # Rotating the phone must keep the full result, including the mission name.
+    def result_text():
+        return ''.join(page.locator("#mask").inner_text().split())
+    labels = result_text()
+    assert "ECLIPSECROWN" in labels
     # The selection must not cover the ship, even while rotating the phone.
     for width, height in [(320, 568), (390, 844), (844, 390), (568, 320), (480, 310), (1280, 810)]:
         page.set_viewport_size({"width": width, "height": height})
         page.wait_for_function("() => Math.abs(innerWidth-visualViewport.width)<1")
+        assert result_text() == labels
         area = sky.bounding_box()
         assert area["width"] > 200 and area["height"] > 180
         assert not page.locator("#inHud").is_visible()
@@ -96,6 +102,10 @@ def check_finale(browser, url):
         assert heading.inner_text() == 'STAGE CLEAR'
         assert page.locator("#clearEmblem").text_content() == '★'
         assert page.locator("#resultActions button").count() == 1
+        labels = result_text()
+        for width, height in [(390, 844), (480, 310)]:
+            page.set_viewport_size({"width": width, "height": height})
+            assert result_text() == labels
         if mode == 'retry':
             assert '記録外' in page.locator("#resultTag").text_content()
         page.locator("#resultActions button").tap()

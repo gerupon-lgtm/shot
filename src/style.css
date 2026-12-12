@@ -795,7 +795,7 @@ body.attracting{overflow:hidden}
 }
 @container ending (max-height:330px){
   .finale .resultbox{padding:40px 7px 5px}
-  .finale #resultTag{display:none}
+  .finale #resultTag{font-size:10px;letter-spacing:.1em;line-height:1.2}
   .finale .lapWeapons{gap:3px}
   .finale .lapWeapons button{font-size:11px}
   .finale #resultActions>.ghost{padding-inline:7px}

@@ -1,7 +1,7 @@
-import {SAND_PERIOD,sandStrokeTime} from './catwalk.js?v=3.12.81';
-import {AIR} from './geometry.js?v=3.12.81';
+import {SAND_PERIOD,sandStrokeTime} from './catwalk.js?v=3.12.82';
+import {AIR,World} from './geometry.js?v=3.12.82';
 
-import {moonCatPose,moonCatPaw} from './expedition.js?v=3.12.81';
+import {moonCatPose,moonCatPaw} from './expedition.js?v=3.12.82';
 
 // The body, forelegs and head share a forward axis but can move independently.
 function buildTabby(pied=false,walking=false){
@@ -142,6 +142,66 @@ function buildTabby(pied=false,walking=false){
 const tabby=buildTabby();
 const tabbyWhite=buildTabby(true);
 const walkingTabby=buildTabby(true,true);
+// Reuse the moon tower cat, seen from the front on the far side of the planet.
+const greeting=tabbyWhite.filter(face=>face.part==='head'||face.part==='foreleg');
+export function drawReturningCat(c,w,h,t,horizon){
+  const age=t%11;
+  if(age<2||age>9.4)return;
+  const smooth=x=>{const p=Math.min(1,Math.max(0,x));return p*p*(3-2*p);};
+  const peek=smooth((age-2)/1.40)*smooth((9.4-age)/1.20);
+  const look=smooth((age-3.5)/.85)*smooth((7.75-age)/1.1);
+  const wave=smooth((age-4.4)/.52)*smooth((7-age)/.54);
+  const size=Math.min(w*.183,h*.15),x=.73*w,y=horizon(.73);
+  const g=new World(c,'flank',{z:0},w,h,(u,d,v)=>({x:x+u*size,y:y-v*size}));
+  g.depth=(u,v,d)=>d;
+  const height=-.89+1.215*peek+.025*Math.sin(t*3.1);
+  const pitch=-.42+.15*look,yaw=.10+.24*look,tilt=.12*look+.04*Math.sin(t*2.5);
+  const cp=Math.cos(pitch),sp=Math.sin(pitch),cy=Math.cos(yaw),sy=Math.sin(yaw);
+  const cr=Math.cos(tilt),sr=Math.sin(tilt);
+  const head=([u,v,d])=>{
+    const up=v*cp+d*sp,forward=d*cp-v*sp,across=-u*cy-forward*sy;
+    return [across*cr-up*sr,height+across*sr+up*cr,u*sy-forward*cy];
+  };
+  // The chin is hidden by the same curved rim the paws hold on to.
+  function clipRim(overlap){
+    c.beginPath();c.moveTo(0,0);c.lineTo(w,0);
+    for(let i=64;i>=0;i--)c.lineTo(w*i/64,horizon(i/64)+overlap);
+    c.closePath();c.clip();
+  }
+  c.save();clipRim(0);
+  for(const face of greeting)if(face.part==='head'){
+    g.face(face.points.map(head),face.color,face.lit,0,face.solid);
+  }
+  g.flush();g.layers.length=0;c.restore();
+
+  for(const side of [-1,1]){
+    const grab=smooth((age-2.34-side*.10)/.32)*smooth((8.97-age+side*.08)/.32);
+    if(!grab)continue;
+    const lift=side===1?wave:0,angle=1.5*lift;
+    const swing=lift*(.48+.23*Math.sin((age-4.95)*7.6));
+    const ca=Math.cos(angle),sa=Math.sin(angle),cs=Math.cos(swing),ss=Math.sin(swing);
+    const base=side*.42-.075*lift,rim=(y-horizon((x+base*size)/w))/size;
+    const paw=([u,v,d])=>{
+      const length=d-.10,high=length*sa+v*ca,across=-u-base;
+      return [base+grab*(across*cs+high*ss),rim+grab*(high*cs-across*ss-.065*lift),v*sa-length*ca];
+    };
+    c.save();clipRim(.18*size*(1-lift));
+    for(const face of greeting)if(face.part==='foreleg'&&face.points[0][0]*side<0){
+      g.face(face.points.map(paw),face.color,face.lit,0,face.solid);
+    }
+    g.flush();g.layers.length=0;c.restore();
+    if(lift>.45){
+      const [u,v]=paw([-.42,0,.8]);
+      c.save();c.translate(x+u*size,y-v*size);c.rotate(swing);
+      c.scale(size,size*smooth((lift-.45)/.55));c.fillStyle='#de9189';
+      for(const [a,b,r] of [[0,.035,.067],[-.082,-.04,.029],[0,-.081,.034],[.082,-.04,.029]]){
+        c.beginPath();c.arc(a,b,r,0,2*Math.PI);c.fill();
+      }
+      c.restore();
+    }
+  }
+}
+
 export function drawMoonCat(world,f){
   const pose=moonCatPose(f),{x,z,lift,rise,scale,yaw,lookUp,reach,run,stride}=pose;
   const gait=f.moonGift.largeCat?.28+.72*run:0;
