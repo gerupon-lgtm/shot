@@ -1,15 +1,15 @@
-import {Flight, VERSION, SECTORS, BRIEFING_TIME, ARMS, VIEWS, UPGRADES, FLAGSHIP_APPROACH, ESCORT_TIME, EFFECT_TIME, STAR_POINTS, EXIT_BOOST_TIME, exitBoostProgress, RADAR_REINFORCEMENT_DELAY, DIFFICULTIES, HULL_MAX, BURST_MAX, difficultyFor} from './flight.js?v=3.12.79';
-import {scene,extraction,failureScene,project} from './render.js?v=3.12.79';
-import {dragTarget} from './geometry.js?v=3.12.79';
-import {SoundEngine,DEFAULT_BGM_VOLUME,DEFAULT_FX_VOLUME} from './audio.js?v=3.12.79';
-import {TrainingFlight,LESSONS} from './training.js?v=3.12.79';
-import {makeDemo,flyDemo,DEMO_REEL} from './attract.js?v=3.12.79';
-import {drawArchiveRibbon} from './spectacle.js?v=3.12.79';
-import {SIGILS, ARCHIVE_ROOMS, CROWN_APPROACH, moonGiftName, archiveStoneIndex} from './expedition.js?v=3.12.79';
-import {OPERATIONS,tideProgress,AID_SECONDS,DECK,TIDE,nextLeg,phaseOf,operationOf,operationBurstWindow} from './campaign.js?v=3.12.79';
-import {flightSnapshot,restoreFlight,putEntry} from './logbook.js?v=3.12.79';
-import {MUSIC} from './music.js?v=3.12.79';
-import {connectPwa} from './pwa.js?v=3.12.79';
+import {Flight, VERSION, SECTORS, BRIEFING_TIME, ARMS, VIEWS, UPGRADES, FLAGSHIP_APPROACH, ESCORT_TIME, EFFECT_TIME, STAR_POINTS, EXIT_BOOST_TIME, exitBoostProgress, RADAR_REINFORCEMENT_DELAY, DIFFICULTIES, HULL_MAX, BURST_MAX, difficultyFor} from './flight.js?v=3.12.80';
+import {scene,extraction,failureScene,project} from './render.js?v=3.12.80';
+import {dragTarget} from './geometry.js?v=3.12.80';
+import {SoundEngine,DEFAULT_BGM_VOLUME,DEFAULT_FX_VOLUME} from './audio.js?v=3.12.80';
+import {TrainingFlight,LESSONS} from './training.js?v=3.12.80';
+import {makeDemo,makeTitleMonitor,flyDemo,DEMO_REEL} from './attract.js?v=3.12.80';
+import {drawArchiveRibbon} from './spectacle.js?v=3.12.80';
+import {SIGILS, ARCHIVE_ROOMS, CROWN_APPROACH, moonGiftName, archiveStoneIndex} from './expedition.js?v=3.12.80';
+import {OPERATIONS,tideProgress,AID_SECONDS,DECK,TIDE,nextLeg,phaseOf,operationOf,operationBurstWindow} from './campaign.js?v=3.12.80';
+import {flightSnapshot,restoreFlight,putEntry} from './logbook.js?v=3.12.80';
+import {MUSIC} from './music.js?v=3.12.80';
+import {connectPwa} from './pwa.js?v=3.12.80';
 const $=q=>document.getElementById(q);
 const RADIO_REVEAL_DELAY=.24;
 function setText(id,value){const el=$(id);if(el.textContent!==value)el.textContent=value;}
@@ -118,17 +118,13 @@ const freeGroup=document.createElement('optgroup');freeGroup.label='自由出撃
 OPERATIONS.forEach(op=>freeGroup.append(new Option(op.name,String(op.start))));
 $('routeSelect').append(freeGroup);
 const DEMO_IDLE_MS=12000;
+const reduceTitleMotion=matchMedia('(prefers-reduced-motion: reduce)');
 const demoEffects=new Set(['shot','chargeReady','chargeFire','chargeFull','hit','down','beam','lock','phaseAlert','burst','gate','radar','break','shift','damage','pickup','wingPulse','discovery','multiKill']);
-let reelIndex=0,demo=makeTitleMonitor(),previewChoice=false,lastDeckInput=performance.now(),demoActive=false;
+let reelIndex=0,demo=makeTitleMonitor(view,arm),lastDeckInput=performance.now(),demoActive=false;
 const attractScreen=$('attractScreen'),titleSurfaces=document.querySelectorAll('header.top,main');
 let titleFocus=null,demoWakeLock=null,demoWakePending=false;
-function makeTitleMonitor(){
-  const monitor=makeDemo(4,view,arm);
-  monitor.f.shots=[];
-  return monitor;
-}
 function resetTitleMonitor(){
-  previewChoice=false;demo=makeTitleMonitor();
+  demo=makeTitleMonitor(view,arm);
 }
 async function keepDemoScreenAwake(){
   if(!demoActive||document.hidden||!navigator.wakeLock||demoWakeLock||demoWakePending)return;
@@ -174,7 +170,7 @@ function beginDemoClip(index){
 function startAttract(){
   openingWanted=false;sound.setPlaying(false);sound.silenceCue();
   titleFocus=document.activeElement;
-  demoActive=true;previewChoice=false;document.body.classList.add('attracting');openingLabel();
+  demoActive=true;document.body.classList.add('attracting');openingLabel();
   for(const surface of titleSurfaces)surface.inert=true;
   attractScreen.hidden=false;attractScreen.focus({preventScroll:true});
   beginDemoClip(0);
@@ -198,28 +194,23 @@ function noteDeckInput(event){
     return;
   }
   lastDeckInput=performance.now();
+  if($('standby').contains(event.target))return;
   if(!muted&&sound.ctx?.state!=='running'&&(event.type==='click'||event.type==='keydown'))sound.unlock();
 }
 for(const event of ['pointerdown','keydown','click','wheel'])
   document.addEventListener(event,noteDeckInput,true);
 function previewLoadout(){
   stopAttract();lastDeckInput=performance.now();
-  demo=makeDemo(selected,view,arm);demo.f.autoFire=true;
-  demo.f.ranks[arm]=1;demo.f.gear.power=0;demo.f.shots=[];demo.f.fire=0;
-  if(selected===0||selected===4){demo.f.p.z=.26;}
-  previewChoice=true;
+  demo=makeTitleMonitor(view,arm,selected);
 }
 function drawDemo(dt){
   const wait=Math.max(0,DEMO_IDLE_MS-(performance.now()-lastDeckInput));
-  if(!demoActive&&wait===0)startAttract();
-  if(demoActive||previewChoice){
+  if(!demoActive&&wait===0&&!document.hidden&&!$('dialog').open&&(!openingWanted||muted))startAttract();
+  const previewChoice=demo.previewUntil!=null;
+  if(!demoActive)$('demoLaunch').hidden=!previewChoice;
+  if(demoActive||previewChoice||!reduceTitleMotion.matches){
     demo.acc+=dt;
     while(demo.acc>=1/60){flyDemo(demo,1/60,demoActive?demoEffect:undefined);demo.acc-=1/60;}
-  }else if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
-    const f=demo.f;
-    f.sceneryOffset=(f.sceneryOffset??0)+dt*.85;
-    f.p.x=.20*Math.sin(f.sceneryOffset*.63);
-    f.p.z=.23+.028*Math.sin(f.sceneryOffset*.87);
   }
   const f=demo.f,s=SECTORS[f.sector],canvas=$(demoActive?'attractGame':'game');
   if(!f.controllable&&(f.state==='clear'||f.state==='withdrawn'))extraction(canvas,f,demo.outro);
@@ -232,9 +223,8 @@ function drawDemo(dt){
   setText('skyLabel',OPERATIONS[operationOf(f.sector)].name+' / '+s.en);
   setText('demoName',f.state==='clear'?'作戦完了':f.boss?(f.boss.ringed?'環蝕機アステリオン':'旗艦ヴェスパー'):s.name);
   setText('demoMode',previewChoice?'装備プレビュー　'+VIEWS.find(v=>v.id===f.view).name+' × '+ARMS.find(a=>a.id===f.arm).name:'');
-  $('demoLaunch').hidden=!previewChoice;
   if(f.archive)archiveHud(f);else $('archiveHud').hidden=true;
-  if(previewChoice&&(demo.outro>1.6||demo.age>=9))resetTitleMonitor();
+  if(demo.outro>1.6||(previewChoice&&demo.age>=demo.previewUntil))resetTitleMonitor();
 }
 function showMissionOrder(order){
   const target=$('entryGoal'),split=order.indexOf('を')+1;
@@ -299,23 +289,37 @@ function syncSoundSwitch(){
   button.setAttribute('aria-label',waiting?'ゲーム音の再生を試す':'ゲーム音');
   setText('soundState',muted?'OFF':waiting?'待機':'ON');
   button.querySelector('.ico').innerHTML=symbol;
+  openingLabel();
 }
 function changeMute(value){
   muted=value;book.muted=value;remember();sound.setMuted(value);syncSoundSwitch();
 }
+function openingPlaying(){
+  return openingWanted&&!muted&&sound.opening&&sound.playing&&!sound.failed&&sound.ctx?.state==='running';
+}
 function openingLabel(){
-  $('standby').setAttribute('aria-pressed',String(openingWanted));
-  setText('openingLabel',openingWanted?'♫ オープニング停止':'♪ オープニング再生');
+  const playing=openingPlaying();
+  $('standby').setAttribute('aria-pressed',String(playing));
+  setText('openingLabel',musicVol===0?'♪ BGM音量 0・設定':
+    !openingWanted||muted?'♪ オープニング再生':
+    !playing?'♪ タップで再開':
+    !sound.track&&sound.timer===null?'♪ 読み込み中…':'♫ オープニング停止');
 }
 function playOpening(){
-  if(f||demoActive||preview||!openingWanted||muted||document.hidden||sound.ctx?.state!=='running')return;
-  sound.startOpening();
+  if(f||demoActive||preview||!openingWanted||muted||document.hidden||!musicVol)return;
+  // Keep the request even when resume() must wait for a user gesture.
+  if(!sound.opening||!sound.playing)sound.startOpening();
+  if(sound.ctx?.state!=='running'||sound.failed)sound.unlock();
+  openingLabel();
 }
-$('standby').onclick=async()=>{
-  openingWanted=!openingWanted;openingLabel();
-  if(!openingWanted){sound.setPlaying(false);sound.silenceCue();return;}
+$('standby').onclick=()=>{
+  if(!musicVol){showDialog('volume');return;}
+  if(openingPlaying()){
+    openingWanted=false;sound.setPlaying(false);sound.silenceCue();openingLabel();return;
+  }
+  openingWanted=true;
   if(muted)changeMute(false);
-  if(await sound.unlock())playOpening();else{openingWanted=false;openingLabel();setText('openingLabel','♪ 音の再生を試す');}
+  playOpening();
 };
 const hullSegments=Array.from($('hullSegments').children);
 function syncHull(){
@@ -792,6 +796,11 @@ function toggleSound(event){
 $('muteAll').onclick=$('soundToggle').onclick=toggleSound;
 for(const id of ['musicMix','effectMix'])$(id).addEventListener('input',()=>{
   musicVol=Number($('musicMix').value)/100;fxVol=Number($('effectMix').value)/100;
+  if(!musicVol&&openingWanted){
+    openingWanted=false;
+    if(!f&&!preview&&sound.opening)sound.setPlaying(false);
+  }
+  openingLabel();
   sound.setMix(musicVol,fxVol);book.musicVol=musicVol;book.fxVol=fxVol;remember();drawSound();
 });
 $('dialog').addEventListener('close',()=>{if(!$('dialog').open){stopPreview();dialogPage='';applyPwaUpdate();}});
@@ -1296,6 +1305,9 @@ document.addEventListener('visibilitychange',()=>{
     stopPreview();if(live())pauseGame();
     if(!f){stopAttract();sound.setPlaying(false);sound.silenceCue();}
   }else if(!f){lastDeckInput=performance.now();playOpening();}
+});
+window.addEventListener('pageshow',event=>{
+  if(event.persisted&&!f&&!document.hidden){lastDeckInput=performance.now();playOpening();}
 });
 window.addEventListener('storage',event=>{
   if(event.key!==resumeKey)return;

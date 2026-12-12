@@ -1,6 +1,6 @@
-import {MUSIC,OPENING_MUSIC} from './music.js?v=3.12.79';
-import {instrumentBank} from './instruments.js?v=3.12.79';
-import {TRACK_FRAMES,TRACK_GAIN,CUE_GAIN,CUES} from './soundtrack.js?v=3.12.79';
+import {MUSIC,OPENING_MUSIC} from './music.js?v=3.12.80';
+import {instrumentBank} from './instruments.js?v=3.12.80';
+import {TRACK_FRAMES,TRACK_GAIN,CUE_GAIN,CUES} from './soundtrack.js?v=3.12.80';
 export const DEFAULT_BGM_VOLUME = .76;
 export const DEFAULT_FX_VOLUME = .60;
 
@@ -117,7 +117,8 @@ export class SoundEngine {
           buf[i] = seed / 2147483648 - 1;
         }
         ctx.onstatechange = () => {
-          if(ctx.state!=='running'&&!this.routeIntro)this.silenceCue();
+          if(ctx.state==='running')this.failed=false;
+          else if(!this.routeIntro)this.silenceCue();
           this.syncClock();
           this.onStateChange?.();
         };
@@ -385,7 +386,10 @@ export class SoundEngine {
       this.trackFallback=true;
       this.syncClock();
     }).finally(()=>{
-      if(this.trackPending===request)this.trackPending=0;
+      if(this.trackPending===request){
+        this.trackPending=0;
+        if(this.opening)this.onStateChange?.();
+      }
     });
   }
 
@@ -558,7 +562,8 @@ export class SoundEngine {
   }
   startOpening(){
     this.setPlaying(false);this.setLevel(0);this.opening=true;this.setView('orbit');
-    this.musicEntry=Math.max(this.ctx.currentTime+.025,this.cueFadeUntil||0);
+    // A title tap can request music before the browser has enabled audio.
+    this.musicEntry=Math.max((this.ctx?.currentTime??0)+.025,this.cueFadeUntil||0);
     this.setPlaying(true);
   }
   jingle(kind,delay=0){

@@ -1,7 +1,7 @@
-import {SWEEP_RANGE,PILOT_BULLET_BOX,ESCORT_TIME} from './flight.js?v=3.12.79';
-import {FLIGHT_EDGE,ARCHIVE_HALF,archiveGateZ} from './gates.js?v=3.12.79';
-import {GATE_LANES,STAR_CHART_GATES,moonGuide} from './expedition.js?v=3.12.79';
-import {tideExitZ} from './campaign.js?v=3.12.79';
+import {SWEEP_RANGE,PILOT_BULLET_BOX,ESCORT_TIME} from './flight.js?v=3.12.80';
+import {FLIGHT_EDGE,ARCHIVE_HALF,archiveGateZ} from './gates.js?v=3.12.80';
+import {GATE_LANES,STAR_CHART_GATES,moonGuide} from './expedition.js?v=3.12.80';
+import {tideExitZ} from './campaign.js?v=3.12.80';
 
 const TAU=Math.PI*2;
 const clamp=(n,lo,hi)=>Math.min(hi,Math.max(lo,n));
@@ -87,7 +87,7 @@ export function targetCallout(c,P,f,w,h,pilot,hull){
   for(const sx of [-1,1])for(const sy of [-1,1]){
     c.beginPath();c.moveTo(tx+sx*(rad-6),ty+sy*rad);c.lineTo(tx+sx*rad,ty+sy*rad);c.lineTo(tx+sx*rad,ty+sy*(rad-6));c.stroke();
   }
-  if(boxW<24||h<boxH+8){c.restore();return;}
+  if((f.attract&&!f.showcase)||boxW<24||h<boxH+8){c.restore();return;}
   const anchor={x:tx,y:ty};
   const {x,y}=calloutPosition(anchor,boxW,boxH,w,h,rad+9,pilot,hull,false,Math.min(74,h*.27));
   guideLine(c,anchor,x,y,boxW,boxH,rad,tone);

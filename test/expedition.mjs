@@ -2,9 +2,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {Flight,VIEWS,ARMS,HULL_MAX} from '../src/flight.js';
 import {flightSnapshot,restoreFlight} from '../src/logbook.js';
-import {makeDemo,flyDemo,DEMO_REEL} from '../src/attract.js';
+import {makeDemo,makeTitleMonitor,flyDemo,DEMO_REEL} from '../src/attract.js';
 import {archiveAnswer,GATE_LANES,moonRoute,moonRouteGates,moonGuide,CAT_EXIT,catGreetingTime,moonCatPose,moonCatPaw} from '../src/expedition.js';
 import {MUSIC} from '../src/music.js';
+import {OPERATIONS} from '../src/campaign.js';
 import {World,projectPoint} from '../src/geometry.js';
 import {drawMoonCat} from '../src/mooncat.js';
 
@@ -324,6 +325,36 @@ test('each plate releases a combat wave scaled to its difficulty',()=>{
     const f=new Flight(3,'flank','lance',1,912,null,id);
     f.t=f.archive.until;f.advanceMission(1/60);
     assert.equal(f.archive.phase,'cross');assert.equal(f.enemies.length,count);
+  }
+});
+
+test('the title monitor opens mid-volley and both sides keep firing in each view and loadout',()=>{
+  for(const view of VIEWS)for(const arm of ARMS){
+    const demo=makeTitleMonitor(view.id,arm.id),f=demo.f;
+    assert.equal(f.view,view.id);assert.equal(f.arm,arm.id);
+    assert.equal(f.attract,true);assert.equal(f.showcase,false);
+    assert.ok(f.shots.length&&f.hostile.length);
+    assert.deepEqual(f.events,[]);
+    const events=new Set(),initialX=f.p.x;
+    let laterVolley=false;
+    for(let i=0;i<12*60;i++){
+      flyDemo(demo,1/60,event=>events.add(event));
+      if(i>300&&f.shots.length&&f.hostile.length)laterVolley=true;
+    }
+    assert.notEqual(f.p.x,initialX);
+    assert.ok(laterVolley);
+    for(const event of ['shot','chargeFull','hit'])assert.ok(events.has(event),event);
+    assert.deepEqual(f.events,[]);
+  }
+});
+
+test('all loadout previews start in combat with the selected level-one shot for nine seconds',()=>{
+  for(const {start} of OPERATIONS)for(const view of VIEWS)for(const arm of ARMS){
+    const demo=makeTitleMonitor(view.id,arm.id,start),f=demo.f;
+    assert.equal(f.sector,start);assert.equal(f.ranks[arm.id],1);
+    assert.equal(f.gear.power,0);
+    assert.ok(f.shots.length&&f.hostile.length);
+    assert.ok(Math.abs(demo.previewUntil-demo.age-9)<1e-6);
   }
 });
 

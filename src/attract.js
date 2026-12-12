@@ -1,5 +1,5 @@
-import {Flight,FLAGSHIP_APPROACH} from './flight.js?v=3.12.79';
-import {archiveAnswer,GATE_LANES,CROWN_APPROACH,moonGuide} from './expedition.js?v=3.12.79';
+import {Flight,FLAGSHIP_APPROACH} from './flight.js?v=3.12.80';
+import {archiveAnswer,GATE_LANES,CROWN_APPROACH,moonGuide} from './expedition.js?v=3.12.80';
 const steer=(d,gain)=>Math.max(-1,Math.min(1,d*gain));
 export const DEMO_REEL=[
   {sector:0,view:'orbit',arm:'lance',seconds:16},
@@ -27,6 +27,18 @@ export function makeDemo(sector,view,arm,clip){
   }
   f.events.length=0;
   return {f,age:0,outro:0,acc:0};
+}
+export function makeTitleMonitor(view,arm,previewSector=null){
+  const demo=makeDemo(previewSector??4,view,arm),f=demo.f;
+  if(previewSector!==null){
+    // Preview the starting loadout, without any shots from the upgraded ship.
+    f.ranks[arm]=1;f.gear.power=0;f.shots=[];f.fire=0;
+    if(previewSector===0||previewSector===4)f.p.z=.26;
+  }
+  // At 5.5 seconds both sides are firing on every selectable route.
+  for(let i=0;i<5.5*60;i++)flyDemo(demo,1/60);
+  if(previewSector!==null)demo.previewUntil=demo.age+9;
+  return demo;
 }
 export function flyDemo(d,dt,onEffect){
   const f=d.f;d.age+=dt;
