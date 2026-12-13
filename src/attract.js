@@ -1,5 +1,5 @@
-import {Flight,FLAGSHIP_APPROACH} from './flight.js?v=3.12.86';
-import {archiveAnswer,GATE_LANES,CROWN_APPROACH,moonGuide} from './expedition.js?v=3.12.86';
+import {Flight,FLAGSHIP_APPROACH} from './flight.js?v=3.12.87';
+import {archiveAnswer,GATE_LANES,CROWN_APPROACH,moonGuide} from './expedition.js?v=3.12.87';
 const steer=(d,gain)=>Math.max(-1,Math.min(1,d*gain));
 export const DEMO_REEL=[
   {sector:0,view:'orbit',arm:'lance',seconds:16},

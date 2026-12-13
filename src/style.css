@@ -29,6 +29,14 @@ footer .foothelp{color:var(--muted);background:none;border:0;min-height:32px}
 .controlFace small{font-size:10px;white-space:nowrap}.controlFace b{font-size:13px;white-space:nowrap}.battlebar .controlFace kbd{font-size:9px;padding:0 3px}.battlebar .controlFace:disabled{color:#a7b9c1;border-color:#34414d;background:#17212a;opacity:.78}
 .battlebar #activate{min-width:104px}.battlebar #activate.ready{color:#352213;background:#f5c77d;border:1px solid #ffe5a4}
 .battlebar .battlekeys button.ready{color:#052f2b;background:#89f3db;border-color:#abffeb;box-shadow:inset 0 -2px 0 #55bbaa}
+/* Charge uses the same dark ready fill as the touch button. */
+.battlekeys #chargeBtn.ready{
+  background:var(--attack-fill,#173c3c);
+  border-color:var(--attack-stroke,#91ebd6);
+  color:#c2fff1;
+  box-shadow:inset 0 -2px 0 #387570;
+}
+.battlekeys #chargeBtn.ready kbd{color:inherit}
 .mask.lost{align-items:end;justify-items:center;padding-bottom:12px;backdrop-filter:none;background:linear-gradient(0deg,#180a1ac9,transparent 75%)}
 .lost .resultbox{background:#211821ed;border-color:#aa6460}.lost .tag{color:#ffa98c}
 @media(max-width:620px){.battlebar #activate{min-width:82px}.controlFace small{font-size:9px}.controlFace b{font-size:12px}.flying:not(.training) #screen{height:calc(100dvh - 169px - env(safe-area-inset-bottom))}}
