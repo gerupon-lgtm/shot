@@ -1,8 +1,8 @@
-import {SURFACE_DRIFT,planGroundCat,reportTrainCat} from './catwalk.js?v=3.12.87';
-import {FLIGHT_EDGE,PILOT_START_Z,RELAY_HALF,crossingX} from './gates.js?v=3.12.87';
-import {advanceExpedition,startArchive,giantCatPosition,moonCatPose,moonCatPaw,pawCueTime,PAW_EARLY,PAW_LATE} from './expedition.js?v=3.12.87';
-import {COMMANDER_HULL,DECK,newRun,setupOperation,applyTideCurrent,advanceOperation,updateSupport,disruptOperation,railInstallations,updateStory} from './campaign.js?v=3.12.87';
-export const VERSION = '3.12.87';
+import {SURFACE_DRIFT,planGroundCat,reportTrainCat} from './catwalk.js?v=3.13.0';
+import {FLIGHT_EDGE,PILOT_START_Z,RELAY_HALF,crossingX} from './gates.js?v=3.13.0';
+import {advanceExpedition,startArchive,giantCatPosition,moonCatPose,moonCatPaw,pawCueTime,PAW_EARLY,PAW_LATE} from './expedition.js?v=3.13.0';
+import {COMMANDER_HULL,DECK,newRun,setupOperation,applyTideCurrent,advanceOperation,updateSupport,disruptOperation,railInstallations,updateStory} from './campaign.js?v=3.13.0';
+export const VERSION = '3.13.0';
 export const DIFFICULTIES = [
   {id:'easy',name:'Easy',fireRate:1,projectileSpeed:1,lockTime:1,openingTime:1,escapeTime:90,nodeHP:22,plateHP:22,
     fireGain:.50,projectileGain:.24,fanPairsAt:[.46],volleyRest:2.6},
@@ -327,7 +327,7 @@ export class Flight {
       e.x+=clamp(e.base+.20*Math.sin(e.age*.85)-e.x,-.55,.55)*dt;
     }
     if(e.mode==='fire'&&this.fireLanes(e).some(x=>Math.abs(this.p.x-x)<.102)){
-      e.clean=false;this.hurt();
+      e.clean=false;this.hurt(1,'beam');
     }
     if(e.nodes&&e.nodeIndex<e.nodes.length&&(e.mode==='arrive'||e.mode==='shield')){
       if(e.mode==='arrive'&&e.clock<=0){
@@ -646,13 +646,13 @@ export class Flight {
     }
     return gain;
   }
-  hurt(amount=1){
+  hurt(amount=1,source=''){
     if(this.p.inv>0||this.state!=='flying')return;
     this.impact={x:this.p.x,z:this.p.z,at:this.t,shield:this.p.shield>0};
     this.hitsTaken++;
     if(this.p.shield)this.p.shield--;
     else{
-      this.p.hp=Math.max(0,this.p.hp-amount);this.damage++;
+      this.lastDamage=source;this.p.hp=Math.max(0,this.p.hp-amount);this.damage++;
       if(this.p.hp>0){
         this.impact.loss=this.damageEquipment();
         if(this.impact.loss)this.lastEquip=null;
@@ -767,6 +767,21 @@ export class Flight {
     this.event(win?'clear':this.state==='withdrawn'?'withdraw':'lose');
   }
   advanceMission(dt,previousX=this.p.x,previousZ=this.p.z){
+    if(this.challenge==='sprint'){
+      if(this.t>=90){this.finish(true,'90秒完走');this.recoveryEnd=this.t;return;}
+      if(this.t>=this.nextWave){this.formation();this.nextWave=this.t+4.6-this.t/50;}
+      if(this.t>=this.nextSurfaceTime)this.surfaceSite();
+      if(this.raids<3&&this.t>12+this.raids*30&&!this.armor){
+        this.deployBattery('gun',[-.42,.42,0][this.raids++],1.04);
+      }
+      return;
+    }
+    if(this.challenge==='rush'&&!this.boss){
+      const boss=this.boss=this.deployBattery('boss',0,1.08);
+      if(this.sector===4)Object.assign(boss,{ringed:true,salvoAt:this.t+5.4,salvo:0});
+      this.bossEntered=this.t;this.finalBeat=true;this.event('boss');
+    }
+    if(this.challenge==='rush'&&this.sector===0)return;
     if(this.sector>=DECK){advanceOperation(this,dt);return;}
     if(this.sector>=3){advanceExpedition(this,dt,previousX,previousZ);return;}
     const bossTime=FLAGSHIP_APPROACH;
@@ -826,7 +841,7 @@ export class Flight {
         const pull=Math.min(1,dt/Math.max(dt,Math.min(.50,this.recoveryEnd-.75-this.t)));
         it.x+=(p.x-it.x)*pull;it.z+=(p.z-it.z)*pull;
       }else{
-        it.life-=dt;it.z-=(it.type==='rune'?.145:.16)*dt;
+        it.life-=dt;it.z-=(it.type==='rune'?(this.lesson&&this.circuitHelp?.098:.145):.16)*dt;
         if(it.type==='cap'&&near(it,p,.37,.23)){it.x+=(p.x-it.x)*dt*3.9;it.z+=(p.z-it.z)*dt*3.9;}
       }
       if(it.type==='rune'){
@@ -834,7 +849,9 @@ export class Flight {
         if(x===null||Math.abs(x-it.x)>RELAY_HALF)continue;
       }else if(!near(it,p,.12,.073))continue;
       if(it.type==='chip'){it.life=0;this.chip(it.arm);}
-      else if(it.type==='cap'){it.life=0;this.lastEquip=null;this.slot=(this.slot+1)%UPGRADES.length;this.score+=80;this.event('pickup');}
+      else if(it.type==='cap'){it.life=0;this.lastEquip=null;this.slot=(this.slot+1)%UPGRADES.length;const capped=UPGRADES.every((_,i)=>this.equipmentFull(i));
+        this.score+=capped?200:80;
+        if(capped)this.popup('装備全強化　P +200',1);this.event('pickup');}
       else if(it.type==='repair'){if(this.repairHull(1)>0){it.life=0;this.event('pickup');}else if(recovering)it.life=0;}
       else{
         for(const other of this.items)if(other.type==='rune'&&other.row===it.row)other.life=0;
@@ -957,7 +974,7 @@ export class Flight {
         }
         else e.shot=2;
       }
-      if(near(e,p,e.kind==='boss'?.15:.072,.043))this.hurt();
+      if(near(e,p,e.kind==='boss'?.15:.072,.043))this.hurt(1,'contact');
     }
     for(const b of this.shots){
       if(b.kind==='seek'||b.kind==='missile'){
@@ -989,7 +1006,7 @@ export class Flight {
     if(this.state!=='flying')return;
     for(const b of this.hostile){b.x+=b.vx*dt;b.z+=b.vz*dt;b.life-=dt;
       if(this.echoActive){if(near(p,b,.22,.12)){this.score+=STAR_POINTS;b.life=0;this.emit(b.x,b.z,'#a4ffdb',4);this.event('gate');}}
-      else if(near(p,b,PILOT_BULLET_BOX.halfWidth,PILOT_BULLET_BOX.halfDepth)){this.hurt();b.life=0;}
+      else if(near(p,b,PILOT_BULLET_BOX.halfWidth,PILOT_BULLET_BOX.halfDepth)){this.hurt(1,'bullet');b.life=0;}
       else if(this.ark&&near(this.ark,b,.095,.042)){if(this.ark.inv<=0){this.ark.inv=.9;this.strikeArk(1);}b.life=0;}
       else if(!b.grazed&&p.inv<=0){
         if(near(p,b,.105,.065))b.closePass=true;
@@ -1000,7 +1017,7 @@ export class Flight {
       const startZ=previousZ-wall.z;
       wall.z-=WALL_SCROLL_SPEED*dt;
       const endZ=p.z-wall.z;
-      if(!wall.touching&&touchesWall(wall,previousX,startZ,p.x,endZ))this.hurt(this.difficulty.id==='easy'?1:2);
+      if(!wall.touching&&touchesWall(wall,previousX,startZ,p.x,endZ))this.hurt(this.difficulty.id==='easy'?1:2,'wall');
       wall.touching=touchesWall(wall,p.x,endZ,p.x,endZ);
     }
     this.updateItems(dt,previousX,previousZ,this.recovering);

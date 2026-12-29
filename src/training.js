@@ -1,4 +1,4 @@
-import {Flight, UPGRADES, EFFECT_TIME, WALL_SCROLL_SPEED, HULL_MAX} from './flight.js?v=3.12.87';
+import {Flight, UPGRADES, EFFECT_TIME, WALL_SCROLL_SPEED, HULL_MAX} from './flight.js?v=3.13.0';
 
 export const LESSONS=[
   {id:'flight',title:'動いて撃つ',success:'正面の敵に連射が命中しました。自動連射は飛行中にも切り替えられます。'},
@@ -118,7 +118,18 @@ export class TrainingFlight extends Flight{
       if(e.mode==='aim')this.retry='';
     }
   }
+  get requiredView(){return ['flank','dive','cockpit','orbit'][this.boss?.nodeIndex??0];}
+  get canPurge(){return this.special&&this.gear.missile>0&&!this.burstStock&&!this.outcome;}
+  burst(){
+    if(!this.canPurge)return super.burst();
+    if(this.cool>0)return false;
+    this.gear.missile=0;
+    this.p.inv=this.p.invSpan=1.1;
+    this.hostile=this.hostile.filter(b=>Math.hypot(b.x-this.p.x,b.z-this.p.z)>.32);
+    this.emit(this.p.x,this.p.z,'#ffdc91',18);this.event('burst');return true;
+  }
   hit(e,amount,chain=false,charged=false,impactX=null,group){
+    if(this.special&&this.view!==this.requiredView&&(e.kind==='bossNode'||e.kind==='boss'))return;
     if(this.lesson.id==='charge'&&!charged)return;
     if(this.lesson.id==='counter'&&e.battery&&e.open&&!e.clean)return;
     super.hit(e,amount,chain,charged,impactX,group);
@@ -199,11 +210,11 @@ export class TrainingFlight extends Flight{
     }else if(id==='circuit'){
       if(this.runes){this.endLesson();return;}
       // Each attempt gets a fresh, readable circuit. Missing one has no penalty.
-      if(!this.items.length){this.retry='もう一度。金色の「電源」を見つけて、線が交差した先までたどろう。';this.runeGate();}
+      if(!this.items.length){this.circuitHelp=true;this.retry='もう一度。金色の「電源」を見つけて、線が交差した先までたどろう。';this.runeGate();}
     }
   }
   get weaponTip(){
-    if(this.outcome)return null;
+    if(this.outcome||this.special&&this.view!==this.requiredView)return null;
     const id=this.lesson.id;
     if(id==='burst')return this.phase==='ready'&&this.burstStock&&this.cool<=0?weaponTips.drillBurst:null;
     let target,open=true,chargeTip;
@@ -261,6 +272,10 @@ export class TrainingFlight extends Flight{
       const retry=tip===weaponTips.drillCharge&&this.retry?this.retry+' ':'';
       return stopped+retry+weaponHint(tip,touch,this.autoFire);
     }
+    if(this.special&&!this.outcome){
+      const label={flank:'Side',dive:'Chase',cockpit:'Cockpit',orbit:'Top-Down'}[this.requiredView];
+      return this.view===this.requiredView?label+'　光る部位を狙おう。'+(this.canPurge?'装備パージで近くの敵弾を消せます。':''):label+' に視点を切り替えて、光る部位を攻撃しよう。';
+    }
     if(this.lesson.id==='bulkhead'){
       if(this.done)return this.lesson.success+' 接触 '+(this.hitsTaken+this.wallContacts)+'回。';
       if(this.t-(this.wallContactAt??-Infinity)<.85)return '隔壁に接触。壁の端を回ろう。';
@@ -285,14 +300,14 @@ export class TrainingFlight extends Flight{
       }
       case 'equipment':
         if(this.phase==='chip')return '装備を取り付けました。次は緑の「1」に触れて、主砲のレベルを上げよう。';
-        if(this.phase==='equip')return '今は「'+(UPGRADES[this.slot]||'加速')+'」。'+(touch?'右下か自機の左上の装備名をタップする':'Cキーを押す')+'と装着。次のPを取ると候補が一つ進みます。';
+        if(this.phase==='equip')return '今は「'+(UPGRADES[this.slot]||'加速')+'」。'+(touch?'右下か自機近く、どちらかの装備名をタップする':'Cキーを押す')+'と装着。次のPを取ると候補が一つ進みます。';
         return '橙色の「P」に近づいて回収しよう。装備候補が一つ進みます。';
       case 'burst':
         return this.retry||'練習用に91%充填済み。水色の目印に移動し、橙の弾を機体のすぐ脇に通そう。';
       case 'radar':
         if(this.phase==='approach')return '後退翼展開。前方へ連射！　「ここへ」に移動すると、近くの敵には左右のビームも届きます。';
         if(this.phase==='sweep')return '後ろの2機を捕捉！　機首はそのまま、'+(this.autoFire?'自動連射を続けよう。':touch?'押し続けてビームを撃とう。':'Zを押し続けてビームを撃とう。');
-        return this.retry||'自機の少し先にある爆撃照準をレーダー基地に重ね、'+(this.autoFire?'送信前に爆撃しよう。':touch?'画面か移動パッドを押し続けよう。':'Zを押し続けよう。');
+        return this.retry||(this.view==='cockpit'?'ひし形の爆撃照準':'機体の先の＋')+'をレーダー基地に重ね、'+(this.autoFire?'送信前に爆撃しよう。':touch?'画面か移動パッドを押し続けよう。':'Zを押し続けよう。');
       case 'circuit':return this.retry||'金色の「電源」から光が流れる線をたどり、つながった門に機体を通そう。本編では任意です。';
     }
   }

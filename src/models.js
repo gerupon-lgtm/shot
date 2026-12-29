@@ -1,10 +1,10 @@
-import {dishReaction} from './catwalk.js?v=3.12.87';
-import {FLIGHT_EDGE,RELAY_HALF,RELAY_INLET,MOON_EDGE} from './gates.js?v=3.12.87';
-import {AIR,box,drum,loft,sideViewFraction} from './geometry.js?v=3.12.87';
-import {WALL_HALF_DEPTH,EFFECT_TIME,TRAIN_VENT_OFFSET} from './flight.js?v=3.12.87';
-import {railGroundDistance,sceneryTime} from './landscape.js?v=3.12.87';
-import {COMMANDER_HULL,ESCORT_BERTHS,ESCORT_LAUNCH_Z,ESCORT_FORM_TIME,tideExitZ} from './campaign.js?v=3.12.87';
-import {sigil} from './spectacle.js?v=3.12.87';
+import {dishReaction} from './catwalk.js?v=3.13.0';
+import {FLIGHT_EDGE,RELAY_HALF,RELAY_INLET,MOON_EDGE} from './gates.js?v=3.13.0';
+import {AIR,box,drum,loft,sideViewFraction} from './geometry.js?v=3.13.0';
+import {WALL_HALF_DEPTH,EFFECT_TIME,TRAIN_VENT_OFFSET} from './flight.js?v=3.13.0';
+import {railGroundDistance,sceneryTime} from './landscape.js?v=3.13.0';
+import {COMMANDER_HULL,ESCORT_BERTHS,ESCORT_LAUNCH_Z,ESCORT_FORM_TIME,tideExitZ} from './campaign.js?v=3.13.0';
+import {sigil} from './spectacle.js?v=3.13.0';
 
 const turn=2*Math.PI;
 function front(g,x0,x1,lo,hi,z,ink,bias=-.0002){
@@ -338,8 +338,8 @@ export function aircraft(world,e,t,ally=false){
   const span=commander?COMMANDER_HULL.halfWidth:ark?.077:kind==='player'?.084:heavy?.077:kind==='scout'?.046:.060;
   const length=commander?COMMANDER_HULL.halfDepth:ark?.109:kind==='player'?.099:heavy?.058:.069;
   const ht=commander?COMMANDER_HULL.height:ark?.031:heavy?.023:.015;
-  const coat=ally?'#385764':e.flash>0?'#ffe5bd':commander?'#4d3b3e':heavy?'#775364':'#785467';
-  const roof=ally?'#98b9c7':e.flash>0?'#fff9d9':commander?'#b78965':heavy?'#cf9282':'#cb97ab';
+  const coat=ally?(e.paint?.[0]||'#385764'):e.flash>0?'#ffe5bd':commander?'#4d3b3e':heavy?'#775364':'#785467';
+  const roof=ally?(e.paint?.[1]||'#98b9c7'):e.flash>0?'#fff9d9':commander?'#b78965':heavy?'#cf9282':'#cb97ab';
   const outline=ark?[[-.68,-1],[.68,-1],[.93,.35],[.52,.91],[0,1],[-.52,.91],[-.93,.35]]:
     [[-.26,-.86],[0,-.65],[.26,-.86],[.37,-.27],[1,-.72],[.94,-.20],[.25,.46],[0,1],[-.25,.46],[-.94,-.20],[-1,-.72],[-.37,-.27]];
   const plan=outline.map(([u,v])=>[u*span,v*length*sg]);if(sg<0)plan.reverse();
@@ -457,7 +457,7 @@ function ribbon(g,x1,z1,x2,z2,width,y,color){
   const dx=x2-x1,dz=z2-z1,len=Math.hypot(dx,dz)||1,a=width*dz/len,b=-width*dx/len;
   g.face([[x1-a,y,z1-b],[x2-a,y,z2-b],[x2+a,y,z2+b],[x1+a,y,z1+b]],color,false);
 }
-export function relayModel(world,it,t){
+export function relayModel(world,it,t,training=false){
   const {x,z,inlet}=it,sourceZ=z-RELAY_INLET;
   const points=[[inlet,sourceZ],[inlet,z-.183],[x,z-.072],[x,z]];
   for(let i=1;i<points.length;i++){
@@ -478,6 +478,14 @@ export function relayModel(world,it,t){
     const px=a+(c-a)*v,pz=b+(d-b)*v;
     world.at(px,pz,AIR,()=>{
       const ctx=world.c,q=world.project(px,pz,AIR),r=Math.max(3,Math.min(5,q.s*4));
+      if(training){
+        for(let j=1;j<=12;j++){
+          const s=u*3-j*.05;if(s<0)break;
+          const i=Math.floor(s),[x,z]=points[i],[xx,zz]=points[i+1];
+          const p=world.project(x+(xx-x)*(s-i),z+(zz-z)*(s-i),AIR);
+          ctx.beginPath();ctx.arc(p.x,p.y,r*(1-j/15),0,turn);ctx.fillStyle='#ffda60';ctx.fill();
+        }
+      }
       ctx.beginPath();ctx.arc(q.x,q.y,r,0,turn);ctx.fillStyle='#ffe1a0';ctx.fill();
       ctx.strokeStyle='#825a33';ctx.lineWidth=1;ctx.stroke();
     },-.045);

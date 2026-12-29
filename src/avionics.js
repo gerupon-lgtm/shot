@@ -1,7 +1,7 @@
-import {SWEEP_RANGE,PILOT_BULLET_BOX,ESCORT_TIME} from './flight.js?v=3.12.87';
-import {FLIGHT_EDGE,ARCHIVE_HALF,archiveGateZ} from './gates.js?v=3.12.87';
-import {GATE_LANES,STAR_CHART_GATES,moonGuide} from './expedition.js?v=3.12.87';
-import {tideExitZ} from './campaign.js?v=3.12.87';
+import {SWEEP_RANGE,PILOT_BULLET_BOX,ESCORT_TIME} from './flight.js?v=3.13.0';
+import {FLIGHT_EDGE,ARCHIVE_HALF,archiveGateZ} from './gates.js?v=3.13.0';
+import {GATE_LANES,STAR_CHART_GATES,moonGuide} from './expedition.js?v=3.13.0';
+import {tideExitZ} from './campaign.js?v=3.13.0';
 
 const TAU=Math.PI*2;
 const clamp=(n,lo,hi)=>Math.min(hi,Math.max(lo,n));
@@ -280,7 +280,7 @@ export function drawStarFragment(c,p,r,warning,radar=false){
 export function flightRadar(c,w,h,f){
   if(f.attract&&!f.showcase)return;
   const width=clamp(w*.29,94,146),height=clamp(h*.30,74,108);
-  const x=8,y=h-height-8-(f.lesson&&w>h?Math.min(66,h*.20):0);
+  const x=8,y=Math.min(h-height-3,Math.max(69,h-height-8-(f.lesson&&w>h?Math.min(66,h*.20):0)));
   const trail=f.archive?.moonTrail,guide=moonGuide(trail,f.p,f.view);
   const textHint=guide&&f.difficulty.id==='easy';
   const left=x+7,right=x+width-7,top=y+15,bottom=y+height-(textHint?17:7);

@@ -834,3 +834,15 @@ body.attracting{overflow:hidden}
 }
 @keyframes clearArrival{from{opacity:0;transform:scale(1.65);filter:blur(5px)}to{opacity:1;transform:scale(1)}}
 @keyframes lightStar{from{opacity:0;transform:translateY(.35em) scale(.1)}to{opacity:1;transform:none}}
+
+#setup .launchRow #practice.recommended{order:-1;background:#a0f1db;color:#062621;border-color:#dbfff8;font-weight:800;font-size:clamp(11px,3vw,15px)}
+#setup .launchRow:has(.recommended) #launch{color:#dcfff6;background:#193533}
+#task{background:#05101c94;border-radius:3px;padding-inline:3px}
+#activate:not([hidden]){outline:1px solid #ffe4a2;outline-offset:-2px}
+.weaponart.upward{transform:rotate(-90deg) scale(.78)}
+#lessonResult{flex-wrap:wrap}
+#lessonResult #earlyLaunch{color:#ffdf93}
+.mask:not(.departing) .resultbox{max-height:96%;overflow:auto;overscroll-behavior:contain}
+.resultstats details{font-size:12px;line-height:1.45;cursor:pointer;white-space:normal}
+#modalBody .logTabs{margin-bottom:9px}
+#modalBody .sortieLog p{white-space:pre-line}

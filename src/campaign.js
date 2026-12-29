@@ -1,5 +1,5 @@
-import {playWithTrain} from './catwalk.js?v=3.12.87';
-import {PILOT_START_Z} from './gates.js?v=3.12.87';
+import {playWithTrain} from './catwalk.js?v=3.13.0';
+import {PILOT_START_Z} from './gates.js?v=3.13.0';
 
 // Sector ids remain stable so earlier difficulty records and direct starts still work.
 export const DECK=5;
@@ -256,7 +256,7 @@ export function updateSupport(f,dt){
   p.observer.x=-.10+Math.sin(f.t*.41)*.63;
   if(f.t>=p.cycle&&!p.armed){p.armed=true;p.x=f.p.x;p.fire=f.t+1.55/f.difficulty.fireRate;f.event('lock');}
   if(p.armed&&f.t>=p.fire){
-    if(f.t-p.fire<.42){if(Math.abs(f.p.x-p.x)<.092)f.hurt();}
+    if(f.t-p.fire<.42){if(Math.abs(f.p.x-p.x)<.092)f.hurt(1,'salvo');}
     else{p.armed=false;p.cycle=f.t+7.2/f.difficulty.fireRate;}
   }
 }

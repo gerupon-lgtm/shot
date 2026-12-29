@@ -1,16 +1,16 @@
-import {Flight, VERSION, SECTORS, BRIEFING_TIME, ARMS, VIEWS, UPGRADES, FLAGSHIP_APPROACH, ESCORT_TIME, EFFECT_TIME, STAR_POINTS, EXIT_BOOST_TIME, exitBoostProgress, RADAR_REINFORCEMENT_DELAY, DIFFICULTIES, HULL_MAX, BURST_MAX, difficultyFor} from './flight.js?v=3.12.87';
-import {scene,extraction,failureScene,project} from './render.js?v=3.12.87';
-import {drawFinale} from './finale.js?v=3.12.87';
-import {dragTarget} from './geometry.js?v=3.12.87';
-import {SoundEngine,DEFAULT_BGM_VOLUME,DEFAULT_FX_VOLUME} from './audio.js?v=3.12.87';
-import {TrainingFlight,LESSONS} from './training.js?v=3.12.87';
-import {makeDemo,makeTitleMonitor,flyDemo,DEMO_REEL} from './attract.js?v=3.12.87';
-import {drawArchiveRibbon} from './spectacle.js?v=3.12.87';
-import {SIGILS, ARCHIVE_ROOMS, CROWN_APPROACH, moonGiftName, archiveStoneIndex} from './expedition.js?v=3.12.87';
-import {OPERATIONS,tideProgress,AID_SECONDS,DECK,TIDE,nextLeg,phaseOf,operationOf,operationBurstWindow} from './campaign.js?v=3.12.87';
-import {flightSnapshot,restoreFlight,putEntry} from './logbook.js?v=3.12.87';
-import {MUSIC} from './music.js?v=3.12.87';
-import {connectPwa} from './pwa.js?v=3.12.87';
+import {Flight, VERSION, SECTORS, BRIEFING_TIME, ARMS, VIEWS, UPGRADES, FLAGSHIP_APPROACH, ESCORT_TIME, EFFECT_TIME, STAR_POINTS, EXIT_BOOST_TIME, exitBoostProgress, RADAR_REINFORCEMENT_DELAY, DIFFICULTIES, HULL_MAX, BURST_MAX, difficultyFor} from './flight.js?v=3.13.0';
+import {scene,extraction,failureScene,project} from './render.js?v=3.13.0';
+import {drawFinale} from './finale.js?v=3.13.0';
+import {dragTarget} from './geometry.js?v=3.13.0';
+import {SoundEngine,DEFAULT_BGM_VOLUME,DEFAULT_FX_VOLUME} from './audio.js?v=3.13.0';
+import {TrainingFlight,LESSONS} from './training.js?v=3.13.0';
+import {makeDemo,makeTitleMonitor,flyDemo,DEMO_REEL} from './attract.js?v=3.13.0';
+import {drawArchiveRibbon} from './spectacle.js?v=3.13.0';
+import {SIGILS, ARCHIVE_ROOMS, CROWN_APPROACH, moonGiftName, archiveStoneIndex} from './expedition.js?v=3.13.0';
+import {OPERATIONS,tideProgress,AID_SECONDS,DECK,TIDE,nextLeg,phaseOf,operationOf,operationBurstWindow} from './campaign.js?v=3.13.0';
+import {flightSnapshot,restoreFlight,putEntry} from './logbook.js?v=3.13.0';
+import {MUSIC} from './music.js?v=3.13.0';
+import {connectPwa} from './pwa.js?v=3.13.0';
 const $=q=>document.getElementById(q);
 const RADIO_REVEAL_DELAY=.24;
 function setText(id,value){const el=$(id);if(el.textContent!==value)el.textContent=value;}
@@ -48,7 +48,26 @@ try{book=JSON.parse(localStorage.getItem(storeKey)||'{}')||{};if(typeof book!=='
 const recordMap=value=>value&&typeof value==='object'&&!Array.isArray(value)?value:{};
 book.sectors=recordMap(book.sectors);
 book.recordsByDifficulty=recordMap(book.recordsByDifficulty);
-let difficulty=difficultyFor(book.difficulty);
+const newPilot=!book.difficulty&&!book.training&&!book.flown&&!Object.keys(book.sectors).length&&!readStore('sikumi-resume-v3',null)&&!readStore('sikumi-sortie-v3:normal:normal',[]).length;
+let difficulty=difficultyFor(newPilot?'easy':book.difficulty),logLevel=null,returnLeg=null;
+const dailyGoals=[['かすり15回','grazes',15],['30機撃破','kills',30],['最大CHAIN 8','bestCombo',8]];
+const goalToday=()=>dailyGoals[Math.floor((Date.now()+9*3600000)/86400000)%dailyGoals.length];
+const challenges={sprint:'90秒スコアアタック',rush:'ボス連戦'};
+const paints=[null,['#743851','#ffb3a5'],['#384687','#d4c4ff']];
+const album=readStore('flight-album-v1',[]);
+const memories=Array.isArray(album)?album.filter(m=>typeof m?.label==='string'):[];
+const encounterKeys=new Set(memories.filter(m=>readStore('encounter:'+m.label,null)).map(m=>m.label));
+function collect(label,body=''){
+  if(!label||memories.some(m=>m.label===label&&(m.body===body||label.startsWith('勲章'))))return;
+  memories.push({label,body});writeStore('flight-album-v1',memories);
+}
+function safeLabel(str){return String(str).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');}
+function gallery(){
+ const badges=memories.filter(m=>m.label.startsWith('勲章')).length;
+ return '<h3>機体カラー</h3><div class="logTabs">'+['標準','珊瑚','藤色'].map((n,i)=>'<button data-color="'+i+'" aria-pressed="'+((book.paint||0)===i)+'" '+(i>badges?'disabled':'')+'>'+n+(i>badges?'・勲章'+i+'個':'')+'</button>').join('')+'</div>'+
+ '<h3>出撃の思い出</h3><p>任務達成で視点別の勲章、無傷で特別な勲章を獲得。受信した通信や発見もここに残ります。</p>'+
+ memories.slice().reverse().map((m,i)=>'<details class="sortieLog"><summary>'+safeLabel(m.label)+'</summary><p>'+safeLabel(m.body)+'</p>'+(encounterKeys.has(m.label)?'<button class="secondary" data-replay="'+(memories.length-1-i)+'">演出を再生</button>':'')+'</details>').join('');
+}
 const records={normal:book.sectors};
 for(const id of ['easy','hard'])records[id]=book.recordsByDifficulty[id]=recordMap(book.recordsByDifficulty[id]);
 function remember(){try{localStorage.setItem(storeKey,JSON.stringify(book));savedOK=true;}catch{savedOK=false;}}
@@ -117,8 +136,9 @@ $('views').innerHTML=VIEWS.map((v,i)=>choice('view',v.id,v.name,cameras[i])).joi
 $('mainArms').innerHTML=ARMS.map((a,i)=>choice('arm',a.id,a.name,gunIcons[i])).join('');
 $('routeSelect').add(new Option('通常出撃','normal'));
 const freeGroup=document.createElement('optgroup');freeGroup.label='自由出撃　作戦を選ぶ';
-OPERATIONS.forEach(op=>freeGroup.append(new Option(op.name,String(op.start))));
+OPERATIONS.forEach(op=>freeGroup.append(new Option(op.name+' ・'+['旗艦攻略','護衛と書庫','発艦阻止','環の破壊'][OPERATIONS.indexOf(op)],String(op.start))));
 $('routeSelect').append(freeGroup);
+for(const [key,label] of Object.entries(challenges))$('routeSelect').add(new Option(label,key));
 const DEMO_IDLE_MS=12000;
 const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)');
 const demoEffects=new Set(['shot','chargeReady','chargeFire','chargeFull','hit','down','beam','lock','phaseAlert','burst','gate','radar','break','shift','damage','pickup','wingPulse','discovery','multiKill']);
@@ -252,7 +272,7 @@ function archiveHud(f){
     a.stones.map(s=>s.length?s.map(i=>SIGILS[i]).join('と'):'欠けた石').join('、')+'。解除 '+a.step+' / 3');
   drawArchiveRibbon($('inscription'),a);
 }
-$('routeSelect').onchange=e=>{if(!f){launchMode=e.target.value==='normal'?'normal':'free';selected=launchMode==='normal'?0:Number(e.target.value);syncDeck();previewLoadout();}};
+$('routeSelect').onchange=e=>{if(!f){launchMode=challenges[e.target.value]?e.target.value:e.target.value==='normal'?'normal':'free';selected=launchMode==='free'?Number(e.target.value):0;syncDeck();previewLoadout();}};
 $('powergauge').innerHTML=UPGRADES.map((name,i)=>'<span title="'+name+'" aria-label="'+name+'">'+icon(gearKeys[i])+'<i class="gearLevel" aria-hidden="true"><i></i><i></i></i></span>').join('');
 for(const level of DIFFICULTIES){
   $('level-'+level.id).onchange=event=>{
@@ -263,19 +283,22 @@ for(const level of DIFFICULTIES){
   };
 }
 function syncDeck(){
+  const first=newPilot&&!book.flown;
+  $('practice').classList.toggle('recommended',first);
+  setText('practice',first?'はじめての練習飛行':'練習飛行');
   for(const level of DIFFICULTIES)$('level-'+level.id).checked=level===difficulty;
-  const runs=journal(launchMode).filter(r=>launchMode==='normal'||r.op===operationOf(selected));
-  $('bestMode').textContent=difficulty.name+(launchMode==='normal'?' · 最長連続':' · 作戦 BEST');
+  const runs=journal(launchMode).filter(r=>launchMode!=='free'||r.op===operationOf(selected));
+  $('bestMode').textContent=difficulty.name+(launchMode==='normal'?' · 最長連続':challenges[launchMode]?' · 挑戦 BEST':' · 作戦 BEST');
   $('best').textContent=launchMode==='normal'?Math.max(0,...runs.map(r=>r.longest||0))+'面':numeric(Math.max(0,...runs.map(r=>r.score)));
-  $('routeSelect').value=launchMode==='normal'?'normal':String(selected);
-  setText('routeBrief',launchMode==='normal'?'全4作戦を通して飛ぶ':'選んだ作戦の冒頭から飛ぶ');
+  $('routeSelect').value=launchMode==='free'?String(selected):launchMode;
+  setText('routeBrief',launchMode==='sprint'?'日替わり目標　'+goalToday()[0]:launchMode==='rush'?'ヴェスパー → アステリオン':launchMode==='normal'?'全4作戦を通して飛ぶ':'選んだ作戦の冒頭から飛ぶ');
   const saved=launchMode==='normal'&&latestCheckpoint();
   const archive=storyHistory().archive,visitsArchive=launchMode==='normal'||selected===2;
   $('archiveHintOption').hidden=!visitsArchive||archive.filter(attempt=>attempt.secondRetry).length<2;
   $('reconOption').hidden=launchMode!=='normal'||archive.filter(attempt=>attempt.won||attempt.arc).length<2;
   $('flightOptions').hidden=$('archiveHintOption').hidden&&$('reconOption').hidden;
   const sameLevel=saved&&difficultyFor(saved.sortie.level)===difficulty;
-  setText('launchLabel',launchMode==='free'?'作戦に出撃':saved?(sameLevel?'再開／新規':'出撃を選ぶ'):'出撃する');
+  setText('launchLabel',challenges[launchMode]?'挑戦する':launchMode==='free'?'作戦に出撃':saved?(sameLevel?'再開／新規':'出撃を選ぶ'):'出撃する');
   $('cameraDetail').textContent=VIEWS.find(v=>v.id===view).detail;
   $('weaponDetail').textContent=ARMS.find(a=>a.id===arm).detail;
   $('lapButton').hidden=true;
@@ -386,13 +409,13 @@ function syncControls(){
   $('chargeBtn').classList.toggle('pawReady',pawCue==='ready');
   const b=f.boss,target=b?.nodes?.[b.nodeIndex]||b;
   const armorTarget=target&&!b.dead&&b.mode!=='arrive'&&(target!==b||b.open);
-  controlFace('chargeBtn',f.charging?grade:'Charge Shot',suggestCharge?tip.label:pawHint?pawHint:charged?'離して発射':f.charging?'押し続ける':armorTarget?'Ⅱ以上で装甲破断':'長押しで充填','Space',charged,!allowed('charge'));
+  controlFace('chargeBtn',f.charging?grade:'Charge Shot',paused?'一時停止中':isPractice()&&!f.accepts('charge')?'この練習では使いません':suggestCharge?tip.label:pawHint?pawHint:charged?'離して発射':f.charging?'押し続ける':armorTarget?'Ⅱ以上で装甲破断':'長押しで充填','Space',charged,!allowed('charge'));
   $('chargeBtn').setAttribute('style','--charge:'+Math.min(100,f.charge/1.65*100)+'%');
-  const stock=f.burstStock,burst=stock>0&&f.cool<=0;
+  const stock=f.burstStock,purge=f.canPurge,burst=(stock>0||purge)&&f.cool<=0;
   const barrage=operationBurstWindow(f)||b&&!b.dead&&(b.mode==='lock'||b.mode==='fire'||(b.salvoAt>f.t&&b.salvoAt-f.t<1.5&&(b.ringed||b.mode==='shield')));
   const reserve=stock<BURST_MAX&&stock>0&&f.burstPercent>0?f.burstPercent+'% · ':'';
   const burstHint=f.cool>0?'冷却中':barrage?'砲撃を止める':'敵弾を一掃';
-  controlFace('burstBtn',stock?'Burst '+stock+'/'+BURST_MAX:'Burst '+f.burstPercent+'%',suggestBurst?tip.label:stock?reserve+burstHint:'かすめて充填','X',burst,!allowed('burst')||!burst);
+  controlFace('burstBtn',purge?'装備パージ':stock?'Burst '+stock+'/'+BURST_MAX:'Burst '+f.burstPercent+'%',paused?'一時停止中':isPractice()&&!f.accepts('burst')?'この練習では使いません':purge?'ミサイルを放棄':suggestBurst?tip.label:stock?reserve+burstHint:'かすめて充填','X',burst,!allowed('burst')||!burst);
   controlFace('swap','視点切替',VIEWS.find(v=>v.id===f.view).name,'V',false,!allowed('view'));
   $('pause').disabled=!f.controllable;
   $('autoFire').setAttribute('aria-pressed',String(autoFire));$('autoFire').disabled=!available;
@@ -552,13 +575,17 @@ function syncHud(){
   const salvo=double?(battery.followUp?'2射目　':'1射目　'):'';
   const wall=f.walls.find(w=>w.halfWidth===undefined&&w.z>=f.p.z-.06&&w.z-f.p.z<.4);
   const nearbyTorpedo=f.ark&&f.enemies.some(e=>!e.dead&&e.kind==='torpedo');
+  if(f.challenge==='sprint'){
+      setText('task','残り '+Math.max(0,Math.ceil(90-f.t))+'秒　撃破 '+f.kills);
+      setText('trackStart','開始');setText('trackEnd','90秒');$('trackFill').style.width=Math.min(100,f.t/90*100)+'%';
+    }
   const tactical=f.t-(f.wallContactAt??-Infinity)<.85?'隔壁の端を回って通過':wall?'斜線の壁は被弾　矢印の通過口へ':battery?.valves?.some(v=>!v.dead)&&!battery.open?'左右の冷却弁を撃って装甲を開く':battery?.kind==='core'&&battery.open&&battery.valves?.every(v=>v.dead)?'冷却停止！　中央の炉心に集中砲火':
     f.ark&&f.t>=ESCORT_TIME-14?'出口が見えた　ミラが通過するまで護衛':f.ark&&f.ark.hp<5&&!f.repairingMira?'ミラのそばで船体を修復':nearbyTorpedo?'赤い魚雷をミラから遠いうちに撃墜':'';
   const prompt=phase==='aim'?salvo+'砲台が追尾中　射線が止まるまで引きつける':
     phase==='vent'?'反撃！　放熱口を正面に捉えるか、溜め撃ち':'';
   $('weaponRead').textContent=(f.moonGift?.kind==='power'&&f.t<f.moonGift.end?'三連星砲':f.transformed?'Wing Beam':ARMS.find(a=>a.id===f.arm).name+' Lv.'+f.ranks[f.arm])+(f.p.shield?'　◆'+f.p.shield:'');
   $('flightView').textContent=VIEWS.find(v=>v.id===f.view).name;
-  $('missionRead').textContent=f.difficulty.name+' · '+(sortie?.mode==='free'?'自由':sortie?.mode==='retry'?'再挑戦':'周回 '+f.lap)+' · PHASE '+phaseOf(f);
+  $('missionRead').textContent=f.difficulty.name+' · '+(challenges[f.challenge]|| (sortie?.mode==='free'?'自由':sortie?.mode==='retry'?'再挑戦':'周回 '+f.lap)+' · PHASE '+phaseOf(f));
   const reward=f.multiKill,multi=reward&&f.t<reward.until;
   const combo=$('combo');
   combo.hidden=!(multi||f.streak>=2);
@@ -604,6 +631,7 @@ function syncHud(){
     sound.effect('radioEnd');lastShownRadio=null;
   }
   if(hasCall&&lastShownRadio!==radio){
+    if(!isPractice()&&!f.challenge)collect((chatter?'雑談　':'通信　')+radio.sender,radio.message);
     const text=radio.message.replace(/。+(?:[ \t]*\n[ \t]*)?/gu,'\n').trimEnd();
     setText('radioSender',chatter?'雑談　'+radio.sender:radio.sender);
     setText('radioLine',text+(radio.over?'　……オーバー':''));
@@ -615,7 +643,7 @@ function syncHud(){
   }
   const hit=f.impact&&f.t-f.impact.at<(f.impact.loss?1.9:.85);
   $('hitLabel').hidden=!hit||paused||isPractice()||f.state!=='flying';
-  if(hit)setText('hitLabel',f.impact.shield?'盾で吸収':f.impact.loss?'損傷 '+f.impact.loss:'被弾 '+f.p.hp+'/'+f.maxHull);
+  if(hit)setText('hitLabel',f.impact.shield?'盾で吸収':f.impact.loss?'損傷 '+f.impact.loss:'被弾');
   const bossArrival=bossFight&&f.bossEntered!==null&&f.t-f.bossEntered<2.30;
   const flying=!paused&&f.state==='flying';
   const entry=flying&&!isPractice()&&(f.briefingRemaining>0||(bossArrival&&!hasCall&&!urgent));
@@ -637,15 +665,17 @@ function syncHud(){
     if(!bossFight)$('task').textContent='練習飛行　'+(f.index+1)+' / '+LESSONS.length;
     $('cipher').textContent=f.lesson.id==='flagship'?'旗艦演習':f.lesson.id==='circuit'?'中継器 '+f.runes+'灯':'被弾しても続けられます';
     const next=f.nextIndex;
-    setText('lessonName',(f.done?'達成　':'')+(f.index+1)+' / '+LESSONS.length+'　'+f.lesson.title);
-    const preview=f.done&&next!==null?' 次は「'+LESSONS[next].title+'」。':'';
-    setText('lessonHint',f.instruction(touch())+preview);
+    setText('lessonName',f.special?'EX　視点切替と装備パージ':(f.done?'達成　':'')+(f.index+1)+' / '+LESSONS.length+'　'+f.lesson.title);
+    const preview=!returnLeg&&!f.special&&f.done&&next!==null?' 次は「'+LESSONS[next].title+'」。':'';
+    setText('lessonHint',f.instruction(f.lesson.id==='equipment'?controlLayout!=='desktop':touch())+preview);
     $('lessonResult').hidden=!f.outcome;
     if(f.outcome){
       const final=next===null;
-      setText('nextLesson',final?'本編へ出撃':(f.done?'次へ':'再挑戦')+'（'+f.secondsToTransfer+'秒）');
-      $('repeatLesson').hidden=!f.done;
-      $('lessonDeck').hidden=!final;
+      setText('nextLesson',f.special?'再演習':returnLeg&&f.done?'元の面を再挑戦':final?'本編へ出撃':(f.done?'次へ':'再挑戦')+'（'+f.secondsToTransfer+'秒）');
+      $('lessonDeck').hidden=!final&&!f.special;
+      $('repeatLesson').hidden=returnLeg&&f.done||f.special||!f.done;
+      $('earlyLaunch').hidden=!f.done||!!returnLeg||f.index!==2;
+      setText('earlyLaunch',difficulty.name+'で出撃');
     }
     if(f.lesson.id==='bulkhead'){
       setText('task','隔壁の通過');
@@ -659,7 +689,7 @@ const graphic=[
  '<path d="m3 23 12-8-2 7c10 1 10-15 21-15h7m-27 17c12-2 13 7 23 3l8-4"/>'
 ];
 function armsBody(){
-  return '<p>出撃時の主砲を選択。同じ番号のチップを取ると、最大Lv.4まで育ちます。</p>'+ARMS.map((a,i)=>'<button data-arm="'+a.id+'" aria-pressed="'+(arm===a.id)+'" class="armChoice '+(arm===a.id?'selected':'')+'"><svg class="weaponart" viewBox="0 0 50 36" fill="none" stroke="currentColor" stroke-width="2">'+graphic[i]+'</svg><span><strong>'+String(i+1).padStart(2,'0')+'　'+a.name+'</strong><small>'+a.detail+'</small></span></button>').join('');
+  return '<p>出撃時の主砲を選択。同じ番号のチップを取ると、最大Lv.4まで育ちます。</p>'+ARMS.map((a,i)=>'<button data-arm="'+a.id+'" aria-pressed="'+(arm===a.id)+'" class="armChoice '+(arm===a.id?'selected':'')+'"><svg class="weaponart '+(view==='flank'?'':'upward')+'" viewBox="0 0 50 36" fill="none" stroke="currentColor" stroke-width="2">'+graphic[i]+'</svg><span><strong>'+String(i+1).padStart(2,'0')+'　'+a.name+'</strong><small>'+a.detail+'</small></span></button>').join('');
 }
 function guideBody(){
   return '<h3>出撃と航行記録</h3><p>通常出撃は第1面から4作戦8面を巡ります。自由出撃は選んだ作戦の冒頭から。成績は難易度・出撃方法別です。任務に失敗しても生還すれば次へ進み、達成時だけ耐久が1回復します。作戦の区切りで帰還して通しの記録を確定できます。</p><h3>まずは飛んでみる</h3><p>初期設定では出撃すると自動で連射します。「自動連射」ボタン（PCはFキー）で切り替えられ、選んだ設定は次の出撃にも引き継がれます。OFFのときは戦場を押し続けるか、PCでZキーを押し続けると射撃します。移動はドラッグ、横置きでは左のパッドでも操縦できます。機雷は撃つと周囲を巻き込んで連鎖します。橙の敵弾と隔壁を避け、宙域ごとの任務を達成してください。</p>'+
@@ -681,15 +711,20 @@ function guideBody(){
     '<p class="note">視点は自由に変更できます。スマホでは片方の指で画面をドラッグしながら、もう片方で下のボタンを操作できます。</p>';
 }
 function recordsBody(){
+  const difficulty=logLevel||difficultyFor(book.difficulty||(newPilot?'easy':'normal'));
   const tabs=[['normal','通常出撃'],['free','自由出撃'],['old','これまでの宙域記録']];
-  const nav='<div class="logTabs">'+tabs.map(([id,name])=>'<button data-log="'+id+'" aria-pressed="'+(recordTab===id)+'">'+name+'</button>').join('')+'</div>';
-  if(recordTab==='old')return nav+SECTORS.slice(0,5).map((s,i)=>{const r=rec(i);return '<div class="recrow"><div><strong>'+s.name+'</strong></div><span>'+numeric(r.best)+(r.lap?'　周回 '+Number(r.lap):'')+'</span></div>';}).join('');
-  const log=journal(recordTab).slice().reverse(),rows=[];
+  const nav='<div class="logTabs">'+DIFFICULTIES.map(d=>'<button data-read="'+d.id+'" aria-pressed="'+(d===difficulty)+'">'+d.name+'</button>').join('')+'</div><div class="logTabs">'+tabs.map(([id,name])=>'<button data-log="'+id+'" aria-pressed="'+(recordTab===id)+'">'+name+'</button>').join('')+'</div>';
+  if(recordTab==='old')return nav+SECTORS.slice(0,5).map((s,i)=>{const r=rec(i,difficulty);return '<div class="recrow"><div><strong>'+s.name+'</strong></div><span>'+numeric(r.best)+(r.lap?'　周回 '+Number(r.lap):'')+'</span></div>';}).join('');
+  const log=journal(recordTab,difficulty.id).slice().reverse(),rows=[];
   for(const r of log){
-    const route=r.phases.map(p=>'<li>PHASE '+p.phase+'　'+SECTORS[p.sector].name+'　'+p.reason+'</li>').join('');
+    const route=r.phases.map(p=>'<li>PHASE '+p.phase+'　'+SECTORS[p.sector].name+'　'+safeLabel(p.reason)+(p.detail?'<br>'+safeLabel(p.detail):'')+'</li>').join('');
     rows.push('<details class="sortieLog"><summary><b>'+(recordTab==='normal'?'通常出撃':OPERATIONS[r.op].name)+'</b>　'+r.status+'　'+numeric(r.score)+'</summary><p>'+difficulty.name+'　最長連続 '+r.longest+'面</p><ol>'+route+'</ol></details>');
   }
-  return nav+'<h3>'+difficulty.name+' の記録</h3>'+ (rows.join('')||'<p>この難易度の航行記録はまだありません。</p>');
+  const challengesRow=Object.entries(challenges).map(([key,label])=>{
+    const entries=journal(key,difficulty.id);
+    return entries.length?'<p>'+label+'　BEST '+numeric(Math.max(...entries.map(r=>r.score)))+'</p>':'';
+  }).join('');
+  return nav+challengesRow+'<h3>'+difficulty.name+' の記録</h3>'+ (rows.join('')||'<p>この難易度の航行記録はまだありません。</p>');
 }
 function showDialog(name){
   if(name==='deck'){if($('dialog').open)$('dialog').close();return;}
@@ -701,7 +736,7 @@ function showDialog(name){
   const audioPanel=name==='volume'||name==='sound';
   $('audioControls').hidden=!audioPanel;$('modalBody').hidden=audioPanel;
   $('soundDetails').hidden=name!=='sound';
-  $('modalBody').innerHTML=(name==='install'?installHelp():name==='school'?lessonList():name==='hangar'?armsBody():name==='guide'?guideBody():name==='records'?recordsBody():'')+
+  $('modalBody').innerHTML=(name==='install'?installHelp():name==='school'?lessonList():name==='hangar'?armsBody()+gallery():name==='guide'?guideBody():name==='records'?recordsBody():'')+
     (name==='school'?'<div class="modalfoot"><button class="secondary" data-drill="sortie">本編へ出撃</button></div>':'<div class="modalfoot"><button class="primary" data-close>閉じる</button></div>');
   if(audioPanel)drawSound();
   if(!$('dialog').open)$('dialog').showModal();
@@ -710,12 +745,16 @@ document.addEventListener('click',e=>{
   const open=e.target.closest('[data-open]'),v=e.target.closest('[data-view]'),a=e.target.closest('[data-arm]');
   if(!f&&(open||v||a))sound.effect('select');
   const log=e.target.closest('[data-log]');if(log){recordTab=log.dataset.log;showDialog('records');}
-  if(open)showDialog(open.dataset.open);
+  if(open){logLevel=difficulty;showDialog(open.dataset.open);}
+  if(e.target.dataset.replay)playEncounter(e.target,memories[Number(e.target.dataset.replay)].label);
+  if(e.target.dataset.read){logLevel=difficultyFor(e.target.dataset.read);showDialog('records');}
+  if(e.target.dataset.color){book.paint=Number(e.target.dataset.color);remember();showDialog('hangar');}
   if(v&&!f){view=v.dataset.view;book.view=view;remember();syncDeck();previewLoadout();}
   if(a){arm=a.dataset.arm;book.arm=arm;remember();syncDeck();previewLoadout();if(a.closest('dialog')){showDialog('hangar');$('modalBody').querySelector('[data-arm="'+arm+'"]').focus();}}
   if(e.target.closest('[data-close]'))$('dialog').close();
   const drill=e.target.closest('[data-drill]');if(drill){
     $('dialog').close();
+    if(drill.dataset.drill==='special'){startPractice(7,false,true);return;}
     if(drill.dataset.drill==='sortie'){toDeck();launch();}
     else startPractice(Number(drill.dataset.drill));
   }
@@ -741,8 +780,8 @@ $('installGame').onclick=async()=>{
 };
 function lessonList(){
   const completed=Array.isArray(book.training)?book.training:[];
-  return '<p>初めてなら「動いて撃つ」から。課題を達成すると、5秒後に次の練習へ進みます。途中の課題からでも始められます。</p><div class="lessonList">'+LESSONS.map((l,i)=>
-    '<button data-drill="'+i+'"><span>'+String(i+1).padStart(2,'0')+'</span><b>'+l.title+'</b><small>'+(completed.includes(l.id)?'修了':'練習する')+'</small></button>').join('')+'</div>';
+  return '<p>各課題は Wide Lv.1 で開始。初めてなら「動いて撃つ」から。課題を達成すると、5秒後に次の練習へ進みます。途中の課題からでも始められます。</p><div class="lessonList">'+LESSONS.map((l,i)=>
+    '<button data-drill="'+i+'"><span>'+String(i+1).padStart(2,'0')+'</span><b>'+l.title+'</b><small>'+(completed.includes(l.id)?'修了':'練習する')+'</small></button>').join('')+'<button data-drill="special"><span>EX</span><b>視点切替と装備パージ</b><small>特別演習</small></button></div><p>EXでは指定視点で旗艦の部位を攻撃。Burstが空のとき、ミサイル装備を一度だけ放棄して周囲の弾を消せます。</p>';
 }
 function drawSound(){
   $('musicMix').value=Math.round(musicVol*100);$('effectMix').value=Math.round(fxVol*100);
@@ -826,11 +865,14 @@ for(const id of ['musicMix','effectMix'])$(id).addEventListener('input',()=>{
 $('dialog').addEventListener('close',()=>{if(!$('dialog').open){stopPreview();dialogPage='';applyPwaUpdate();}});
 $('practice').onclick=()=>showDialog('school');
 $('lessonMenu').onclick=()=>showDialog('school');
-$('repeatLesson').onclick=()=>{if(isPractice()&&f.done)startPractice(f.index);};
+$('repeatLesson').onclick=()=>{if(isPractice()&&f.done)startPractice(f.index,false,f.special);};
 $('lessonDeck').onclick=toDeck;
+$('earlyLaunch').onclick=()=>{
+ toDeck();launchMode='normal';selected=0;launch();
+};
 $('nextLesson').onclick=()=>{
   if(!live()||!isPractice()||!f.outcome)return;
-  if(f.nextIndex===null){toDeck();launch();}else startPractice(f.nextIndex,true);
+  if(f.special){startPractice(7,false,true);return;}if(returnLeg&&f.done){const back=returnLeg;returnLeg=null;back();return;}if(f.nextIndex===null){toDeck();launch();}else startPractice(f.nextIndex,true);
 };
 
 let returningFromFlight=false;
@@ -880,6 +922,9 @@ function start(i=selected,carry=null,seed=null,cues=['launch'],snapshot=null){
   entry={i,carry,seed:routeSeed,lap,arm:carry?.arm||arm,view:carry?.view||view};
   f=new Flight(i,carry?.view||view,carry?.arm||arm,lap,routeSeed,carry,difficulty.id);
   if(snapshot)restoreFlight(f,snapshot);else f.briefingRemaining=BRIEFING_TIME;
+  f.paint=paints[book.paint];
+  if(!book.flown){book.flown=true;book.difficulty=difficulty.id;remember();}
+  if(challenges[sortie?.mode]){f.challenge=sortie.mode;f.catWalk=null;if(f.challenge==='sprint')f.daily=goalToday();}
   f.storyEnabled=sortie?.mode==='normal'||sortie?.mode==='free';
   f.storyMode=sortie?.mode;
   f.storyMemory=sortie?.storyMemory??{};
@@ -889,20 +934,23 @@ function start(i=selected,carry=null,seed=null,cues=['launch'],snapshot=null){
   if(!snapshot)f.popup(f.tide&&touch()?'指をずらしたまま舵を保つ　輪の中心で中立':autoFire?'自動連射 ON':touch()?'押して連射、そのままドラッグで移動':'Z長押しで連射 · Fで自動連射',3.4);
   $('entryName').textContent=SECTORS[i].name;
   $('entrySector').textContent='メインクーン司令部 / PHASE '+phaseOf(f);
-  showMissionOrder(SECTORS[i].order);
+  showMissionOrder(f.challenge==='sprint'?'90秒間生き残れ　今日の目標 '+f.daily[0]:f.challenge==='rush'?'旗艦二連戦　弱点を順番に破壊せよ':SECTORS[i].order);
   if(sound.ctx)sound.stopVoices(sound.fx);sound.setLevel(i);sound.setView(f.view);
   sound.startRoute(cues);
   syncHud();drawFlight();checkpointAt=f.t+5;window.scrollTo(0,0);
   document.activeElement?.blur();
 }
-function startPractice(index,continuing=false){
+function startPractice(index,continuing=false,special=false){
+  if(!book.difficulty){book.difficulty=difficulty.id;remember();}
   finishViewPress(viewPress?.id);
   const previous=isPractice()?f:null,initialView=previous?.view??view;
   stopPreview();sound.unlock();
   if(!continuing)clearInput();
   paused=false;tracked=false;acc=0;last=performance.now();
   const previousSector=previous?.sector;
-  f=new TrainingFlight(index,initialView,continuing?previous:null);f.autoFire=autoFire;activeUI(true);syncSoundSwitch();
+  f=new TrainingFlight(index,initialView,continuing?previous:null);
+  if(special){returnLeg=null;f.special=true;f.gear.missile=1;f.energy=0;}
+  f.autoFire=autoFire;activeUI(true);syncSoundSwitch();
   chargePointer=null;
   $('lessonHintMeasure').replaceChildren(...f.chargeHintSamples(touch()).map(text=>{
     const line=document.createElement('p');line.textContent=text;return line;
@@ -1020,6 +1068,7 @@ function chooseSortie(saved){
   body.append(note);
 }
 function launch(){
+  if(challenges[launchMode]){startChallenge(launchMode);return;}
   const saved=launchMode==='normal'&&latestCheckpoint();
   if(saved)chooseSortie(saved);else createSortie();
 }
@@ -1100,12 +1149,20 @@ function beginFinale(full,summary){
 function end(){
   if(tracked)return;tracked=true;clearInput();
   const won=f.state==='clear',lost=f.state==='lost',training=isPractice();
+  if(f.challenge){finishChallenge(won);return;}
   const mode=sortie?.mode,leg=nextLeg(f),phase=phaseOf(f),op=operationOf(f.sector);
   const boundary=Boolean(leg.summary)||operationOf(leg.next)!==op;
   const carry={...f.nextSortie(),run:leg.run};
+  const previousRuns=journal(mode,f.difficulty.id).filter(r=>r.id!==sortie?.id&&(mode==='normal'||r.op===op));
+  const best=Math.max(0,...previousRuns.map(r=>mode==='normal'?r.longest||0:r.score||0));
   if(!training&&sortie&&mode!=='retry'){
+    if(won){
+      collect('勲章　'+VIEWS.find(v=>v.id===f.view).name+' で任務達成',SECTORS[f.sector].name);
+      if(!f.hitsTaken)collect('勲章　無被弾',SECTORS[f.sector].name);
+      if(f.sector===2)collect('ミラ救出','蒼晶の回廊を護衛して突破');
+    }
     const idx=(f.lap-1)*8+f.run.visited.length;
-    const result={id:idx,phase,sector:f.sector,lap:f.lap,won,reason:f.reason,score:f.score};
+    const result={id:idx,phase,sector:f.sector,lap:f.lap,won,reason:f.reason,score:f.score,detail:flightStats(f)};
     if(f.archive)recordArchiveAttempt(won);
     putEntry(sortie.phases,result);sortie.longest=Math.max(sortie.longest,(leg.summary||leg.run).longest);
     sortie.score=f.previousScore+f.score;
@@ -1173,6 +1230,21 @@ function end(){
         sortie={mode:'retry',phases:[],op,level:f.difficulty.id};lap=entry.lap;start(entry.i,entry.carry,entry.seed);
       },0,SECTORS[entry.i].name);
     });
+    if(!training){
+      const hint=flightAdvice(f),value=mode==='normal'?sortie.longest:sortie.score;
+      const record=mode==='retry'?'記録外':!previousRuns.length?'初記録':value>best?'自己新記録':value===best?'自己ベストタイ':'自己ベストまで '+(best-value)+(mode==='normal'?'面':'点');
+      const detail=document.createElement('details');
+      const summary=document.createElement('summary');summary.textContent=record+'　戦績を見る';
+      detail.append(summary,flightStats(f));$('resultStats').append(detail);
+      if(lost){
+        $('resultInfo').textContent=hint.text;
+        if(hint.lesson!=null)action('練習'+String(hint.lesson+1).padStart(2,'0')+'で試す',()=>{
+          const e=entry;
+          returnLeg=()=>{sortie={mode:'retry',phases:[],op,level:difficulty.id};lap=e.lap;start(e.i,e.carry,e.seed);};
+          startPractice(hint.lesson);
+        });
+      }
+    }
     if(training)action('もう一度練習',()=>startPractice(f.index));
     action('デッキに戻る',toDeck,true);
   }
@@ -1186,7 +1258,7 @@ function end(){
   else if(!lost)extraction($('game'),f,f.clearAt!=null?0:1.55);
   syncHud();
 }
-function toDeck(){sortie=null;lap=1;sound.silenceCue();if(sound.ctx)sound.stopVoices(sound.fx);clearInput();f=null;paused=false;tracked=false;sound.setPlaying(false);activeUI(false);syncDeck();previewLoadout();drawDemo(0);playOpening();window.scrollTo(0,0);applyPwaUpdate();}
+function toDeck(){returnLeg=null;sortie=null;lap=1;sound.silenceCue();if(sound.ctx)sound.stopVoices(sound.fx);clearInput();f=null;paused=false;tracked=false;sound.setPlaying(false);activeUI(false);syncDeck();previewLoadout();drawDemo(0);playOpening();window.scrollTo(0,0);applyPwaUpdate();}
 const live=()=>f&&f.controllable&&!paused&&!$('dialog').open;
 const can=control=>live()&&(!f.recovering||['view','equip'].includes(control))&&(!isPractice()||f.accepts(control));
 let viewPress=null,keyView;
@@ -1492,6 +1564,7 @@ function drawFlight(){
   const cue=$('gearCue'),contacts=nearEquip.hidden&&cue.hidden?null:[];
   // Measure the equipment and alerts only after HUD changes, alongside the canvas layout read.
   gearBounds??=$('powergauge').parentElement.getBoundingClientRect();
+  if(!isPractice()&&!f.challenge&&(f.catWalk||f.moonGift))trackDiscovery(f);
   const point=scene($('game'),f,undefined,{steer:drag?.steer,contacts,gearBounds});
   if(!nearEquip.hidden){
     nearEquip.style.setProperty('--ship-x',point.x*100+'%');
@@ -1535,12 +1608,12 @@ function tick(now){
     sound.sceneTone=f.rail?.phase==='coupling'?'station':f.archive?.phase==='read'&&(!f.archive.welcomed||f.t>=15)?'read':'';
     const flown=f,events=f.events.splice(0);
     if(live()&&!isPractice()&&f.t>=checkpointAt){saveCheckpoint();checkpointAt=f.t+5;}
-    if(isPractice()&&f.done&&!tracked){
+    if(isPractice()&&!f.special&&f.done&&!tracked){
       tracked=true;const ids=Array.isArray(book.training)?book.training:[];
       if(!ids.includes(f.lesson.id)){book.training=[...ids,f.lesson.id];remember();}
       syncHud();
     }
-    if(live()&&isPractice()&&f.outcome&&f.t>=f.transferAt){
+    if(live()&&isPractice()&&!f.special&&f.outcome&&f.t>=f.transferAt&&!(returnLeg&&f.done)){
       startPractice(f.nextIndex,true);
       return;
     }
@@ -1580,3 +1653,85 @@ function tick(now){
 }
 syncDeck();drawDemo(0);requestAnimationFrame(tick);
 if(new URLSearchParams(location.search).get('listen')==='1')showDialog('sound');
+
+function flightStats(s){
+  return '最大CHAIN '+s.bestCombo+' ／ かすり '+s.grazes+' ／ 被弾 '+s.damage+' ／ 盾吸収 '+(s.hitsTaken-s.damage)+' ／ Burst '+s.burstsUsed;
+}
+function flightAdvice(s){
+  const goal=s.boss?(s.boss.nodeIndex<3?'封鎖解除 '+s.boss.nodeIndex+'/3':'残り装甲 '+s.boss.plates+'枚'):
+    s.sector===0?'旗艦まであと'+Math.ceil(FLAGSHIP_APPROACH-s.t)+'秒':SECTORS[s.sector].name;
+  const tips={beam:['砲台の帯で被弾。点線が止まったら帯の外へ。',2],
+    bullet:['敵弾に被弾。弾の隙間へ移動しよう。',4],
+    contact:['敵機と接触。正面から撃って距離を取ろう。',0],
+    wall:['隔壁に接触。壁の端を回り込もう。',8],
+    salvo:['斉射で被弾。予告線の外へ移動しよう。',2]};
+  const [tip,lesson]=tips[s.lastDamage]||['',null];
+  return {text:goal+'　'+tip,lesson:s.boss&&!s.boss.ringed&&s.lastDamage==='bullet'?7:lesson};
+}
+function startChallenge(mode,carry=null){
+  lap=1;sortie={mode,level:difficulty.id,phases:[],op:0};
+  const stock=mode==='rush'?{ranks:{[arm]:4},energy:100,gear:{power:1,missile:1}}:null;
+  start(carry?4:0,carry||stock,32412);
+}
+function finishChallenge(won){
+  const mode=f.challenge,score=f.score+f.previousScore;
+  sound.setPlaying(false);sound.effect(won?'clear':'lose');
+  if(mode==='rush'&&won&&f.sector===0){startChallenge(mode,f.nextSortie());return;}
+  $('mask').hidden=false;$('mask').classList.toggle('lost',!won);
+  setText('resultTag',challenges[mode]);setText('resultTitle',won?'挑戦達成':'挑戦終了');
+  const log=journal(mode,f.difficulty.id),best=Math.max(0,...log.map(r=>r.score));
+  log.push({score,stamp:Date.now()});log.sort((a,b)=>b.score-a.score);
+  writeStore(journalPrefix+mode+':'+f.difficulty.id,log.slice(0,10));
+  const daily=f.daily&&won&&f[f.daily[1]]>=f.daily[2];
+  if(daily)collect('日替わり目標達成',f.daily[0]);
+  setText('resultInfo',f.reason+'　'+difficulty.name+(f.daily?' ／ '+f.daily[0]+(daily?' 達成':' 未達'):''));
+  setText('resultStats',numeric(score)+'　'+(score>best?'自己新記録':'BEST '+numeric(Math.max(score,best))));
+  $('resultActions').replaceChildren();
+  action('もう一度挑戦',()=>startChallenge(mode),true);action('デッキに戻る',toDeck);
+}
+function trackDiscovery(s){
+  const w=s.catWalk,g=s.moonGift;
+  if(w&&s.t>=w.at+1&&s.t<w.at+24){
+    const title={sand:w.eagerSand?'両前足で砂かけ':'砂かけ',train:'巨大猫と列車',stroll:'散歩',toy:'レーダーに夢中'}[w.activity];
+    if(title&&(w.activity!=='train'||w.approachSide)){
+      const key='猫の目撃　'+(w.activity==='toy'&&!w.target?'散歩':title);
+      collect(key,SECTORS[s.sector].name);saveEncounter(key,s);
+    }
+    if(w.brokenAt!=null)collect('列車転覆事件','薄明の鉄路　巨大猫が装甲列車を撃破');
+  }
+  if(g?.kind==='cat'&&s.t<g.end){
+    const key=g.largeCat?'巨大猫の援護':'猫の援護';
+    collect(key,SECTORS[s.sector].name);saveEncounter(key,s);
+    if(g.pawFiredAt!=null){collect('肉球の連携攻撃','両前足が光った瞬間に発射成功');saveEncounter('肉球の連携攻撃',s);}
+  }
+}
+
+// Replay a scene from its local starting state, isolated from live scores and saves.
+const encounterAttempts=new Set();
+function saveEncounter(key,s){
+  if(encounterKeys.has(key)||encounterAttempts.has(key))return;
+  encounterAttempts.add(key);
+  const value=JSON.stringify({sector:s.sector,level:s.difficulty.id,snapshot:flightSnapshot(s)});
+  if(value.length>160000)return;
+  try{localStorage.setItem('encounter:'+key,value);encounterKeys.add(key);}catch{}
+}
+function playEncounter(button,key){
+  $('modalBody').querySelector('.encounter')?.remove();
+  const saved=readStore('encounter:'+key,null);
+  if(!saved)return;
+  const canvas=document.createElement('canvas');
+  canvas.className='encounter';canvas.style.cssText='display:block;width:100%;height:min(45dvh,340px);margin:8px 0';
+  const replay=restoreFlight(new Flight(saved.sector,'orbit','fan',1,1,null,saved.level),saved.snapshot);
+  replay.view='orbit';replay.oldView=null;replay.autoFire=false;replay.fireHeld=false;replay.cancelCharge();
+  replay.p.inv=40;replay.storyEnabled=false;
+  button.after(canvas);canvas.scrollIntoView({block:'nearest'});
+  let last=performance.now(),elapsed=0,frames=0;
+  function paint(now){
+    if(!canvas.isConnected||!$('dialog').open)return;
+    elapsed+=Math.min(100,now-last);last=now;
+    while(frames<elapsed*.06&&replay.controllable){replay.step(1/60,0,0);frames++;replay.events.length=0;}
+    scene(canvas,replay);
+    if(replay.controllable&&frames<1440)requestAnimationFrame(paint);
+  }
+  requestAnimationFrame(paint);
+}
