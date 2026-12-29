@@ -2,8 +2,8 @@
 <html lang="ja" data-worker="./sw.js">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#090d14">
-<link rel="manifest" href="./manifest.webmanifest?v=3.13.0">
-<link rel="apple-touch-icon" href="./icons/flight-192.png?v=3.13.0">
+<link rel="manifest" href="./manifest.webmanifest?v=3.13.1">
+<link rel="apple-touch-icon" href="./icons/flight-192.png?v=3.13.1">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>弾幕駆動｜SIKUMI LAB</title>
 <meta name="description" content="4つの視点で同じ宙域へ。オリジナル音楽とともに飛ぶアーケードシューティング。">
@@ -860,7 +860,7 @@ body.attracting{overflow:hidden}
 </head>
 <body>
 <header class="top"><div class="top-in">
-  <a class="brand" href="#deck" aria-label="弾幕駆動 フライトデッキ"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span><b>弾幕駆動</b><small class="buildTag">v3.13.0</small></a>
+  <a class="brand" href="#deck" aria-label="弾幕駆動 フライトデッキ"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span><b>弾幕駆動</b><small class="buildTag">v3.13.1</small></a>
   <nav aria-label="メインメニュー">
     <button class="nav on" data-open="deck"><span class="ico" data-icon="deck"></span>フライトデッキ</button>
     <button class="nav" data-open="hangar"><span class="ico" data-icon="gear"></span>格納庫</button>
@@ -947,7 +947,7 @@ body.attracting{overflow:hidden}
       <button id="activate" class="controlFace equipTrigger" type="button" hidden><span class="attackFrame" aria-hidden="true"></span><span id="equipIcon" class="attackIcon" aria-hidden="true"></span><span id="equipFace" class="attackCopy">装備</span></button>
     </div>
   </section>
-  <footer><span><i class="foot-dot"></i>SIKUMI LAB <b>v3.13.0</b></span><button id="installGame" class="foothelp">ホーム画面に追加</button><button class="foothelp" data-open="guide"><span class="ico" data-icon="keyboard"></span>操作ガイド</button></footer>
+  <footer><span><i class="foot-dot"></i>SIKUMI LAB <b>v3.13.1</b></span><button id="installGame" class="foothelp">ホーム画面に追加</button><button class="foothelp" data-open="guide"><span class="ico" data-icon="keyboard"></span>操作ガイド</button></footer>
 </main>
 <div id="attractScreen" role="dialog" aria-modal="true" aria-label="自動デモ。タップまたはキー操作でタイトルに戻ります" tabindex="-1" hidden>
   <canvas id="attractGame" aria-hidden="true"></canvas>
@@ -2016,9 +2016,22 @@ function updateSupport(f,dt){
     ship.namiHeard=f.transmit(MIRA_MECHANIC,message,3.2,{ambient:true});
   }
   const a=f.aid;
+  // Use the first two seconds for the approach, without spending the support window.
+  if(a&&!a.arrived&&f.t<a.end){
+    if(a.rendezvousX==null){
+      const side=f.p.x>0||f.view==='flank'&&f.p.x>-.25?-1:1;
+      a.rendezvousX=f.view==='cockpit'?f.p.x+side*.19:side*.46;
+      a.entrySide=side;
+    }
+    const remaining=clamp(1-f.t/a.at,0,1);
+    a.inbound=remaining>0;
+    a.x=a.rendezvousX+a.entrySide*.24*remaining*remaining;
+    const target=clamp(f.p.z+.075,.18,.60);
+    a.z=target-(target+.41)*remaining*remaining;
+  }
   if(a&&f.t>=a.at&&f.t<a.end){
     if(!a.arrived){
-      a.arrived=true;a.x=f.p.x>0?-.46:.46;a.z=clamp(f.p.z+.075,.18,.60);
+      a.arrived=true;
       const thanks=f.run.miraRepaired?'さっきの修理のお返しです！':'護衛、ありがとう！';
       f.transmit(MIRA_MECHANIC,thanks+'\n援護機、発進！　翼の灯に並んで',4);
     }
@@ -3987,7 +4000,7 @@ const {SURFACE_DRIFT,planGroundCat,reportTrainCat}=catwalkModule;
 const {FLIGHT_EDGE,PILOT_START_Z,RELAY_HALF,crossingX}=gatesModule;
 const {advanceExpedition,startArchive,giantCatPosition,moonCatPose,moonCatPaw,pawCueTime,PAW_EARLY,PAW_LATE}=expeditionModule;
 const {COMMANDER_HULL,DECK,newRun,setupOperation,applyTideCurrent,advanceOperation,updateSupport,disruptOperation,railInstallations,updateStory}=campaignModule;
-const VERSION = '3.13.0';
+const VERSION = '3.13.1';
 const DIFFICULTIES = [
   {id:'easy',name:'Easy',fireRate:1,projectileSpeed:1,lockTime:1,openingTime:1,escapeTime:90,nodeHP:22,plateHP:22,
     fireGain:.50,projectileGain:.24,fanPairsAt:[.46],volleyRest:2.6},
@@ -6578,9 +6591,10 @@ function aircraft(world,e,t,ally=false){
   const {x,z,kind}=e,sg=ally?1:-1;
   const commander=kind==='commander',heavy=commander||kind==='gun'||kind==='hunter',ark=kind==='ark';
   const model=world.model(x,z),g=aircraftPose(model,x,z,e.bank??0,e.pitch??0);
-  const span=commander?COMMANDER_HULL.halfWidth:ark?.077:kind==='player'?.084:heavy?.077:kind==='scout'?.046:.060;
-  const length=commander?COMMANDER_HULL.halfDepth:ark?.109:kind==='player'?.099:heavy?.058:.069;
-  const ht=commander?COMMANDER_HULL.height:ark?.031:heavy?.023:.015;
+  const size=e.scale??1;
+  const span=commander?COMMANDER_HULL.halfWidth:ark?.077:kind==='player'?.084*size:heavy?.077:kind==='scout'?.046:.060;
+  const length=commander?COMMANDER_HULL.halfDepth:ark?.109:kind==='player'?.099*size:heavy?.058:.069;
+  const ht=commander?COMMANDER_HULL.height:ark?.031:heavy?.023:.015*size;
   const coat=ally?(e.paint?.[0]||'#385764'):e.flash>0?'#ffe5bd':commander?'#4d3b3e':heavy?'#775364':'#785467';
   const roof=ally?(e.paint?.[1]||'#98b9c7'):e.flash>0?'#fff9d9':commander?'#b78965':heavy?'#cf9282':'#cb97ab';
   const outline=ark?[[-.68,-1],[.68,-1],[.93,.35],[.52,.91],[0,1],[-.52,.91],[-.93,.35]]:
@@ -7290,10 +7304,11 @@ function scene(canvas,f,departure=f.recovering?f.t-f.clearAt:0,controls){
   }
   const retreat=f.archive?.row&&f.archive.misses-f.archive.missesAtEntry>=2;
   if(retreat){const z=archiveGateZ(f.archive.row),x=(RETREAT_EDGE+FLIGHT_EDGE)/2;gatePosts(world,x,z,(FLIGHT_EDGE-RETREAT_EDGE)/2,'#ffcb8d');world.at(x,z,AIR,()=>{const q=P(x,z);c.fillStyle='#ffdb9a';c.textAlign='right';c.font='bold 11px sans-serif';c.fillText('退避',q.x,q.y-8);});}
-  if(f.aid?.arrived&&!f.aid.departed){
+  if((f.aid?.inbound||f.aid?.arrived)&&!f.aid.departed){
     const a=f.aid,x=a.joined?f.p.x+.074:a.x,z=a.joined?f.p.z:a.z;
-    aircraft(world,{kind:'player',x,z},t,true);
-    world.at(x,z,AIR,()=>{const q=P(x,z);c.fillStyle='#b6ffe0';c.textAlign='center';c.font='bold 10px sans-serif';c.fillText(a.joined?'ミラ隊・合体':'◇ ミラ援護機',q.x,q.y-15);});
+    const cockpitWeight=(v==='cockpit'?blend:0)+(f.oldView==='cockpit'?1-blend:0);
+    aircraft(world,{kind:'player',x,z,scale:1-.50*cockpitWeight,bank:a.inbound?-a.entrySide*.22*(1-t/a.at):0},t,true);
+    if(a.arrived)world.at(x,z,AIR,()=>{const q=P(x,z);c.fillStyle='#b6ffe0';c.textAlign='center';c.font='bold 10px sans-serif';c.fillText(a.joined?'ミラ隊・合体':'◇ ミラ援護機',q.x,q.y-15);});
   }
   const rescue=f.miraFlyby,flyby=t-rescue?.at;
   if(flyby>=0&&flyby<1.36){

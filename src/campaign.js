@@ -1,5 +1,5 @@
-import {playWithTrain} from './catwalk.js?v=3.13.0';
-import {PILOT_START_Z} from './gates.js?v=3.13.0';
+import {playWithTrain} from './catwalk.js?v=3.13.1';
+import {PILOT_START_Z} from './gates.js?v=3.13.1';
 
 // Sector ids remain stable so earlier difficulty records and direct starts still work.
 export const DECK=5;
@@ -219,9 +219,22 @@ export function updateSupport(f,dt){
     ship.namiHeard=f.transmit(MIRA_MECHANIC,message,3.2,{ambient:true});
   }
   const a=f.aid;
+  // Use the first two seconds for the approach, without spending the support window.
+  if(a&&!a.arrived&&f.t<a.end){
+    if(a.rendezvousX==null){
+      const side=f.p.x>0||f.view==='flank'&&f.p.x>-.25?-1:1;
+      a.rendezvousX=f.view==='cockpit'?f.p.x+side*.19:side*.46;
+      a.entrySide=side;
+    }
+    const remaining=clamp(1-f.t/a.at,0,1);
+    a.inbound=remaining>0;
+    a.x=a.rendezvousX+a.entrySide*.24*remaining*remaining;
+    const target=clamp(f.p.z+.075,.18,.60);
+    a.z=target-(target+.41)*remaining*remaining;
+  }
   if(a&&f.t>=a.at&&f.t<a.end){
     if(!a.arrived){
-      a.arrived=true;a.x=f.p.x>0?-.46:.46;a.z=clamp(f.p.z+.075,.18,.60);
+      a.arrived=true;
       const thanks=f.run.miraRepaired?'さっきの修理のお返しです！':'護衛、ありがとう！';
       f.transmit(MIRA_MECHANIC,thanks+'\n援護機、発進！　翼の灯に並んで',4);
     }

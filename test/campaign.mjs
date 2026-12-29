@@ -341,3 +341,25 @@ test('an undamaged Mira thanks the escort instead, a lost Mira sends no aid',()=
     else {assert(!a.aid);assert(!a.radio?.sender.includes('ナミ'));}
   }
 });
+
+test('Mira wingman flies in continuously before the 12 second support window, including a resume',()=>{
+  for(const {id} of VIEWS){
+    const make=()=>new Flight(3,id,'fan',1,10,{run:{...newRun(0),mira:true,visited:[2]}});
+    let f=make();
+    frames(f,1);
+    assert(f.aid.inbound&&f.aid.z<-.35);
+    for(let i=1;i<126;i++){
+      const {x,z}=f.aid;
+      if(i===55)f=restoreFlight(make(),flightSnapshot(f));
+      frames(f,1);
+      assert(Math.hypot(f.aid.x-x,f.aid.z-z)<.02);
+      if(f.t<2){
+        assert(!f.aid.arrived&&!f.aid.joined);
+        assert(!f.shots.some(b=>b.kind==='support'));
+      }
+    }
+    assert(f.aid.arrived&&!f.aid.inbound);
+    assert.equal(f.aid.end-f.aid.at,12);
+    assert(f.shots.some(b=>b.kind==='support'));
+  }
+});
