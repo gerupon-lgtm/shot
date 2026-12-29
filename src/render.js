@@ -1,16 +1,16 @@
-import {archiveGateZ,FLIGHT_EDGE,RELAY_INLET,ARCHIVE_HALF,RETREAT_EDGE} from './gates.js?v=3.13.1';
-import {STAR_CHART_GATES} from './expedition.js?v=3.13.1';
-import {drawVista, drawHero, drawJetTrails} from './art.js?v=3.13.1';
-import {ARMS,SECTORS,EFFECT_TIME,ESCORT_TIME,exitBoostProgress,BOMB_LOCK,MINE_BLAST,WALL_HALF_DEPTH,WALL_SCROLL_SPEED} from './flight.js?v=3.13.1';
-import {targetCallout,fieldTag,sweepDisplay,cockpitGlass,flightRadar,drawStarFragment,cockpitHitFrame,drawCockpitHitFrame,drawCockpitBombSight} from './avionics.js?v=3.13.1';
-import {archiveScene,moonInscription} from './spectacle.js?v=3.13.1';
-import {landscape} from './landscape.js?v=3.13.1';
-import {AIR,NEAR,World,projectPoint,modelUnit} from './geometry.js?v=3.13.1';
-import {bulkhead,installation,hasInstallationLabel,mothership,batteryModel,weakPoint,aircraft,sweptFighter,moonLandmarks,ordnance,ruins,gatePosts,relayModel,railwayCar,deckBattery,operationAim,operationLandscape,railLandmarks} from './models.js?v=3.13.1';
-import {CAT_EXIT,GATE_LANES} from './expedition.js?v=3.13.1';
-import {COMMANDER_HULL} from './campaign.js?v=3.13.1';
-import {groundCatPose} from './catwalk.js?v=3.13.1';
-import {drawMoonCat,drawWalkingCat,drawPawRing} from './mooncat.js?v=3.13.1';
+import {archiveGateZ,FLIGHT_EDGE,RELAY_INLET,ARCHIVE_HALF,RETREAT_EDGE} from './gates.js?v=3.13.2';
+import {STAR_CHART_GATES} from './expedition.js?v=3.13.2';
+import {drawVista, drawHero, drawJetTrails} from './art.js?v=3.13.2';
+import {ARMS,SECTORS,EFFECT_TIME,ESCORT_TIME,exitBoostProgress,BOMB_LOCK,MINE_BLAST,WALL_HALF_DEPTH,WALL_SCROLL_SPEED} from './flight.js?v=3.13.2';
+import {targetCallout,fieldTag,sweepDisplay,cockpitGlass,flightRadar,drawStarFragment,cockpitHitFrame,drawCockpitHitFrame,drawCockpitBombSight} from './avionics.js?v=3.13.2';
+import {archiveScene,moonInscription} from './spectacle.js?v=3.13.2';
+import {landscape} from './landscape.js?v=3.13.2';
+import {AIR,NEAR,World,projectPoint,modelUnit} from './geometry.js?v=3.13.2';
+import {bulkhead,installation,hasInstallationLabel,mothership,batteryModel,weakPoint,aircraft,sweptFighter,moonLandmarks,ordnance,ruins,gatePosts,relayModel,railwayCar,deckBattery,operationAim,operationLandscape,railLandmarks} from './models.js?v=3.13.2';
+import {CAT_EXIT,GATE_LANES} from './expedition.js?v=3.13.2';
+import {COMMANDER_HULL,wingmanPose} from './campaign.js?v=3.13.2';
+import {groundCatPose} from './catwalk.js?v=3.13.2';
+import {drawMoonCat,drawWalkingCat,drawPawRing} from './mooncat.js?v=3.13.2';
 const TAU=Math.PI*2;
 function path(c,pts,col,stroke){
   c.beginPath();pts.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));c.closePath();
@@ -355,11 +355,13 @@ export function scene(canvas,f,departure=f.recovering?f.t-f.clearAt:0,controls){
   }
   const retreat=f.archive?.row&&f.archive.misses-f.archive.missesAtEntry>=2;
   if(retreat){const z=archiveGateZ(f.archive.row),x=(RETREAT_EDGE+FLIGHT_EDGE)/2;gatePosts(world,x,z,(FLIGHT_EDGE-RETREAT_EDGE)/2,'#ffcb8d');world.at(x,z,AIR,()=>{const q=P(x,z);c.fillStyle='#ffdb9a';c.textAlign='right';c.font='bold 11px sans-serif';c.fillText('退避',q.x,q.y-8);});}
-  if((f.aid?.inbound||f.aid?.arrived)&&!f.aid.departed){
-    const a=f.aid,x=a.joined?f.p.x+.074:a.x,z=a.joined?f.p.z:a.z;
+  const wingman=wingmanPose(f);
+  if(wingman){
+    const a=f.aid,{x,z,boost:thrust}=wingman;
     const cockpitWeight=(v==='cockpit'?blend:0)+(f.oldView==='cockpit'?1-blend:0);
-    aircraft(world,{kind:'player',x,z,scale:1-.50*cockpitWeight,bank:a.inbound?-a.entrySide*.22*(1-t/a.at):0},t,true);
-    if(a.arrived)world.at(x,z,AIR,()=>{const q=P(x,z);c.fillStyle='#b6ffe0';c.textAlign='center';c.font='bold 10px sans-serif';c.fillText(a.joined?'ミラ隊・合体':'◇ ミラ援護機',q.x,q.y-15);});
+    aircraft(world,{kind:'player',x,z,scale:(1-.50*cockpitWeight)*(1-.45*thrust),
+      flyout:thrust,pitch:thrust*1.6,bank:a.inbound?-a.entrySide*.22*(1-t/a.at):0},t,true);
+    if(a.arrived&&!a.departed)world.at(x,z,AIR,()=>{const q=P(x,z);c.fillStyle='#b6ffe0';c.textAlign='center';c.font='bold 10px sans-serif';c.fillText(a.joined?'ミラ隊・合体':'◇ ミラ援護機',q.x,q.y-15);});
   }
   const rescue=f.miraFlyby,flyby=t-rescue?.at;
   if(flyby>=0&&flyby<1.36){

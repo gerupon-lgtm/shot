@@ -1,5 +1,5 @@
-import {playWithTrain} from './catwalk.js?v=3.13.1';
-import {PILOT_START_Z} from './gates.js?v=3.13.1';
+import {playWithTrain} from './catwalk.js?v=3.13.2';
+import {PILOT_START_Z} from './gates.js?v=3.13.2';
 
 // Sector ids remain stable so earlier difficulty records and direct starts still work.
 export const DECK=5;
@@ -13,6 +13,18 @@ export function commanderDurability(f){return Math.ceil((f.partStrength('node')+
 export const TIDE=6;
 export const RAIL=7;
 export const AID_SECONDS=12;
+export const AID_EXIT_SECONDS=1.35;
+export function wingmanPose(f){
+  const a=f.aid;
+  if(!a||(!a.arrived&&!a.inbound))return null;
+  if(!a.departed)return {x:a.joined?f.p.x+.074:a.x,z:a.joined?f.p.z:a.z,boost:0};
+  // Old saves with an already departed wingman have no exit to replay.
+  if(!a.exit)return null;
+  const u=(f.t-a.exit.at)/AID_EXIT_SECONDS;
+  if(u>=1)return null;
+  const boost=u*u;
+  return {x:a.exit.x+a.exit.side*.16*u*(2-u),z:a.exit.z+.65*boost,boost};
+}
 const ARCHIVE_REPAIR_CHANCE=.05, FINAL_REPAIR_CHANCE=.25;
 const MIRA_PILOT='援護機・ミラの操縦士';
 const MIRA_MECHANIC='ミラ整備士・ナミ';
@@ -252,7 +264,9 @@ export function updateSupport(f,dt){
       for(const offset of [-.038,.038])f.shots.push({x:a.x+offset,z:a.z+.05,vx,vz:1.35,kind:'support',damage:a.joined?2.7:1,life:1.3,group,seen:new Set()});
     }
   }else if(a&&a.arrived&&!a.departed){
-    a.departed=true;
+    const {x,z}=wingmanPose(f);
+    a.exit={at:f.t,x,z,side:x>=f.p.x?1:-1};
+    a.departed=true;a.joined=false;
     if(f.p.hp<5&&f.miraRepairRoll<ARCHIVE_REPAIR_CHANCE){
       f.dropRepair();f.transmit(MIRA_PILOT,'予備の修理キットです。使ってください！',3);
     }else f.transmit(MIRA_PILOT,'援護終了。ここで離れます。',3);

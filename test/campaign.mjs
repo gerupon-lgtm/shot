@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {Flight,BRIEFING_TIME,SECTORS,VIEWS} from '../src/flight.js';
-import {newRun,nextLeg,phaseOf,operationOf,operationBurstWindow,updateSupport,TIDE,RAIL,DECK} from '../src/campaign.js';
+import {wingmanPose,AID_EXIT_SECONDS,newRun,nextLeg,phaseOf,operationOf,operationBurstWindow,updateSupport,TIDE,RAIL,DECK} from '../src/campaign.js';
 import {railGroundDistance,sceneryTime} from '../src/landscape.js';
 import {flightSnapshot,restoreFlight} from '../src/logbook.js';
 function frames(f,n){for(let i=0;i<n;i++)f.step(1/60);}
@@ -361,5 +361,29 @@ test('Mira wingman flies in continuously before the 12 second support window, in
     assert(f.aid.arrived&&!f.aid.inbound);
     assert.equal(f.aid.end-f.aid.at,12);
     assert(f.shots.some(b=>b.kind==='support'));
+  }
+});
+
+test('Mira separates from either formation and accelerates independently after firing stops',()=>{
+  for(const joined of [false,true]){
+    const make=()=>new Flight(3,'orbit','fan',1,10,{run:{...newRun(0),mira:true,visited:[2]}});
+    const f=make();f.t=3;updateSupport(f,1/60);
+    f.aid.joined=joined;
+    const before=wingmanPose(f);
+    f.shots=[];f.t=f.aid.end;updateSupport(f,1/60);
+    assert.deepEqual(wingmanPose(f),before);
+    assert(f.aid.departed&&!f.aid.joined);
+    f.p.x=-.9;f.p.z=.7;
+    f.t+=.3;updateSupport(f,1/60);
+    const mid=wingmanPose(f);
+    assert(mid.z>before.z&&mid.x>=before.x);
+    const resumed=restoreFlight(make(),flightSnapshot(f));
+    assert.deepEqual(wingmanPose(resumed),mid);
+    f.t+=.3;updateSupport(f,1/60);
+    assert(wingmanPose(f).z-mid.z>mid.z-before.z);
+    assert.equal(f.shots.length,0);
+    f.t=f.aid.end+AID_EXIT_SECONDS+.01;
+    assert.equal(wingmanPose(f),null);
+    delete f.aid.exit;assert.equal(wingmanPose(f),null);
   }
 });

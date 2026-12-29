@@ -1,16 +1,16 @@
-import {Flight, VERSION, SECTORS, BRIEFING_TIME, ARMS, VIEWS, UPGRADES, FLAGSHIP_APPROACH, ESCORT_TIME, EFFECT_TIME, STAR_POINTS, EXIT_BOOST_TIME, exitBoostProgress, RADAR_REINFORCEMENT_DELAY, DIFFICULTIES, HULL_MAX, BURST_MAX, difficultyFor} from './flight.js?v=3.13.1';
-import {scene,extraction,failureScene,project} from './render.js?v=3.13.1';
-import {drawFinale} from './finale.js?v=3.13.1';
-import {dragTarget} from './geometry.js?v=3.13.1';
-import {SoundEngine,DEFAULT_BGM_VOLUME,DEFAULT_FX_VOLUME} from './audio.js?v=3.13.1';
-import {TrainingFlight,LESSONS} from './training.js?v=3.13.1';
-import {makeDemo,makeTitleMonitor,flyDemo,DEMO_REEL} from './attract.js?v=3.13.1';
-import {drawArchiveRibbon} from './spectacle.js?v=3.13.1';
-import {SIGILS, ARCHIVE_ROOMS, CROWN_APPROACH, moonGiftName, archiveStoneIndex} from './expedition.js?v=3.13.1';
-import {OPERATIONS,tideProgress,AID_SECONDS,DECK,TIDE,nextLeg,phaseOf,operationOf,operationBurstWindow} from './campaign.js?v=3.13.1';
-import {flightSnapshot,restoreFlight,putEntry} from './logbook.js?v=3.13.1';
-import {MUSIC} from './music.js?v=3.13.1';
-import {connectPwa} from './pwa.js?v=3.13.1';
+import {Flight, VERSION, SECTORS, BRIEFING_TIME, ARMS, VIEWS, UPGRADES, FLAGSHIP_APPROACH, ESCORT_TIME, EFFECT_TIME, STAR_POINTS, EXIT_BOOST_TIME, exitBoostProgress, RADAR_REINFORCEMENT_DELAY, DIFFICULTIES, HULL_MAX, BURST_MAX, difficultyFor} from './flight.js?v=3.13.2';
+import {scene,extraction,failureScene,project} from './render.js?v=3.13.2';
+import {drawFinale} from './finale.js?v=3.13.2';
+import {dragTarget} from './geometry.js?v=3.13.2';
+import {SoundEngine,DEFAULT_BGM_VOLUME,DEFAULT_FX_VOLUME} from './audio.js?v=3.13.2';
+import {TrainingFlight,LESSONS} from './training.js?v=3.13.2';
+import {makeDemo,makeTitleMonitor,flyDemo,DEMO_REEL} from './attract.js?v=3.13.2';
+import {drawArchiveRibbon} from './spectacle.js?v=3.13.2';
+import {SIGILS, ARCHIVE_ROOMS, CROWN_APPROACH, moonGiftName, archiveStoneIndex} from './expedition.js?v=3.13.2';
+import {OPERATIONS,tideProgress,AID_SECONDS,DECK,TIDE,nextLeg,phaseOf,operationOf,operationBurstWindow} from './campaign.js?v=3.13.2';
+import {flightSnapshot,restoreFlight,putEntry} from './logbook.js?v=3.13.2';
+import {MUSIC} from './music.js?v=3.13.2';
+import {connectPwa} from './pwa.js?v=3.13.2';
 const $=q=>document.getElementById(q);
 const RADIO_REVEAL_DELAY=.24;
 function setText(id,value){const el=$(id);if(el.textContent!==value)el.textContent=value;}
@@ -615,7 +615,7 @@ function syncHud(){
     volley?'照準から離脱':sprint&&f.rail.recoilUntil>f.t?'機関車を撃て':
     phase==='lock'?salvo+'帯の外へ':phase==='fire'?salvo+'帯の外を維持':
     f.moonGift?.pawFiredAt!=null&&f.t-f.moonGift.pawFiredAt<1.4?'猫と連携！':'';
-  if(a?.welcomed&&f.t<15)archiveHint=f.aid?(f.t<5.5?'こちらミラ。今度はこちらが援護します':f.aid.joined?'合体　正面へ集中射撃':'僚機の翼灯に並ぶと合体'):'迎撃隊を突破して書庫へ';
+  if(a?.welcomed&&f.t<15)archiveHint=f.aid&&!f.aid.departed?(f.t<5.5?'こちらミラ。今度はこちらが援護します':f.aid.joined?'合体　正面へ集中射撃':'僚機の翼灯に並ぶと合体'):'迎撃隊を突破して書庫へ';
   if(a?.row&&a.misses-a.missesAtEntry>=2)archiveHint='印の門で再挑戦　退避は端の灯へ';
   const hint=f.echoWarning?'もうすぐ敵弾に戻る　★から離れよう':
     f.echoActive?'通電完了　緑の★に近づいて回収しよう':
