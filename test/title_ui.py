@@ -111,7 +111,7 @@ def check_title(browser, url):
     assert page.evaluate("titleCheck.idle()")
     page.locator("#attractScreen").tap()
 
-    # Respect a stored zero volume, and fall back to synthesised music offline.
+    # Respect a stored zero volume, and retry the original recording after a network failure.
     page.evaluate("localStorage.setItem('arcade-flight-progress',JSON.stringify({musicVol:0,muted:true}))")
     page.emulate_media(reduced_motion="reduce")
     page.route("**/soundtrack/00.mp3*", lambda route: route.abort())
@@ -126,8 +126,12 @@ def check_title(browser, url):
     page.locator("#musicMix").fill("76")
     page.locator("#close").tap()
     button.tap()
+    page.wait_for_function("titleCheck.sound.trackRetry !== null")
+    assert page.evaluate("!titleCheck.sound.track && titleCheck.sound.timer === null")
+    page.unroute("**/soundtrack/00.mp3*")
+    page.evaluate("window.dispatchEvent(new Event('online'))")
     check_playing()
-    assert page.evaluate("titleCheck.sound.trackFallback")
+    assert page.evaluate("!!titleCheck.sound.track")
     assert not errors, errors
     page.close()
 

@@ -1,16 +1,16 @@
-import {Flight, VERSION, SECTORS, BRIEFING_TIME, ARMS, VIEWS, UPGRADES, FLAGSHIP_APPROACH, ESCORT_TIME, EFFECT_TIME, STAR_POINTS, EXIT_BOOST_TIME, exitBoostProgress, RADAR_REINFORCEMENT_DELAY, DIFFICULTIES, HULL_MAX, BURST_MAX, difficultyFor} from './flight.js?v=3.14.0';
-import {scene,extraction,failureScene,project} from './render.js?v=3.14.0';
-import {drawFinale} from './finale.js?v=3.14.0';
-import {dragTarget} from './geometry.js?v=3.14.0';
-import {SoundEngine,DEFAULT_BGM_VOLUME,DEFAULT_FX_VOLUME} from './audio.js?v=3.14.0';
-import {TrainingFlight,LESSONS} from './training.js?v=3.14.0';
-import {makeDemo,makeTitleMonitor,flyDemo,DEMO_REEL} from './attract.js?v=3.14.0';
-import {drawArchiveRibbon} from './spectacle.js?v=3.14.0';
-import {SIGILS, ARCHIVE_ROOMS, CROWN_APPROACH, moonGiftName, archiveStoneIndex} from './expedition.js?v=3.14.0';
-import {OPERATIONS,tideProgress,AID_SECONDS,DECK,TIDE,nextLeg,phaseOf,operationOf,operationBurstWindow} from './campaign.js?v=3.14.0';
-import {flightSnapshot,restoreFlight,putEntry} from './logbook.js?v=3.14.0';
-import {MUSIC} from './music.js?v=3.14.0';
-import {connectPwa} from './pwa.js?v=3.14.0';
+import {Flight, VERSION, SECTORS, BRIEFING_TIME, ARMS, VIEWS, UPGRADES, FLAGSHIP_APPROACH, ESCORT_TIME, EFFECT_TIME, STAR_POINTS, EXIT_BOOST_TIME, exitBoostProgress, RADAR_REINFORCEMENT_DELAY, DIFFICULTIES, HULL_MAX, BURST_MAX, difficultyFor} from './flight.js?v=3.14.1';
+import {scene,extraction,failureScene,project} from './render.js?v=3.14.1';
+import {drawFinale} from './finale.js?v=3.14.1';
+import {dragTarget} from './geometry.js?v=3.14.1';
+import {SoundEngine,DEFAULT_BGM_VOLUME,DEFAULT_FX_VOLUME} from './audio.js?v=3.14.1';
+import {TrainingFlight,LESSONS} from './training.js?v=3.14.1';
+import {makeDemo,makeTitleMonitor,flyDemo,DEMO_REEL} from './attract.js?v=3.14.1';
+import {drawArchiveRibbon} from './spectacle.js?v=3.14.1';
+import {SIGILS, ARCHIVE_ROOMS, CROWN_APPROACH, moonGiftName, archiveStoneIndex} from './expedition.js?v=3.14.1';
+import {OPERATIONS,tideProgress,AID_SECONDS,DECK,TIDE,nextLeg,phaseOf,operationOf,operationBurstWindow} from './campaign.js?v=3.14.1';
+import {flightSnapshot,restoreFlight,putEntry} from './logbook.js?v=3.14.1';
+import {MUSIC} from './music.js?v=3.14.1';
+import {connectPwa} from './pwa.js?v=3.14.1';
 const $=q=>document.getElementById(q);
 const RADIO_REVEAL_DELAY=.24;
 function setText(id,value){const el=$(id);if(el.textContent!==value)el.textContent=value;}
@@ -333,6 +333,8 @@ function openingLabel(){
   setText('openingLabel',musicVol===0?'♪ BGM音量 0・設定':
     !openingWanted||muted?'♪ オープニング再生':
     !playing?'♪ タップで再開':
+    !soundtrackBase?'♪ 音源なし・停止':
+    sound.trackRetry!==null?'♪ 再接続待ち・停止':
     !sound.track&&sound.timer===null?'♪ 読み込み中…':'♫ オープニング停止');
 }
 function playOpening(){
@@ -855,6 +857,7 @@ $('previewFx').onclick=async()=>{
   if(await sound.unlock()&&$('dialog').open&&!$('audioControls').hidden)sound.effect('equip');
 };
 sound.onStateChange=syncSoundSwitch;
+window.addEventListener('online',()=>sound.retryTrackNow());
 function toggleSound(event){
   if(event.currentTarget===$('soundToggle')&&!muted&&sound.ctx?.state!=='running'){
     sound.unlock();

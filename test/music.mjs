@@ -178,22 +178,59 @@ test('a delayed launch recording plays one generated cue, with no late duplicate
   assert.deepEqual(recorded,[]);
 });
 
-test('a slow first backing track falls back without starting a second track later',async t=>{
+test('every stage waits past the old deadline for its own recording',async t=>{
   t.mock.timers.enable({apis:['setTimeout']});
-  const sound=new SoundEngine('soundtrack/');
-  sound.ctx={state:'running',currentTime:1};sound.playing=true;
-  let finishLoading;
-  sound.loadClip=()=>new Promise(resolve=>{finishLoading=resolve;});
-  let fallback;
-  const started=new Promise(resolve=>{fallback=resolve;});
-  sound.syncClock=()=>fallback();
-  const recorded=[];
-  sound.playClip=(...args)=>recorded.push(args);
-  sound.startTrack();
-  t.mock.timers.tick(2501);
-  await started;
-  assert.equal(sound.trackFallback,true);
-  finishLoading({duration:1});
-  await Promise.resolve();
-  assert.deepEqual(recorded,[]);
+  for(let i=0;i<8;i++){
+    const s=new SoundEngine('soundtrack/');s.setLevel(i);
+    s.ctx={state:'running',currentTime:1};s.playing=true;
+    const played=[],keys=[];
+    let ready;
+    s.loadClip=key=>{keys.push(key);return new Promise(resolve=>{ready=resolve;});};
+    s.playClip=b=>played.push(b.id);
+    const loading=s.startTrack();
+    t.mock.timers.tick(5000);
+    await Promise.resolve();
+    assert.equal(s.timer,null);assert.deepEqual(played,[]);
+    ready({duration:30,id:i});await loading;
+    s.syncClock();
+    assert.deepEqual(keys,['0'+(i+1)]);assert.deepEqual(played,[i]);
+    assert.equal(s.timer,null);
+  }
+});
+
+test('a failed recording retries the same file and never schedules a synth',async t=>{
+  t.mock.timers.enable({apis:['setTimeout']});
+  const s=new SoundEngine('soundtrack/');s.setLevel(4);
+  const keys=[];
+  s.ctx={state:'running',currentTime:1,decodeAudioData:async()=>({duration:25})};
+  s.playing=true;s.playClip=()=>({});
+  s.clipBytes=async key=>{keys.push(key);if(keys.length===1)throw Error('offline');};
+  await s.startTrack();
+  assert.equal(s.timer,null);assert.ok(!s.track);
+  t.mock.timers.tick(1000);
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.ok(s.track);assert.deepEqual(keys,['05','05']);assert.equal(s.timer,null);
+});
+
+test('muting, stopping and changing stage cancel retries and stale audio',async t=>{
+  t.mock.timers.enable({apis:['setTimeout']});
+  for(const stop of [s=>s.setMuted(true),s=>s.setPlaying(false),s=>s.setLevel(2)]){
+    for(const offline of [true,false]){
+      const s=new SoundEngine('soundtrack/');
+      s.ctx={state:'running',currentTime:1};s.playing=true;
+      let ready,attempts=0,played=0;
+      s.loadClip=async()=>{attempts++;if(offline)throw Error('offline');return new Promise(r=>{ready=r;});};
+      s.playClip=()=>played++;
+      const loading=s.startTrack();
+      if(offline)await loading;
+      stop(s);ready?.({duration:30});await loading;
+      t.mock.timers.tick(30000);
+      assert.equal(s.trackRetry,null);assert.equal(attempts,1);assert.equal(played,0);
+    }
+  }
+});
+
+test('no master available in a standalone file means silence during flight',()=>{
+  const s=new SoundEngine();s.ctx={state:'running',currentTime:1};
+  s.setLevel(1);s.setPlaying(true);assert.equal(s.timer,null);assert.ok(!s.track);
 });

@@ -1,6 +1,6 @@
-import {MUSIC,OPENING_MUSIC} from './music.js?v=3.14.0';
-import {instrumentBank} from './instruments.js?v=3.14.0';
-import {TRACK_FRAMES,TRACK_GAIN,CUE_GAIN,CUES} from './soundtrack.js?v=3.14.0';
+import {MUSIC,OPENING_MUSIC} from './music.js?v=3.14.1';
+import {instrumentBank} from './instruments.js?v=3.14.1';
+import {TRACK_FRAMES,TRACK_GAIN,CUE_GAIN,CUES} from './soundtrack.js?v=3.14.1';
 export const DEFAULT_BGM_VOLUME = .76;
 export const DEFAULT_FX_VOLUME = .60;
 
@@ -29,7 +29,7 @@ function protectPeaks(ctx, source) {
 
 const CUE_GAP = .30;
 const INTRO_WINDOW_MS = 1500;
-const TRACK_LOAD_WINDOW_MS = 2500;
+const TRACK_RETRY_MS = [1000, 2000, 4000, 8000, 15000];
 const VIEW_FILTER = { orbit: 12200, dive: 9700, flank: 13400, cockpit: 10800 };
 const hz = midi => 440 * 2 ** ((midi - 69) / 12);
 function glide(param, target, now, rate = .025) {
@@ -45,6 +45,8 @@ export class SoundEngine {
     this.clips = new Map();
     this.trackOffset = 0;
     this.trackRequest = 0;
+    this.trackRetry = null;
+    this.retryStep = 0;
     this.cueRequest = 0;
     this.cueQueue = Promise.resolve(0);
 
@@ -231,7 +233,7 @@ export class SoundEngine {
 
   setLevel(index, boss=false) {
     if (boss) { this.pendingClimax=true; return; }
-    this.stopTrack();this.trackOffset=0;this.trackReady=null;this.trackFallback=false;this.useRecordedTrack=true;this.silenceCue();this.musicEntry=0;this.previewSolo=false;this.previewRide=false;this.previewStopStep=null;
+    this.stopTrack();this.trackOffset=0;this.trackReady=null;this.useRecordedTrack=true;this.silenceCue();this.musicEntry=0;this.previewSolo=false;this.previewRide=false;this.previewStopStep=null;
     this.level=index;this.opening=false;this.sceneTone='';this.liftBeat=null; this.step=0; this.boss=false; this.pendingClimax=false;this.lastSignal=-Infinity;
     if(this.ctx){this.stopVoices();this.nextBeat=this.ctx.currentTime+.035;}
   }
@@ -266,7 +268,7 @@ export class SoundEngine {
     if(encoded)return Uint8Array.from(atob(encoded),byte=>byte.charCodeAt(0)).buffer;
     const url=new URL(key+'.mp3',this.soundtrackBase);
     if(this.soundtrackVersion)url.searchParams.set('v',this.soundtrackVersion);
-    const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),8000);
+    const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),key.startsWith('jingle-')?8000:30000);
     try{
       const response=await fetch(url,{signal:controller.signal});
       if(!response.ok)throw new Error('Soundtrack HTTP '+response.status);
@@ -322,10 +324,6 @@ export class SoundEngine {
 
   playBossCue() {
     if(!this.ctx||this.ctx.state!=='running'||this.muted)return;
-    if(this.trackFallback){
-      this.setLevel(this.level,true);
-      return;
-    }
     this.stopTrack();
     this.trackReady=this.playCues(['boss']);
     this.syncClock();
@@ -352,6 +350,7 @@ export class SoundEngine {
 
   stopTrack() {
     this.trackRequest++;this.trackPending=0;
+    clearTimeout(this.trackRetry);this.trackRetry=null;this.retryStep=0;
     if(!this.track)return;
     const {source,gain,start,offset,length}=this.track;
     const time=this.ctx.currentTime;
@@ -361,36 +360,40 @@ export class SoundEngine {
     this.track=null;
   }
 
-  startTrack() {
-    if(this.track||this.trackPending)return;
+  retryTrackNow() {
+    if(this.trackRetry===null)return;
+    clearTimeout(this.trackRetry);this.trackRetry=null;
+    this.syncClock();
+  }
+
+  async startTrack() {
+    if(this.track||this.trackPending||this.trackRetry!==null)return;
     const index=this.opening?0:this.level+1;
     const request=++this.trackRequest;
     this.trackPending=request;
-    const ready=this.trackReady||Promise.resolve(this.musicEntry);
-    let timeout;
-    const loaded=this.loadClip(String(index).padStart(2,'0'));
-    const deadline=new Promise((_,reject)=>{
-      timeout=setTimeout(()=>reject(new Error('Soundtrack start timed out')),TRACK_LOAD_WINDOW_MS);
-    });
-    const track=Promise.race([loaded,deadline]).finally(()=>clearTimeout(timeout));
-    Promise.all([track,ready]).then(([buffer,after])=>{
-      if(request!==this.trackRequest||!this.playing||this.muted)return;
+    const current=()=>request===this.trackRequest&&this.playing&&!this.muted&&this.ctx?.state==='running';
+    try{
+      const [buffer,after]=await Promise.all([
+        this.loadClip(String(index).padStart(2,'0')),
+        this.trackReady||this.musicEntry
+      ]);
+      if(!current())return;
       const length=Math.min(TRACK_FRAMES[index]/44100,buffer.duration);
       const start=Math.max(this.ctx.currentTime+.025,after||0);
       const offset=this.trackOffset%length;
       this.track={...this.playClip(buffer,this.music,start,TRACK_GAIN,length,offset),start,offset,length};
-    }).catch(async ()=>{
-      const after=await ready;
-      if(request!==this.trackRequest)return;
-      this.musicEntry=after||this.musicEntry;
-      this.trackFallback=true;
-      this.syncClock();
-    }).finally(()=>{
+      this.retryStep=0;
+    }catch{
+      if(!current())return;
+      // Keep the selected master. A late response must never switch the score.
+      const delay=TRACK_RETRY_MS[Math.min(this.retryStep++,TRACK_RETRY_MS.length-1)];
+      this.trackRetry=setTimeout(()=>this.retryTrackNow(),delay);
+    }finally{
       if(this.trackPending===request){
         this.trackPending=0;
         if(this.opening)this.onStateChange?.();
       }
-    });
+    }
   }
 
   syncClock() {
@@ -408,8 +411,9 @@ export class SoundEngine {
         else if(intro.cues.includes('launch'))this.musicEntry=this.jingle('launch')||0;
       }
     }
-    if(this.soundtrackBase&&!this.trackFallback&&this.useRecordedTrack!==false){
-      this.startTrack();
+    // Only the explicit instrument audition may use the synthesizer.
+    if(this.useRecordedTrack!==false){
+      if(this.soundtrackBase)this.startTrack();
       return;
     }
     if (this.timer !== null) return;
