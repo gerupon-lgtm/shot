@@ -846,3 +846,20 @@ body.attracting{overflow:hidden}
 .resultstats details{font-size:12px;line-height:1.45;cursor:pointer;white-space:normal}
 #modalBody .logTabs{margin-bottom:9px}
 #modalBody .sortieLog p{white-space:pre-line}
+
+@media(orientation:portrait){
+ .launchRow{grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+ #setup .launchRow button{font-size:clamp(11px,3.2vw,14px);padding-inline:2px}
+ .launchRow kbd{display:none}
+}
+#setup #dailyLaunch{background:#262c37;color:#ffe299;border-color:#a88a55;font-size:13px}
+#dailyBest{display:block;color:#dedbcc;font:10px/1.4 var(--body)}
+@media(orientation:landscape) and (max-height:500px){
+ #setup .launchRow{gap:3px}
+ #setup .launchRow button{font-size:12px;min-height:33px}
+ #dailyBest{display:none}
+}
+#setup .launchRow #practice.recommended{font-size:13px}
+#resultStats .bonusLine{display:block;font:600 11px/1.4 var(--body);white-space:normal;color:#ffdd93}
+.gunGuard{display:block;padding:10px 4px;font-size:14px}
+.flying .inHud .rh{mask-image:var(--contacts,none);mask-composite:intersect}

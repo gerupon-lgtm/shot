@@ -250,8 +250,8 @@ test('a ground sighting is rare, survives resume and has no effect on the flight
     assert.equal(new Set(walks.map(f=>f.catWalk.side)).size,2);
     const f=walks[0],plain=new Flight(sector,'orbit','fan',1,f.storySeed);
     plain.catWalk=null;f.autoFire=plain.autoFire=false;
-    const step=flight=>{flight.p.inv=5;flight.step(1/60);};
-    while(f.t<f.catWalk.at+14){step(f);step(plain);}
+    const step=flight=>{flight.p.inv=5;if(flight.ark)flight.ark.hp=flight.ark.max;flight.step(1/60);};
+    while(f.t<f.catWalk.at+14){assert.equal(f.state,"flying");step(f);step(plain);}
     const restored=restoreFlight(new Flight(sector),flightSnapshot(f));
     assert.deepEqual(restored.catWalk,f.catWalk);
     f.catWalk=null;

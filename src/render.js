@@ -1,16 +1,16 @@
-import {archiveGateZ,FLIGHT_EDGE,RELAY_INLET,ARCHIVE_HALF,RETREAT_EDGE} from './gates.js?v=3.13.2';
-import {STAR_CHART_GATES} from './expedition.js?v=3.13.2';
-import {drawVista, drawHero, drawJetTrails} from './art.js?v=3.13.2';
-import {ARMS,SECTORS,EFFECT_TIME,ESCORT_TIME,exitBoostProgress,BOMB_LOCK,MINE_BLAST,WALL_HALF_DEPTH,WALL_SCROLL_SPEED} from './flight.js?v=3.13.2';
-import {targetCallout,fieldTag,sweepDisplay,cockpitGlass,flightRadar,drawStarFragment,cockpitHitFrame,drawCockpitHitFrame,drawCockpitBombSight} from './avionics.js?v=3.13.2';
-import {archiveScene,moonInscription} from './spectacle.js?v=3.13.2';
-import {landscape} from './landscape.js?v=3.13.2';
-import {AIR,NEAR,World,projectPoint,modelUnit} from './geometry.js?v=3.13.2';
-import {bulkhead,installation,hasInstallationLabel,mothership,batteryModel,weakPoint,aircraft,sweptFighter,moonLandmarks,ordnance,ruins,gatePosts,relayModel,railwayCar,deckBattery,operationAim,operationLandscape,railLandmarks} from './models.js?v=3.13.2';
-import {CAT_EXIT,GATE_LANES} from './expedition.js?v=3.13.2';
-import {COMMANDER_HULL,wingmanPose} from './campaign.js?v=3.13.2';
-import {groundCatPose} from './catwalk.js?v=3.13.2';
-import {drawMoonCat,drawWalkingCat,drawPawRing} from './mooncat.js?v=3.13.2';
+import {archiveGateZ,FLIGHT_EDGE,RELAY_INLET,ARCHIVE_HALF,RETREAT_EDGE} from './gates.js?v=3.14.0';
+import {STAR_CHART_GATES} from './expedition.js?v=3.14.0';
+import {drawVista, drawHero, drawJetTrails} from './art.js?v=3.14.0';
+import {ARMS,SECTORS,EFFECT_TIME,ESCORT_TIME,exitBoostProgress,BOMB_LOCK,MINE_BLAST,WALL_HALF_DEPTH,WALL_SCROLL_SPEED} from './flight.js?v=3.14.0';
+import {targetCallout,fieldTag,sweepDisplay,cockpitGlass,flightRadar,drawStarFragment,cockpitHitFrame,drawCockpitHitFrame,drawCockpitBombSight} from './avionics.js?v=3.14.0';
+import {archiveScene,moonInscription} from './spectacle.js?v=3.14.0';
+import {landscape} from './landscape.js?v=3.14.0';
+import {AIR,NEAR,World,projectPoint,modelUnit} from './geometry.js?v=3.14.0';
+import {bulkhead,installation,hasInstallationLabel,mothership,batteryModel,weakPoint,aircraft,sweptFighter,moonLandmarks,ordnance,ruins,gatePosts,relayModel,railwayCar,deckBattery,operationAim,operationLandscape,railLandmarks} from './models.js?v=3.14.0';
+import {CAT_EXIT,GATE_LANES} from './expedition.js?v=3.14.0';
+import {COMMANDER_HULL,wingmanPose} from './campaign.js?v=3.14.0';
+import {groundCatPose} from './catwalk.js?v=3.14.0';
+import {drawMoonCat,drawWalkingCat,drawPawRing} from './mooncat.js?v=3.14.0';
 const TAU=Math.PI*2;
 function path(c,pts,col,stroke){
   c.beginPath();pts.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));c.closePath();
@@ -194,7 +194,7 @@ function surfaceWeapons(c,f,P,unit,world,visibleSites){
   }
 }
 function exitBeacon(c,f,P,unit,w,h,pilot){
-  if(!f.ark||f.t<ESCORT_TIME-14)return;
+  if(f.t<f.escapeEnd-(f.arkLost?8:14))return;
   const gate=f.exitGate,q=P(gate.x,gate.z),s=unit*q.s;
   const l=P(gate.x-.24,gate.z),r=P(gate.x+.24,gate.z);
   const spread=Math.hypot(l.x-r.x,l.y-r.y),cross=Math.atan2(r.y-l.y,r.x-l.x);
@@ -305,7 +305,7 @@ export function scene(canvas,f,departure=f.recovering?f.t-f.clearAt:0,controls){
     }
   }
   if(f.sector===2&&f.t>=ESCORT_TIME-14)gatePosts(world,f.exitGate.x,f.exitGate.z,.24,'#b1ffde');
-  if(f.ark)world.at(f.exitGate.x,f.exitGate.z,AIR,()=>exitBeacon(c,f,P,unit,w,h,pilot));
+  if(f.ark||f.arkLost)world.at(f.exitGate.x,f.exitGate.z,AIR,()=>exitBeacon(c,f,P,unit,w,h,pilot));
   if(f.archive)world.at(0,f.archive.row?archiveGateZ(f.archive.row):f.p.z,AIR,()=>archiveScene(c,P,f,w,h));
   let bossBounds=null;
   if(f.boss&&!f.boss.dead){
@@ -421,6 +421,11 @@ export function scene(canvas,f,departure=f.recovering?f.t-f.clearAt:0,controls){
     c.fillText(it.type==='repair'?'+':it.type==='chip'?String(ARMS.findIndex(a=>a.id===it.arm)+1):'P',0,1);c.restore();});
   for(const e of f.enemies){
     if(e.dead||f.escaped&&(e.kind==='boss'||e.kind==='bossNode'))continue;
+    if(controls?.occlusion&&pilot.gearBounds){
+      const q=P(e.x,e.z),r=Math.max(9,unit*q.s*(e.kind==='boss'?2.3:1.15));
+      if(q.x+r>pilot.gearBounds.left&&q.y-r<pilot.gearBounds.bottom&&q.x-r<w&&q.y+r>0)
+        controls.occlusion.push({x:rect.left+q.x,y:rect.top+q.y,r});
+    }
     const special=e.kind==='valve'||e.kind==='bossNode';
     let batteryBody;
     if(special)weakPoint(world,e,e.kind==='valve'||f.nodeOpen(e));

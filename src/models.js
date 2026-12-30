@@ -1,10 +1,10 @@
-import {dishReaction} from './catwalk.js?v=3.13.2';
-import {FLIGHT_EDGE,RELAY_HALF,RELAY_INLET,MOON_EDGE} from './gates.js?v=3.13.2';
-import {AIR,box,drum,loft,sideViewFraction} from './geometry.js?v=3.13.2';
-import {WALL_HALF_DEPTH,EFFECT_TIME,TRAIN_VENT_OFFSET} from './flight.js?v=3.13.2';
-import {railGroundDistance,sceneryTime} from './landscape.js?v=3.13.2';
-import {COMMANDER_HULL,ESCORT_BERTHS,ESCORT_LAUNCH_Z,ESCORT_FORM_TIME,tideExitZ} from './campaign.js?v=3.13.2';
-import {sigil} from './spectacle.js?v=3.13.2';
+import {dishReaction} from './catwalk.js?v=3.14.0';
+import {FLIGHT_EDGE,RELAY_HALF,RELAY_INLET,MOON_EDGE} from './gates.js?v=3.14.0';
+import {AIR,box,drum,loft,sideViewFraction} from './geometry.js?v=3.14.0';
+import {WALL_HALF_DEPTH,EFFECT_TIME,TRAIN_VENT_OFFSET} from './flight.js?v=3.14.0';
+import {railGroundDistance,sceneryTime} from './landscape.js?v=3.14.0';
+import {COMMANDER_HULL,ESCORT_BERTHS,ESCORT_LAUNCH_Z,ESCORT_FORM_TIME,tideExitZ} from './campaign.js?v=3.14.0';
+import {sigil} from './spectacle.js?v=3.14.0';
 
 const turn=2*Math.PI;
 function front(g,x0,x1,lo,hi,z,ink,bias=-.0002){

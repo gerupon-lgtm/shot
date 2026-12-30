@@ -1,16 +1,16 @@
-import {Flight, VERSION, SECTORS, BRIEFING_TIME, ARMS, VIEWS, UPGRADES, FLAGSHIP_APPROACH, ESCORT_TIME, EFFECT_TIME, STAR_POINTS, EXIT_BOOST_TIME, exitBoostProgress, RADAR_REINFORCEMENT_DELAY, DIFFICULTIES, HULL_MAX, BURST_MAX, difficultyFor} from './flight.js?v=3.13.2';
-import {scene,extraction,failureScene,project} from './render.js?v=3.13.2';
-import {drawFinale} from './finale.js?v=3.13.2';
-import {dragTarget} from './geometry.js?v=3.13.2';
-import {SoundEngine,DEFAULT_BGM_VOLUME,DEFAULT_FX_VOLUME} from './audio.js?v=3.13.2';
-import {TrainingFlight,LESSONS} from './training.js?v=3.13.2';
-import {makeDemo,makeTitleMonitor,flyDemo,DEMO_REEL} from './attract.js?v=3.13.2';
-import {drawArchiveRibbon} from './spectacle.js?v=3.13.2';
-import {SIGILS, ARCHIVE_ROOMS, CROWN_APPROACH, moonGiftName, archiveStoneIndex} from './expedition.js?v=3.13.2';
-import {OPERATIONS,tideProgress,AID_SECONDS,DECK,TIDE,nextLeg,phaseOf,operationOf,operationBurstWindow} from './campaign.js?v=3.13.2';
-import {flightSnapshot,restoreFlight,putEntry} from './logbook.js?v=3.13.2';
-import {MUSIC} from './music.js?v=3.13.2';
-import {connectPwa} from './pwa.js?v=3.13.2';
+import {Flight, VERSION, SECTORS, BRIEFING_TIME, ARMS, VIEWS, UPGRADES, FLAGSHIP_APPROACH, ESCORT_TIME, EFFECT_TIME, STAR_POINTS, EXIT_BOOST_TIME, exitBoostProgress, RADAR_REINFORCEMENT_DELAY, DIFFICULTIES, HULL_MAX, BURST_MAX, difficultyFor} from './flight.js?v=3.14.0';
+import {scene,extraction,failureScene,project} from './render.js?v=3.14.0';
+import {drawFinale} from './finale.js?v=3.14.0';
+import {dragTarget} from './geometry.js?v=3.14.0';
+import {SoundEngine,DEFAULT_BGM_VOLUME,DEFAULT_FX_VOLUME} from './audio.js?v=3.14.0';
+import {TrainingFlight,LESSONS} from './training.js?v=3.14.0';
+import {makeDemo,makeTitleMonitor,flyDemo,DEMO_REEL} from './attract.js?v=3.14.0';
+import {drawArchiveRibbon} from './spectacle.js?v=3.14.0';
+import {SIGILS, ARCHIVE_ROOMS, CROWN_APPROACH, moonGiftName, archiveStoneIndex} from './expedition.js?v=3.14.0';
+import {OPERATIONS,tideProgress,AID_SECONDS,DECK,TIDE,nextLeg,phaseOf,operationOf,operationBurstWindow} from './campaign.js?v=3.14.0';
+import {flightSnapshot,restoreFlight,putEntry} from './logbook.js?v=3.14.0';
+import {MUSIC} from './music.js?v=3.14.0';
+import {connectPwa} from './pwa.js?v=3.14.0';
 const $=q=>document.getElementById(q);
 const RADIO_REVEAL_DELAY=.24;
 function setText(id,value){const el=$(id);if(el.textContent!==value)el.textContent=value;}
@@ -51,7 +51,8 @@ book.recordsByDifficulty=recordMap(book.recordsByDifficulty);
 const newPilot=!book.difficulty&&!book.training&&!book.flown&&!Object.keys(book.sectors).length&&!readStore('sikumi-resume-v3',null)&&!readStore('sikumi-sortie-v3:normal:normal',[]).length;
 let difficulty=difficultyFor(newPilot?'easy':book.difficulty),logLevel=null,returnLeg=null;
 const dailyGoals=[['かすり15回','grazes',15],['30機撃破','kills',30],['最大CHAIN 8','bestCombo',8]];
-const goalToday=()=>dailyGoals[Math.floor((Date.now()+9*3600000)/86400000)%dailyGoals.length];
+const dayNumber=()=>Math.floor((Date.now()+9*3600000)/86400000);
+const goalToday=()=>dailyGoals[dayNumber()%dailyGoals.length];
 const challenges={sprint:'90秒スコアアタック',rush:'ボス連戦'};
 const paints=[null,['#743851','#ffb3a5'],['#384687','#d4c4ff']];
 const album=readStore('flight-album-v1',[]);
@@ -64,9 +65,11 @@ function collect(label,body=''){
 function safeLabel(str){return String(str).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');}
 function gallery(){
  const badges=memories.filter(m=>m.label.startsWith('勲章')).length;
- return '<h3>機体カラー</h3><div class="logTabs">'+['標準','珊瑚','藤色'].map((n,i)=>'<button data-color="'+i+'" aria-pressed="'+((book.paint||0)===i)+'" '+(i>badges?'disabled':'')+'>'+n+(i>badges?'・勲章'+i+'個':'')+'</button>').join('')+'</div>'+
+ return '<label class="gunGuard"><input type="checkbox" id="guardGun" '+(book.guardGun!==false?'checked':'')+'> 弱い主砲に持ち替えず、予備を強化</label><h3>機体カラー</h3><div class="logTabs">'+['標準','珊瑚','藤色'].map((n,i)=>'<button data-color="'+i+'" aria-pressed="'+((book.paint||0)===i)+'" '+(i>badges?'disabled':'')+'>'+n+(i>badges?'・勲章'+i+'個':'')+'</button>').join('')+'</div>'+
  '<h3>出撃の思い出</h3><p>任務達成で視点別の勲章、無傷で特別な勲章を獲得。受信した通信や発見もここに残ります。</p>'+
- memories.slice().reverse().map((m,i)=>'<details class="sortieLog"><summary>'+safeLabel(m.label)+'</summary><p>'+safeLabel(m.body)+'</p>'+(encounterKeys.has(m.label)?'<button class="secondary" data-replay="'+(memories.length-1-i)+'">演出を再生</button>':'')+'</details>').join('');
+ memories.slice().reverse().map((m,i)=>{
+   const number=memories.slice(0,memories.length-i).filter(x=>x.label.startsWith('猫の目撃')).length;
+   return '<details class="sortieLog"><summary>'+safeLabel(m.label.startsWith('猫の目撃')?'猫の目撃記録 No.'+String(number).padStart(3,'0')+'　'+m.label.slice(5):m.label)+'</summary><p>'+safeLabel(m.body)+'</p>'+(encounterKeys.has(m.label)?'<button class="secondary" data-replay="'+(memories.length-1-i)+'">演出を再生</button>':'')+'</details>'}).join('');
 }
 const records={normal:book.sectors};
 for(const id of ['easy','hard'])records[id]=book.recordsByDifficulty[id]=recordMap(book.recordsByDifficulty[id]);
@@ -285,9 +288,11 @@ for(const level of DIFFICULTIES){
 function syncDeck(){
   const first=newPilot&&!book.flown;
   $('practice').classList.toggle('recommended',first);
-  setText('practice',first?'はじめての練習飛行':'練習飛行');
+  setText('practice',first?'初めての練習':'練習飛行');
+  const dailyBest=readStore('daily:'+difficulty.id,null);
+  setText('dailyBest',dailyBest?.day===dayNumber()?'本日 '+numeric(dailyBest.score):goalToday()[0]);
   for(const level of DIFFICULTIES)$('level-'+level.id).checked=level===difficulty;
-  const runs=journal(launchMode).filter(r=>launchMode!=='free'||r.op===operationOf(selected));
+  const runs=journal(launchMode).filter(r=>!r.continues&&(launchMode!=='free'||r.op===operationOf(selected)));
   $('bestMode').textContent=difficulty.name+(launchMode==='normal'?' · 最長連続':challenges[launchMode]?' · 挑戦 BEST':' · 作戦 BEST');
   $('best').textContent=launchMode==='normal'?Math.max(0,...runs.map(r=>r.longest||0))+'面':numeric(Math.max(0,...runs.map(r=>r.score)));
   $('routeSelect').value=launchMode==='free'?String(selected):launchMode;
@@ -533,8 +538,8 @@ function syncHud(){
   const track=$('missionTrack');track.hidden=(isPractice()&&f.lesson.id!=='flagship')||(!escort&&!bossFight&&f.sector!==0);
   $('task').classList.toggle('repairing',f.repairingMira);
   if(escort){
-    const remaining=Math.max(0,Math.ceil(ESCORT_TIME-f.t));
-    let status='護衛失敗・離脱';
+    const remaining=Math.max(0,Math.ceil(f.escapeEnd-f.t));
+    let status='緊急離脱';
     if(f.ark){
       const {hp,max}=f.ark;
       // Reserve 100% for completed repairs.
@@ -542,7 +547,7 @@ function syncHud(){
       status=(f.repairingMira?'ミラ ＋修復中 ':'ミラ耐久 ')+pct+'%';
     }
     $('task').textContent=status+(window.innerWidth<360?'　出口 ':'　出口まで ')+remaining+'秒';
-    $('trackStart').textContent='ミラ';$('trackEnd').textContent='出口';
+    $('trackStart').textContent=f.arkLost?'退避':'ミラ';$('trackEnd').textContent='出口';
     track.classList.toggle('bossTrack',false);
     $('trackFill').setAttribute('style','width:'+f.escortProgress*100+'%');
   }else if(bossFight){
@@ -580,7 +585,7 @@ function syncHud(){
       setText('trackStart','開始');setText('trackEnd','90秒');$('trackFill').style.width=Math.min(100,f.t/90*100)+'%';
     }
   const tactical=f.t-(f.wallContactAt??-Infinity)<.85?'隔壁の端を回って通過':wall?'斜線の壁は被弾　矢印の通過口へ':battery?.valves?.some(v=>!v.dead)&&!battery.open?'左右の冷却弁を撃って装甲を開く':battery?.kind==='core'&&battery.open&&battery.valves?.every(v=>v.dead)?'冷却停止！　中央の炉心に集中砲火':
-    f.ark&&f.t>=ESCORT_TIME-14?'出口が見えた　ミラが通過するまで護衛':f.ark&&f.ark.hp<5&&!f.repairingMira?'ミラのそばで船体を修復':nearbyTorpedo?'赤い魚雷をミラから遠いうちに撃墜':'';
+    f.arkLost?'出口ゲートへ　到達で離脱':f.ark&&f.t>=ESCORT_TIME-14?'出口が見えた　ミラが通過するまで護衛':f.ark&&f.ark.hp<5&&!f.repairingMira?'ミラのそばで船体を修復':nearbyTorpedo?'赤い魚雷をミラから遠いうちに撃墜':'';
   const prompt=phase==='aim'?salvo+'砲台が追尾中　射線が止まるまで引きつける':
     phase==='vent'?'反撃！　放熱口を正面に捉えるか、溜め撃ち':'';
   $('weaponRead').textContent=(f.moonGift?.kind==='power'&&f.t<f.moonGift.end?'三連星砲':f.transformed?'Wing Beam':ARMS.find(a=>a.id===f.arm).name+' Lv.'+f.ranks[f.arm])+(f.p.shield?'　◆'+f.p.shield:'');
@@ -710,15 +715,23 @@ function guideBody(){
     '<h3>任意の中継回路</h3><p>金色の光が電源からどの門へ届くかを見て、その門の青緑の線を機体の中心で横切ってください。3灯点けば通電完了。敵弾が'+EFFECT_TIME.stars+'秒間だけ緑の★に変わります。近づくと回収でき、1個につき'+STAR_POINTS+'点です。オレンジの輪が出たら、もうすぐ敵弾に戻ります。ほかの門を選んでも、次の回路で続きを狙えます。</p>'+
     '<p class="note">視点は自由に変更できます。スマホでは片方の指で画面をドラッグしながら、もう片方で下のボタンを操作できます。</p>';
 }
+document.addEventListener('change',e=>{
+  if(e.target.id==='guardGun'){book.guardGun=e.target.checked;remember();}
+});
 function recordsBody(){
   const difficulty=logLevel||difficultyFor(book.difficulty||(newPilot?'easy':'normal'));
   const tabs=[['normal','通常出撃'],['free','自由出撃'],['old','これまでの宙域記録']];
   const nav='<div class="logTabs">'+DIFFICULTIES.map(d=>'<button data-read="'+d.id+'" aria-pressed="'+(d===difficulty)+'">'+d.name+'</button>').join('')+'</div><div class="logTabs">'+tabs.map(([id,name])=>'<button data-log="'+id+'" aria-pressed="'+(recordTab===id)+'">'+name+'</button>').join('')+'</div>';
   if(recordTab==='old')return nav+SECTORS.slice(0,5).map((s,i)=>{const r=rec(i,difficulty);return '<div class="recrow"><div><strong>'+s.name+'</strong></div><span>'+numeric(r.best)+(r.lap?'　周回 '+Number(r.lap):'')+'</span></div>';}).join('');
-  const log=journal(recordTab,difficulty.id).slice().reverse(),rows=[];
+  const log=journal(recordTab,difficulty.id).slice().reverse().sort((a,b)=>Number(!!a.continues)-Number(!!b.continues)),rows=[];
+  let continued=null;
   for(const r of log){
+    if(continued!==!!r.continues){
+      continued=!!r.continues;
+      rows.push('<h3>コンティニュー'+(continued?'あり':'なし')+'</h3>');
+    }
     const route=r.phases.map(p=>'<li>PHASE '+p.phase+'　'+SECTORS[p.sector].name+'　'+safeLabel(p.reason)+(p.detail?'<br>'+safeLabel(p.detail):'')+'</li>').join('');
-    rows.push('<details class="sortieLog"><summary><b>'+(recordTab==='normal'?'通常出撃':OPERATIONS[r.op].name)+'</b>　'+r.status+'　'+numeric(r.score)+'</summary><p>'+difficulty.name+'　最長連続 '+r.longest+'面</p><ol>'+route+'</ol></details>');
+    rows.push('<details class="sortieLog"><summary><b>'+(recordTab==='normal'?'通常出撃':OPERATIONS[r.op].name)+'</b>　'+(r.continues?'再挑戦 '+r.continues+'回　':'')+r.status+'　'+numeric(r.score)+'</summary><p>'+difficulty.name+'　最長連続 '+r.longest+'面</p><ol>'+route+'</ol></details>');
   }
   const challengesRow=Object.entries(challenges).map(([key,label])=>{
     const entries=journal(key,difficulty.id);
@@ -923,8 +936,14 @@ function start(i=selected,carry=null,seed=null,cues=['launch'],snapshot=null){
   f=new Flight(i,carry?.view||view,carry?.arm||arm,lap,routeSeed,carry,difficulty.id);
   if(snapshot)restoreFlight(f,snapshot);else f.briefingRemaining=BRIEFING_TIME;
   f.paint=paints[book.paint];
+  f.protectGun=book.guardGun!==false;
+  if(!snapshot&&!challenges[sortie?.mode]){
+    if(lap===1&&i===OPERATIONS[sortie.op]?.start)f.planSighting(sortie.sightingAttempt);
+    f.introEasy=i===0&&lap===1&&!!sortie.introEasy;
+    f.autoRescue=f.introEasy;
+  }
   if(!book.flown){book.flown=true;book.difficulty=difficulty.id;remember();}
-  if(challenges[sortie?.mode]){f.challenge=sortie.mode;f.catWalk=null;if(f.challenge==='sprint')f.daily=goalToday();}
+  if(challenges[sortie?.mode]){f.challenge=sortie.mode;f.catWalk=null;if(f.challenge==='sprint')f.daily=dailyGoals[sortie.day%dailyGoals.length];}
   f.storyEnabled=sortie?.mode==='normal'||sortie?.mode==='free';
   f.storyMode=sortie?.mode;
   f.storyMemory=sortie?.storyMemory??{};
@@ -967,6 +986,10 @@ function createSortie(previous=null){
   };
   const fresh={id:crypto.randomUUID?.()||String(Date.now())+'-'+Math.random(),mode:launchMode,op:operationOf(i),level:difficulty.id,phases:[],longest:0,score:0,storyMemory:memory};
   const seed=Math.floor(Math.random()*0x100000000);
+  const eligible=i===0||i===2;
+  if(eligible&&!memories.some(m=>m.label.startsWith('猫の目撃')&&!m.label.includes('列車')))
+    fresh.sightingAttempt=Math.min(5,(book.sightingAttempts||0)+1);
+  fresh.introEasy=i===0&&difficulty.id==='easy'&&!book.easyIntroduction&&!journal(launchMode,'easy').some(r=>r.phases?.some(p=>p.sector===0));
   if(launchMode==='normal'){
     const current=latestCheckpoint();
     if(current?.sortie.id!==previous?.sortie.id){
@@ -991,6 +1014,9 @@ function createSortie(previous=null){
   }
   if($('dialog').open)$('dialog').close();
   lap=1;sortie=fresh;
+  if(fresh.sightingAttempt)book.sightingAttempts=fresh.sightingAttempt;
+  if(fresh.introEasy)book.easyIntroduction=true;
+  remember();
   const stock=launchMode==='free'&&i!==0?{ranks:{[arm]:2},gear:{power:1},energy:35}:null;
   start(i,stock,seed);saveCheckpoint();
 }
@@ -1073,6 +1099,7 @@ function launch(){
   if(saved)chooseSortie(saved);else createSortie();
 }
 $('launch').onclick=launch;
+$('dailyLaunch').onclick=()=>startChallenge('sprint');
 $('demoLaunch').onclick=()=>{launchMode='free';selected=OPERATIONS[operationOf(demo.f.sector)].start;syncDeck();createSortie();};
 function action(label,callback,primary=false){
   const b=document.createElement('button');b.className=primary?'primary':'ghost';b.textContent=label;b.onclick=callback;$('resultActions').append(b);
@@ -1153,7 +1180,7 @@ function end(){
   const mode=sortie?.mode,leg=nextLeg(f),phase=phaseOf(f),op=operationOf(f.sector);
   const boundary=Boolean(leg.summary)||operationOf(leg.next)!==op;
   const carry={...f.nextSortie(),run:leg.run};
-  const previousRuns=journal(mode,f.difficulty.id).filter(r=>r.id!==sortie?.id&&(mode==='normal'||r.op===op));
+  const previousRuns=journal(mode,f.difficulty.id).filter(r=>!!r.continues===!!sortie?.continues&&r.id!==sortie?.id&&(mode==='normal'||r.op===op));
   const best=Math.max(0,...previousRuns.map(r=>mode==='normal'?r.longest||0:r.score||0));
   if(!training&&sortie&&mode!=='retry'){
     if(won){
@@ -1166,7 +1193,7 @@ function end(){
     if(f.archive)recordArchiveAttempt(won);
     putEntry(sortie.phases,result);sortie.longest=Math.max(sortie.longest,(leg.summary||leg.run).longest);
     sortie.score=f.previousScore+f.score;
-    writeFlight(lost?'撃墜':mode==='free'&&boundary?'作戦終了':'航行中');
+    writeFlight(lost?'撃墜':mode==='free'&&boundary?(won?'作戦達成':'任務失敗'):'航行中');
   }
   const stop=lost||training||mode==='retry'||mode==='free'&&boundary;
   const nextLap=f.lap+(leg.summary?1:0);
@@ -1178,7 +1205,7 @@ function end(){
   const summary=mode==='normal'?leg.summary:null;
   const fullClear=won&&summary?.successes===8;
   const resultCue=lost?'lose':fullClear?'all':won?'clear':'withdraw';
-  const transfer=!stop&&!boundary;
+  const transfer=won&&!stop&&!boundary;
   const report=f.reason+(carry.hullGain>0?'　耐久＋'+carry.hullGain:'');
   sound.setPlaying(false);
   let cueEnd=0,cueReady=training;
@@ -1205,48 +1232,61 @@ function end(){
   }};};
   const nextName=SECTORS[leg.next].name;
   if(transfer)queueDeparture(launchNext,.8,nextName);
-  $('mask').classList.toggle('departing',!lost);$('mask').classList.toggle('lost',lost);$('mask').hidden=false;
+  $('mask').classList.toggle('departing',won);$('mask').classList.toggle('lost',lost);$('mask').hidden=false;
   $('resultTag').textContent=lost?'GAME OVER':summary?'FLIGHT COMPLETE':transfer?'MISSION RESULT':mode==='retry'?'REPLAY':'OPERATION LOG';
-  $('resultTitle').textContent=lost?'自機撃墜':summary?(fullClear?'全8任務達成':'一周航行完了'):transfer?SECTORS[f.sector].name:OPERATIONS[op].name+'　作戦終了';
+  $('resultTitle').textContent=lost?'自機撃墜':!won?'任務失敗':summary?(fullClear?'全8任務達成':'一周航行完了'):transfer?SECTORS[f.sector].name:OPERATIONS[op].name+'　作戦終了';
   $('resultInfo').textContent=f.reason;
   $('resultStats').replaceChildren();
   const rows=(sortie?.phases||[]).filter(row=>row.lap===f.lap&&operationOf(row.sector)===op);
   for(const row of rows){const line=document.createElement('span');line.textContent=(row.won?'✓ ':'◇ ')+row.phase+' '+SECTORS[row.sector].name;$('resultStats').append(line);}
-  const stat=document.createElement('span');stat.textContent=(mode==='retry'?'記録外':f.difficulty.name)+'　'+numeric(f.previousScore+f.score)+(summary?'　任務 '+summary.successes+'/8':'');$('resultStats').append(stat);
+  const stat=document.createElement('span');stat.textContent=(sortie?.continues?'再挑戦 '+sortie.continues+'回　':'')+(mode==='retry'?'記録外':f.difficulty.name)+'　'+numeric(f.previousScore+f.score)+(summary?'　任務 '+summary.successes+'/8':'');$('resultStats').append(stat);
   $('resultActions').replaceChildren();
+  const retryEntry=entry;
+  const retryPhase=()=>{
+    const current=latestCheckpoint();
+    if(mode==='normal'&&current&&current.sortie.id!==sortie.id){
+      toDeck();chooseSortie(current);return;
+    }
+    if(!sortie.continues&&sortie.status==='航行中')writeFlight('任務失敗');
+    const phases=sortie.phases.slice(0,-1);
+    const id=sortie.continues?sortie.id:crypto.randomUUID?.()||String(Date.now())+'-'+Math.random();
+    sortie={...sortie,id,phases,score:retryEntry.carry?.score||0,continues:(sortie.continues||0)+1};
+    if(mode==='normal'){
+      const stored=writeStore(resumeKey,{entry:retryEntry,sortie,stamp:Date.now()});
+      pendingFirstSave=stored?null:id;
+    }
+    lap=retryEntry.lap;arm=retryEntry.arm;view=retryEntry.view;
+    start(retryEntry.i,retryEntry.carry,retryEntry.seed);saveCheckpoint();
+  };
+  if(!won&&!training)action('もう一度（コンティニュー）',retryPhase,true);
   if(!stop&&!transfer){
     if(leg.summary){
       if(!soundtrackBase&&won)sound.effect('lapComplete');
       lapWeapons($('resultActions'),nextEntry,()=>queueDeparture(launchNext,0,nextName));
     }else{
       const nextOperation=OPERATIONS[operationOf(leg.next)].name;
-      queueDeparture(launchNext,8,nextOperation);
-      action('次の作戦へ',()=>{departure.delay=0;},true);
+      if(won)queueDeparture(launchNext,8,nextOperation);
+      action(won?'次の作戦へ':'未達成のまま次へ',()=>{if(won)departure.delay=0;else launchNext();},won);
     }
     action('ここで帰還・記録確定',()=>{writeFlight('帰還');if(sortie?.mode==='normal')updateCheckpoint(null);toDeck();sound.effect('recall');});
   }else if(stop){
-    if(lost&&!training)action('直前のPHASEを再挑戦（記録外）',()=>{
-      queueDeparture(()=>{
-        sortie={mode:'retry',phases:[],op,level:f.difficulty.id};lap=entry.lap;start(entry.i,entry.carry,entry.seed);
-      },0,SECTORS[entry.i].name);
-    });
+
     if(!training){
       const hint=flightAdvice(f),value=mode==='normal'?sortie.longest:sortie.score;
       const record=mode==='retry'?'記録外':!previousRuns.length?'初記録':value>best?'自己新記録':value===best?'自己ベストタイ':'自己ベストまで '+(best-value)+(mode==='normal'?'面':'点');
       const detail=document.createElement('details');
-      const summary=document.createElement('summary');summary.textContent=record+'　戦績を見る';
+      const summary=document.createElement('summary');summary.textContent=(mode==='normal'?'連続達成 '+value+'面':'作戦スコア')+'　'+record+'　戦績';
       detail.append(summary,flightStats(f));$('resultStats').append(detail);
       if(lost){
         $('resultInfo').textContent=hint.text;
         if(hint.lesson!=null)action('練習'+String(hint.lesson+1).padStart(2,'0')+'で試す',()=>{
-          const e=entry;
-          returnLeg=()=>{sortie={mode:'retry',phases:[],op,level:difficulty.id};lap=e.lap;start(e.i,e.carry,e.seed);};
+          returnLeg=retryPhase;
           startPractice(hint.lesson);
         });
       }
     }
     if(training)action('もう一度練習',()=>startPractice(f.index));
-    action('デッキに戻る',toDeck,true);
+    action('デッキに戻る',toDeck,won);
   }
   if(won&&!training&&f.sector===4&&summary)beginFinale(fullClear,summary);
   else if(won&&!training&&f.clearAt!=null){
@@ -1256,6 +1296,9 @@ function end(){
     drawClearExit();
   }
   else if(!lost)extraction($('game'),f,f.clearAt!=null?0:1.55);
+  if(f.points?.parts||f.points?.plates||f.points?.boss){
+    const row=document.createElement('span');row.className='bonusLine';row.textContent=bonusLine(f);$('resultStats').append(row);
+  }
   syncHud();
 }
 function toDeck(){returnLeg=null;sortie=null;lap=1;sound.silenceCue();if(sound.ctx)sound.stopVoices(sound.fx);clearInput();f=null;paused=false;tracked=false;sound.setPlaying(false);activeUI(false);syncDeck();previewLoadout();drawDemo(0);playOpening();window.scrollTo(0,0);applyPwaUpdate();}
@@ -1548,13 +1591,13 @@ window.addEventListener('resize',()=>{
 const has=(a,b)=>keys.has(a)||keys.has(b)?1:0,clip=n=>Math.max(-1,Math.min(1,n));
 // Make just the overlapping pixels transparent. The button remains a single,
 // stationary hit area and objects behind a wall stay behind it.
-function revealContacts(el,contacts){
+function revealContacts(el,contacts,soft=false){
   const holes=[];
   if(contacts?.length&&!el.hidden){
     const box=el.getBoundingClientRect();
     for(const {x,y,r} of contacts){
       if(x+r+2<box.left||x-r-2>box.right||y+r+2<box.top||y-r-2>box.bottom)continue;
-      holes.push('radial-gradient(circle at '+(x-box.left).toFixed(1)+'px '+(y-box.top).toFixed(1)+'px,transparent '+r+'px,#000 '+(r+2)+'px)');
+      holes.push('radial-gradient(circle at '+(x-box.left).toFixed(1)+'px '+(y-box.top).toFixed(1)+'px,'+(soft?'#0005':'transparent')+' '+r+'px,#000 '+(r+2)+'px)');
     }
   }
   if(holes.length)el.style.setProperty('--contacts',holes.join(','));
@@ -1565,7 +1608,9 @@ function drawFlight(){
   // Measure the equipment and alerts only after HUD changes, alongside the canvas layout read.
   gearBounds??=$('powergauge').parentElement.getBoundingClientRect();
   if(!isPractice()&&!f.challenge&&(f.catWalk||f.moonGift))trackDiscovery(f);
-  const point=scene($('game'),f,undefined,{steer:drag?.steer,contacts,gearBounds});
+  const occlusion=[];
+  const point=scene($('game'),f,undefined,{steer:drag?.steer,contacts,gearBounds,occlusion});
+  revealContacts($('powergauge').parentElement,occlusion,true);
   if(!nearEquip.hidden){
     nearEquip.style.setProperty('--ship-x',point.x*100+'%');
     nearEquip.style.setProperty('--ship-y',point.y*100+'%');
@@ -1654,8 +1699,13 @@ function tick(now){
 syncDeck();drawDemo(0);requestAnimationFrame(tick);
 if(new URLSearchParams(location.search).get('listen')==='1')showDialog('sound');
 
+function bonusLine(s){
+  const p=s.points||{};
+  return [['部位',p.parts],['装甲',p.plates],['撃破',p.boss],['速攻',p.speed],['無被弾',p.clean]]
+    .filter(([,v])=>v).map(([k,v])=>k+' +'+v).join('　');
+}
 function flightStats(s){
-  return '最大CHAIN '+s.bestCombo+' ／ かすり '+s.grazes+' ／ 被弾 '+s.damage+' ／ 盾吸収 '+(s.hitsTaken-s.damage)+' ／ Burst '+s.burstsUsed;
+  return '最大CHAIN '+s.bestCombo+' ／ かすり '+s.grazes+' ／ 被弾 '+s.damage+' ／ 盾吸収 '+(s.hitsTaken-s.damage)+' ／ Burst '+s.burstsUsed+' ／ まとめ撃破 +'+(s.points?.multi||0)+' ／ かすり +'+(s.points?.graze||0)+'　'+bonusLine(s);
 }
 function flightAdvice(s){
   const goal=s.boss?(s.boss.nodeIndex<3?'封鎖解除 '+s.boss.nodeIndex+'/3':'残り装甲 '+s.boss.plates+'枚'):
@@ -1671,7 +1721,8 @@ function flightAdvice(s){
 function startChallenge(mode,carry=null){
   lap=1;sortie={mode,level:difficulty.id,phases:[],op:0};
   const stock=mode==='rush'?{ranks:{[arm]:4},energy:100,gear:{power:1,missile:1}}:null;
-  start(carry?4:0,carry||stock,32412);
+  sortie.day=dayNumber();
+  start(carry?4:0,carry||stock,mode==='sprint'?Math.imul(sortie.day,2654435761)>>>0:32412);
 }
 function finishChallenge(won){
   const mode=f.challenge,score=f.score+f.previousScore;
@@ -1680,22 +1731,30 @@ function finishChallenge(won){
   $('mask').hidden=false;$('mask').classList.toggle('lost',!won);
   setText('resultTag',challenges[mode]);setText('resultTitle',won?'挑戦達成':'挑戦終了');
   const log=journal(mode,f.difficulty.id),best=Math.max(0,...log.map(r=>r.score));
+  let today=0;
+  if(mode==='sprint'){
+    const key='daily:'+difficulty.id,old=readStore(key,null);
+    today=Math.max(score,old?.day===sortie.day?old.score:0);
+    if(!old||old.day<=sortie.day)writeStore(key,{score:today,day:sortie.day});
+  }
   log.push({score,stamp:Date.now()});log.sort((a,b)=>b.score-a.score);
   writeStore(journalPrefix+mode+':'+f.difficulty.id,log.slice(0,10));
   const daily=f.daily&&won&&f[f.daily[1]]>=f.daily[2];
-  if(daily)collect('日替わり目標達成',f.daily[0]);
+  if(daily)collect('日替わり目標達成',new Date(sortie.day*86400000).toISOString().slice(0,10)+'　'+f.daily[0]);
   setText('resultInfo',f.reason+'　'+difficulty.name+(f.daily?' ／ '+f.daily[0]+(daily?' 達成':' 未達'):''));
-  setText('resultStats',numeric(score)+'　'+(score>best?'自己新記録':'BEST '+numeric(Math.max(score,best))));
+  setText('resultStats',numeric(score)+'　'+(mode==='sprint'?'当日 '+numeric(today)+'　':'')+'歴代 '+numeric(Math.max(score,best))+(score>best?' 新記録':''));
+  const details=document.createElement('details'),title=document.createElement('summary');
+  title.textContent='戦績を見る';details.append(title,flightStats(f));$('resultStats').append(details);
   $('resultActions').replaceChildren();
   action('もう一度挑戦',()=>startChallenge(mode),true);action('デッキに戻る',toDeck);
 }
 function trackDiscovery(s){
   const w=s.catWalk,g=s.moonGift;
-  if(w&&s.t>=w.at+1&&s.t<w.at+24){
+  if(w&&s.t>=w.at+(w.activity==='train'?0:4)&&s.t<w.at+24){
     const title={sand:w.eagerSand?'両前足で砂かけ':'砂かけ',train:'巨大猫と列車',stroll:'散歩',toy:'レーダーに夢中'}[w.activity];
     if(title&&(w.activity!=='train'||w.approachSide)){
       const key='猫の目撃　'+(w.activity==='toy'&&!w.target?'散歩':title);
-      collect(key,SECTORS[s.sector].name);saveEncounter(key,s);
+      if(!memories.some(m=>m.label===key))collect(key,SECTORS[s.sector].name+'にて猫を確認。所属不明。'+(w.activity==='train'?'装甲列車に接近。':'敵対行動なし。'));saveEncounter(key,s);
     }
     if(w.brokenAt!=null)collect('列車転覆事件','薄明の鉄路　巨大猫が装甲列車を撃破');
   }
